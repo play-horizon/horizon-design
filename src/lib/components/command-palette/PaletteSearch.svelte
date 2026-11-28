@@ -84,7 +84,8 @@ opens (the dialog unmounts its content on close), so every opening starts with a
 		disableLayer: true,
 		scrollToIndexFn: ({ index }) => list?.scrollToIndex(index),
 		// The palette announces its empty text itself, below; Ark's own announcements would be in
-		// English.
+		// English. The highlighted command's needs no text here: Ark announces it, on Apple
+		// devices, by its label alone, a command never being a selected value.
 		translations: { resultsCount: () => '', noResults: '', loading: '' }
 	}));
 </script>
