@@ -1,6 +1,6 @@
 {
 	"name": "horizon-design",
-	"version": "2.2.0",
+	"version": "2.2.1",
 	"keywords": [
 		"svelte"
 	],
@@ -92,7 +92,7 @@
 		"@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
 		"clsx": "^2.1.1",
 		"fuzzysort": "^4.0.2",
-		"horizon-layout": "2.0.3",
+		"horizon-layout": "2.0.4",
 		"tailwind-merge": "^3.7.1"
 	},
 	"devEngines": {

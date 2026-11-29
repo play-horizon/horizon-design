@@ -201,8 +201,8 @@ importers:
         specifier: ^4.0.2
         version: 4.0.2
       horizon-layout:
-        specifier: 2.0.3
-        version: 2.0.3(svelte@5.59.2(@typescript-eslint/types@8.74.0))
+        specifier: 2.0.4
+        version: 2.0.4(svelte@5.59.2(@typescript-eslint/types@8.74.0))
       tailwind-merge:
         specifier: ^3.7.1
         version: 3.7.1
@@ -1391,8 +1391,8 @@ packages:
   hookified@2.2.0:
     resolution: {integrity: sha512-p/LgFzRN5FeoD3DLS6bkUapeye6E4SI6yJs6KetENd18S+FBthqYq2amJUWpt5z0EQwwHemidjY5OqJGEKm5uA==}
 
-  horizon-layout@2.0.3:
-    resolution: {integrity: sha512-EFZyigYWcKbPonYO5Byq4B3+9ZnxStRUvmYooTB8NhoeiF7IotuqMreiK5gGSYfUjrdNjirWcHIV3ZKG1QmN2A==}
+  horizon-layout@2.0.4:
+    resolution: {integrity: sha512-nKVtXKnnuI3xpDNAyKNbIThoAHlrdbvNaeEnqhSF4qsEIXgcyZx3EJiuGMYdXlcqcJeVlQwFga5IhYdacqyslQ==}
     peerDependencies:
       svelte: ^5.29.0
 
@@ -3577,7 +3577,7 @@ snapshots:
 
   hookified@2.2.0: {}
 
-  horizon-layout@2.0.3(svelte@5.59.2(@typescript-eslint/types@8.74.0)):
+  horizon-layout@2.0.4(svelte@5.59.2(@typescript-eslint/types@8.74.0)):
     dependencies:
       svelte: 5.59.2(@typescript-eslint/types@8.74.0)
 
