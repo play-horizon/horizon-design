@@ -50,7 +50,7 @@ the app's own icons; the selected row is shown by its background only.
 <Playground controls={{ label: text('Project files'), customIcons: boolean() }}>
 	{#snippet example(values)}
 		{#snippet plainIcon()}<MingcuteFileLine
-				class="size-4 text-faint"
+				class="size-4 text-muted"
 				aria-hidden="true"
 			/>{/snippet}
 		<div class="grid w-full gap-2">
