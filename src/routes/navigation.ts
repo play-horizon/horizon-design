@@ -29,11 +29,11 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'button-group', label: 'Button Group' },
 			{ id: 'clipboard', label: 'Clipboard' },
 			{ id: 'icon-button', label: 'Icon Button' },
+			{ id: 'icon-toggle', label: 'Icon Toggle' },
 			{ id: 'segment-group', label: 'Segment Group' },
 			{ id: 'swap', label: 'Swap' },
 			{ id: 'toggle', label: 'Toggle' },
 			{ id: 'toggle-group', label: 'Toggle Group' },
-			{ id: 'toggle-tooltip', label: 'Toggle Tooltip' },
 			{ id: 'vote-buttons', label: 'Vote Buttons' }
 		]
 	},
@@ -44,7 +44,6 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'angle-slider', label: 'Angle Slider' },
 			{ id: 'calendar', label: 'Calendar' },
 			{ id: 'checkbox', label: 'Checkbox' },
-			{ id: 'circular-slider', label: 'Circular Slider' },
 			{ id: 'color-picker', label: 'Color Picker' },
 			{ id: 'combobox', label: 'Combobox' },
 			{ id: 'date-picker', label: 'Date Picker' },
