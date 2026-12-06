@@ -1,7 +1,9 @@
 <!--
 @component
 Docs: Combobox. A playground over every prop (with `openOnClick`, a press on the field opens the
-options and typing searches at once), a single and a multiple choice side by side, and one whose
+options and typing searches at once), every size, a single and a multiple choice side by side, the
+disabled
+and invalid states, and one whose
 `translations` give every announcement: the options found and, on Apple devices, the highlighted
 option.
 -->
@@ -9,7 +11,9 @@ option.
 	import { Card } from '#lib/components/card/index.js';
 	import { Combobox } from '#lib/components/combobox/index.js';
 	import Playground from '../playground/Playground.svelte';
-	import { boolean, text } from '../playground/controls';
+	import { boolean, choice, text } from '../playground/controls';
+
+	const sizes = ['sm', 'md', 'lg'] as const;
 
 	const frameworks = [
 		{ label: 'Svelte', value: 'svelte' },
@@ -35,6 +39,7 @@ option.
 			label: text('Framework'),
 			placeholder: text('Search frameworks…'),
 			emptyText: text('No results found.'),
+			size: choice(sizes, 'md'),
 			openOnClick: boolean(true),
 			multiple: boolean(),
 			disabled: boolean(),
@@ -51,6 +56,7 @@ option.
 					label={values.label}
 					placeholder={values.placeholder}
 					emptyText={values.emptyText}
+					size={values.size}
 					openOnClick={values.openOnClick}
 					multiple={values.multiple}
 					disabled={values.disabled}
@@ -60,6 +66,20 @@ option.
 			{/key}
 		{/snippet}
 	</Playground>
+	<Card title="Sizes">
+		<div class="grid gap-4 sm:grid-cols-3">
+			{#each sizes as size (size)}
+				<Combobox
+					items={frameworks}
+					{translations}
+					label="Size {size}"
+					{size}
+					placeholder="Search frameworks…"
+					emptyText="No results found."
+				/>
+			{/each}
+		</div>
+	</Card>
 	<Card title="Single and multiple">
 		<div class="grid gap-6 sm:grid-cols-2">
 			<Combobox
@@ -78,6 +98,26 @@ option.
 				emptyText="No results found."
 				multiple
 				openOnClick
+			/>
+		</div>
+	</Card>
+	<Card title="States">
+		<div class="grid gap-6 sm:grid-cols-2">
+			<Combobox
+				items={frameworks}
+				{translations}
+				label="Disabled"
+				placeholder="Search…"
+				emptyText="No results found."
+				disabled
+			/>
+			<Combobox
+				items={frameworks}
+				{translations}
+				label="Invalid"
+				placeholder="Search…"
+				emptyText="No results found."
+				invalid
 			/>
 		</div>
 	</Card>

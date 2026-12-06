@@ -51,80 +51,92 @@ describe('Combobox', () => {
 		expect(getByText('No match')).toBeTruthy();
 	});
 
-	/** The text of Ark's live regions once its announcement delay (1 s) has passed. */
-	async function announcements(): Promise<string[]> {
-		await new Promise((resolve) => setTimeout(resolve, 1200));
-		return [...document.querySelectorAll<HTMLElement>('[data-live-announcer]')]
-			.map((region) => region.textContent ?? '')
-			.filter((text) => text !== '');
-	}
-
-	it('announces nothing when translations gives no announcement', async () => {
-		const { input } = setup();
-		await type(input, 'r');
-		expect(await announcements()).toEqual([]);
-	});
-
-	it('announces nothing for a message translations leaves undefined', async () => {
-		const { input } = setup({ triggerLabel: 'Show modes', resultsCount: undefined });
-		await type(input, 'ra');
-		expect(await announcements()).toEqual([]);
-	});
-
-	it('announces the options found in the messages translations gives', async () => {
-		const { input } = setup({
-			triggerLabel: 'Show modes',
-			resultsCount: (count) => `${count} modes`,
-			noResults: 'No mode',
-			loading: 'Looking for modes'
-		});
-		await type(input, 'ra');
-		expect(await announcements()).toEqual(['2 modes']);
-	});
-
-	describe('on an Apple device', () => {
+	describe('announcements', () => {
 		beforeEach(() => {
-			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 		});
 		afterEach(() => {
-			vi.restoreAllMocks();
+			vi.useRealTimers();
 		});
 
 		/**
-		 * Renders the combobox with Rally chosen, opens it, which highlights the chosen option, and
-		 * moves down to the next one, Drift: what was announced after each.
+		 * The text of Ark's live regions once its announcement delay (1 s) has passed, on the faked
+		 * clock its regions time their messages with.
 		 */
-		async function highlightChosenThenNext(
-			translations: ComponentProps<typeof Combobox>['translations']
-		): Promise<string[][]> {
-			const view = render(Combobox, {
-				items,
-				label: 'Mode',
-				emptyText: 'No match',
-				translations,
-				defaultValue: ['rally']
-			});
-			const user = userEvent.setup();
-			await user.click(view.getByRole('button', { name: 'Show modes' }));
-			const first = await announcements();
-			await user.keyboard('{ArrowDown}');
-			return [first, await announcements()];
+		async function announcements(): Promise<string[]> {
+			await vi.advanceTimersByTimeAsync(1_000);
+			return [...document.querySelectorAll<HTMLElement>('[data-live-announcer]')]
+				.map((region) => region.textContent ?? '')
+				.filter((text) => text !== '');
 		}
 
-		it('announces the highlighted option by its label alone without highlightedItem', async () => {
-			expect(await highlightChosenThenNext({ triggerLabel: 'Show modes' })).toEqual([
-				['Rally'],
-				['Drift']
-			]);
+		it('announces nothing when translations gives no announcement', async () => {
+			const { input } = setup();
+			await type(input, 'r');
+			expect(await announcements()).toEqual([]);
 		});
 
-		it('announces the highlighted option in the text highlightedItem gives', async () => {
-			expect(
-				await highlightChosenThenNext({
-					triggerLabel: 'Show modes',
-					highlightedItem: ({ label, selected }) => (selected ? `${label}, choisi` : label)
-				})
-			).toEqual([['Rally, choisi'], ['Drift']]);
+		it('announces nothing for a message translations leaves undefined', async () => {
+			const { input } = setup({ triggerLabel: 'Show modes', resultsCount: undefined });
+			await type(input, 'ra');
+			expect(await announcements()).toEqual([]);
+		});
+
+		it('announces the options found in the messages translations gives', async () => {
+			const { input } = setup({
+				triggerLabel: 'Show modes',
+				resultsCount: (count) => `${count} modes`,
+				noResults: 'No mode',
+				loading: 'Looking for modes'
+			});
+			await type(input, 'ra');
+			expect(await announcements()).toEqual(['2 modes']);
+		});
+
+		describe('on an Apple device', () => {
+			beforeEach(() => {
+				vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+			});
+			afterEach(() => {
+				vi.restoreAllMocks();
+			});
+
+			/**
+			 * Renders the combobox with Rally chosen, opens it, which highlights the chosen option, and
+			 * moves down to the next one, Drift: what was announced after each.
+			 */
+			async function highlightChosenThenNext(
+				translations: ComponentProps<typeof Combobox>['translations']
+			): Promise<string[][]> {
+				const view = render(Combobox, {
+					items,
+					label: 'Mode',
+					emptyText: 'No match',
+					translations,
+					defaultValue: ['rally']
+				});
+				const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+				await user.click(view.getByRole('button', { name: 'Show modes' }));
+				const first = await announcements();
+				await user.keyboard('{ArrowDown}');
+				return [first, await announcements()];
+			}
+
+			it('announces the highlighted option by its label alone without highlightedItem', async () => {
+				expect(await highlightChosenThenNext({ triggerLabel: 'Show modes' })).toEqual([
+					['Rally'],
+					['Drift']
+				]);
+			});
+
+			it('announces the highlighted option in the text highlightedItem gives', async () => {
+				expect(
+					await highlightChosenThenNext({
+						triggerLabel: 'Show modes',
+						highlightedItem: ({ label, selected }) => (selected ? `${label}, choisi` : label)
+					})
+				).toEqual([['Rally, choisi'], ['Drift']]);
+			});
 		});
 	});
 
