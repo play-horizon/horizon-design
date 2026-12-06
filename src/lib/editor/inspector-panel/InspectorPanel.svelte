@@ -4,14 +4,21 @@ The Editor's inspector: a column of flat collapsible sections divided by hairlin
 (`cards` in the API). A section opens and closes by its header row, and the sections can be
 reordered by drag or keyboard.
 
+Every header is the same height, with or without a subtitle. The subtitle takes at most half the
+header and the title what remains, each cut with an ellipsis when longer, so the remove button and
+the handle stay in the row and the panel never grows wider than its column. The header's keyboard
+focus ring is drawn inside it, so a panel placed edge to edge in a scrolling column shows all of it.
+
 Each card's header is a button that opens and closes it. On a header, the up and down arrows move
 the focus to the card above or below, Home and End to the first and the last, and Shift+up and
-Shift+down move the card itself. With the pointer, a card is dragged by its handle, which assistive
-technologies don't see (the header's Shift+arrows are their way to reorder), and dropped on the
-upper or lower half of another card to go before or after it.
+Shift+down move the card itself. With the pointer, a card is dragged by its handle, whose tooltip,
+`handleLabel`, says so, and dropped on the upper or lower half of another card to go before or
+after it. Assistive technologies don't see the handle: the header's Shift+arrows are their way to
+reorder.
 
 With `onRemove`, each card's header ends with a remove button (an icon button whose tooltip and
-accessible name are `removeLabel(card)`), except on cards marked `removable: false`. The panel only
+accessible name are `removeLabel(card)`), except on cards marked `removable: false`, whose header
+keeps the button's place empty, so the subtitles of every card end at the same line. The panel only
 reports the press: the app removes the card from `cards`. When it does so during `onRemove`, the
 focus, which fell with the card, moves to the header that took its place, or to the one above; an
 app that asks first (a confirmation dialog) gives the focus back itself once it removes the card.
@@ -23,7 +30,10 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 		id: string;
 		/** The card's heading, such as the component's name. */
 		title: string;
-		/** A short summary shown after the title, such as the component's main value. */
+		/**
+		 * A short summary shown after the title, such as the component's main value; cut with an
+		 * ellipsis beyond half the header.
+		 */
 		subtitle?: string;
 		/** `false` hides the card's remove button, for a component the object can't lose. */
 		removable?: boolean;
@@ -45,6 +55,7 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import {
 		draggable,
 		dropTargetForElements,
@@ -55,11 +66,13 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 	import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
 	import type { Edge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 	import { reorderWithEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/reorder-with-edge';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightLine from '~icons/mingcute/right-line';
 	import MingcuteDotsVerticalLine from '~icons/mingcute/dots-vertical-line';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import IconButton from '../../components/icon-button/IconButton.svelte';
+	import Tooltip from '../../components/tooltip/Tooltip.svelte';
 	import { setTextDragPreview } from '../drag-preview';
 
 	let {
@@ -70,7 +83,8 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 		onCardsChange,
 		onExpandedChange,
 		onRemove,
-		removeLabel
+		removeLabel,
+		handleLabel
 	}: {
 		/** Classes added to the column's element. */
 		class?: string;
@@ -84,22 +98,24 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 		onCardsChange?: (cards: InspectorCard[]) => void;
 		/** Called with the ids of the open cards after the user opens or closes one. */
 		onExpandedChange?: (expandedIds: string[]) => void;
+		/** The drag handle's tooltip, translated, such as "Drag to reorder". */
+		handleLabel: string;
 	} & RemoveProps = $props();
 
-	const uid = $props.id();
+	const componentId = $props.id();
 	/** Tags this panel's drags: its cards take nothing else, and other views ignore them. */
-	const dragType = `${uid}-card`;
+	const dragType = `${componentId}-card`;
 
 	let draggingId = $state<string | null>(null);
 	/** Where the dragged card would land: above or below the card under the pointer. */
 	let dropTarget = $state.raw<{ id: string; edge: Edge } | null>(null);
 
 	function headerId(id: string): string {
-		return `${uid}-header-${encodeURIComponent(id)}`;
+		return `${componentId}-header-${encodeURIComponent(id)}`;
 	}
 
 	function bodyId(id: string): string {
-		return `${uid}-body-${encodeURIComponent(id)}`;
+		return `${componentId}-body-${encodeURIComponent(id)}`;
 	}
 
 	function focusHeader(id: string | undefined) {
@@ -259,13 +275,18 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 				></div>
 			{/if}
 			<div class="flex items-center pr-2 transition-colors hover:bg-hover/50">
+				<!-- No width of its own (w-0, then flex-1): the header's text never widens the panel, even
+				     inside a container sized by its content, such as a scroll area's. -->
 				<button
 					type="button"
 					id={headerId(card.id)}
 					aria-expanded={isExpanded}
 					aria-controls={bodyId(card.id)}
 					aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"
-					class="flex min-w-0 flex-1 cursor-default items-center gap-1.5 px-2 py-1.5 text-left"
+					class={cn(
+						'flex h-7 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 px-2 text-left',
+						focusRing.row
+					)}
 					onclick={() => toggleExpanded(card.id)}
 					onkeydown={(event) => handleHeaderKeydown(event, i)}
 				>
@@ -276,9 +297,9 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 							isExpanded && 'rotate-90'
 						)}
 					/>
-					<span class="flex-1 truncate leading-none font-medium">{card.title}</span>
+					<span class="min-w-0 flex-1 truncate font-medium">{card.title}</span>
 					{#if card.subtitle}
-						<span class="text-xs text-muted">{card.subtitle}</span>
+						<span class="max-w-1/2 min-w-0 truncate text-xs text-muted">{card.subtitle}</span>
 					{/if}
 				</button>
 				{#if onRemove && removeLabel && card.removable !== false}
@@ -286,22 +307,33 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 						label={removeLabel(card)}
 						size="xs"
 						side="left"
-						data-slot="inspector-panel-remove"
 						onclick={() => void removeCard(card, i)}
 					>
 						<MingcuteDelete2Line aria-hidden="true" />
 					</IconButton>
+				{:else if onRemove}
+					<!-- The remove button's place, kept so the subtitles line up across the cards. -->
+					<span
+						class="size-control-xs shrink-0"
+						aria-hidden="true"
+						data-slot="inspector-panel-remove-placeholder"
+					></span>
 				{/if}
-				<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
-				<div
-					{@attach handleDrag(card)}
-					aria-hidden="true"
-					data-slot="inspector-panel-handle"
-					class="ml-1 flex shrink-0 cursor-grab items-center rounded text-muted transition-colors hover:text-fg active:cursor-grabbing"
-				>
-					<!-- The icon's two rows of three dots, turned into the usual upright grip. -->
-					<MingcuteDotsVerticalLine class="size-4 rotate-90" />
-				</div>
+				<Tooltip content={handleLabel}>
+					{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
+						<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
+						<div
+							{...tooltipProps}
+							{@attach handleDrag(card)}
+							aria-hidden="true"
+							data-slot="inspector-panel-handle"
+							class="ml-1 flex shrink-0 cursor-grab items-center rounded text-muted transition-colors hover:text-fg active:cursor-grabbing"
+						>
+							<!-- The icon's two rows of three dots, turned into the usual upright grip. -->
+							<MingcuteDotsVerticalLine class="size-4 rotate-90" />
+						</div>
+					{/snippet}
+				</Tooltip>
 			</div>
 
 			<div
