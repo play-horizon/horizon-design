@@ -299,6 +299,32 @@ handle's line, a card's lift and its title's colour), a component whose only lab
 keyboard focus, and `HoverCard` opens on focus too. A test checks every component's classes for a
 hover-only reveal.
 
+## Scaling for TV
+
+Raising the root font size is the supported way to make the whole kit larger, such as for a TV
+read from three metres: every size of the theme is in `rem`, so text, spacing, radii, control
+heights, icons drawn at a Tailwind size (`size-4`) and the touch targets follow it.
+
+```css
+@media (width >= 120rem) {
+	html {
+		font-size: 200%;
+	}
+}
+```
+
+What doesn't follow it, being in px:
+
+- Borders and hairlines (1 px), the focus rings' width and offset (raise the [ring
+  tokens](#focus-rings) yourself) and the elevation shadows.
+- The rows of `VirtualList`, `VirtualTree` and `CommandPalette` (`itemHeight`, in px, as a
+  virtual list places rows by it; under the touch density they are at least 3 rem), and
+  `VirtualTree`'s indent.
+- Sizes given as numbers of pixels: `Switch`'s track, thumb and icons, `Checkbox`'s check,
+  `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and thickness.
+- The rounding of the segments inside their tracks (`SegmentGroup`, `ToggleGroup`,
+  `VoteButtons`: the track's radius less 3 px) and `ImageCropper`'s handles.
+
 ## Text
 
 Components hold no interface text of their own: every label, placeholder and accessible name is a
