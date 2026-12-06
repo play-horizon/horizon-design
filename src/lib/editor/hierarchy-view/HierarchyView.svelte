@@ -39,7 +39,7 @@ object, the focus moves to the branch.
 	import { attachInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/attach-instruction';
 	import { extractInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/extract-instruction';
 	import { cn } from '#lib/utils.js';
-	import MingcuteFileLine from '~icons/mingcute/file-line';
+	import MingcuteBox3Line from '~icons/mingcute/box-3-line';
 	import VirtualTree from '../../components/virtual-tree/VirtualTree.svelte';
 	import { setTextDragPreview } from '../drag-preview';
 	import type { AnyNode } from '.';
@@ -82,7 +82,10 @@ object, the focus moves to the branch.
 		 * Defaults to setting its `name`.
 		 */
 		nodeWithName?: (node: AnyNode, name: string) => AnyNode;
-		/** Replaces a node's icon (a file icon by default). */
+		/**
+		 * Replaces a node's icon (a box, an object, by default), drawn in `text-muted` or a
+		 * stronger text colour: a selected row is tinted, and `text-faint` never sits on a tint.
+		 */
 		icon?: Snippet<[AnyNode]>;
 		/** The tree's accessible name, such as "Scene hierarchy". */
 		label: string;
@@ -102,9 +105,9 @@ object, the focus moves to the branch.
 		onDataChange?: (data: AnyNode[]) => void;
 	} = $props();
 
-	const uid = $props.id();
+	const componentId = $props.id();
 	/** Tags this hierarchy's drags: its drop targets take nothing else, and other views ignore them. */
-	const dragType = `${uid}-objects`;
+	const dragType = `${componentId}-objects`;
 
 	let tree = $state<VirtualTree<AnyNode>>();
 	// Writable: the user's changes override it until the parent passes a new `data`.
@@ -118,7 +121,7 @@ object, the focus moves to the branch.
 		const root: AnyNode = { children: treeData };
 		return createTreeCollection<AnyNode>({
 			rootNode: root,
-			nodeToValue: (node) => (node === root ? `${uid}-root` : nodeToValue(node)),
+			nodeToValue: (node) => (node === root ? `${componentId}-root` : nodeToValue(node)),
 			nodeToString,
 			nodeToChildren: (node) => node.children ?? [],
 			// A scene object may have a `disabled` field of its own: no row of the hierarchy is disabled.
@@ -405,7 +408,7 @@ object, the focus moves to the branch.
 				{#if icon}
 					{@render icon(node)}
 				{:else}
-					<MingcuteFileLine class="size-4 shrink-0 text-muted" aria-hidden="true" />
+					<MingcuteBox3Line class="size-4 shrink-0 text-muted" aria-hidden="true" />
 				{/if}
 				{#if !state.renaming}
 					<span class="truncate">{nodeToString(node)}</span>

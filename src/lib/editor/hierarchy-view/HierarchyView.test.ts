@@ -1,13 +1,14 @@
 /**
  * Tests of `HierarchyView`: keyboard navigation, selection, reordering and reparenting with the
  * keyboard, renaming, deletion, drag and drop, nodes read through custom accessors, the tab stop
- * of an empty tree, and following a new `data`.
+ * of an empty tree, following a new `data`, and the default icon, a box.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { tick, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import { cancelDrag, drop, dragOver, startDrag } from '../../../test/drag';
+import MingcuteBox3Line from '~icons/mingcute/box-3-line';
 import HierarchyView from './HierarchyView.svelte';
 import type { AnyNode } from '.';
 
@@ -94,6 +95,17 @@ function setup(props: Partial<ComponentProps<typeof HierarchyView>> = {}) {
 }
 
 describe('HierarchyView', () => {
+	it('draws every object with a box by default', () => {
+		const { row } = setup();
+		const box = render(MingcuteBox3Line).container.querySelector('svg')?.innerHTML;
+		expect(box).toBeTruthy();
+		for (const value of ['player', 'light', 'ui']) {
+			// The icon comes after a branch's caret, the last icon of the row.
+			const icons = row(value).querySelectorAll('svg');
+			expect(icons[icons.length - 1]?.innerHTML).toBe(box);
+		}
+	});
+
 	it('moves the cursor and opens and closes branches with the keyboard', async () => {
 		const { focusTree, item, cursor, press, onExpandedChange } = setup();
 		await focusTree();

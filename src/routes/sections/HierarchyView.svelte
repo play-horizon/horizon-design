@@ -1,12 +1,18 @@
 <!--
 @component
 Docs: HierarchyView. A playground over its props: a scene's objects to select (a background only),
-rename with F2, delete, and drag to reparent or reorder; Reset brings the scene back.
+rename with F2, delete, and drag to reparent or reorder; Reset brings the scene back. Every object
+has the default box icon, or, with customIcons, an icon of its kind.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
-	import { HierarchyView } from '#lib/editor/hierarchy-view/index.js';
-	import MingcuteBox3Line from '~icons/mingcute/box-3-line';
+	import { HierarchyView, type AnyNode } from '#lib/editor/hierarchy-view/index.js';
+	import MingcuteBulbLine from '~icons/mingcute/bulb-line';
+	import MingcuteCameraLine from '~icons/mingcute/camera-line';
+	import MingcuteCubeLine from '~icons/mingcute/cube-line';
+	import MingcuteEarthLine from '~icons/mingcute/earth-line';
+	import MingcuteLayoutLine from '~icons/mingcute/layout-line';
+	import MingcuteUser3Line from '~icons/mingcute/user-3-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, text } from '../playground/controls';
 
@@ -15,6 +21,16 @@ rename with F2, delete, and drag to reparent or reorder; Reset brings the scene 
 		id: string;
 		name: string;
 		children?: SceneNode[];
+	};
+
+	/** The icon of each kind of object the docs' scene holds, by the object's id. */
+	const kindIcons: Record<string, typeof MingcuteCubeLine> = {
+		scene: MingcuteEarthLine,
+		player: MingcuteUser3Line,
+		camera: MingcuteCameraLine,
+		light: MingcuteBulbLine,
+		ui: MingcuteLayoutLine,
+		hud: MingcuteLayoutLine
 	};
 
 	const scene: SceneNode[] = [
@@ -43,10 +59,10 @@ rename with F2, delete, and drag to reparent or reorder; Reset brings the scene 
 
 <Playground controls={{ label: text('Scene hierarchy'), customIcons: boolean() }}>
 	{#snippet example(values)}
-		{#snippet objectIcon()}<MingcuteBox3Line
-				class="size-4 text-faint"
-				aria-hidden="true"
-			/>{/snippet}
+		{#snippet objectIcon(node: AnyNode)}
+			{@const Icon = (node.id && kindIcons[node.id]) || MingcuteCubeLine}
+			<Icon class="size-4 shrink-0 text-muted" aria-hidden="true" />
+		{/snippet}
 		<div class="grid w-full gap-2">
 			<div class="h-72 rounded-lg border border-border bg-surface p-1">
 				<HierarchyView
