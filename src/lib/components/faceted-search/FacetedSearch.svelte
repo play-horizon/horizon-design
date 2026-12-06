@@ -2,9 +2,12 @@
 @component
 Search with facets, for Discover and the store: a search field and an optional sort at the top,
 the facets in a column at the side (each a group of checkboxes, with optional counts), and the
-results, which the app renders in `children`. The query, the chosen options of each facet and
-the sort are bound; `onChange` reports each change so the app can search again. "Clear filters"
-shows while any option is chosen. Every text is passed in, translated.
+results, which the app renders in `children`. Below 40rem of its own width (a container query, so
+it follows the room it is given, not the window), the facets go above the results, side by side
+and wrapping, and the results take the whole width. The sort goes under the search field when the
+results column is too narrow for both. The query, the chosen options of each facet and the sort
+are bound; `onChange` reports each change so the app can search again. "Clear filters" shows
+while any option is chosen. Every text is passed in, translated.
 -->
 <script lang="ts" module>
 	/** One option of a facet. */
@@ -126,60 +129,62 @@ shows while any option is chosen. Every text is passed in, translated.
 	}
 </script>
 
-<div
-	class={cn('grid min-h-0 grid-cols-[13rem_minmax(0,1fr)] gap-6', className)}
-	data-slot="faceted-search"
->
-	<aside class="flex min-h-0 flex-col gap-5 overflow-y-auto">
-		{#each facets as facet (facet.id)}
-			<fieldset class="grid gap-1.5">
-				<legend class="mb-1.5 text-xs font-semibold text-muted">
-					{facet.label}
-				</legend>
-				{#each facet.options as option (option.id)}
-					<div class="flex items-center gap-2">
-						<Checkbox
-							size="sm"
-							label={option.label}
-							checked={selected[facet.id]?.includes(option.id) ?? false}
-							onCheckedChange={(details: { checked: boolean | 'indeterminate' }) =>
-								toggle(facet.id, option.id, details.checked === true)}
-						/>
-						{#if option.count}
-							<span class="ml-auto text-xs text-faint tabular-nums">{option.count}</span>
-						{/if}
-					</div>
-				{/each}
-			</fieldset>
-		{/each}
-		{#if anySelected}
-			<Button variant="ghost" size="sm" class="justify-self-start" onclick={clear}>
-				{clearLabel}
-			</Button>
-		{/if}
-	</aside>
-	<div class="flex min-h-0 min-w-0 flex-col gap-4">
-		<div class="flex items-center gap-2">
-			<Input
-				type="search"
-				bind:value={query}
-				{placeholder}
-				aria-label={searchLabel}
-				oninput={onQueryInput}
-				class="flex-1"
-			>
-				{#snippet start()}<MingcuteSearchLine aria-hidden="true" />{/snippet}
-			</Input>
-			{#if sorts.length > 0}
-				<div class="w-44 shrink-0">
-					<NativeSelect bind:value={sort} aria-label={sortLabel} onchange={changed}>
-						{#each sorts as option (option.id)}
-							<option value={option.id}>{option.label}</option>
-						{/each}
-					</NativeSelect>
-				</div>
+<div class={cn('@container flex min-h-0 flex-col', className)} data-slot="faceted-search">
+	<div class="grid min-h-0 flex-1 gap-6 @min-[40rem]:grid-cols-[13rem_minmax(0,1fr)]">
+		<aside
+			class="flex flex-wrap gap-x-8 gap-y-5 @min-[40rem]:min-h-0 @min-[40rem]:flex-col @min-[40rem]:flex-nowrap @min-[40rem]:overflow-y-auto"
+			data-slot="faceted-search-facets"
+		>
+			{#each facets as facet (facet.id)}
+				<fieldset class="grid content-start gap-1.5">
+					<legend class="mb-1.5 text-xs font-semibold text-muted">
+						{facet.label}
+					</legend>
+					{#each facet.options as option (option.id)}
+						<div class="flex items-center gap-2">
+							<Checkbox
+								size="sm"
+								label={option.label}
+								checked={selected[facet.id]?.includes(option.id) ?? false}
+								onCheckedChange={(details: { checked: boolean | 'indeterminate' }) =>
+									toggle(facet.id, option.id, details.checked === true)}
+							/>
+							{#if option.count}
+								<span class="ml-auto text-xs text-faint tabular-nums">{option.count}</span>
+							{/if}
+						</div>
+					{/each}
+				</fieldset>
+			{/each}
+			{#if anySelected}
+				<Button variant="ghost" size="sm" class="self-start" onclick={clear}>
+					{clearLabel}
+				</Button>
 			{/if}
+		</aside>
+		<div class="flex min-h-0 min-w-0 flex-col gap-4">
+			<div class="flex flex-wrap items-center gap-2">
+				<Input
+					type="search"
+					bind:value={query}
+					{placeholder}
+					aria-label={searchLabel}
+					oninput={onQueryInput}
+					class="min-w-0 flex-[1_1_6rem]"
+				>
+					{#snippet start()}<MingcuteSearchLine aria-hidden="true" />{/snippet}
+				</Input>
+				{#if sorts.length > 0}
+					<div class="w-44 max-w-full">
+						<NativeSelect bind:value={sort} aria-label={sortLabel} onchange={changed}>
+							{#each sorts as option (option.id)}
+								<option value={option.id}>{option.label}</option>
+							{/each}
+						</NativeSelect>
+					</div>
+				{/if}
+			</div>
+			<div class="min-h-0 flex-1">{@render children?.()}</div>
 		</div>
-		<div class="min-h-0 flex-1">{@render children?.()}</div>
 	</div>
 </div>
