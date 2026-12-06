@@ -1,15 +1,16 @@
 <!--
 @component
-Docs: Popover. A playground over every prop (title, description, footer, an icon-only trigger with
-its tooltip, the surface, the placement and Ark's focus and dismissal options), then a popover with
-a form and text close buttons, one with an icon-only close button, and a frosted one.
+Docs: Popover. A playground over every prop (title, or the label that names it without one,
+description, footer, the close button, an icon trigger with its required label, the surface, the
+placement and Ark's focus and dismissal options), then a popover with a form and text close
+buttons, one opened by an icon with its close button, a frosted one, and one whose long title
+wraps beside its close button.
 -->
 <script lang="ts">
-	import { buttonVariants } from '#lib/components/button/index.js';
+	import { buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { Input } from '#lib/components/input/index.js';
 	import { Popover, PopoverClose } from '#lib/components/popover/index.js';
-	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import MingcuteFilter2Line from '~icons/mingcute/filter-2-line';
 	import MingcuteLayout4Line from '~icons/mingcute/layout-4-line';
 	import Playground from '../playground/Playground.svelte';
@@ -41,24 +42,20 @@ a form and text close buttons, one with an icon-only close button, and a frosted
 {/snippet}
 
 {#snippet cancelAndApply()}
-	<PopoverClose label="Cancel" class={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-		Cancel
-	</PopoverClose>
-	<PopoverClose
-		label="Apply"
-		class={buttonVariants({ variant: 'primary', size: 'sm', className: 'ml-auto' })}
-	>
-		Apply
-	</PopoverClose>
+	<PopoverClose class={buttonVariants({ variant: 'ghost', size: 'sm' })}>Cancel</PopoverClose>
+	<PopoverClose class={buttonVariants({ variant: 'primary', size: 'sm' })}>Apply</PopoverClose>
 {/snippet}
 
 <div class="grid gap-4">
 	<Playground
-		description="An icon-only trigger takes a triggerLabel: its name and its tooltip."
+		description="An icon trigger (triggerIcon) requires its triggerLabel: its name and its tooltip. closeLabel adds a close button. Without a title, label names the popover."
 		controls={{
 			title: text('Layer size'),
+			label: text('Layer size'),
 			description: text('The width and height of the layer.'),
 			footer: boolean(true),
+			showClose: boolean(),
+			closeLabel: text('Close'),
 			iconOnly: boolean(),
 			triggerLabel: text('Resize'),
 			frosted: boolean(),
@@ -70,12 +67,22 @@ a form and text close buttons, one with an icon-only close button, and a frosted
 		}}
 	>
 		{#snippet example(values)}
+			{#snippet textTrigger()}
+				<MingcuteLayout4Line class="size-4" aria-hidden="true" />
+				{values.triggerLabel}
+			{/snippet}
+			{#snippet iconTrigger()}
+				<MingcuteLayout4Line class="size-4" aria-hidden="true" />
+			{/snippet}
 			<Popover
-				title={values.title || undefined}
+				{...values.title ? { title: values.title } : { label: values.label }}
 				description={values.description || undefined}
-				triggerLabel={values.iconOnly ? values.triggerLabel : undefined}
+				closeLabel={values.showClose ? values.closeLabel : undefined}
+				{...values.iconOnly
+					? { triggerIcon: iconTrigger, triggerLabel: values.triggerLabel }
+					: { trigger: textTrigger }}
 				triggerClass={values.iconOnly
-					? buttonVariants({ variant: 'ghost', size: 'icon-md' })
+					? iconButtonVariants()
 					: buttonVariants({ variant: 'default' })}
 				frosted={values.frosted}
 				positioning={{ placement: values.placement }}
@@ -85,10 +92,6 @@ a form and text close buttons, one with an icon-only close button, and a frosted
 				closeOnEscape={values.closeOnEscape}
 				footer={values.footer ? cancelAndApply : undefined}
 			>
-				{#snippet trigger()}
-					<MingcuteLayout4Line class="size-4" aria-hidden="true" />
-					{#if !values.iconOnly}{values.triggerLabel}{/if}
-				{/snippet}
 				{@render sizeFields('playground')}
 			</Popover>
 		{/snippet}
@@ -106,7 +109,7 @@ a form and text close buttons, one with an icon-only close button, and a frosted
 				{/snippet}
 				{@render sizeFields('form')}
 				{#snippet footer()}
-					<PopoverClose label="Done" class={buttonVariants({ variant: 'primary', size: 'sm' })}>
+					<PopoverClose class={buttonVariants({ variant: 'primary', size: 'sm' })}>
 						Done
 					</PopoverClose>
 				{/snippet}
@@ -114,26 +117,13 @@ a form and text close buttons, one with an icon-only close button, and a frosted
 			<Popover
 				title="Filters"
 				triggerLabel="Filters"
-				triggerClass={buttonVariants({ variant: 'ghost', size: 'icon-md' })}
-				contentClass="relative"
+				triggerClass={iconButtonVariants()}
+				closeLabel="Close the filters"
 			>
-				{#snippet trigger()}
+				{#snippet triggerIcon()}
 					<MingcuteFilter2Line class="size-4" aria-hidden="true" />
 				{/snippet}
-				<PopoverClose
-					label="Close the filters"
-					iconOnly
-					class={buttonVariants({
-						variant: 'ghost',
-						size: 'icon-xs',
-						className: 'absolute top-2.5 right-2.5'
-					})}
-				>
-					<MingcuteCloseLine aria-hidden="true" />
-				</PopoverClose>
-				<p class="text-sm text-muted">
-					An icon-only trigger and close button, each with a tooltip.
-				</p>
+				<p class="text-sm text-muted">An icon trigger and the close button, each with a tooltip.</p>
 			</Popover>
 			<Popover
 				title="Frosted"
@@ -142,6 +132,14 @@ a form and text close buttons, one with an icon-only close button, and a frosted
 				triggerClass={buttonVariants({ variant: 'tint' })}
 			>
 				{#snippet trigger()}Frosted{/snippet}
+			</Popover>
+			<Popover
+				title="Layer size and position, in pixels from the top left corner of the canvas"
+				description="A long title wraps onto more lines, clear of the close button."
+				closeLabel="Close"
+				triggerClass={buttonVariants({ variant: 'default' })}
+			>
+				{#snippet trigger()}Long title{/snippet}
 			</Popover>
 		</div>
 	</Card>
