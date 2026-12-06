@@ -1,13 +1,16 @@
 <!--
 @component
-Docs: NativeSelect. A playground over every prop (the bound value, the disabled, required and
-invalid states), then option groups, a disabled option, and the disabled and invalid states.
+Docs: NativeSelect. A playground over every prop (the bound value, the size, the disabled,
+required and invalid states), then every size, option groups, a disabled option, and the disabled
+and invalid states.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
 	import { NativeSelect } from '#lib/components/native-select/index.js';
 	import Playground from '../playground/Playground.svelte';
-	import { boolean } from '../playground/controls';
+	import { boolean, choice } from '../playground/controls';
+
+	const sizes = ['sm', 'md', 'lg'] as const;
 
 	let genre = $state('');
 </script>
@@ -22,6 +25,7 @@ invalid states), then option groups, a disabled option, and the disabled and inv
 <div class="grid gap-4">
 	<Playground
 		controls={{
+			size: choice(sizes, 'md'),
 			disabled: boolean(),
 			required: boolean(),
 			invalid: boolean()
@@ -33,6 +37,7 @@ invalid states), then option groups, a disabled option, and the disabled and inv
 				<NativeSelect
 					id="native-select-playground"
 					bind:value={genre}
+					size={values.size}
 					disabled={values.disabled}
 					required={values.required}
 					aria-invalid={values.invalid || undefined}
@@ -43,6 +48,15 @@ invalid states), then option groups, a disabled option, and the disabled and inv
 			</div>
 		{/snippet}
 	</Playground>
+	<Card title="Sizes">
+		<div class="grid gap-4 sm:grid-cols-3">
+			{#each sizes as size (size)}
+				<NativeSelect {size} aria-label="Genre, size {size}">
+					{@render genres()}
+				</NativeSelect>
+			{/each}
+		</div>
+	</Card>
 	<Card title="Options and states" description="Horror is a disabled option.">
 		<div class="grid gap-4 sm:grid-cols-3">
 			<NativeSelect aria-label="Genre, in groups" value="racing">
