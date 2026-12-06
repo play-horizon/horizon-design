@@ -1,7 +1,9 @@
 <!--
 @component
 Docs: Checkbox. A playground over every prop, and every size in every state: unchecked, checked,
-indeterminate (a bar as thick as the check, for "some games selected") and disabled.
+indeterminate (a bar as thick as the check, for "some games selected") and disabled, then the
+invalid state and labels long enough to wrap, the box on their first line, and a box shown alone,
+named by its `aria-label`.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -55,5 +57,19 @@ indeterminate (a bar as thick as the check, for "some games selected") and disab
 				</div>
 			{/each}
 		</div>
+	</Card>
+	<Card title="Invalid and long labels">
+		<div class="grid gap-4 sm:grid-cols-3">
+			{#each sizes as size (size)}
+				<div class="grid max-w-48 content-start gap-2">
+					<Checkbox {size} label="Invalid" invalid />
+					<Checkbox {size} label="Invalid, checked" invalid checked />
+					<Checkbox {size} label="I have read and accept the rules of this server" />
+				</div>
+			{/each}
+		</div>
+	</Card>
+	<Card title="Alone" description="Without a label, an aria-label names the box.">
+		<Checkbox aria-label="Select every game" />
 	</Card>
 </div>
