@@ -1,8 +1,9 @@
 <!--
 @component
 Docs: BottomNavigation. A playground over every prop (the bar's name, how many items, the active
-one, icons), then bars of three and five items and one without icons. The bar is fixed to the
-bottom of the window; here a class puts it back in the page's flow, under a stand-in screen.
+one, icons), then bars of three and five items and one without icons, and a bar whose long label
+is cut. The bar is fixed to the bottom of the window; here a class puts it back in the page's
+flow, under a stand-in screen.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -88,6 +89,25 @@ bottom of the window; here a class puts it back in the page's flow, under a stan
 				<BottomNavigation label="Text only" class={inFlow} items={items(4, 'Inbox', false)} />
 			{/snippet}
 			{@render screen(textOnly)}
+		</div>
+	</Card>
+	<Card title="Long label" description="A label longer than its item is cut with an ellipsis.">
+		<div class="grid justify-items-center">
+			{#snippet long()}
+				<BottomNavigation
+					label="Long label"
+					class={inFlow}
+					items={[
+						...items(2, 'Home'),
+						{
+							label: 'Notifications from friends and games',
+							href: '#top',
+							icon: inbox
+						}
+					]}
+				/>
+			{/snippet}
+			{@render screen(long)}
 		</div>
 	</Card>
 </div>
