@@ -1,11 +1,15 @@
 <!--
 @component
-Docs: SegmentGroup. A playground over every prop, both variants at every size, and the underline
+Docs: SegmentGroup. A playground over every prop, both variants at every size, segments with an
+icon before their label or an icon alone (named by a tooltip), a segment off, and the underline
 variant switching the views of a page.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
 	import { SegmentGroup } from '#lib/components/segment-group/index.js';
+	import MingcuteGridLine from '~icons/mingcute/grid-line';
+	import MingcuteListCheckLine from '~icons/mingcute/list-check-line';
+	import MingcuteMapLine from '~icons/mingcute/map-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice } from '../playground/controls';
 
@@ -30,15 +34,26 @@ variant switching the views of a page.
 		{ value: 'updates', label: 'Updates', text: 'What changed in each version of the game.' }
 	];
 
+	const layouts = [
+		{ value: 'list', label: 'List', icon: list },
+		{ value: 'grid', label: 'Grid', icon: grid },
+		{ value: 'map', label: 'Map', icon: map }
+	];
+
 	let view = $state<string | null>('overview');
 	const viewText = $derived(views.find((v) => v.value === view)?.text);
 </script>
+
+{#snippet list()}<MingcuteListCheckLine aria-hidden="true" />{/snippet}
+{#snippet grid()}<MingcuteGridLine aria-hidden="true" />{/snippet}
+{#snippet map()}<MingcuteMapLine aria-hidden="true" />{/snippet}
 
 <div class="grid gap-4">
 	<Playground
 		controls={{
 			variant: choice(variants),
 			size: choice(sizes, 'md'),
+			icons: choice(['none', 'before the label', 'alone'] as const),
 			disabledItem: boolean(),
 			disabled: boolean()
 		}}
@@ -48,9 +63,16 @@ variant switching the views of a page.
 				variant={values.variant}
 				size={values.size}
 				disabled={values.disabled}
-				defaultValue="day"
-				aria-label="Period"
-				items={periods.map((p) => ({ ...p, disabled: values.disabledItem && p.value === 'month' }))}
+				defaultValue="list"
+				aria-label="Layout"
+				items={layouts.map((layout) => ({
+					value: layout.value,
+					label: layout.label,
+					disabled: values.disabledItem && layout.value === 'map',
+					...(values.icons === 'alone'
+						? { icon: layout.icon, iconOnly: true as const }
+						: { icon: values.icons === 'none' ? undefined : layout.icon })
+				}))}
 			/>
 		{/snippet}
 	</Playground>
@@ -69,6 +91,36 @@ variant switching the views of a page.
 			</div>
 		</Card>
 	{/each}
+	<Card
+		title="With icons"
+		description="An icon before each label, or alone: then the label is its tooltip and its name."
+	>
+		<div class="flex flex-wrap items-end gap-6">
+			<SegmentGroup defaultValue="list" aria-label="Layout" items={layouts} />
+			{#each sizes as size (size)}
+				<SegmentGroup
+					{size}
+					defaultValue="list"
+					aria-label="Layout ({size})"
+					items={layouts.map((layout) => ({ ...layout, iconOnly: true }))}
+				/>
+			{/each}
+		</div>
+	</Card>
+	<Card
+		title="A segment off"
+		description="Dimmed, it can't be chosen but stays focusable: the arrow keys reach it, and its tooltip names it."
+	>
+		<SegmentGroup
+			defaultValue="grid"
+			aria-label="Layout (one off)"
+			items={layouts.map((layout) => ({
+				...layout,
+				iconOnly: true,
+				disabled: layout.value === 'map'
+			}))}
+		/>
+	</Card>
 	<Card
 		title="Views of a page"
 		description="The underline variant switches the views of a page: the page renders the view of the value."
