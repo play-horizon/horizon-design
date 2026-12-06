@@ -4,16 +4,16 @@ Docs: ThumbCard. A playground over every prop, and cards that link, act and only
 side.
 -->
 <script lang="ts">
-	import { Card } from '#lib/components/card/index.js';
 	import { ThumbCard } from '#lib/components/thumb-card/index.js';
 	import MingcuteLayout6Line from '~icons/mingcute/layout-6-line';
 	import Playground from '../playground/Playground.svelte';
 	import { choice, text } from '../playground/controls';
+	import ExampleSection from '../ExampleSection.svelte';
 
 	let presses = $state(0);
 </script>
 
-<div class="grid gap-4">
+<div class="grid gap-6">
 	<Playground
 		controls={{ label: text('Component preview'), action: choice(['href', 'onclick', 'none']) }}
 	>
@@ -28,7 +28,7 @@ side.
 			</ThumbCard>
 		{/snippet}
 	</Playground>
-	<Card title="Link, button and display">
+	<ExampleSection title="Link, button and display">
 		<div class="grid gap-4 sm:grid-cols-3">
 			<ThumbCard label="A link" href="#top">
 				<MingcuteLayout6Line class="size-12 text-primary" aria-hidden="true" />
@@ -40,5 +40,5 @@ side.
 				<MingcuteLayout6Line class="size-12 text-faint" aria-hidden="true" />
 			</ThumbCard>
 		</div>
-	</Card>
+	</ExampleSection>
 </div>

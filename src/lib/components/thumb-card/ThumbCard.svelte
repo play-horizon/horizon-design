@@ -3,11 +3,13 @@
 A card showing a preview (its content) with a label under it. It is interactive only when given
 something to do: with `href`, the label is a link; with `onclick`, a button; either covers the
 whole card (pointer cursor, hover border and shadow, focus ring, Enter, and Space for a button).
-With neither, it is a plain display. An interactive card needs its `label`, which names it.
+With neither, it is a plain display. An interactive card needs its `label`, which names it. It is
+rounded like the other cards (10 px), and the keyboard focus draws the control ring around it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
 		class: className = '',
@@ -32,16 +34,19 @@ With neither, it is a plain display. An interactive card needs its `label`, whic
 	} = $props();
 
 	const interactive = $derived(Boolean(label && (href || onclick)));
-	// The label's link or button stretches over the card, so the whole card is the target.
-	const stretched =
-		'cursor-pointer text-left text-sm font-medium text-fg outline-none transition-colors group-hover:text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary';
+	// The label's link or button stretches over the card, border included, so the whole card is
+	// the target and the focus ring is drawn around its border.
+	const stretched = cn(
+		'cursor-pointer text-left text-sm font-medium text-fg transition-colors group-hover:text-primary after:absolute after:-inset-px after:rounded-lg',
+		focusRing.stretched
+	);
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- the app passes hrefs it has already resolved -->
 
 <div
 	class={cn(
-		'group relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all',
+		'group relative flex flex-col rounded-lg border border-border bg-surface transition-all',
 		interactive && 'hover:border-primary/40 hover:shadow-lg',
 		className
 	)}
@@ -49,7 +54,11 @@ With neither, it is a plain display. An interactive card needs its `label`, whic
 	data-interactive={interactive || undefined}
 	{...rest}
 >
-	<div class="flex min-h-40 items-center justify-center bg-surface p-6">
+	<!-- The preview clips itself, so the card clips nothing and its focus ring shows. -->
+	<div
+		class="flex min-h-40 items-center justify-center overflow-hidden rounded-[inherit] bg-surface p-6"
+		data-slot="thumb-card-preview"
+	>
 		{@render children?.()}
 	</div>
 	{#if label}
