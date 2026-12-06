@@ -60,7 +60,7 @@ button.
 			</ButtonGroup>
 			<ButtonGroup orientation="vertical" aria-label="Clipboard, stacked">
 				{#each actions.slice(0, 3) as action (action)}
-					<Button size="sm" class="w-full">{action}</Button>
+					<Button size="sm">{action}</Button>
 				{/each}
 			</ButtonGroup>
 			<ButtonGroup aria-label="Text alignment">
