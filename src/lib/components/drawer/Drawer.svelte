@@ -1,19 +1,30 @@
 <!--
 @component
-A panel that slides in from the end edge of the window (Ark Drawer), with a title, content and
-footer; `title` names it and `closeLabel` names its close button and is its tooltip. It is swiped toward that edge to
-dismiss it.
+The touch panel: it slides in from the end edge of the window (Ark Drawer) and is swiped back
+toward that edge to dismiss it; rounded on its inner edge as a `Sheet` is (the panel for the other
+sides, and for a pointer). A title, content and a footer band on the surface colour; `title` names
+it and `closeLabel` names its close button (a small `IconButton`) and is its tooltip. Its trigger
+shows `trigger`, or an icon (`triggerIcon`) named by `triggerLabel`, its tooltip too. As it opens,
+it focuses the element marked `autofocus`, else its first field, else the panel (never the close
+button).
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Drawer, type DrawerOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
-	import Tooltip from '../tooltip/Tooltip.svelte';
+	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
+	import { overlayFooterClass } from '#lib/overlay/footer.js';
+	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
+	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import type { OverlayClose } from '#lib/overlay/close.js';
+	import IconButton from '../icon-button/IconButton.svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 
 	let {
 		trigger,
+		triggerIcon,
+		triggerLabel,
 		triggerClass = '',
 		title,
 		description,
@@ -27,45 +38,45 @@ dismiss it.
 		onOpenChange,
 		ids: appIds,
 		...rest
-	}: {
-		/** The content of the button that opens the drawer; no trigger when unset. */
-		trigger?: Snippet;
-		/** Classes of the trigger button, such as `buttonVariants(…)`. */
-		triggerClass?: string;
-		/** The drawer's heading, which names it for assistive technology. */
-		title: string;
-		/** A line under the title, which describes the drawer for assistive technology. */
-		description?: string;
-		/** The drawer's body. */
-		children?: Snippet;
-		/** The footer under the body, such as Save. */
-		footer?: Snippet;
-		/** Whether to show the close button at the top right. */
-		showClose?: boolean;
-		/** The close button's accessible name and tooltip, such as "Close". */
-		closeLabel: string;
-		/** A translucent, blurred surface: for overlays above busy content only. */
-		frosted?: boolean;
-		/** Classes merged onto the drawer's panel. */
-		class?: string;
-		/** Whether the drawer is open (bindable); unset, Ark's `defaultOpen` gives the first state. */
-		open?: boolean;
-		/** Called with the new state when the drawer opens or closes. */
-		onOpenChange?: (details: DrawerOpenChangeDetails) => void;
-		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
-		ids?: ComponentProps<typeof Drawer.Root>['ids'];
-		/** Other props of Ark's `Drawer.Root`, such as `onExitComplete`. */
-		[key: string]: unknown;
-	} = $props();
+	}: OverlayTriggerContent &
+		OverlayClose & {
+			/** Classes of the trigger button, such as `buttonVariants(…)`. */
+			triggerClass?: string;
+			/** The drawer's heading, which names it for assistive technology. */
+			title: string;
+			/** A line under the title, which describes the drawer for assistive technology. */
+			description?: string;
+			/** The drawer's body. */
+			children?: Snippet;
+			/** The footer under the body, such as Save. */
+			footer?: Snippet;
+			/** A translucent, blurred surface: for overlays above busy content only. */
+			frosted?: boolean;
+			/** Classes merged onto the drawer's panel. */
+			class?: string;
+			/** Whether the drawer is open (bindable); unset, Ark's `defaultOpen` gives the first state. */
+			open?: boolean;
+			/** Called with the new state when the drawer opens or closes. */
+			onOpenChange?: (details: DrawerOpenChangeDetails) => void;
+			/** Ark's `ids`, merged with the ids the kit gives the trigger and the content, which win. */
+			ids?: ComponentProps<typeof Drawer.Root>['ids'];
+			/**
+			 * Other props of Ark's `Drawer.Root`, such as `onExitComplete`, or `initialFocusEl` to focus
+			 * another element first.
+			 */
+			[key: string]: unknown;
+		} = $props();
 
-	// The close button's id, shared by Ark's dialog (which focuses it first in an alert dialog) and
-	// its tooltip, which both find it by id.
-	const uid = $props.id();
-	const closeTriggerId = `${uid}-close`;
+	// The trigger's id, shared by Ark's drawer and the trigger's tooltip, which both find it by id,
+	// and the panel's, where the first focus is looked for.
+	const componentId = $props.id();
+	const triggerId = `${componentId}-trigger`;
+	const contentId = `${componentId}-content`;
 </script>
 
 <Drawer.Root
-	ids={{ ...appIds, closeTrigger: closeTriggerId }}
+	ids={{ ...appIds, trigger: triggerId, content: contentId }}
+	initialFocusEl={firstFieldOrContent(contentId)}
 	swipeDirection="end"
 	{open}
 	onOpenChange={(details) => {
@@ -74,11 +85,15 @@ dismiss it.
 	}}
 	{...rest}
 >
-	{#if trigger}
-		<Drawer.Trigger class={triggerClass || undefined} data-slot="drawer-trigger">
-			{@render trigger()}
-		</Drawer.Trigger>
-	{/if}
+	<OverlayTrigger
+		part={Drawer.Trigger}
+		{triggerId}
+		class={triggerClass}
+		dataSlot="drawer-trigger"
+		{trigger}
+		{triggerIcon}
+		{triggerLabel}
+	/>
 	<Portal>
 		<Drawer.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
@@ -86,27 +101,33 @@ dismiss it.
 		<Drawer.Positioner class="fixed inset-0 z-70 flex justify-end overflow-hidden">
 			<Drawer.Content
 				class={cn(
-					'relative flex h-full w-full max-w-sm flex-col border-l border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
+					'relative flex h-full w-full max-w-sm flex-col overflow-hidden rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}
 				data-slot="drawer-content"
 			>
-				{#if showClose}
-					<Tooltip content={closeLabel} triggerId={closeTriggerId}>
-						{#snippet trigger(props)}
-							<Drawer.CloseTrigger
-								{...props}
-								class="absolute top-3.5 right-3.5 inline-flex size-7 items-center justify-center rounded-md text-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-primary"
-								aria-label={closeLabel}
+				<!-- The close button is centred on the title's first line: the header's 24 px padding plus
+				     half the title's 24.6 px line, less half the 26 px button. -->
+				{#if showClose && closeLabel !== undefined}
+					<Drawer.CloseTrigger>
+						{#snippet asChild(props)}
+							<IconButton
+								{...props()}
+								label={closeLabel}
+								size="sm"
+								class="absolute top-5.75 right-5.75 text-muted"
 								data-slot="drawer-close"
 							>
-								<MingcuteCloseLine class="size-4" aria-hidden="true" />
-							</Drawer.CloseTrigger>
+								<MingcuteCloseLine aria-hidden="true" />
+							</IconButton>
 						{/snippet}
-					</Tooltip>
+					</Drawer.CloseTrigger>
 				{/if}
-				<div class="flex flex-col space-y-1.5 p-6 pb-0" data-slot="drawer-header">
+				<div
+					class={cn('flex flex-col space-y-1.5 p-6 pb-0', showClose && 'pr-14')}
+					data-slot="drawer-header"
+				>
 					<Drawer.Title class="text-[1.0625rem] font-bold" data-slot="drawer-title">
 						{title}
 					</Drawer.Title>
@@ -122,7 +143,7 @@ dismiss it.
 					</div>
 				{/if}
 				{#if footer}
-					<div class="flex items-center gap-2 p-6 pt-0" data-slot="drawer-footer">
+					<div class={cn(overlayFooterClass, 'px-6')} data-slot="drawer-footer">
 						{@render footer()}
 					</div>
 				{/if}
