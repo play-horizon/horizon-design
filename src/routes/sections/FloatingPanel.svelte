@@ -1,13 +1,15 @@
 <!--
 @component
 Docs: FloatingPanel. A playground over its texts, surface, size and how it moves and resizes,
-then a resizable panel, a fixed-size one opened from outside (`bind:open`), and a frosted one.
+then a resizable panel, one opened by an icon named by its label, a fixed-size one opened from
+outside (`bind:open`), a frosted one, and one whose long title wraps beside the close button.
 -->
 <script lang="ts">
-	import { Button, buttonVariants } from '#lib/components/button/index.js';
+	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { FloatingPanel } from '#lib/components/floating-panel/index.js';
 	import MingcuteLayoutLine from '~icons/mingcute/layout-line';
+	import MingcuteSettings3Line from '~icons/mingcute/settings-3-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, number, text } from '../playground/controls';
 
@@ -67,6 +69,21 @@ then a resizable panel, a fixed-size one opened from outside (`bind:open`), and 
 				<p class="text-sm text-muted">Drag the header to move this panel around the screen.</p>
 			</FloatingPanel>
 		</Card>
+		<Card
+			title="Icon trigger"
+			description="triggerIcon with triggerLabel, required: the button's name and its tooltip."
+		>
+			<FloatingPanel
+				closeLabel="Close"
+				title="Inspector"
+				defaultSize={{ width: 320, height: 220 }}
+				triggerLabel="Open the inspector"
+				triggerClass={iconButtonVariants({ variant: 'default' })}
+			>
+				{#snippet triggerIcon()}<MingcuteSettings3Line aria-hidden="true" />{/snippet}
+				<p class="text-sm text-muted">The selected object's properties.</p>
+			</FloatingPanel>
+		</Card>
 		<Card title="Opened from outside" description="Fixed size, opened with bind:open.">
 			<Button onclick={() => (layersOpen = true)}>Show the layers</Button>
 			<FloatingPanel
@@ -89,6 +106,17 @@ then a resizable panel, a fixed-size one opened from outside (`bind:open`), and 
 			>
 				{#snippet trigger()}Open the chat{/snippet}
 				<p class="text-sm text-muted">Nova: see you at the finish line.</p>
+			</FloatingPanel>
+		</Card>
+		<Card title="Long title" description="The title wraps beside the close button.">
+			<FloatingPanel
+				closeLabel="Close"
+				title="Properties of the selected object and of every one of its children"
+				defaultSize={{ width: 280, height: 200 }}
+				triggerClass={buttonVariants({ variant: 'default' })}
+			>
+				{#snippet trigger()}Open the properties{/snippet}
+				<p class="text-sm text-muted">Position, rotation and scale.</p>
 			</FloatingPanel>
 		</Card>
 	</div>
