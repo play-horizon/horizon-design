@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: CircularProgress. A playground over every prop, and rings of several sizes and values: the
-fill has round ends.
+fill has round ends, and a ring whose hole is under 32 px only announces its value.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -43,7 +43,14 @@ fill has round ends.
 			<CircularProgress value={72} valueText="72%" size={64} label="Build" />
 			<CircularProgress value={100} valueText="100%" size={64} label="Done" />
 			<CircularProgress value={90} size={48} strokeWidth={5} label="Download" hideLabel />
-			<CircularProgress value={40} size={32} strokeWidth={4} label="Sync" hideLabel />
+			<CircularProgress
+				value={40}
+				valueText="40%"
+				size={32}
+				strokeWidth={4}
+				label="Sync"
+				hideLabel
+			/>
 		</div>
 	</Card>
 </div>

@@ -1,8 +1,10 @@
 <!--
 @component
-A ring that fills with progress, with round ends, an optional value in its centre and a label under it. It
-is a `progressbar` named by `label`; `valueText`, the value formatted by the app (such as "72%"),
-is shown in the centre and announced instead of the raw number.
+A ring that fills with progress, with round ends, an optional value in its centre and a label under
+it. It is a `progressbar` named by `label`; `valueText`, the value formatted by the app (such as
+"72%"), is announced instead of the raw number, and shown in the centre when the ring's hole is at
+least 32 px across (a `size` of 44 with the default `strokeWidth`): a smaller ring only announces
+it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -35,7 +37,10 @@ is shown in the centre and announced instead of the raw number.
 		label: string;
 		/** Keeps `label` for assistive technology only, without showing it under the ring. */
 		hideLabel?: boolean;
-		/** The value as text, shown in the centre and announced, such as "72%". */
+		/**
+		 * The value as text, announced, and shown in the centre when the hole is at least 32 px
+		 * across, such as "72%".
+		 */
 		valueText?: string;
 		/** Replaces the centre's content. */
 		children?: Snippet;
@@ -46,6 +51,9 @@ is shown in the centre and announced instead of the raw number.
 	const labelId = $props.id();
 	const clamped = $derived(Math.min(Math.max(value, 0), max));
 	const progress = $derived(max > 0 ? clamped / max : 0);
+	// "100%" in the centre's semibold text-xs is 28 px wide: a smaller hole would let it spill
+	// over the ring.
+	const valueTextFits = $derived(size - 2 * strokeWidth >= 32);
 </script>
 
 <div class={cn('inline-flex flex-col items-center gap-1', className)}>
@@ -66,7 +74,7 @@ is shown in the centre and announced instead of the raw number.
 		<div class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
 			{#if children}
 				{@render children()}
-			{:else if valueText}
+			{:else if valueText && valueTextFits}
 				<span
 					class="text-xs font-semibold text-fg tabular-nums"
 					data-slot="circular-progress-value"
