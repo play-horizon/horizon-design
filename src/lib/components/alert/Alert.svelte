@@ -1,7 +1,9 @@
 <!--
 @component
-An inline message (a banner): a neutral, info, success, warning or error tint, an icon, a title
-and a description.
+An inline message (a banner): a neutral, info, success, warning or error tint, an icon centred on
+its first line and drawn in the tint's colour (the neutral one an info icon in the muted text
+colour, so stacked alerts line up), a title and a description. A long word wraps rather than
+overflowing it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -26,7 +28,7 @@ and a description.
 		title?: string;
 		/** The message's text, under the title. */
 		description?: string;
-		/** Replaces the variant's icon. */
+		/** Replaces the variant's icon; drawn in `currentColor`, it takes the tint's colour. */
 		icon?: Snippet;
 		/** More content under the description, such as an action. */
 		children?: Snippet;
@@ -47,6 +49,15 @@ and a description.
 		destructive: 'bg-danger-subtle border-danger-border'
 	};
 
+	const iconColours: Record<string, string> = {
+		default: 'text-muted',
+		info: 'text-info',
+		success: 'text-success',
+		warning: 'text-warning',
+		error: 'text-danger',
+		destructive: 'text-danger'
+	};
+
 	/** Warnings and errors interrupt assistive technology (`alert`); the others wait their turn. */
 	const urgent = $derived(
 		variant === 'warning' || variant === 'error' || variant === 'destructive'
@@ -60,30 +71,27 @@ and a description.
 	data-variant={variant}
 	{...rest}
 >
-	{#if icon}
-		<div class="mt-0.5 shrink-0" data-slot="alert-icon">
+	<!-- One line of the title tall, so the icon is centred on the first line of text. -->
+	<div
+		class={cn('flex h-[1lh] shrink-0 items-center', iconColours[variant])}
+		data-slot="alert-icon"
+	>
+		{#if icon}
 			{@render icon()}
-		</div>
-	{:else if variant === 'info'}
-		<div class="mt-0.5 shrink-0" data-slot="alert-icon">
+		{:else if variant === 'default' || variant === 'info'}
 			<MingcuteInformationLine class="size-4" aria-hidden="true" />
-		</div>
-	{:else if variant === 'success'}
-		<div class="mt-0.5 shrink-0" data-slot="alert-icon">
+		{:else if variant === 'success'}
 			<MingcuteCheckCircleLine class="size-4" aria-hidden="true" />
-		</div>
-	{:else if variant === 'warning'}
-		<div class="mt-0.5 shrink-0" data-slot="alert-icon">
+		{:else if variant === 'warning'}
 			<MingcuteAlertLine class="size-4" aria-hidden="true" />
-		</div>
-	{:else if variant === 'error' || variant === 'destructive'}
-		<div class="mt-0.5 shrink-0" data-slot="alert-icon">
+		{:else}
 			<MingcuteCloseCircleLine class="size-4" aria-hidden="true" />
-		</div>
-	{/if}
-	<div class="flex flex-col gap-0.5">
+		{/if}
+	</div>
+	<!-- A long word (a link, a file name) wraps instead of running out of the alert. -->
+	<div class="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
 		{#if title}
-			<p class="mb-1 leading-none font-semibold tracking-tight" data-slot="alert-title">
+			<p class="font-semibold tracking-tight" data-slot="alert-title">
 				{title}
 			</p>
 		{/if}
