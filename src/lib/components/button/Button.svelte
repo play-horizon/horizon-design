@@ -1,9 +1,12 @@
 <!--
 @component
 A button. `variant` sets its look (default, primary for the one main action, tint, ghost, danger,
-danger-solid, art over game art, link) and `size` its height (xs 22 px to lg 40 px; `icon-*` for square icon-only
-buttons, which need an `aria-label`). `loading` shows a spinner, disables it and sets
-`aria-busy`.
+danger-solid, art over game art, link) and `size` its height (xs 22 px to lg 40 px). A button
+shows text, with optional icons: an icon-only button is an `IconButton`. It is never wider than
+its container: a longer text is cut at its end (in a `<span class="truncate">`, with an
+ellipsis). A press shrinks it for a moment, unless motion is reduced. `loading` shows a spinner
+over the content, which it hides without taking it away (the button keeps its width, and its
+accessible name), disables it and sets `aria-busy`.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -24,9 +27,12 @@ buttons, which need an `aria-label`). `loading` shows a spinner, disables it and
 	}: {
 		/** The look. */
 		variant?: ButtonVariant;
-		/** The height, or a square `icon-*` size for an icon-only button. */
+		/** The height. */
 		size?: ButtonSize;
-		/** Shows a spinner and disables the button while an action runs. */
+		/**
+		 * Shows a spinner over the hidden content, so the width doesn't change, and disables the
+		 * button while an action runs.
+		 */
 		loading?: boolean;
 		/** Fully rounded ends. */
 		pill?: boolean;
@@ -36,7 +42,10 @@ buttons, which need an `aria-label`). `loading` shows a spinner, disables it and
 		disabled?: boolean;
 		/** The button's type in a form; `button` by default, so it never submits by accident. */
 		type?: 'button' | 'submit' | 'reset';
-		/** The button's content: its text, with optional icons. */
+		/**
+		 * The button's content: its text, with optional icons. A text that may run long (a
+		 * translation) in a `<span class="truncate">` ends in an ellipsis when cut short.
+		 */
 		children?: Snippet;
 		/** Other attributes of the button, such as `onclick` and `aria-label`. */
 		[key: string]: unknown;
@@ -44,7 +53,7 @@ buttons, which need an `aria-label`). `loading` shows a spinner, disables it and
 </script>
 
 <button
-	class={buttonVariants({ variant, size, pill, className })}
+	class={buttonVariants({ variant, size, pill, className: ['relative', className] })}
 	data-slot="button"
 	data-variant={variant}
 	{type}
@@ -52,8 +61,22 @@ buttons, which need an `aria-label`). `loading` shows a spinner, disables it and
 	disabled={loading || disabled}
 	{...rest}
 >
+	<!-- The content stays in the layout and in the accessibility tree while loading, only
+	     transparent, so the button keeps its width and its name. It may shrink below its text's
+	     width, which it clips: a text run of a flex row can't end in an ellipsis, an element of its
+	     own can. -->
+	<span
+		class={[
+			'inline-flex min-w-0 items-center gap-[inherit] overflow-hidden',
+			loading && 'opacity-0'
+		]}
+		data-slot="button-content"
+	>
+		{@render children?.()}
+	</span>
 	{#if loading}
-		<Spinner aria-hidden="true" />
+		<span class="absolute inset-0 grid place-items-center" data-slot="button-spinner">
+			<Spinner aria-hidden="true" />
+		</span>
 	{/if}
-	{@render children?.()}
 </button>
