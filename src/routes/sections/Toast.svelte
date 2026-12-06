@@ -1,8 +1,8 @@
 <!--
 @component
 Docs: Toast. A playground over a toast (its type, title, description and duration) and the
-toaster's placement, then a button per type, and a loading toast that turns into a success. Each
-toast's close button carries a tooltip with its name.
+toaster's placement, then a button per type, a loading toast that turns into a success, and a
+toast that stays until it is closed. Each toast's close button carries a tooltip with its name.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
@@ -57,7 +57,7 @@ toast's close button carries a tooltip with its name.
 
 <div class="grid gap-4">
 	<Playground
-		description="Show a toast with these values; hover it to see its close button."
+		description="Show a toast with these values; hover it to see its close button (on a touch screen it always shows)."
 		controls={{
 			type: choice(types),
 			title: text('Update available'),
@@ -107,6 +107,22 @@ toast's close button carries a tooltip with its name.
 		<Button onclick={showLoadingToast}>
 			<MingcuteLoading3Fill aria-hidden="true" />
 			Save
+		</Button>
+	</Card>
+	<Card
+		title="Until closed"
+		description="With an endless duration, a toast stays until it is closed."
+	>
+		<Button
+			onclick={() =>
+				toaster.create({
+					type: 'warning',
+					title: 'Connection lost',
+					description: 'Your changes are kept until it comes back.',
+					duration: Infinity
+				})}
+		>
+			Show a lasting toast
 		</Button>
 	</Card>
 </div>

@@ -1,16 +1,19 @@
 <!--
 @component
 One toast message: an info, success, warning or error tint (or, while loading, a neutral one with
-a spinner), a title, a description and a close button named by `closeLabel`, its tooltip and its
-accessible name.
+a spinner), a title, a description and a close button (a small `IconButton`, on the title's first
+line) named by `closeLabel`, its tooltip and its accessible name. Where the pointer can hover, the
+close button shows while the toast is hovered or the button has the keyboard focus; on a touch
+screen it always shows.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Toast } from '@ark-ui/svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
+	import IconButton from '../icon-button/IconButton.svelte';
 	import Spinner from '../spinner/Spinner.svelte';
-	import Tooltip from '../tooltip/Tooltip.svelte';
 
 	let {
 		class: className = '',
@@ -52,7 +55,8 @@ accessible name.
 	class={cn(
 		// Ark positions and stacks toasts through these variables.
 		'z-(--z-index,auto) [height:var(--height,auto)] [translate:0_var(--y,0)] [scale:var(--scale,1)] opacity-(--opacity,1) transition-[translate,opacity,scale,height] duration-400 ease-emphasized',
-		'group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-xl border bg-raised bg-linear-to-r p-4 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-primary',
+		'group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-xl border bg-raised bg-linear-to-r p-4 shadow-md',
+		focusRing.control,
 		typeStyles[type],
 		className
 	)}
@@ -62,9 +66,10 @@ accessible name.
 	{#if type === 'loading'}
 		<Spinner class="mt-px shrink-0 text-muted" />
 	{/if}
-	<div class="flex flex-1 flex-col gap-1">
+	<!-- Clear of the close button: its 12 px inset and 26 px width, less the toast's 16 px padding. -->
+	<div class="flex min-w-0 flex-1 flex-col gap-1 pr-6">
 		{#if title}
-			<Toast.Title class="text-sm leading-none font-semibold tracking-tight">
+			<Toast.Title class="text-sm font-semibold">
 				{title}
 			</Toast.Title>
 		{/if}
@@ -77,15 +82,19 @@ accessible name.
 			{@render children()}
 		{/if}
 	</div>
-	<Tooltip content={closeLabel}>
-		{#snippet trigger(props)}
-			<Toast.CloseTrigger
-				{...props}
-				aria-label={closeLabel}
-				class="absolute top-2 right-2 rounded p-1 text-muted opacity-0 transition-opacity outline-none group-hover:opacity-70 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary"
+	<!-- Centred on the title's first line: the toast's 16 px padding plus half the title's 18 px
+	     line, less half the 26 px button. -->
+	<Toast.CloseTrigger>
+		{#snippet asChild(props)}
+			<IconButton
+				{...props()}
+				label={closeLabel}
+				size="sm"
+				class="absolute top-3 right-3 text-muted transition-[color,opacity] group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+				data-slot="toast-close"
 			>
-				<MingcuteCloseLine class="size-3.5" aria-hidden="true" />
-			</Toast.CloseTrigger>
+				<MingcuteCloseLine aria-hidden="true" />
+			</IconButton>
 		{/snippet}
-	</Tooltip>
+	</Toast.CloseTrigger>
 </Toast.Root>
