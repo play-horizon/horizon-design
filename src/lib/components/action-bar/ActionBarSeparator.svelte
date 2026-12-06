@@ -17,7 +17,7 @@ A vertical divider between groups of actions in an `ActionBar`.
 </script>
 
 <div
-	class={cn('mx-1 h-6 w-px bg-border', className)}
+	class={cn('mx-1 h-6 w-px shrink-0 bg-border', className)}
 	role="separator"
 	aria-orientation="vertical"
 	data-slot="action-bar-separator"
