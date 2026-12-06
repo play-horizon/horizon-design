@@ -3,13 +3,42 @@
 A person's avatar: their image, or their initials on a coloured disc while it loads or when there
 is none. With `alt` (the person's name) it is one image of that name for assistive technology;
 without, it is decorative, for when the name is written next to it. The disc's colour is one of
-five avatar tones: `tone`, or one picked from the initials so the same person always gets the
-same colour. It has the same size with or without an image, at every `size`.
+five avatar tones: `tone`, or one picked from `personId`, the stable id of whom it shows (a
+person, a studio), so they always get the same colour, and two people with the same initials
+their own; one of the two is required. It has the same size with or without an image, at every
+`size`.
 -->
+<script lang="ts" module>
+	import type { AvatarTone } from './tone';
+
+	/** The props an avatar takes whatever gives its colour. */
+	interface CommonProps {
+		/** Classes merged onto the avatar. */
+		class?: string;
+		/** The image's URL. */
+		src?: string;
+		/** The person's name, when nothing next to the avatar says it; empty for a decorative avatar. */
+		alt?: string;
+		/** The initials shown without an image. */
+		fallback?: string;
+		/** The diameter, from `xs` (18 px) to `xl` (64 px). */
+		size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+		/** Other props of Ark's `Avatar.Root`. */
+		[key: string]: unknown;
+	}
+
+	/**
+	 * The props of `Avatar`: its colour comes from `personId`, the stable id of whom it shows (a
+	 * person's account id, a studio's), or from `tone`, which wins.
+	 */
+	export type AvatarProps = CommonProps &
+		({ personId: string; tone?: AvatarTone } | { personId?: string; tone: AvatarTone });
+</script>
+
 <script lang="ts">
 	import { Avatar } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
-	import { toneOf, type AvatarTone } from './tone';
+	import { toneOf } from './tone';
 
 	const sizes = {
 		xs: 'size-4.5 text-[0.5rem]',
@@ -32,25 +61,11 @@ same colour. It has the same size with or without an image, at every `size`.
 		src,
 		alt = '',
 		fallback = '',
+		personId = '',
 		tone,
 		size = 'md',
 		...rest
-	}: {
-		/** Classes merged onto the avatar. */
-		class?: string;
-		/** The image's URL. */
-		src?: string;
-		/** The person's name, when nothing next to the avatar says it; empty for a decorative avatar. */
-		alt?: string;
-		/** The initials shown without an image. */
-		fallback?: string;
-		/** The disc's colour; picked from the initials when unset. */
-		tone?: AvatarTone;
-		/** The diameter, from `xs` (18 px) to `xl` (64 px). */
-		size?: keyof typeof sizes;
-		/** Other props of Ark's `Avatar.Root`, such as `title`. */
-		[key: string]: unknown;
-	} = $props();
+	}: AvatarProps = $props();
 </script>
 
 <Avatar.Root
@@ -73,7 +88,7 @@ same colour. It has the same size with or without an image, at every `size`.
 	<Avatar.Fallback
 		class={cn(
 			'flex size-full items-center justify-center font-bold text-on-art [font-stretch:normal]',
-			tones[tone ?? toneOf(fallback)]
+			tones[tone ?? toneOf(personId)]
 		)}
 		data-slot="avatar-fallback"
 	>
