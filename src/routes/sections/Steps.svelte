@@ -1,8 +1,9 @@
 <!--
 @component
 Docs: Steps. A playground over the flow (two to five steps, linear or free, the back and next
-labels, the completed content), then a three-step sign-up whose current step is bound, and the
-flow once every step is done.
+labels, the completed content), then a three-step sign-up whose current step is bound, a linear
+flow, and the flow once every step is done. On a phone, a step other than the current one shows
+its title as its tooltip.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -37,7 +38,7 @@ flow once every step is done.
 		controls={{
 			count: number(3, { min: 2, max: 5 }),
 			linear: boolean(),
-			prevLabel: text('Back'),
+			previousLabel: text('Back'),
 			nextLabel: text('Next'),
 			completedContent: boolean(true)
 		}}
@@ -46,7 +47,7 @@ flow once every step is done.
 			<Steps
 				class="w-full"
 				linear={values.linear}
-				prevLabel={values.prevLabel}
+				previousLabel={values.previousLabel}
 				nextLabel={values.nextLabel}
 				completedContent={values.completedContent ? completed : undefined}
 				steps={titles
@@ -59,7 +60,7 @@ flow once every step is done.
 		<Steps
 			bind:step
 			completedContent={completed}
-			prevLabel="Back"
+			previousLabel="Back"
 			nextLabel="Next"
 			steps={[
 				{ id: 'account', title: 'Account', content: accountContent },
@@ -69,11 +70,26 @@ flow once every step is done.
 		/>
 		<p class="mt-3 text-xs text-muted">Current step: {step}</p>
 	</Card>
+	<Card
+		title="Linear"
+		description="Back and next move through the steps; the other steps' triggers are disabled."
+	>
+		<Steps
+			linear
+			previousLabel="Back"
+			nextLabel="Next"
+			steps={[
+				{ id: 'account', title: 'Account', content: accountContent },
+				{ id: 'profile', title: 'Profile', content: profileContent },
+				{ id: 'review', title: 'Review', content: reviewContent }
+			]}
+		/>
+	</Card>
 	<Card title="Completed" description="Once every step is done, step equals the step count.">
 		<Steps
 			step={3}
 			completedContent={completed}
-			prevLabel="Back"
+			previousLabel="Back"
 			nextLabel="Next"
 			steps={[
 				{ id: 'account', title: 'Account', content: accountContent },
