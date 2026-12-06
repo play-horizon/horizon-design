@@ -1,7 +1,8 @@
 <!--
 @component
-Docs: Calendar. A playground over every prop, and the three selection modes side by side. The day
-view always shows six weeks, and the month and year views (open them with the title) keep its size.
+Docs: Calendar. A playground over every prop, the three selection modes side by side, a range, a
+calendar with smaller cells and a disabled one. The day view always shows six weeks, and the month
+and year views (open them with the title) keep its size.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -25,9 +26,10 @@ view always shows six weeks, and the month and year views (open them with the ti
 			day.selected ? `${day.valueText}, chosen` : day.valueText,
 		prevTrigger: (view: keyof typeof periods) => `Previous ${periods[view]}`,
 		nextTrigger: (view: keyof typeof periods) => `Next ${periods[view]}`,
-		viewTrigger: (_view: string, nextView: string | undefined) =>
-			`show the ${nextView ?? 'day'} view`,
-		tableRoleDescription: (view: keyof typeof tables) => tables[view]
+		viewTrigger: (_view: string, nextView: string | undefined) => `show the ${nextView} view`,
+		content: 'Calendar',
+		tableRoleDescription: (view: keyof typeof tables) => tables[view],
+		visibleRange: (start: string, end: string) => `${start} – ${end}`
 	};
 
 	const modes = ['single', 'multiple', 'range'] as const;
@@ -71,5 +73,19 @@ view always shows six weeks, and the month and year views (open them with the ti
 				</div>
 			{/each}
 		</div>
+	</Card>
+	<Card title="A range" description="The days between its ends are filled, one band per week.">
+		<Calendar
+			{translations}
+			locale="en-GB"
+			selectionMode="range"
+			defaultValue={[parseDate('2026-03-10'), parseDate('2026-03-19')]}
+		/>
+	</Card>
+	<Card title="Cell size" description="28 px cells, set through --cell-size.">
+		<Calendar {translations} class="[--cell-size:--spacing(7)]" />
+	</Card>
+	<Card title="Disabled">
+		<Calendar {translations} disabled />
 	</Card>
 </div>

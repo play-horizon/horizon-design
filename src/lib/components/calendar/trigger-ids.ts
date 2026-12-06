@@ -12,10 +12,10 @@ export interface CalendarTriggerIds {
 	nextTrigger: (view: DatePickerDateView) => string;
 }
 
-/** The ids of the previous and next buttons of the calendar whose unique id is `uid`. */
-export function calendarTriggerIds(uid: string): CalendarTriggerIds {
+/** The ids of the previous and next buttons of the calendar whose unique id is `componentId`. */
+export function calendarTriggerIds(componentId: string): CalendarTriggerIds {
 	return {
-		prevTrigger: (view) => `${uid}-previous-${view}`,
-		nextTrigger: (view) => `${uid}-next-${view}`
+		prevTrigger: (view) => `${componentId}-previous-${view}`,
+		nextTrigger: (view) => `${componentId}-next-${view}`
 	};
 }
