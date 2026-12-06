@@ -1,11 +1,11 @@
 <!--
 @component
-Docs: FileUpload. A playground over its texts, the accepted files and its states, listing the
-files it accepts and rejects, then a dropzone with a label and a hint, a bare one, and a disabled
-one.
+Docs: FileUpload. A playground over its texts, the accepted files and its states, the files it
+holds listed under it (the rejected ones with why), then a dropzone with a label and a hint, a
+bare one, and a disabled one.
 -->
 <script lang="ts">
-	import type { FileUploadFileAcceptDetails, FileUploadFileRejectDetails } from '@ark-ui/svelte';
+	import type { FileUploadFileError } from '@ark-ui/svelte';
 	import { Card } from '#lib/components/card/index.js';
 	import { FileUpload } from '#lib/components/file-upload/index.js';
 	import Playground from '../playground/Playground.svelte';
@@ -17,25 +17,26 @@ one.
 		audio: 'audio/*'
 	};
 
-	let accepted = $state.raw<string[]>([]);
-	let rejected = $state.raw<string[]>([]);
+	const errors: Record<string, string> = {
+		FILE_INVALID_TYPE: 'Not an accepted type',
+		FILE_TOO_LARGE: 'Too large',
+		FILE_TOO_SMALL: 'Too small',
+		TOO_MANY_FILES: 'Too many files',
+		FILE_EXISTS: 'Already added',
+		FILE_INVALID: 'Not a valid file'
+	};
 
-	function onFileAccept(details: FileUploadFileAcceptDetails) {
-		accepted = details.files.map((file) => file.name);
-	}
-
-	function onFileReject(details: FileUploadFileRejectDetails) {
-		rejected = details.files.map(({ file, errors }) => `${file.name} (${errors.join(', ')})`);
-	}
+	const removeLabel = (file: File) => `Remove ${file.name}`;
+	const errorText = (error: FileUploadFileError) => errors[error] ?? error;
 </script>
 
 <div class="grid gap-4">
 	<Playground
-		description="Drop or browse files: the page lists what it accepts and rejects."
+		description="Drop or browse files: it lists the files it accepts and those it rejects."
 		controls={{
 			label: text('Attachments'),
 			prompt: text('Drop files here or click to browse'),
-			hint: text('PNG, JPEG or WebP, up to 5 MB'),
+			hint: text('PNG, JPEG or WebP, up to 5 MiB'),
 			accept: choice(['any', 'images', 'audio'] as const, 'images'),
 			maxFiles: number(3, { min: 1, max: 10 }),
 			maxFileSizeMiB: number(5, { min: 1, max: 100 }),
@@ -45,7 +46,7 @@ one.
 		}}
 	>
 		{#snippet example(values)}
-			<div class="grid w-full max-w-md gap-3">
+			<div class="w-full max-w-md">
 				<FileUpload
 					label={values.label || undefined}
 					prompt={values.prompt}
@@ -56,13 +57,9 @@ one.
 					allowDrop={values.allowDrop}
 					directory={values.directory}
 					disabled={values.disabled}
-					{onFileAccept}
-					{onFileReject}
+					{removeLabel}
+					{errorText}
 				/>
-				<div class="grid gap-1 text-xs">
-					<p class="text-muted">Accepted: {accepted.join(', ') || 'none'}</p>
-					<p class="text-muted">Rejected: {rejected.join(', ') || 'none'}</p>
-				</div>
 			</div>
 		{/snippet}
 	</Playground>
@@ -74,13 +71,22 @@ one.
 				hint="PNG or WebP, 512 × 512"
 				accept="image/png,image/webp"
 				maxFiles={1}
+				{removeLabel}
+				{errorText}
 			/>
 		</Card>
 		<Card title="Prompt only">
-			<FileUpload prompt="Drop files here or click to browse" />
+			<FileUpload prompt="Drop files here or click to browse" {removeLabel} {errorText} />
 		</Card>
 		<Card title="Disabled">
-			<FileUpload label="Soundtrack" prompt="Uploads are paused" hint="Audio files" disabled />
+			<FileUpload
+				label="Soundtrack"
+				prompt="Uploads are paused"
+				hint="Audio files"
+				disabled
+				{removeLabel}
+				{errorText}
+			/>
 		</Card>
 	</div>
 </div>
