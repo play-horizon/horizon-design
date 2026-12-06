@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: Breadcrumb. A playground over its props (the trail's name and how deep it goes), then trails
-of one, two and five pages, the last wrapping in a narrow column.
+of one, two and five pages, the last wrapping in a narrow column, and pages with long names cut
+short.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -39,6 +40,27 @@ of one, two and five pages, the last wrapping in a narrow column.
 			<Breadcrumb label="Five pages" items={trail(5)} />
 			<div class="max-w-44 rounded-md border border-dashed border-border p-2">
 				<Breadcrumb label="Wrapping trail" items={trail(5)} />
+			</div>
+		</div>
+	</Card>
+	<Card
+		title="Long names"
+		description="A name past 12 rem, or wider than the trail, is cut short with an ellipsis."
+	>
+		<div class="grid gap-3">
+			<Breadcrumb
+				label="Long names"
+				items={[
+					{ label: 'Home', href: here },
+					{ label: 'Games published by the studios you follow', href: here },
+					{ label: 'Sky Racer: the definitive championship edition' }
+				]}
+			/>
+			<div class="max-w-44 rounded-md border border-dashed border-border p-2">
+				<Breadcrumb
+					label="Long name in a narrow column"
+					items={[{ label: 'Home', href: here }, { label: 'A page with a very long name' }]}
+				/>
 			</div>
 		</div>
 	</Card>
