@@ -3,7 +3,8 @@
 A game in a list: its 16:9 thumbnail and its name. It is interactive only when given something to
 do: with `href`, the name is a link; with `onclick`, a button; either covers the whole card (hover
 lift, focus ring), while controls drawn on it (`action`, `corner`) stay their own buttons. With
-neither, it is a plain display: no hover, no focus.
+neither, it is a plain display: no hover, no focus. A long name truncates on one line; the card
+keeps the width its container gives it.
 
 - `default`: the art, then the name and a `meta` line (tags, status) under it; `overlay` draws
   at the art's top left (a `PlayerCount`), `corner` at its top right (an `AvatarStack`).
@@ -16,6 +17,7 @@ both themes.
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
 		name,
@@ -55,11 +57,13 @@ both themes.
 	} = $props();
 
 	const interactive = $derived(Boolean(href || onclick));
-	// The art lifts on hover only when the card leads somewhere.
+	// The art (the whole card, for `feature`) lifts on hover only when the card leads somewhere.
 	const lift = $derived(interactive && 'group-hover:-translate-y-0.5 group-hover:shadow-md');
 	// The link's ::after covers the card, so a click anywhere follows it; focus rings the card.
-	const stretched =
-		'outline-none after:absolute after:inset-0 after:z-1 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-background';
+	const stretched = cn(
+		'after:absolute after:inset-0 after:z-1 after:rounded-lg',
+		focusRing.stretched
+	);
 </script>
 
 {#snippet title(extra: string)}
@@ -74,20 +78,24 @@ both themes.
 {/snippet}
 
 {#if variant === 'feature'}
+	<!-- The card itself is the link's containing block and clips nothing, so the focus ring drawn
+	     around it shows; the art inside clips itself. -->
 	<div
-		class={cn('group relative min-w-0', className)}
+		class={cn(
+			'group relative min-w-0 rounded-lg shadow-sm transition-[translate,box-shadow] duration-200 ease-standard',
+			lift,
+			className
+		)}
 		data-slot="game-card"
 		data-variant="feature"
 		data-interactive={interactive || undefined}
 	>
+		<!-- The art, its scrim and the name bar share one grid cell, its one column no wider than
+		     the card, so a long name truncates instead of widening it. -->
 		<div
-			class={cn(
-				'relative grid aspect-video overflow-hidden rounded-lg bg-sunken shadow-sm transition-[transform,box-shadow] duration-200 ease-standard',
-				lift
-			)}
+			class="grid aspect-video grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg bg-sunken"
+			data-slot="game-card-art"
 		>
-			<!-- The art, its scrim and the name bar share one grid cell, none of them positioned, so
-			     the link's ::after is placed against this container and covers the whole card. -->
 			{#if thumbnail}
 				<img src={thumbnail} alt="" class="col-start-1 row-start-1 size-full object-cover" />
 			{/if}
@@ -103,7 +111,7 @@ both themes.
 					/>
 				{/if}
 				<div class="min-w-0 flex-1 text-on-art">
-					{@render title('block truncate text-md font-bold')}
+					{@render title('block w-full truncate text-md font-bold')}
 					{#if meta}
 						<div class="truncate text-xs opacity-85">{@render meta()}</div>
 					{/if}
@@ -123,9 +131,10 @@ both themes.
 	>
 		<div
 			class={cn(
-				'relative aspect-video overflow-hidden rounded-lg bg-sunken shadow-sm transition-[transform,box-shadow] duration-200 ease-standard',
+				'relative aspect-video overflow-hidden rounded-lg bg-sunken shadow-sm transition-[translate,box-shadow] duration-200 ease-standard',
 				lift
 			)}
+			data-slot="game-card-art"
 		>
 			{#if thumbnail}
 				<img src={thumbnail} alt="" class="absolute inset-0 size-full object-cover" />
@@ -138,7 +147,7 @@ both themes.
 			{/if}
 		</div>
 		<div class="min-w-0">
-			{@render title('text-fg block truncate text-base font-semibold')}
+			{@render title('block w-full truncate text-base font-semibold text-fg')}
 			{#if meta}
 				<div class="relative z-2 mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted">
 					{@render meta()}
