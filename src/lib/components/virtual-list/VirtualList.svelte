@@ -9,11 +9,13 @@ active row an `aria-activedescendant` names, so the id it points at always exist
 has the focus, which unmounting would lose.
 
 Call `scrollToIndex(index)` (through `bind:this`) to bring a row into view, such as the active
-row of a keyboard-driven list.
+row of a keyboard-driven list. Focused from the keyboard (with a `tabindex`, so the arrow keys
+scroll it), the list draws its focus ring 2 px inside it, where its own clipping can't hide it.
 -->
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 	import { visibleRange } from './range';
 
@@ -87,7 +89,7 @@ row of a keyboard-driven list.
 	data-slot="virtual-list"
 	{...rest}
 	{@attach measure}
-	class={cn('relative overflow-auto', className)}
+	class={cn('relative overflow-auto', focusRing.row, className)}
 	onscroll={(event) => {
 		scrollTop = event.currentTarget.scrollTop;
 		onscroll?.(event);
