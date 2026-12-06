@@ -1,7 +1,7 @@
 <!--
 @component
-Docs: Item. A playground over every prop, a menu of rows that are buttons or links, and a list of
-plain rows that only display.
+Docs: Item. A playground over every prop, a menu of rows that are buttons or links, a list of
+plain rows that only display, and long labels in a narrow column, wrapped or cut short.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -64,4 +64,16 @@ plain rows that only display.
 			</div>
 		</Card>
 	</div>
+	<Card title="Long labels" description="A long word wraps; a label with truncate is cut short.">
+		<div class="flex w-56 flex-col gap-0.5" data-testid="long-labels">
+			<Item onclick={() => (pressed = 'Long')}>
+				<MingcuteSettings1Line class="size-4 text-muted" aria-hidden="true" />
+				<span class="text-sm">Settings_of_the_published_version_of_the_world</span>
+			</Item>
+			<Item href="#top">
+				<MingcuteUser1Line class="size-4 text-muted" aria-hidden="true" />
+				<span class="truncate text-sm">Profile of a person with a very long display name</span>
+			</Item>
+		</div>
+	</Card>
 </div>
