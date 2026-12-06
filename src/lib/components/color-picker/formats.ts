@@ -1,7 +1,7 @@
 /**
  * The colour formats `ColorPicker` writes a colour in: 8-digit hex (the alpha always written, `FF`
- * when opaque), `rgba()`, `hsla()` and `hsba()`, rounded for reading; and the hex text a person
- * types, read back into a colour.
+ * when opaque), `rgba()`, `hsla()` and `hsba()`, rounded for reading (with the rounding it
+ * announces its channels with); and the hex text a person types, read back into a colour.
  * @module
  */
 import { parseColor, type ColorPickerColor } from '@ark-ui/svelte';
@@ -9,8 +9,12 @@ import { parseColor, type ColorPickerColor } from '@ark-ui/svelte';
 /** A format the picker can show a colour in. */
 export type ColorFormat = 'hexa' | 'rgba' | 'hsla' | 'hsba';
 
-/** Rounds to at most `digits` decimals, without trailing zeros. */
-function round(value: number, digits = 0): number {
+/**
+ * Rounds to at most `digits` decimals, without trailing zeros: the values written and announced.
+ *
+ * @example round(98.0392, 0) // 98
+ */
+export function round(value: number, digits = 0): number {
 	const scale = 10 ** digits;
 	return Math.round(value * scale) / scale;
 }

@@ -1,10 +1,15 @@
 /**
- * Tests of `ColorPicker`: every control takes its accessible name from `labels`, the area and
- * sliders announce their role and values from `labels` rather than from Ark's English, the hex
+ * Tests of `ColorPicker`: every control takes its accessible name from `labels` (the trigger its
+ * tooltip's text even beside a visible label, which names the hex field), the area and sliders
+ * announce their role and rounded values from `labels` rather than from Ark's English, the hex
  * fields show and take 8 digits (FF when no alpha is typed), the colour is written in each of
- * `formats`, and the presets sit on one line, or nowhere when there are none.
+ * `formats` with a copy button, the presets are named in tooltips, the chosen one pressed, or left
+ * out when there are none, a disabled picker marks its label and its control and keeps its trigger
+ * focusable, and the names of its icon-only controls (the trigger, the swatches) are required by
+ * the types.
  * @module
  */
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { parseColor } from '@ark-ui/svelte';
@@ -22,7 +27,9 @@ const labels = {
 	alphaValue: (alpha: number) => `${alpha * 100} percent`,
 	hex: 'Hex',
 	swatch: (color: string) => `Use ${color}`,
-	formats: 'Colour values'
+	formats: 'Colour values',
+	format: (format: string) => format.toUpperCase(),
+	copy: (value: string, copied: boolean) => (copied ? 'Copied' : `Copy ${value}`)
 };
 
 describe('ColorPicker', () => {
@@ -87,7 +94,7 @@ describe('ColorPicker', () => {
 		expect(field.value).toBe('#22C55EFF');
 	});
 
-	it('writes the colour in each format, and offers its presets on one line', async () => {
+	it('writes the colour in each format with a copy button, and offers its presets', async () => {
 		const { getByRole } = render(ColorPicker, {
 			labels,
 			defaultValue: parseColor('#ff000080'),
@@ -95,13 +102,31 @@ describe('ColorPicker', () => {
 		});
 		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
 		const values = await waitFor(() => getByRole('list', { name: 'Colour values' }));
-		expect([...values.querySelectorAll('li')].map((item) => item.textContent)).toEqual([
+		const fields = values.querySelectorAll('input');
+		expect([...fields].map((field) => field.value)).toEqual([
 			'#FF000080',
 			'rgba(255, 0, 0, 0.5)',
 			'hsla(0, 100%, 50%, 0.5)'
 		]);
-		const swatches = document.querySelector('[data-slot="color-picker-swatches"]');
-		expect(swatches?.classList.contains('grid-flow-col')).toBe(true);
+		expect(getByRole('textbox', { name: 'RGBA' })).toBe(fields[1]);
+		expect(getByRole('button', { name: 'Copy rgba(255, 0, 0, 0.5)' })).toBeTruthy();
+		expect(getByRole('button', { name: 'Use #000000' })).toBeTruthy();
+	});
+
+	it('presses the swatch of the chosen colour, and only it', async () => {
+		const { getByRole } = render(ColorPicker, {
+			labels,
+			defaultValue: parseColor('#000000'),
+			swatches: ['#000000', '#ffffff']
+		});
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		const black = await waitFor(() => getByRole('button', { name: 'Use #000000' }));
+		const white = getByRole('button', { name: 'Use #ffffff' });
+		expect(black.getAttribute('aria-pressed')).toBe('true');
+		expect(white.getAttribute('aria-pressed')).toBe('false');
+		await fireEvent.click(white);
+		await waitFor(() => expect(white.getAttribute('aria-pressed')).toBe('true'));
+		expect(black.getAttribute('aria-pressed')).toBe('false');
 	});
 
 	it('leaves out the values and the presets when given none', async () => {
@@ -123,5 +148,68 @@ describe('ColorPicker', () => {
 		expect(button.getAttribute('data-scope')).toBe('color-picker');
 		expect(button.getAttribute('data-part')).toBe('trigger');
 		expect(button.getAttribute('aria-controls')).toBeTruthy();
+	});
+
+	it('names its trigger by its tooltip text, and the hex field by the visible label', async () => {
+		const { getByRole, getByText } = render(ColorPicker, { label: 'Material colour', labels });
+		const trigger = getByRole('button', { name: 'Choose a colour' });
+		await expectTooltip(trigger, 'Choose a colour');
+		const field = getByRole('textbox', { name: 'Material colour Hex' });
+		await fireEvent.click(getByText('Material colour'));
+		expect(document.activeElement).toBe(field);
+	});
+
+	it('announces the area and the hue rounded, and the alpha to two decimals', async () => {
+		// #737efa4d: hue 235.11°, saturation 54%, brightness 98.04%, alpha 77 / 255 = 0.302.
+		const { getByRole } = render(ColorPicker, {
+			labels: { ...labels, alphaValue: (alpha: number) => `alpha ${alpha}` },
+			defaultValue: parseColor('#737efa4d')
+		});
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		const area = await waitFor(() => getByRole('slider', { name: 'Saturation and brightness' }));
+		expect(area.getAttribute('aria-valuetext')).toBe('S 54 B 98');
+		expect(getByRole('slider', { name: 'Hue' }).getAttribute('aria-valuetext')).toBe('235 degrees');
+		expect(getByRole('slider', { name: 'Opacity' }).getAttribute('aria-valuetext')).toBe(
+			'alpha 0.3'
+		);
+	});
+
+	it('names each preset in a tooltip, and marks the chosen one', async () => {
+		const { getByRole } = render(ColorPicker, {
+			labels,
+			defaultValue: parseColor('#ffffff'),
+			swatches: ['#000000', '#ffffff']
+		});
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		const white = await waitFor(() => getByRole('button', { name: 'Use #ffffff' }));
+		expect(white.getAttribute('data-state')).toBe('checked');
+		expect(getByRole('button', { name: 'Use #000000' }).getAttribute('data-state')).toBe(
+			'unchecked'
+		);
+		await expectTooltip(white, 'Use #ffffff', 'pointer');
+	});
+
+	it('marks its label and its control disabled, its trigger off but focusable', async () => {
+		const { getByRole } = render(ColorPicker, { label: 'Material colour', labels, disabled: true });
+		expect(document.querySelector('[data-part="label"]')?.hasAttribute('data-disabled')).toBe(true);
+		expect(document.querySelector('[data-part="control"]')?.hasAttribute('data-disabled')).toBe(
+			true
+		);
+		const trigger = getByRole('button', { name: 'Choose a colour' });
+		expect(trigger.getAttribute('aria-disabled')).toBe('true');
+		expect(trigger.hasAttribute('disabled')).toBe(false);
+		await fireEvent.click(trigger);
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('requires the names of its icon-only trigger and swatches', () => {
+		const { trigger, ...withoutTrigger } = labels;
+		const { swatch, ...withoutSwatch } = labels;
+		// @ts-expect-error the trigger's name, its tooltip, is required.
+		const noTrigger: ComponentProps<typeof ColorPicker> = { labels: withoutTrigger };
+		// @ts-expect-error the swatches' names, their tooltips, are required.
+		const noSwatch: ComponentProps<typeof ColorPicker> = { labels: withoutSwatch };
+		expect([trigger, swatch('#FFFFFF')]).toEqual(['Choose a colour', 'Use #FFFFFF']);
+		expect([noTrigger.labels.hex, noSwatch.labels.hex]).toEqual(['Hex', 'Hex']);
 	});
 });

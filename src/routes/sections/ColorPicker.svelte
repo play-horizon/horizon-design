@@ -1,8 +1,8 @@
 <!--
 @component
-Docs: ColorPicker. A playground over every prop (the formats written under the controls, the preset
-swatches on one line, or none), and every variant side by side: all formats with presets, hex and
-RGBA only, and no formats and no presets.
+Docs: ColorPicker. A playground over every prop (the formats written under the controls, each with
+its copy button, the preset swatches, or none), and every variant side by side: all formats with
+presets, hex and RGBA only, two presets, no formats and no presets, and a disabled picker.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -22,7 +22,10 @@ RGBA only, and no formats and no presets.
 		alphaValue: (alpha: number) => `${Math.round(alpha * 100)}%`,
 		hex: 'Hex',
 		swatch: (color: string) => `Use ${color}`,
-		formats: 'Colour values'
+		formats: 'Colour values',
+		format: (format: ColorFormat) =>
+			({ hexa: 'Hex', rgba: 'RGBA', hsla: 'HSLA', hsba: 'HSBA' })[format],
+		copy: (value: string, copied: boolean) => (copied ? 'Copied' : `Copy ${value}`)
 	};
 
 	// A colour picker's values are content (a material's colour), not interface colours.
@@ -92,6 +95,14 @@ RGBA only, and no formats and no presets.
 				defaultValue={parseColor('#3b82f6')}
 				formats={[]}
 			/>
+			<ColorPicker
+				label="Two presets"
+				{labels}
+				defaultValue={parseColor('#ffffff')}
+				formats={formatSets['hex, rgba']}
+				swatches={presets.slice(6, 8)}
+			/>
+			<ColorPicker label="Disabled" {labels} defaultValue={parseColor('#8b5cf6')} disabled />
 		</div>
 	</Card>
 </div>

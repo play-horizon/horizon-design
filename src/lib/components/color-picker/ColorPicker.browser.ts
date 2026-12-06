@@ -1,0 +1,133 @@
+/**
+ * Browser tests of `ColorPicker`, on its docs page: the hue and alpha thumbs are centred on their
+ * tracks, the presets are 24 px squares (eight of them as two) with the chosen one ringed, the
+ * values and their copy buttons fit the popover, a disabled picker dims its label, its field and
+ * its trigger by half, the hex field and the trigger are medium controls and the popover's fields
+ * small ones, and the keyboard draws the field ring on the hex fields and the control ring on the
+ * trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's.
+ * @module
+ */
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { boxOf, cardTitled, focusRingOf, openDocsPage, styleOf } from '../../../test/browser.js';
+
+/** Opens the picker `picker` and resolves with its popover, once its opening animation has ended. */
+async function openPicker(page: Page, picker: Locator): Promise<Locator> {
+	await picker.locator('[data-part=trigger]').click();
+	const content = page.locator('[data-slot=color-picker-content][data-state=open]');
+	await content.waitFor();
+	// Measured where it rests: its zoom-in (even cut short under reduced motion) scales it until it
+	// ends.
+	await content.evaluate((element) =>
+		Promise.all(element.getAnimations().map((animation) => animation.finished))
+	);
+	return content;
+}
+
+test('the hue and alpha thumbs are centred on their tracks', async ({ page }) => {
+	await openDocsPage(page, 'color-picker');
+	const content = await openPicker(page, page.locator('[data-slot=color-picker]').first());
+	for (const channel of ['hue', 'alpha']) {
+		const slider = content.locator(`[data-part=channel-slider][data-channel=${channel}]`);
+		const track = await boxOf(slider.locator('[data-part=channel-slider-track]'));
+		const thumb = await boxOf(slider.locator('[data-part=channel-slider-thumb]'));
+		expect(thumb.y + thumb.height / 2, channel).toBeCloseTo(track.y + track.height / 2, 1);
+	}
+	// The alpha is 1: its thumb's centre is on the track's end.
+	const alpha = content.locator('[data-part=channel-slider][data-channel=alpha]');
+	const track = await boxOf(alpha.locator('[data-part=channel-slider-track]'));
+	const thumb = await boxOf(alpha.locator('[data-part=channel-slider-thumb]'));
+	expect(thumb.x + thumb.width / 2).toBeCloseTo(track.x + track.width, 1);
+});
+
+test('the presets are 24 px squares, however many, the chosen one ringed', async ({ page }) => {
+	await openDocsPage(page, 'color-picker');
+	// The playground's eight presets, then the two of "Two presets".
+	for (const [picker, count] of [
+		[page.locator('[data-slot=color-picker]').first(), 8],
+		[cardTitled(page, 'Variants').locator('[data-slot=color-picker]').nth(3), 2]
+	] as const) {
+		const content = await openPicker(page, picker);
+		const swatches = content.locator('[data-slot=color-picker-swatch]');
+		await expect(swatches).toHaveCount(count);
+		for (const swatch of await swatches.all()) {
+			const box = await boxOf(swatch);
+			expect([box.width, box.height]).toEqual([24, 24]);
+		}
+		await page.keyboard.press('Escape');
+		await content.waitFor({ state: 'hidden' });
+	}
+	// Two presets, white chosen.
+	const content = await openPicker(
+		page,
+		cardTitled(page, 'Variants').locator('[data-slot=color-picker]').nth(3)
+	);
+	const chosen = content.locator('[data-slot=color-picker-swatch][data-state=checked]');
+	const other = content.locator('[data-slot=color-picker-swatch][data-state=unchecked]');
+	await expect(chosen).toHaveAttribute('data-value', '#FFFFFF');
+	expect(await styleOf(chosen, 'box-shadow')).not.toBe(await styleOf(other, 'box-shadow'));
+});
+
+test('the values and their copy buttons fit the popover', async ({ page }) => {
+	await openDocsPage(page, 'color-picker');
+	const content = await openPicker(page, page.locator('[data-slot=color-picker]').first());
+	const popover = await boxOf(content);
+	const buttons = content.locator('[data-slot=color-picker-formats] [data-slot=clipboard-trigger]');
+	await expect(buttons).toHaveCount(3);
+	for (const button of await buttons.all()) {
+		const box = await boxOf(button);
+		// Inside the popover's 16 px padding and 1 px border.
+		expect(box.x + box.width).toBeLessThanOrEqual(popover.x + popover.width - 17);
+	}
+});
+
+test('a disabled picker dims its label, its field and its trigger by half, once', async ({
+	page
+}) => {
+	await openDocsPage(page, 'color-picker');
+	const picker = cardTitled(page, 'Variants').locator('[data-slot=color-picker]').last();
+	expect(await styleOf(picker.locator('[data-part=label]'), 'opacity')).toBe('0.5');
+	expect(await styleOf(picker.locator('[data-part=control]'), 'opacity')).toBe('1');
+	expect(await styleOf(picker.locator('[data-slot=color-picker-hex]'), 'opacity')).toBe('0.5');
+	expect(await styleOf(picker.locator('[data-part=trigger]'), 'opacity')).toBe('0.5');
+});
+
+test('the hex field and the trigger are 30 px high, the popover fields 26', async ({ page }) => {
+	await openDocsPage(page, 'color-picker');
+	const picker = page.locator('[data-slot=color-picker]').first();
+	expect((await boxOf(picker.locator('[data-slot=color-picker-hex]'))).height).toBe(30);
+	const trigger = await boxOf(picker.locator('[data-part=trigger]'));
+	expect([trigger.width, trigger.height]).toEqual([30, 30]);
+	const content = await openPicker(page, picker);
+	expect((await boxOf(content.locator('[data-slot=color-picker-hex]'))).height).toBe(26);
+	const alpha = content.locator('[data-part=channel-input][data-channel=alpha]');
+	expect((await boxOf(alpha)).height).toBe(26);
+	// The field recipe: a sunken box with a border and no shadow.
+	expect(await styleOf(alpha, 'box-shadow')).toBe('none');
+});
+
+test('the keyboard draws the field ring on the hex fields, the control ring elsewhere', async ({
+	page
+}) => {
+	await openDocsPage(page, 'color-picker');
+	const picker = cardTitled(page, 'Variants').locator('[data-slot=color-picker]').nth(3);
+	const hex = picker.locator('[data-slot=color-picker-hex]');
+	await hex.focus();
+	await expect.poll(() => focusRingOf(hex)).toBe('field');
+	const trigger = picker.locator('[data-part=trigger]');
+	await page.keyboard.press('Tab');
+	await expect(trigger).toBeFocused();
+	await expect.poll(() => focusRingOf(trigger)).toBe('control');
+
+	const content = await openPicker(page, picker);
+	const popoverHex = content.locator('[data-slot=color-picker-hex]');
+	await popoverHex.focus();
+	await expect.poll(() => focusRingOf(popoverHex)).toBe('field');
+	const alpha = content.locator('[data-part=channel-input][data-channel=alpha]');
+	await alpha.focus();
+	await expect.poll(() => focusRingOf(alpha)).toBe('field');
+	// The chosen swatch is ringed in the text colour, not the focus ring's colour, until focused.
+	const chosen = content.locator('[data-slot=color-picker-swatch][data-state=checked]');
+	expect(await focusRingOf(chosen)).toBeNull();
+	await chosen.focus();
+	await expect.poll(() => focusRingOf(chosen)).toBe('control');
+});
