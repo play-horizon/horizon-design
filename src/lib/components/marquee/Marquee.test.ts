@@ -1,6 +1,7 @@
 /**
  * Tests of `Marquee`: the region is named by its label and announced as `roleDescription`, and its
- * content is shown once to assistive technology, the copies that close the loop hidden.
+ * content is shown once to assistive technology, the copies that close the loop hidden, and the
+ * region takes the keyboard focus (which pauses it, measured in `Marquee.browser.ts`).
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -26,5 +27,14 @@ describe('Marquee', () => {
 		expect(copies[1].getAttribute('aria-hidden')).toBe('true');
 		expect(getAllByText('Skyline Obby')).toHaveLength(2);
 		expect(new Set([...copies].map((copy) => copy.id)).size).toBe(2);
+	});
+
+	it('takes the keyboard focus, even with nothing focusable inside', () => {
+		const { getByRole } = render(Marquee, {
+			label: 'Featured games',
+			roleDescription: 'marquee',
+			children: items
+		});
+		expect(getByRole('region', { name: 'Featured games' }).tabIndex).toBe(0);
 	});
 });
