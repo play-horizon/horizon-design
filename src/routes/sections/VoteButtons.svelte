@@ -16,7 +16,7 @@ for an account that may not vote yet.
 
 <div class="grid gap-4">
 	<Playground
-		description="The labels are only announced: the group, then each button before its count."
+		description="The up and down labels show in each button's tooltip and start its name, before its count; the group's is only announced."
 		controls={{
 			vote: choice(['none', 'up', 'down'] as const),
 			upCount: text('4.2k'),
