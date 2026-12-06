@@ -10,9 +10,10 @@ import { cn } from '#lib/utils.js';
 import { focusRing } from '#lib/focus/focus-ring.js';
 
 // Never wider than its container (a long translated label is cut short instead), and a press
-// shrinks it for a moment, unless motion is reduced.
+// shrinks it for a moment, unless motion is reduced. Under the touch density, its hit area is at
+// least 48 px each way, whatever its size.
 const base = cn(
-	'inline-flex max-w-full shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 active:scale-98 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+	'hit-area inline-flex max-w-full shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 active:scale-98 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
 	focusRing.control
 );
 

@@ -67,7 +67,7 @@ they were chosen.
 			aria-pressed={on}
 			disabled={disabled || (full && !on)}
 			class={cn(
-				'inline-flex h-control-sm items-center rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-50',
+				'hit-area inline-flex h-control-sm items-center rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-50',
 				focusRing.control,
 				on
 					? 'border-primary-border bg-primary-subtle text-primary'

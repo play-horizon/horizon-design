@@ -93,14 +93,14 @@ danger. Each circle is centred on its label's first line, so a label that wraps 
 					value={item.value}
 					disabled={item.disabled}
 					class={cn(
-						'flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50',
+						'flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 touch:min-h-12 touch:min-w-12 touch:items-center',
 						sizeClasses.label
 					)}
 					data-slot="radio-group-item"
 				>
 					<RadioGroup.ItemControl
 						class={cn(
-							'group relative aspect-square rounded-full border border-border bg-sunken transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-border-strong focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
+							'hit-area group relative aspect-square rounded-full border border-border bg-sunken transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-border-strong focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 							sizeClasses.control
 						)}
 					>

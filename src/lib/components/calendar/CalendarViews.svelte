@@ -55,7 +55,7 @@ band never covers it.
 	}
 
 	const cellClass = cn(
-		'inline-flex items-center justify-center',
+		'hit-area inline-flex items-center justify-center',
 		'h-(--cell-size) w-full min-w-(--cell-size)',
 		'whitespace-nowrap font-normal text-sm text-fg leading-none',
 		'rounded-lg border border-transparent',

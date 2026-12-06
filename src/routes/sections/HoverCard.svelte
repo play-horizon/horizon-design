@@ -64,7 +64,7 @@ a frosted card over game art.
 			<p class="text-sm">
 				Made by
 				<HoverCard
-					triggerClass="font-medium text-primary underline underline-offset-2"
+					triggerClass="hit-area font-medium text-primary underline underline-offset-2"
 					contentClass="w-64"
 				>
 					{#snippet trigger()}Nova Studio{/snippet}

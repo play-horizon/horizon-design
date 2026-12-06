@@ -1,6 +1,6 @@
 /**
- * Tests of `Input`: the bound value follows what the user types, and `invalid` marks the input
- * for assistive technology.
+ * Tests of `Input`: the bound value follows what the user types, `invalid` marks the input for
+ * assistive technology, and a press on the frame around the text focuses it.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -26,6 +26,14 @@ describe('Input', () => {
 		expect(input.value).toBe('sam');
 		await fireEvent.input(input, { target: { value: 'samira' } });
 		expect(bound.value).toBe('samira');
+	});
+
+	it('focuses its text on a press on its frame', async () => {
+		const { container, getByRole } = render(Input, { 'aria-label': 'Username' });
+		const frame = container.querySelector('[data-field-frame]');
+		if (!frame) throw new Error('Input renders no frame');
+		await fireEvent.pointerDown(frame);
+		expect(document.activeElement).toBe(getByRole('textbox', { name: 'Username' }));
 	});
 
 	it('marks an invalid value', () => {

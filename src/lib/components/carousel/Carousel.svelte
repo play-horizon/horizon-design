@@ -5,10 +5,11 @@ A horizontal slideshow with previous and next controls and indicators (Ark Carou
 announced as. The arrows and the dots have no text, so each shows its name in a tooltip, the same
 text as its accessible name. An arrow with nowhere to go (at the first or the last slide, without
 `loop`) is off (`aria-disabled`, dimmed) but stays focusable: the focus stays on it, and its
-tooltip still names it. The arrows are centred on the slides; each dot is drawn small inside
-a 24 px target, and the keyboard focus draws the control ring around an arrow or a dot's target.
-When the system asks for reduced motion, the arrows, the dots and the dots' keys
-(arrows, Home, End) change the slide at once instead of scrolling to it.
+tooltip still names it. The arrows are centred on the slides; each dot is drawn small inside a
+24 px target (48 px under the touch density, where the arrows' hit areas grow to 48 px too), and
+the keyboard focus draws the control ring around an arrow or a dot's target. When the system asks
+for reduced motion, the arrows, the dots and the dots' keys (arrows, Home, End) change the slide
+at once instead of scrolling to it.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
@@ -62,7 +63,7 @@ When the system asks for reduced motion, the arrows, the dots and the dots' keys
 
 	/** The look of the previous and next buttons, which differ only by their side. */
 	const arrowClass = cn(
-		'inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-raised text-fg shadow-sm transition-colors not-aria-disabled:hover:bg-background aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+		'hit-area inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-raised text-fg shadow-sm transition-colors not-aria-disabled:hover:bg-background aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 		focusRing.control
 	);
 
@@ -195,15 +196,16 @@ When the system asks for reduced motion, the arrows, the dots and the dots' keys
 						{@const name = arkTranslations.indicator(i)}
 						<Tooltip content={name} triggerId={ids.indicator(i)}>
 							{#snippet trigger(props)}
-								<!-- A 24 px target (WCAG 2.5.8) around the small dot its ::before draws. The
-								     dots' row is 4 px taller than them on each side, so the carousel,
-								     which clips its slides, leaves their focus ring whole. -->
+								<!-- A 24 px target (WCAG 2.5.8; 48 px under the touch density) around the
+								     small dot its ::after draws. The dots' row is 4 px taller than them on
+								     each side, so the carousel, which clips its slides, leaves their focus
+								     ring whole. -->
 								<Carousel.Indicator
 									{...props}
 									index={i}
 									aria-label={name}
 									class={cn(
-										'flex size-6 items-center justify-center rounded-full before:size-1.5 before:rounded-full before:bg-faint before:transition-all data-current:before:w-4 data-current:before:bg-primary',
+										'hit-area flex size-6 items-center justify-center rounded-full after:size-1.5 after:rounded-full after:bg-faint after:transition-all data-current:after:w-4 data-current:after:bg-primary touch:size-12',
 										focusRing.control
 									)}
 									data-slot="carousel-indicator"

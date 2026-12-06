@@ -89,7 +89,7 @@ label's first line, so a label that wraps keeps it at its top.
 
 <Switch.Root
 	class={cn(
-		'flex cursor-pointer items-start gap-2 data-disabled:pointer-events-none data-disabled:opacity-50',
+		'flex cursor-pointer items-start gap-2 data-disabled:pointer-events-none data-disabled:opacity-50 touch:min-h-12 touch:min-w-12 touch:items-center',
 		sizing.label,
 		className
 	)}
@@ -99,7 +99,7 @@ label's first line, so a label that wraps keeps it at its top.
 >
 	<Switch.Control
 		class={cn(
-			'inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
+			'hit-area inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 			// Under the pointer, a 2 px rim in the stronger border colour, as a field's border turns
 			// stronger: a lighter or darker track would take its thumb's contrast under 3:1 in one theme.
 			'data-hover:not-data-focus-visible:ring-2 data-hover:not-data-focus-visible:ring-border-strong',

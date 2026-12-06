@@ -81,7 +81,7 @@ its entries, and its accessible name.
 
 	const itemClass = $derived(
 		cn(
-			'flex h-nav-item w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-left text-base transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
+			'hit-area flex h-nav-item w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 touch:overflow-visible text-left text-base transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
 			focusRing.row,
 			active
 				? 'bg-primary-subtle text-fg font-semibold [&_svg]:text-primary'

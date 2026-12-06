@@ -192,7 +192,7 @@ the thumbs and the swatches.
 					aria-label={labels.trigger}
 					aria-labelledby={triggerId}
 					class={cn(
-						'inline-flex size-control-md shrink-0 items-center justify-center rounded-lg border border-border transition-opacity not-aria-disabled:hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+						'hit-area inline-flex size-control-md shrink-0 items-center justify-center rounded-lg border border-border transition-opacity not-aria-disabled:hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 						focusRing.control
 					)}
 				>
@@ -210,7 +210,7 @@ the thumbs and the swatches.
 		<ColorPicker.Positioner>
 			<ColorPicker.Content
 				aria-label={labels.trigger}
-				class="z-50 flex w-64 flex-col gap-3 rounded-xl border border-border bg-raised p-4 shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
+				class="z-50 flex w-64 flex-col gap-3 rounded-xl border border-border bg-raised p-4 shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:gap-4.5"
 				data-slot="color-picker-content"
 			>
 				<ColorPicker.Context>
@@ -230,7 +230,7 @@ the thumbs and the swatches.
 							/>
 						</ColorPicker.Area>
 
-						<ColorPicker.ChannelSlider channel="hue" class="h-3 w-full rounded-full">
+						<ColorPicker.ChannelSlider channel="hue" class="hit-area h-3 w-full rounded-full">
 							<ColorPicker.ChannelSliderTrack class="h-full w-full rounded-full" />
 							<ColorPicker.ChannelSliderThumb
 								aria-label={labels.hue}
@@ -242,7 +242,10 @@ the thumbs and the swatches.
 							/>
 						</ColorPicker.ChannelSlider>
 
-						<ColorPicker.ChannelSlider channel="alpha" class="h-3 w-full rounded-full">
+						<ColorPicker.ChannelSlider
+							channel="alpha"
+							class="hit-area h-3 w-full rounded-full touch:mt-4.5"
+						>
 							<ColorPicker.TransparencyGrid class="rounded-full" />
 							<ColorPicker.ChannelSliderTrack class="h-full w-full rounded-full" />
 							<ColorPicker.ChannelSliderThumb
@@ -298,7 +301,7 @@ the thumbs and the swatches.
 					<ColorPicker.Context>
 						{#snippet render(api)}
 							<ColorPicker.SwatchGroup
-								class="flex flex-wrap gap-1.5"
+								class="flex flex-wrap gap-1.5 touch:gap-6"
 								data-slot="color-picker-swatches"
 							>
 								{#each swatches as color (color)}
@@ -311,7 +314,7 @@ the thumbs and the swatches.
 												aria-label={name}
 												aria-pressed={api().getSwatchTriggerState({ value: color }).checked}
 												class={cn(
-													'size-6 shrink-0 rounded-md border border-border shadow-sm ring-offset-2 ring-offset-raised transition-transform hover:scale-110 data-[state=checked]:ring-2 data-[state=checked]:ring-fg',
+													'hit-area size-6 shrink-0 rounded-md border border-border shadow-sm ring-offset-2 ring-offset-raised transition-transform hover:scale-110 data-[state=checked]:ring-2 data-[state=checked]:ring-fg',
 													focusRing.control,
 													'data-[state=checked]:focus-visible:ring-primary'
 												)}

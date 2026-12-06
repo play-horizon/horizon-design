@@ -13,8 +13,10 @@ test('a long name is cut short at 12 rem, and the trail stays on one line', asyn
 		name: 'Long names',
 		exact: true
 	});
+	const link = trail.locator('[data-slot=breadcrumb-link]').nth(1);
+	expect((await boxOf(link)).width).toBe(192);
 	for (const name of [
-		trail.locator('[data-slot=breadcrumb-link]').nth(1),
+		link.locator('[data-slot=breadcrumb-link-label]'),
 		trail.locator('[data-slot=breadcrumb-page]')
 	]) {
 		expect((await boxOf(name)).width).toBe(192);

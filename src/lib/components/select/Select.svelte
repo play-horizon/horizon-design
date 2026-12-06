@@ -123,7 +123,7 @@ with the keyboard, with one.
 					<Select.Item
 						{item}
 						class={cn(
-							'relative flex w-full cursor-default items-center rounded-lg py-1.5 pr-8 pl-2 text-sm text-fg transition-colors outline-none',
+							'relative flex w-full cursor-default items-center rounded-lg py-1.5 pr-8 pl-2 text-sm text-fg transition-colors outline-none touch:min-h-12',
 							optionStateClasses
 						)}
 						data-slot="select-item"

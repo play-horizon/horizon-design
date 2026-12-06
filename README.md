@@ -16,7 +16,7 @@ them.
 | `horizon-design`                    | The general kit: every component below but the Editor's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.      |
 | `horizon-design/editor`             | The Editor window's components: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
 | `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                       |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, page motion.                                                                                                                                               |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                            |
 
 ## Setup
 
@@ -107,7 +107,8 @@ the same, and never write a colour literal.
   [Fonts](#fonts)) and Lilex for code.
 - **Radius:** `rounded-xs` 2 px, `sm` 4 px, `md` 6 px, `lg` 10 px, `xl` 14 px.
 - **Control heights:** `h-control-xs` 22 px, `sm` 26 px, `md` 30 px, `lg` 40 px; a navigation
-  entry, which isn't a control, is `h-nav-item`, 34 px.
+  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-density)
+  they are 32, 48, 48 and 56 px, and 48 px.
 - **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
   `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
@@ -240,6 +241,54 @@ the kit sets no `scale` on focus, so a component's own (a swatch's zoom under th
 
 A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
 colour) shows under the keyboard's focus too.
+
+## Touch density
+
+`data-density="touch"` on `<html>`, or on any element for its subtree, makes every interactive
+element of the general kit a target of at least 48 × 48 CSS px (3 rem), for fingers, TV remotes
+and game controllers. Without it, nothing changes.
+
+- The control heights grow (`sm` and `md` to 48 px, `lg` to 56 px, `xs` to 32 px), and so does
+  a navigation entry (48 px): buttons, fields, segmented controls and sidebar entries are drawn
+  taller.
+- A control that keeps a smaller look keeps it, and its **hit area** grows to 48 px instead: an
+  `xs` button, a checkbox, a radio, a switch, a star, a swatch, a tag, a calendar cell, a
+  carousel's arrow, a field's own button. Its label, when it has one, is part of its target, and a
+  checkbox, radio or switch row is 48 px tall.
+- Rows grow to 48 px: menu, select, combobox and listbox options, `Item`, `Collapsible`'s
+  trigger, and `VirtualTree`'s and `CommandPalette`'s rows (whatever `itemHeight` says).
+- Some components lay themselves out for touch: `NumberInput`'s buttons sit side by side, each
+  48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
+  along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
+  and `ColorPicker`'s swatches and sliders are spaced so their hit areas don't overlap;
+  `Calendar` and `DatePicker` cells are 48 px. A press on an `Input`'s or a `NumberInput`'s
+  frame, around the text, focuses the text, at any density.
+
+The density is a CSS switch: set it once, from where the app learns the input in use, such as
+media queries:
+
+```ts
+const coarse = matchMedia('(pointer: coarse), (width >= 120rem)');
+const apply = () => {
+	if (coarse.matches) document.documentElement.dataset.density = 'touch';
+	else delete document.documentElement.dataset.density;
+};
+apply();
+coarse.addEventListener('change', apply);
+```
+
+An app's own elements follow it with two tools of the stylesheet:
+
+- **`hit-area`**, a class: under the touch density it centres an empty `::before` of at least
+  3 rem each way on the element, which the pointer hits as the element, and makes the element
+  `relative` unless it is already positioned. It can't go on an element that clips its overflow
+  (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
+- **`touch:`**, a Tailwind variant for an element under the touch density
+  (`touch:min-h-12`).
+
+A hit area reaches past the element's box, up to 8 px each way for a 32 px control and 16 px for
+a 16 px one, and the later of two overlapping hit areas wins a press: give small controls that room
+from their neighbours.
 
 ## Hover and focus
 
@@ -511,6 +560,10 @@ nothing changes for an app that doesn't opt in, but for these, which an app's te
   the border, shadow and title colour) while they hold the keyboard's focus.
 - **`ToastItem`'s close button** shows while the focus is anywhere in the toast, not only on the
   button.
+- **`Breadcrumb`'s links** hold their name in a span (`[data-slot="breadcrumb-link-label"]`), which
+  is what is cut short with an ellipsis; the link itself keeps the 12 rem limit.
+- **`Carousel`'s dots** are drawn by the indicator's `::after`, no longer its `::before`.
+- **A press on an `Input`'s or a `NumberInput`'s frame**, around its text, focuses the text.
 - **The ring classes** of the components read the ring tokens
   (`focus-visible:ring-[length:var(--focus-ring-width)]` where they had `focus-visible:ring-2`),
   with the same 2 px values.

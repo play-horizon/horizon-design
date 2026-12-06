@@ -30,7 +30,7 @@ its number needs for long ones.
 	{value}
 	type="page"
 	class={cn(
-		'inline-flex h-control-md min-w-control-md items-center justify-center rounded-lg border border-transparent px-1.5 text-sm font-medium tabular-nums transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 data-selected:border-transparent data-selected:bg-primary data-selected:text-on-primary',
+		'hit-area inline-flex h-control-md min-w-control-md items-center justify-center rounded-lg border border-transparent px-1.5 text-sm font-medium tabular-nums transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 data-selected:border-transparent data-selected:bg-primary data-selected:text-on-primary',
 		focusRing.control,
 		className
 	)}

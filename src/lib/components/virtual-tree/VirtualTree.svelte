@@ -35,6 +35,7 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 		type TreeViewSelectionChangeDetails
 	} from '@ark-ui/svelte';
 	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { isUnderTouchDensity, touchTargetPixels } from '#lib/density.svelte.js';
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightFill from '~icons/mingcute/right-fill';
 	import VirtualList from '../virtual-list/VirtualList.svelte';
@@ -82,7 +83,10 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 		multiple?: boolean;
 		/** Whether a click on a branch also opens or closes it (its caret always does). */
 		expandOnClick?: boolean;
-		/** The height of every row, in pixels. */
+		/**
+		 * The height of every row, in pixels; under the touch density, rows are at least a touch
+		 * target tall (48 px).
+		 */
 		itemHeight?: number;
 		/** The indentation of each level, in pixels. */
 		indent?: number;
@@ -117,6 +121,12 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 
 	const componentId = $props.id();
 	let list = $state<VirtualList<Entry>>();
+	let treeElement = $state<HTMLElement>();
+	const rowHeight = $derived(
+		treeElement && isUnderTouchDensity(treeElement)
+			? Math.max(itemHeight, touchTargetPixels())
+			: itemHeight
+	);
 
 	/**
 	 * The focused node, or the nearest branch above it when a closed branch hides it, so a row on
@@ -235,7 +245,10 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 	{...api().getTreeProps()}
 	aria-labelledby={undefined}
 	items={visible}
-	{itemHeight}
+	itemHeight={rowHeight}
+	{@attach (element: HTMLElement) => {
+		treeElement = element;
+	}}
 	key={(entry) => collection.getNodeValue(entry.node)}
 	keepIndex={focusIndex >= 0 && visible.length > 0 ? focusIndex : undefined}
 	tabindex={visible.length === 0 ? 0 : -1}

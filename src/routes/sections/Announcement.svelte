@@ -58,7 +58,7 @@ narrow column.
 				{#snippet start()}{@render tag('New')}{/snippet}
 				Dark and light themes
 			</Announcement>
-			<a href={resolve('/[section]', { section: 'button' })} class="rounded-full">
+			<a href={resolve('/[section]', { section: 'button' })} class="hit-area rounded-full">
 				<Announcement class="transition-colors hover:border-primary" end={arrow}>
 					See the buttons
 				</Announcement>

@@ -51,7 +51,7 @@ for the menu's width wraps onto more lines.
 <Menu.Item
 	{value}
 	class={cn(
-		'relative flex min-h-7.5 cursor-default items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors outline-none hover:bg-hover hover:text-fg data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-hover data-highlighted:text-fg [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+		'relative flex min-h-7.5 cursor-default items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors outline-none hover:bg-hover hover:text-fg data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-hover data-highlighted:text-fg touch:min-h-12 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
 		icon && 'justify-center',
 		className
 	)}

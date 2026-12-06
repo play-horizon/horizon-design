@@ -1,0 +1,43 @@
+/* The touch density: `data-density="touch"` on `<html>`, or on any element for a subtree, makes
+   every interactive element of the kit a target of at least 48 × 48 CSS px (3 rem), for fingers,
+   TV remotes and game controllers. It raises the control heights (`sm` and `md` to 48 px, `lg`
+   to 56 px) and the navigation entry (48 px), so buttons, fields, segments and sidebar entries
+   are drawn taller, and it grows the hit area of a control that keeps a smaller look (an `xs`
+   control, 32 px; a checkbox, a switch, a slider's thumb), so only its target grows. Without the
+   attribute nothing changes.
+
+   - `touch:` is the Tailwind variant of an element under the touch density, for the components'
+     own touch layouts (`touch:min-h-12`).
+   - `hit-area` is a class (not a utility, so it never needs Tailwind to see it) that, under the
+     touch density, centres an empty `::before` of at least 3 rem each way on the element, which
+     makes it positioned: the pointer hits the `::before` as the element itself. An element that
+     is already absolute, fixed or sticky keeps its position: the `relative` here sits in the base
+     layer, under every utility. An element whose `::before` is taken can't carry it, nor can a
+     link stretched over a card by its `::after` (it would make the link the `::after`'s
+     containing block): its card is its target. */
+
+@custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
+
+@layer base {
+	[data-density='touch'] {
+		--spacing-control-xs: 2rem;
+		--spacing-control-sm: 3rem;
+		--spacing-control-md: 3rem;
+		--spacing-control-lg: 3.5rem;
+		--spacing-nav-item: 3rem;
+	}
+
+	:where([data-density='touch'] .hit-area, .hit-area[data-density='touch']) {
+		position: relative;
+	}
+
+	:where([data-density='touch'] .hit-area, .hit-area[data-density='touch'])::before {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: max(100%, 3rem);
+		height: max(100%, 3rem);
+		translate: -50% -50%;
+	}
+}

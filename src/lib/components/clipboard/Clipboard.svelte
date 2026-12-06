@@ -73,7 +73,7 @@ after the copy. The field and the button are as high as an `md` control.
 							{...props}
 							aria-label={name}
 							class={cn(
-								'relative inline-flex size-control-md shrink-0 items-center justify-center rounded-lg border border-border text-muted transition-colors hover:bg-hover hover:text-fg',
+								'hit-area relative inline-flex size-control-md shrink-0 items-center justify-center rounded-lg border border-border text-muted transition-colors hover:bg-hover hover:text-fg',
 								focusRing.control
 							)}
 							data-slot="clipboard-trigger"

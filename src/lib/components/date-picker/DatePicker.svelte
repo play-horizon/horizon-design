@@ -156,7 +156,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		<DatePicker.Positioner>
 			<DatePicker.Content
 				aria-roledescription={contentRoleDescription}
-				class="z-50 w-fit rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
+				class="z-50 w-fit rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:[--cell-size:--spacing(12)]"
 				data-slot="date-picker-content"
 			>
 				<CalendarViews {ids} translations={arkTranslations} {tableRoleDescription} {visibleRange} />

@@ -143,7 +143,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 				<Combobox.Trigger
 					{...props}
 					class={cn(
-						'absolute top-1/2 -translate-y-1/2 text-muted transition-colors enabled:hover:text-fg disabled:opacity-50',
+						'hit-area absolute top-1/2 -translate-y-1/2 text-muted transition-colors enabled:hover:text-fg disabled:opacity-50',
 						triggerInsets[size]
 					)}
 				>
@@ -165,7 +165,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 					<Combobox.Item
 						{item}
 						class={cn(
-							'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors',
+							'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors touch:min-h-12',
 							optionStateClasses
 						)}
 						data-slot="combobox-item"

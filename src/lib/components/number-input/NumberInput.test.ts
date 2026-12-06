@@ -1,7 +1,7 @@
 /**
  * Tests of `NumberInput`: Ark's `defaultValue` sets the first value, an `onValueChange` of the
- * app runs without breaking the bound `value`, every string announced comes from the app, and the
- * step buttons show their names as tooltips.
+ * app runs without breaking the bound `value`, every string announced comes from the app, the
+ * step buttons show their names as tooltips, and a press on the frame around the text focuses it.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -28,6 +28,14 @@ describe('NumberInput', () => {
 		render(NumberInput, { label: 'Quantity', translations });
 		expect(attributeValues('aria-roledescription')).toEqual(['number field']);
 		expect(attributeValues('aria-label')).toEqual(['Increase', 'Decrease']);
+	});
+
+	it('focuses its text on a press on its frame', async () => {
+		const { container, getByRole } = render(NumberInput, { label: 'Quantity', translations });
+		const frame = container.querySelector('[data-field-frame]');
+		if (!frame) throw new Error('NumberInput renders no frame');
+		await fireEvent.pointerDown(frame);
+		expect(document.activeElement).toBe(getByRole('spinbutton', { name: 'Quantity' }));
 	});
 
 	it('starts from defaultValue when no value is bound', () => {
