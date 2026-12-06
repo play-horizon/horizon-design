@@ -1,8 +1,8 @@
 <!--
 @component
 Docs: Editable. A playground over its texts, how it starts and ends editing, and its states, then
-labelled and unlabelled fields, an empty one with its placeholder, a bound value, and the disabled
-and read-only states.
+labelled and unlabelled fields, an empty one with its placeholder, a bound value, the disabled
+and read-only states, every size, and a value too long for the field.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -22,6 +22,7 @@ and read-only states.
 			label: text('Display name'),
 			defaultValue: text('Nova'),
 			placeholder: text('Choose a name'),
+			size: choice(['sm', 'md', 'lg'] as const, 'md'),
 			activationMode: choice(['focus', 'click', 'dblclick', 'none'] as const),
 			submitMode: choice(['both', 'enter', 'blur', 'none'] as const),
 			selectOnFocus: boolean(true),
@@ -40,6 +41,7 @@ and read-only states.
 					{translations}
 					defaultValue={values.defaultValue}
 					placeholder={values.placeholder}
+					size={values.size}
 					activationMode={values.activationMode}
 					submitMode={values.submitMode}
 					selectOnFocus={values.selectOnFocus}
@@ -74,6 +76,27 @@ and read-only states.
 		</Card>
 		<Card title="Read-only">
 			<Editable label="Display name" defaultValue="Nova" {translations} readOnly />
+		</Card>
+		<Card title="Sizes" description="The text and the field share the size's height.">
+			<div class="grid gap-3">
+				{#each ['sm', 'md', 'lg'] as const as size (size)}
+					<Editable
+						{size}
+						defaultValue="Size {size}"
+						translations={{
+							input: `Display name, size ${size}`,
+							edit: `Edit the display name, size ${size}`
+						}}
+					/>
+				{/each}
+			</div>
+		</Card>
+		<Card title="Long value" description="Cut short on one line, like the field.">
+			<Editable
+				label="World name"
+				defaultValue="The floating sky islands of the northern archipelago"
+				translations={{ input: 'World name', edit: 'Edit the world name' }}
+			/>
 		</Card>
 	</div>
 </div>
