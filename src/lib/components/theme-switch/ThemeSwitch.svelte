@@ -1,9 +1,10 @@
 <!--
 @component
-The theme switch: three icon buttons (system, dark, light) on a sunken track, with a raised
-highlight that slides to the chosen one. Once it has slid, choosing calls `theme.set`, which saves
-the mode and crossfades the page (at once under reduced motion). The labels name each mode, both for assistive technology and in each button's tooltip; the app passes them
-translated.
+The theme switch: three round icon buttons (system, dark, light) on a sunken pill track, with a
+raised round thumb that slides to the chosen one: the look of every segmented track of the kit. Its
+heights are the control scale's (sm 26 px, md 30 px). Once it has slid, choosing calls `theme.set`,
+which saves the mode and crossfades the page (at once under reduced motion). The labels name each
+mode, both for assistive technology and in each button's tooltip; the app passes them translated.
 -->
 <script lang="ts" module>
 	/** The switch's accessible texts. */
@@ -20,12 +21,15 @@ translated.
 </script>
 
 <script lang="ts">
+	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 	import MingcuteComputerLine from '~icons/mingcute/computer-line';
 	import MingcuteMoonLine from '~icons/mingcute/moon-line';
 	import MingcuteSunLine from '~icons/mingcute/sun-line';
 	import { theme, type ThemeMode } from '#lib/theme.svelte.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { segmentedTrack } from '#lib/segmented-track/segmented-track.js';
 	import { prefersReducedMotion } from '#lib/motion/page-transition.js';
 	import {
 		slidingIndicator,
@@ -81,32 +85,32 @@ translated.
 <div
 	role="group"
 	aria-label={labels.group}
-	class={cn(
-		'group relative inline-flex gap-0.5 rounded-lg border border-border bg-sunken p-0.5',
-		className
-	)}
+	class={cn('group relative inline-flex rounded-full', segmentedTrack.track, className)}
 	data-slot="theme-switch"
 	{@attach slidingIndicator('[aria-pressed="true"]')}
 >
 	<span
-		class={cn(slidingIndicatorClasses, 'rounded-md bg-surface shadow-sm inset-shadow-highlight')}
+		class={cn(slidingIndicatorClasses, 'rounded-full', segmentedTrack.raised)}
 		aria-hidden="true"
 		data-slot="theme-switch-indicator"
 	></span>
 	{#each modes as mode (mode.value)}
 		<Tooltip content={labels[mode.value]} positioning={{ placement: tooltipSide }}>
 			{#snippet trigger(props)}
+				<!-- The press runs beside the tooltip's own click handler, which closes it. -->
 				<button
-					{...props}
+					{...mergeProps(props, { onclick: () => choose(mode.value) })}
 					type="button"
 					aria-pressed={chosen === mode.value}
 					aria-label={labels[mode.value]}
+					data-slot="theme-switch-button"
 					class={cn(
-						'relative grid place-items-center rounded-md text-muted transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-primary',
-						size === 'sm' ? 'size-5.5 [&_svg]:size-3.5' : 'size-6.5 [&_svg]:size-4',
+						'relative grid place-items-center rounded-full text-muted transition-colors hover:text-fg',
+						focusRing.control,
+						// The control's height less the track's border and padding (2 × 3 px).
+						size === 'sm' ? 'size-5 [&_svg]:size-3.5' : 'size-6 [&_svg]:size-4',
 						chosen === mode.value && 'text-fg'
 					)}
-					onclick={() => choose(mode.value)}
 				>
 					<mode.Icon aria-hidden="true" />
 				</button>

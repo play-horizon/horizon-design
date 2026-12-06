@@ -1,7 +1,7 @@
 <!--
 @component
-Docs: ThemeSwitch. A playground over every prop, and both sizes: the highlight slides to the chosen
-mode, and each button's tooltip names it.
+Docs: ThemeSwitch. A playground over every prop, and both sizes: the round thumb slides to the
+chosen mode, and each button's tooltip names it.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
