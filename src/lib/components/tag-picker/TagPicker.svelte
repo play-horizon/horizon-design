@@ -1,9 +1,10 @@
 <!--
 @component
 Chooses tags from a fixed list (the platform's tag lists are never free text): every tag is a
-toggle chip, the chosen ones shown by their colour only (tinted primary). With `max`, the other chips are disabled once
-that many are chosen (games take up to 3 tags, store listings up to 5). The app passes the list
-with its labels translated; `value` holds the chosen tags' ids, in the order they were chosen.
+toggle chip, the chosen ones shown by their colour only (tinted primary). With `max`, the other
+chips are disabled once that many are chosen (games take up to 3 tags, store listings up to 5). The
+app passes the list with its labels translated; `value` holds the chosen tags' ids, in the order
+they were chosen.
 -->
 <script lang="ts" module>
 	/** One tag of a fixed list. */
@@ -17,6 +18,7 @@ with its labels translated; `value` holds the chosen tags' ids, in the order the
 
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
 		options,
@@ -65,7 +67,8 @@ with its labels translated; `value` holds the chosen tags' ids, in the order the
 			aria-pressed={on}
 			disabled={disabled || (full && !on)}
 			class={cn(
-				'inline-flex h-control-sm items-center rounded-md border px-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-40',
+				'inline-flex h-control-sm items-center rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-50',
+				focusRing.control,
 				on
 					? 'border-primary-border bg-primary-subtle text-primary'
 					: 'border-border bg-surface text-fg-2 hover:bg-hover hover:text-fg'
