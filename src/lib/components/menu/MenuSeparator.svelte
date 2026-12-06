@@ -1,6 +1,6 @@
 <!--
 @component
-A divider between groups of a `Menu`.
+A divider between groups of a `Menu` (or of a `ContextMenu`).
 -->
 <script lang="ts">
 	import { Menu } from '@ark-ui/svelte';

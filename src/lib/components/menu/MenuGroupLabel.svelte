@@ -1,6 +1,6 @@
 <!--
 @component
-The label of a `MenuGroup`.
+The label of a `MenuGroup` (or of a `ContextMenu`'s titled group): small semibold text.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -22,7 +22,7 @@ The label of a `MenuGroup`.
 </script>
 
 <Menu.ItemGroupLabel
-	class={cn('px-2 py-1.5 text-xs font-medium text-muted', className)}
+	class={cn('px-2 py-1.5 text-xs font-semibold text-muted', className)}
 	data-slot="menu-group-label"
 	{...rest}
 >
