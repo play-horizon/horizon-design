@@ -1,8 +1,10 @@
 <!--
 @component
 The top of a game page: the game's 16:9 thumbnail as a banner that fades into the page, with
-the square icon, the name, a `byline` (the creator) and the game's `tags` over its bottom, and a
-`top` slot at its top left (Back, a `Button` of the `art` variant, readable over any art). The page's actions (Play, votes) follow under it.
+the square icon, the name (on up to two lines), a `byline` (the creator) and the game's `tags`
+over its bottom, and a `top` slot at its top left (Back, a `Button` of the `art` variant, readable
+over any art). The page's actions (Play, votes) follow under it. Narrower than 32rem (a phone), its
+name, icon and margins are smaller.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -34,7 +36,9 @@ the square icon, the name, a `byline` (the creator) and the game's `tags` over i
 	} = $props();
 </script>
 
-<header class={cn('relative isolate', className)} data-slot="game-hero">
+<!-- Sized by its own width (a container), not the window's: narrower than 32rem, as on a phone,
+     the name, the icon and the margins shrink, and a long name wraps on two lines. -->
+<header class={cn('@container relative isolate', className)} data-slot="game-hero">
 	<div class="relative h-72 overflow-hidden bg-raised">
 		{#if thumbnail}
 			<img src={thumbnail} alt="" class="absolute inset-0 size-full object-cover" />
@@ -43,19 +47,19 @@ the square icon, the name, a `byline` (the creator) and the game's `tags` over i
 			class="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-background via-background/60 to-transparent"
 		></div>
 		{#if top}
-			<div class="absolute top-4 left-6">{@render top()}</div>
+			<div class="absolute top-4 left-4 @lg:left-6">{@render top()}</div>
 		{/if}
 	</div>
-	<div class="-mt-24 flex items-end gap-4 px-6">
+	<div class="-mt-24 flex items-end gap-4 px-4 @lg:px-6">
 		{#if icon}
 			<img
 				src={icon}
 				alt=""
-				class="relative size-19 shrink-0 rounded-[22%] object-cover shadow-md ring-3 ring-background"
+				class="relative size-14 shrink-0 rounded-[22%] object-cover shadow-md ring-3 ring-background @lg:size-19"
 			/>
 		{/if}
 		<div class="relative min-w-0 pb-1">
-			<h1 class="truncate text-4xl font-bold text-fg">{name}</h1>
+			<h1 class="line-clamp-2 text-2xl font-bold wrap-break-word text-fg @lg:text-4xl">{name}</h1>
 			{#if byline || tags}
 				<div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
 					{#if byline}
