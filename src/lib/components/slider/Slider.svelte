@@ -2,18 +2,24 @@
 @component
 A slider to pick a value, or a range with one thumb per value (Ark Slider). `value` binds the
 values; without it, Ark's `defaultValue` sets the first ones, and their count sets the thumbs'.
-`label` names the thumbs; without it, give them names with Ark's `aria-label`. Ark's
+`label`, required, names the thumbs, and shows above the track unless `hideLabel` keeps it for
+assistive technology only. Ark's
 `orientation="vertical"` stands it up, 160 px tall or the height of the root's classes;
-`disabled` dims it and `readOnly` keeps its values.
+`disabled` dims it and `readOnly` keeps its values. A long label wraps, the values staying on one
+line beside it. The thumbs show a grab cursor and a soft ring under the pointer, and the control
+focus ring (`focusRing.control`) on keyboard focus; a click on the label moves the focus to the
+first thumb without it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Slider, type SliderValueChangeDetails } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
 		class: className = '',
 		label,
+		hideLabel = false,
 		showValue = false,
 		children,
 		value = $bindable(),
@@ -22,8 +28,10 @@ values; without it, Ark's `defaultValue` sets the first ones, and their count se
 	}: {
 		/** Classes added to the root, around the label and the track. */
 		class?: string;
-		/** The slider's label, which names its thumbs. */
-		label?: string;
+		/** The slider's label, such as "Volume", which names its thumbs. */
+		label: string;
+		/** Keeps `label` for assistive technology only, without showing it. */
+		hideLabel?: boolean;
 		/** Shows the values beside the label. */
 		showValue?: boolean;
 		/** Content between the label and the track. */
@@ -35,6 +43,19 @@ values; without it, Ark's `defaultValue` sets the first ones, and their count se
 		/** Other props of Ark's `Slider.Root`. */
 		[key: string]: unknown;
 	} = $props();
+
+	/**
+	 * A click on the label focuses the first thumb, as Ark does after it, but without the focus
+	 * ring, which Chromium would draw for a focus moved by script: the pointer, not the keyboard,
+	 * moved it. A click from assistive technology (`detail` 0) is left to Ark, ring included.
+	 */
+	function focusThumbQuietly(event: MouseEvent & { currentTarget: HTMLElement }) {
+		if (event.detail === 0) return;
+		event.currentTarget
+			.closest('[data-slot="slider"]')
+			?.querySelector<HTMLElement>('[data-part="thumb"]')
+			?.focus({ focusVisible: false });
+	}
 </script>
 
 <Slider.Root
@@ -50,15 +71,25 @@ values; without it, Ark's `defaultValue` sets the first ones, and their count se
 	}}
 	{...rest}
 >
-	{#if label || showValue}
+	{#if hideLabel}
+		<Slider.Label class="sr-only" data-slot="slider-label">{label}</Slider.Label>
+	{/if}
+	{#if !hideLabel || showValue}
 		<div class="flex items-center justify-between gap-2">
-			{#if label}
-				<Slider.Label class="text-sm leading-none font-medium" data-slot="slider-label">
+			{#if !hideLabel}
+				<Slider.Label
+					class="min-w-0 text-sm font-medium"
+					data-slot="slider-label"
+					onclick={focusThumbQuietly}
+				>
 					{label}
 				</Slider.Label>
 			{/if}
 			{#if showValue}
-				<Slider.ValueText class="text-sm text-muted tabular-nums" data-slot="slider-value" />
+				<Slider.ValueText
+					class="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums"
+					data-slot="slider-value"
+				/>
 			{/if}
 		</div>
 	{/if}
@@ -78,7 +109,10 @@ values; without it, Ark's `defaultValue` sets the first ones, and their count se
 				{#each api().value.map((_, index) => index) as index (index)}
 					<Slider.Thumb
 						{index}
-						class="block size-4 rounded-full border border-primary bg-paper shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary data-disabled:pointer-events-none"
+						class={cn(
+							'block size-4 cursor-grab rounded-full border border-primary bg-paper shadow-sm transition-shadow hover:ring-4 hover:ring-primary/15 active:cursor-grabbing data-disabled:pointer-events-none data-readonly:cursor-default',
+							focusRing.control
+						)}
 					>
 						<Slider.HiddenInput />
 					</Slider.Thumb>

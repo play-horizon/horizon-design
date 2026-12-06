@@ -1,9 +1,9 @@
 <!--
 @component
-Docs: Slider. A playground over every prop (one value or a range, bounds and step, the label and
-the shown values, orientation, origin, thumb alignment, the gap between thumbs, disabled and
-read-only), then one value and a range, a vertical pair, a centred origin, and the disabled and
-read-only states side by side.
+Docs: Slider. A playground over every prop (one value or a range, bounds and step, the label, shown
+or hidden, and the shown values, orientation, origin, thumb alignment, the gap between thumbs,
+disabled and read-only), then one value and a range, a long label, a vertical pair, a centred
+origin, and the disabled and read-only states side by side.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -19,6 +19,7 @@ read-only states side by side.
 		controls={{
 			thumbs: choice(['one value', 'range'] as const),
 			label: text('Volume'),
+			hideLabel: boolean(),
 			showValue: boolean(true),
 			min: number(0),
 			max: number(100),
@@ -38,6 +39,7 @@ read-only states side by side.
 					class={values.orientation === 'horizontal' ? 'max-w-sm' : 'h-48'}
 					defaultValue={values.thumbs === 'range' ? [20, 80] : [40]}
 					label={values.label}
+					hideLabel={values.hideLabel}
 					showValue={values.showValue}
 					min={values.min}
 					max={values.max}
@@ -56,6 +58,11 @@ read-only states side by side.
 		<div class="grid gap-6">
 			<Slider bind:value={volume} label="Volume" showValue />
 			<Slider defaultValue={[20, 80]} label="Price range" showValue />
+		</div>
+	</Card>
+	<Card title="A long label" description="The label wraps; the values stay on one line.">
+		<div class="max-w-64">
+			<Slider defaultValue={[20, 80]} label="Price range of the items in the shop" showValue />
 		</div>
 	</Card>
 	<Card title="Vertical">
