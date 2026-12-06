@@ -108,6 +108,8 @@ the same, and never write a colour literal.
 - **Radius:** `rounded-xs` 2 px, `sm` 4 px, `md` 6 px, `lg` 10 px, `xl` 14 px.
 - **Control heights:** `h-control-xs` 22 px, `sm` 26 px, `md` 30 px, `lg` 40 px; a navigation
   entry, which isn't a control, is `h-nav-item`, 34 px.
+- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
+  `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
   edge on raised surfaces; each theme has its own.
 - **Motion:** `ease-standard`, `ease-emphasized`; `--duration-fast` (0.15 s), `--duration-base`
@@ -191,6 +193,40 @@ onNavigate((navigation) => {
 ```
 
 Switching documents or views inside one window is not a navigation: it switches at once.
+
+## Focus rings
+
+Every ring of the kit shows on keyboard focus only (`:focus-visible`; a text field, which matches
+it whenever it has the focus, keeps its ring), one ring by kind of element:
+
+| Kind        | For                                                         | Ring                                                                                       |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `control`   | Buttons, links and other controls                           | A primary ring of `--focus-ring-width`, `--focus-ring-offset` outside the box              |
+| `field`     | Text fields, and the frames that hold one                   | The primary border and a soft primary halo, one and a half times `--focus-ring-width` wide |
+| `stretched` | A link or button whose `::after` covers a card (its target) | The control ring, drawn around that `::after`                                              |
+| `row`       | Rows of lists, trees and menus                              | A primary ring of `--focus-ring-width` inside the row, so a scroller never clips it        |
+
+The width and the offset are tokens, `--focus-ring-width` and `--focus-ring-offset`, 2 px each by
+default, used by every kind, by the rings the components draw themselves (a checkbox's, a
+segment's, a star's, a link box's, a highlighted option's) and by the browser's outline on any
+other focused element. They are in px, so a raised root font size leaves them as they are: an app
+raises them where it needs a ring seen from further away, in both themes alike:
+
+```css
+@media (width >= 120rem) {
+	:root {
+		--focus-ring-width: 4px;
+		--focus-ring-offset: 3px;
+	}
+}
+```
+
+The focus lift is off unless the app turns it on, such as on a TV: with `data-focus-lift` on
+`<html>`, or on any element for its subtree, a focused control (`focusRing.control`, and the
+controls with their own ring) and a focused card (`GameCard`, `ThumbCard`, `AssetCard`, a
+`LinkBox`) take `--focus-lift-scale` (1.05 by default) as their CSS `scale`, and grow over their
+neighbours; `focus-lift:` is the Tailwind variant of an element under it. Without the attribute
+the kit sets no `scale` on focus, so a component's own (a swatch's zoom under the pointer) stays.
 
 ## Text
 
@@ -450,6 +486,9 @@ nothing changes for an app that doesn't opt in, but for these, which an app's te
 
 - **`GameCard`'s `feature` variant** lifts under the pointer, as its docs said it does: it never
   did.
+- **The ring classes** of the components read the ring tokens
+  (`focus-visible:ring-[length:var(--focus-ring-width)]` where they had `focus-visible:ring-2`),
+  with the same 2 px values.
 
 ## Upgrading from 3.0.0
 

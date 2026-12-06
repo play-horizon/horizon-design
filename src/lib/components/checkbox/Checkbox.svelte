@@ -87,7 +87,7 @@ box is centred on the label's first line, so a label that wraps keeps it at its 
 >
 	<Checkbox.Control
 		class={cn(
-			'peer shrink-0 border border-border bg-sunken shadow-sm transition-colors outline-none data-focus-visible:ring-2 data-focus-visible:ring-primary data-focus-visible:ring-offset-2 data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary data-invalid:data-[state=checked]:border-danger data-invalid:data-[state=checked]:bg-danger data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-primary data-invalid:data-[state=indeterminate]:border-danger data-invalid:data-[state=indeterminate]:bg-danger data-hover:not-data-invalid:data-[state=unchecked]:border-border-strong',
+			'peer shrink-0 border border-border bg-sunken shadow-sm transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary data-invalid:data-[state=checked]:border-danger data-invalid:data-[state=checked]:bg-danger data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-primary data-invalid:data-[state=indeterminate]:border-danger data-invalid:data-[state=indeterminate]:bg-danger data-hover:not-data-invalid:data-[state=unchecked]:border-border-strong focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 			sizing.control
 		)}
 	>

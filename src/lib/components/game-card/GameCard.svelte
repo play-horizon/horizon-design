@@ -57,13 +57,17 @@ both themes.
 	} = $props();
 
 	const interactive = $derived(Boolean(href || onclick));
-	// The art (the whole card, for `feature`) lifts on hover only when the card leads somewhere.
-	// The `feature` card is its own group, so it lifts by its own hover.
+	// Only when the card leads somewhere, the art (the whole card, for `feature`) lifts on hover,
+	// and, where the app turns the focus lift on, the card takes `--focus-lift-scale` while
+	// focused. The `feature` card is its own group, so it lifts by its own hover.
 	const lift = $derived.by(() => {
 		if (!interactive) return '';
 		if (variant === 'feature') return 'hover:-translate-y-0.5 hover:shadow-md';
 		return 'group-hover:-translate-y-0.5 group-hover:shadow-md';
 	});
+	const focusLift = $derived(
+		interactive && 'focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]'
+	);
 	// The link's ::after covers the card, so a click anywhere follows it; focus rings the card.
 	const stretched = cn(
 		'after:absolute after:inset-0 after:z-1 after:rounded-lg',
@@ -87,8 +91,9 @@ both themes.
 	     around it shows; the art inside clips itself. -->
 	<div
 		class={cn(
-			'group relative min-w-0 rounded-lg shadow-sm transition-[translate,box-shadow] duration-200 ease-standard',
+			'group relative min-w-0 rounded-lg shadow-sm transition-[translate,scale,box-shadow] duration-200 ease-standard',
 			lift,
+			focusLift,
 			className
 		)}
 		data-slot="game-card"
@@ -129,7 +134,11 @@ both themes.
 	</div>
 {:else}
 	<div
-		class={cn('group relative grid min-w-0 content-start gap-2', className)}
+		class={cn(
+			'group relative grid min-w-0 content-start gap-2 transition-[scale] duration-200 ease-standard',
+			focusLift,
+			className
+		)}
 		data-slot="game-card"
 		data-variant="default"
 		data-interactive={interactive || undefined}

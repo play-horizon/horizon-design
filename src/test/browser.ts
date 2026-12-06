@@ -2,8 +2,9 @@
  * Helpers of the browser tests (`*.browser.ts`, run by Playwright against the built docs site):
  * opening a component's docs page in a given theme, with motion reduced so every transition ends at
  * once, resizing the window and scrolling the page so that no later step meets a resize or a scroll
- * still on its way, reading an element's box, style and text contrast, and reading the colour
- * really painted at a point (to check a focus ring is drawn, not clipped).
+ * still on its way, reading an element's box, style and text contrast, reading the colour really
+ * painted at a point (to check a focus ring is drawn, not clipped), and telling which focus ring
+ * an element draws at given ring tokens.
  * @module
  */
 import type { Locator, Page } from '@playwright/test';
@@ -242,8 +243,8 @@ export function tokenRgb(page: Page, name: string): Promise<Rgb> {
 }
 
 /**
- * Whether the element draws the kit's control focus ring (`focusRing.control`): a 2 px ring 2 px
- * outside its box, the two box shadows of Tailwind's `ring-2` and `ring-offset-2`.
+ * Whether the element draws the kit's control focus ring (`focusRing.control`) at the default
+ * ring tokens: a 2 px ring 2 px outside its box, two box shadows spreading 2 px and 4 px.
  */
 export function hasControlRing(locator: Locator): Promise<boolean> {
 	return locator.evaluate((element) => {
@@ -278,45 +279,75 @@ export function isNear(colour: Rgb, expected: Rgb, tolerance = 6): boolean {
 /** One of the library's focus rings (`focusRing` in `src/lib/focus/focus-ring.ts`). */
 export type FocusRingKind = 'control' | 'field' | 'row';
 
+/** The focus-ring tokens a ring is measured at, in CSS pixels: the defaults are 2 and 2. */
+export interface RingTokens {
+	/** `--focus-ring-width`. */
+	width: number;
+	/** `--focus-ring-offset`. */
+	offset: number;
+}
+
 /**
  * Which of the library's focus rings the element draws once its transitions end (or its
- * `::after`, for a ring drawn around a stretched link), read from its computed `box-shadow`:
- * `control`, a 2 px band of the page background then a 2 px `--primary` ring outside the box;
- * `field`, a 3 px ring of `--primary` at 20% outside; `row`, a 2 px `--primary` ring inside.
- * `null` when it draws none of them. Each expected ring is serialised by the page itself, from a
- * probe, as it serialises the element's shadow.
+ * `::after`, for a ring drawn around a stretched link), read from its computed `box-shadow`, for
+ * the ring tokens `tokens` (2 px and 2 px by default): `control`, a band of the page background
+ * `offset` wide then a `--primary` ring `width` wide outside the box; `field`, a ring of
+ * `--primary` at 20%, one and a half times `width`, outside; `row`, a `--primary` ring `width`
+ * wide inside. `null` when it draws none of them. Each expected ring is serialised by the page
+ * itself, from a probe, as it serialises the element's shadow.
  */
 export function focusRingOf(
 	locator: Locator,
-	pseudo: '::after' | null = null
+	pseudo: '::after' | null = null,
+	tokens: RingTokens = { width: 2, offset: 2 }
 ): Promise<FocusRingKind | null> {
-	return locator.evaluate(async (element, pseudoElement) => {
-		// The ring is read once the transitions of the element and its pseudo-elements have ended
-		// (a cancelled one rejects: its value is then the end one).
-		const transitions = element
-			.getAnimations({ subtree: true })
-			.filter((animation) => animation instanceof CSSTransition);
-		await Promise.all(transitions.map((transition) => transition.finished.catch(() => {})));
-		// A new probe for each ring, without transitions: a probe whose shadow changed would read
-		// as the start of a transition from its previous one.
-		const serialised = (shadow: string) => {
-			const probe = document.createElement('div');
-			probe.style.transition = 'none';
-			probe.style.boxShadow = shadow;
-			document.body.append(probe);
-			const value = getComputedStyle(probe).boxShadow;
-			probe.remove();
-			return value;
-		};
-		const rings = {
-			control: serialised('0 0 0 2px var(--background), 0 0 0 4px var(--primary)'),
-			field: serialised('0 0 0 3px color-mix(in oklab, var(--primary) 20%, transparent)'),
-			row: serialised('inset 0 0 0 2px var(--primary)')
-		};
-		const shadow = getComputedStyle(element, pseudoElement).boxShadow;
-		const kinds = ['control', 'field', 'row'] as const;
-		return kinds.find((kind) => shadow.includes(rings[kind])) ?? null;
-	}, pseudo);
+	return locator.evaluate(
+		async (element, { pseudoElement, width, offset }) => {
+			// The ring is read once the transitions of the element and its pseudo-elements have
+			// ended (a cancelled one rejects: its value is then the end one).
+			const transitions = element
+				.getAnimations({ subtree: true })
+				.filter((animation) => animation instanceof CSSTransition);
+			await Promise.all(transitions.map((transition) => transition.finished.catch(() => {})));
+			// A new probe for each ring, without transitions: a probe whose shadow changed would
+			// read as the start of a transition from its previous one.
+			const serialised = (shadow: string) => {
+				const probe = document.createElement('div');
+				probe.style.transition = 'none';
+				probe.style.boxShadow = shadow;
+				document.body.append(probe);
+				const value = getComputedStyle(probe).boxShadow;
+				probe.remove();
+				return value;
+			};
+			const rings = {
+				control: serialised(
+					`0 0 0 ${offset}px var(--background), 0 0 0 ${offset + width}px var(--primary)`
+				),
+				field: serialised(
+					`0 0 0 ${width * 1.5}px color-mix(in oklab, var(--primary) 20%, transparent)`
+				),
+				row: serialised(`inset 0 0 0 ${width}px var(--primary)`)
+			};
+			const shadow = getComputedStyle(element, pseudoElement).boxShadow;
+			const kinds = ['control', 'field', 'row'] as const;
+			return kinds.find((kind) => shadow.includes(rings[kind])) ?? null;
+		},
+		{ pseudoElement: pseudo, ...tokens }
+	);
+}
+
+/**
+ * Sets the focus-ring tokens on the page's root, as an app does at a TV breakpoint, and resolves
+ * once the page's style has them.
+ */
+export async function setRingTokens(page: Page, tokens: RingTokens): Promise<void> {
+	await page.evaluate(({ width, offset }) => {
+		const root = document.documentElement;
+		root.style.setProperty('--focus-ring-width', `${width}px`);
+		root.style.setProperty('--focus-ring-offset', `${offset}px`);
+		void getComputedStyle(root).getPropertyValue('--focus-ring-width');
+	}, tokens);
 }
 
 /**

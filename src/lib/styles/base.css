@@ -52,8 +52,8 @@
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 2px;
+		outline: var(--focus-ring-width) solid var(--primary);
+		outline-offset: var(--focus-ring-offset);
 	}
 
 	button:not(:disabled),

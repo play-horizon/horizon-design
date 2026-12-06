@@ -47,7 +47,8 @@ rounded like the other cards (10 px), and the keyboard focus draws the control r
 <div
 	class={cn(
 		'group relative flex flex-col rounded-lg border border-border bg-surface transition-all',
-		interactive && 'hover:border-primary/40 hover:shadow-lg',
+		interactive &&
+			'hover:border-primary/40 hover:shadow-lg focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
 		className
 	)}
 	data-slot="thumb-card"

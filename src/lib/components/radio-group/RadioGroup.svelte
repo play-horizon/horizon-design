@@ -100,7 +100,7 @@ danger. Each circle is centred on its label's first line, so a label that wraps 
 				>
 					<RadioGroup.ItemControl
 						class={cn(
-							'group relative aspect-square rounded-full border border-border bg-sunken transition-colors outline-none data-focus-visible:ring-2 data-focus-visible:ring-primary data-focus-visible:ring-offset-2 data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-border-strong',
+							'group relative aspect-square rounded-full border border-border bg-sunken transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-border-strong focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 							sizeClasses.control
 						)}
 					>

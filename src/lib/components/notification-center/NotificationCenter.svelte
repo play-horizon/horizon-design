@@ -134,7 +134,7 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- the app passes an href it has already resolved -->
 								<a
 									href={item.href}
-									class="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
+									class="outline-none after:absolute after:inset-0 focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary focus-visible:after:ring-inset"
 								>
 									{item.title}
 								</a>

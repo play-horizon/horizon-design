@@ -129,7 +129,7 @@ keyboard highlights it), and a chosen option is tinted with its icon primary, wi
 									{item}
 									aria-label={item.label}
 									class={cn(
-										'relative flex size-control-md items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface data-highlighted:ring-2 data-highlighted:ring-primary data-highlighted:ring-inset data-[state=checked]:text-primary [&_svg]:size-4',
+										'relative flex size-control-md items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset data-[state=checked]:text-primary [&_svg]:size-4',
 										optionStateClasses,
 										'data-highlighted:bg-surface'
 									)}
@@ -145,7 +145,7 @@ keyboard highlights it), and a chosen option is tinted with its icon primary, wi
 				<Listbox.Item
 					{item}
 					class={cn(
-						'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-2 data-highlighted:ring-primary data-highlighted:ring-inset [&_svg]:size-4 [&_svg]:shrink-0',
+						'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset [&_svg]:size-4 [&_svg]:shrink-0',
 						optionStateClasses,
 						'data-highlighted:bg-surface'
 					)}
