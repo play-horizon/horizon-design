@@ -3,7 +3,7 @@
 Docs: Tour. A playground over the tour's props (the progress line and the close button, whose
 tooltip names it, what closes the tour, keyboard navigation, blocking the page, the spotlight)
 and its steps (pointing at elements of a toolbar, on a side, or shown as dialogs), then a tour
-made only of dialogs.
+made only of dialogs, one with a long title.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
@@ -72,8 +72,8 @@ made only of dialogs.
 		{
 			id: 'middle',
 			type: 'dialog' as const,
-			title: 'Step 2',
-			description: 'Back and Next move between the steps.',
+			title: 'Back and Next move between the steps of the tour, in either direction',
+			description: 'A long title wraps before the close button.',
 			actions: [
 				{ label: 'Back', action: 'prev' as const },
 				{ label: 'Next', action: 'next' as const }
