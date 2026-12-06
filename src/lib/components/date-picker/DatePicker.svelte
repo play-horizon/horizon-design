@@ -1,10 +1,14 @@
 <!--
 @component
-A date field with a calendar popover (Ark DatePicker). `label` names the field; `placeholder` and
-`translations` (the names of the controls, which the icon buttons show in a tooltip too, and the
-roles the popover and its tables are announced as) are passed in. The popover's calendar is
-`Calendar`'s: six weeks, and month and year views of the same size. `openOnClick` opens it as soon
-as the field is pressed.
+A date field with a calendar popover (Ark DatePicker), the field drawn as every field of the kit
+(`fieldVariants`) at its `size`. `label` names the field; `placeholder` and
+`translations` (the names of the controls, which the calendar button shows in a tooltip too, and
+the roles the popover and its tables are announced as) are passed in. The calendar opens from its
+button, the ghost icon button at the field's end, as far from its end as from its top and bottom
+(22, 26 or 30 px at `sm`, `md` and `lg`); `openOnClick` opens it as soon as the field is
+pressed too. The popover's calendar is `Calendar`'s: six weeks, and month and year views of the
+same size. Disabled, the field and its button are dimmed; the button stays focusable
+(`aria-disabled`), so its tooltip still names it.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -15,16 +19,30 @@ as the field is pressed.
 		DateValue
 	} from '@ark-ui/svelte/date-picker';
 	import { Portal } from '@ark-ui/svelte/portal';
+	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
+	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
+	import { iconButtonVariants, type ButtonSize } from '../button/button-variants';
+	import { fieldVariants } from '../input/field-variants.js';
+	import type { FieldSize } from '../input/sizes.js';
 	import MingcuteCalendarLine from '~icons/mingcute/calendar-line';
 	import CalendarViews from '../calendar/CalendarViews.svelte';
 	import { calendarTriggerIds } from '../calendar/trigger-ids';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
+	// Each size's calendar button, its inset from the field's end (the gap above and below it), and
+	// the field's end padding, which keeps the typed date clear of it.
+	const triggerSizes: Record<FieldSize, { button: ButtonSize; inset: string; padding: string }> = {
+		sm: { button: 'xs', inset: 'right-0.5', padding: 'pr-7' },
+		md: { button: 'sm', inset: 'right-0.5', padding: 'pr-8' },
+		lg: { button: 'md', inset: 'right-1.25', padding: 'pr-10' }
+	};
+
 	let {
 		class: className = '',
+		size = 'md',
 		label,
-		placeholder = '',
+		placeholder,
 		value = $bindable(),
 		onValueChange,
 		openOnClick = false,
@@ -34,25 +52,33 @@ as the field is pressed.
 	}: {
 		/** Classes merged onto the root. */
 		class?: string;
+		/** The field's height, radius, padding and text size, and its calendar button's size. */
+		size?: FieldSize;
 		/** The field's visible label, which names it, such as "Release date". */
 		label: string;
-		/** The text shown while no date is chosen. */
-		placeholder?: string;
+		/**
+		 * The text shown while no date is chosen, such as the date format the field reads ("dd/mm/yyyy"),
+		 * translated: without it, Ark would show its own English `mm/dd/yyyy`.
+		 */
+		placeholder: string;
 		/** The chosen dates (bindable); when unset, `defaultValue` gives the first ones. */
 		value?: DateValue[];
 		/** Called with the new dates when they change. */
 		onValueChange?: (details: DatePickerValueChangeDetails) => void;
 		/**
-		 * Opens the calendar as soon as the field is pressed, not only from the calendar button or
-		 * the arrow keys; the field keeps the focus, so typing a date starts at once.
+		 * Opens the calendar as soon as the field is pressed, not only from the calendar button; the
+		 * field keeps the focus, so typing a date starts at once.
 		 */
 		openOnClick?: boolean;
 		/**
 		 * The accessible names Ark gives the controls: the calendar button (`trigger(open)`), the
-		 * popover (`content`), each day (`dayCell(state)`, from its formatted `valueText`), the
-		 * previous and next buttons and the view switch (`viewTrigger`); and the roles the popover
-		 * (`contentRoleDescription`, such as "date picker") and the table of each view
-		 * (`tableRoleDescription(view)`, such as "calendar month" for `day`) are announced as.
+		 * popover (`content`), each day (`dayCell(state)`, from its formatted `valueText`) and the
+		 * previous and next buttons; the description of the view switch (`viewTrigger(view,
+		 * nextView)`, what it does, such as "show the month view": its name is the month, year or
+		 * decade it shows); the roles the popover (`contentRoleDescription`, such as "date
+		 * picker") and the table of each view (`tableRoleDescription(view)`, such as "calendar
+		 * month" for `day`) are announced as; and the year view's decade (`visibleRange(start,
+		 * end)`, such as `${start} – ${end}`).
 		 */
 		translations: Required<
 			Pick<
@@ -62,6 +88,7 @@ as the field is pressed.
 		> & {
 			contentRoleDescription: string;
 			tableRoleDescription: (view: DatePickerDateView) => string;
+			visibleRange: (start: string, end: string) => string;
 		};
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof DatePicker.Root>['ids'];
@@ -72,14 +99,16 @@ as the field is pressed.
 		[key: string]: unknown;
 	} = $props();
 
-	const { contentRoleDescription, tableRoleDescription, ...arkTranslations } =
+	const { contentRoleDescription, tableRoleDescription, visibleRange, ...arkTranslations } =
 		$derived(translations);
 
 	// The ids of the buttons that have a tooltip, shared by Ark's date picker and the tooltips,
 	// which both find them by id.
-	const uid = $props.id();
-	const triggerId = `${uid}-trigger`;
-	const ids = calendarTriggerIds(uid);
+	const componentId = $props.id();
+	const triggerId = `${componentId}-trigger`;
+	const ids = calendarTriggerIds(componentId);
+
+	const triggerSizing = $derived(triggerSizes[size]);
 </script>
 
 <DatePicker.Root
@@ -99,18 +128,24 @@ as the field is pressed.
 	<DatePicker.Label class="text-sm font-medium text-fg">{label}</DatePicker.Label>
 	<DatePicker.Control class="relative flex items-center">
 		<DatePicker.Input
-			class="flex h-8 w-full rounded-lg border border-border bg-sunken px-3 py-1 pr-9 text-sm text-fg shadow-sm outline-none placeholder:text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+			class={fieldVariants({ size, className: triggerSizing.padding })}
 			{placeholder}
 		/>
 		<DatePicker.Context>
 			{#snippet render(api)}
 				<Tooltip content={arkTranslations.trigger(api().open)} {triggerId}>
 					{#snippet trigger(props)}
+						<!-- Disabled, it stays focusable, so its tooltip still names it. -->
 						<DatePicker.Trigger
-							{...props}
-							class="absolute top-1/2 right-2 -translate-y-1/2 text-muted transition-colors hover:text-fg"
+							{...mergeProps(props, focusableDisabled(api().disabled))}
+							class={iconButtonVariants({
+								size: triggerSizing.button,
+								disabled: api().disabled,
+								className: ['absolute top-1/2 -translate-y-1/2', triggerSizing.inset]
+							})}
+							data-slot="date-picker-trigger"
 						>
-							<MingcuteCalendarLine class="size-4" aria-hidden="true" />
+							<MingcuteCalendarLine aria-hidden="true" />
 						</DatePicker.Trigger>
 					{/snippet}
 				</Tooltip>
@@ -124,12 +159,7 @@ as the field is pressed.
 				class="z-50 w-fit rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
 				data-slot="date-picker-content"
 			>
-				<CalendarViews
-					{ids}
-					translations={arkTranslations}
-					{tableRoleDescription}
-					maxView={rest.maxView as DatePickerDateView | undefined}
-				/>
+				<CalendarViews {ids} translations={arkTranslations} {tableRoleDescription} {visibleRange} />
 			</DatePicker.Content>
 		</DatePicker.Positioner>
 	</Portal>

@@ -1,9 +1,13 @@
 /**
- * Tests of `DatePicker`: the label names the field, every string announced comes from the app
- * rather than from Ark's English defaults, picking a day binds `value` and fills the field, the
- * calendar button shows its name in a tooltip, and `openOnClick` opens the calendar from the field.
+ * Tests of `DatePicker`: the label names the field, every string announced or shown comes from the
+ * app rather than from Ark's English defaults, picking a day binds `value` and fills the field, the
+ * calendar button shows its name in a tooltip, `openOnClick` opens the calendar from the field,
+ * switching views keeps the focus in the popover, a disabled picker disables its field and turns
+ * its button off while keeping it focusable, and the names of its icon buttons are required by the
+ * types.
  * @module
  */
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
@@ -19,7 +23,8 @@ const translations = {
 	nextTrigger: (view: string) => `After ${view}`,
 	viewTrigger: (view: string) => `Change ${view}`,
 	contentRoleDescription: 'day chooser',
-	tableRoleDescription: (view: string) => `grid of ${view}`
+	tableRoleDescription: (view: string) => `grid of ${view}`,
+	visibleRange: (start: string, end: string) => `${start} to ${end}`
 };
 
 /** The English names and roles Ark's date picker gives its parts when the app gives none. */
@@ -35,7 +40,13 @@ const arkEnglish = [
 
 /** Every name, role and value text the document announces. */
 function announcedStrings(): string[] {
-	const attributes = ['aria-label', 'aria-roledescription', 'aria-valuetext', 'title'];
+	const attributes = [
+		'aria-label',
+		'aria-description',
+		'aria-roledescription',
+		'aria-valuetext',
+		'title'
+	];
 	return [...document.querySelectorAll('*')].flatMap((element) =>
 		attributes.flatMap((attribute) => element.getAttribute(attribute) ?? [])
 	);
@@ -45,6 +56,7 @@ describe('DatePicker', () => {
 	it('announces only the strings of the app', async () => {
 		const { getByRole } = render(DatePicker, {
 			label: 'Release date',
+			placeholder: 'Pick a day',
 			locale: 'en-GB',
 			defaultFocusedValue: parseDate('2026-03-10'),
 			translations
@@ -59,6 +71,7 @@ describe('DatePicker', () => {
 		expect(announced).toContain('Hide days');
 		expect(announced).toContain('Days');
 		expect(announced).toContain('Pick Sunday, 15 March 2026');
+		expect(announced).toContain('Change day');
 		expect(
 			announced.filter((text) => arkEnglish.some((english) => text.includes(english)))
 		).toEqual([]);
@@ -68,6 +81,7 @@ describe('DatePicker', () => {
 		let bound: DateValue[] | undefined;
 		const { getByRole } = render(DatePicker, {
 			label: 'Release date',
+			placeholder: 'Pick a day',
 			locale: 'en-GB',
 			timeZone: 'UTC',
 			defaultFocusedValue: parseDate('2026-03-10'),
@@ -89,19 +103,28 @@ describe('DatePicker', () => {
 	});
 
 	it('names the calendar button in its tooltip', async () => {
-		const { getByRole } = render(DatePicker, { label: 'Release date', translations });
+		const { getByRole } = render(DatePicker, {
+			label: 'Release date',
+			placeholder: 'Pick a day',
+			translations
+		});
 		await expectTooltip(getByRole('button', { name: 'Show days' }), 'Show days');
 	});
 
 	it('opens the calendar from a press on the field only with openOnClick', async () => {
 		const content = () => document.querySelector('[data-slot="date-picker-content"]');
-		const closed = render(DatePicker, { label: 'Release date', translations });
+		const closed = render(DatePicker, {
+			label: 'Release date',
+			placeholder: 'Pick a day',
+			translations
+		});
 		await fireEvent.click(closed.getByRole('textbox', { name: 'Release date' }));
 		expect(content()?.getAttribute('data-state')).toBe('closed');
 		closed.unmount();
 
 		const { getByRole } = render(DatePicker, {
 			label: 'Release date',
+			placeholder: 'Pick a day',
 			translations,
 			openOnClick: true
 		});
@@ -115,9 +138,97 @@ describe('DatePicker', () => {
 	});
 
 	it('keeps its calendar button its own, under the tooltip', () => {
-		const { getByRole } = render(DatePicker, { label: 'Release date', translations });
+		const { getByRole } = render(DatePicker, {
+			label: 'Release date',
+			placeholder: 'Pick a day',
+			translations
+		});
 		const button = getByRole('button', { name: 'Show days' });
 		expect(button.getAttribute('data-scope')).toBe('date-picker');
 		expect(button.getAttribute('data-part')).toBe('trigger');
+	});
+
+	it("shows the placeholder it is given, not Ark's English one", () => {
+		const { getByRole } = render(DatePicker, {
+			label: 'Release date',
+			placeholder: 'jj/mm/aaaa',
+			locale: 'fr-FR',
+			translations
+		});
+		expect(getByRole('textbox', { name: 'Release date' }).getAttribute('placeholder')).toBe(
+			'jj/mm/aaaa'
+		);
+		// @ts-expect-error `placeholder` is required.
+		const props: ComponentProps<typeof DatePicker> = { label: 'Release date', translations };
+		expect(props.placeholder).toBeUndefined();
+	});
+
+	it('keeps the focus in the popover as the view switch opens the month view', async () => {
+		const { getByRole } = render(DatePicker, {
+			label: 'Release date',
+			placeholder: 'Pick a day',
+			locale: 'en-GB',
+			defaultFocusedValue: parseDate('2026-03-10'),
+			translations
+		});
+		const user = userEvent.setup();
+		await user.click(getByRole('button', { name: 'Show days' }));
+		// The popover's content is always rendered: wait until it is open and holds the focus.
+		await waitFor(() =>
+			expect(document.activeElement?.getAttribute('aria-label')).toBe('Pick Tuesday, 10 March 2026')
+		);
+		const viewTrigger = getByRole('button', { name: 'March 2026' });
+		viewTrigger.focus();
+		await user.keyboard('{Enter}');
+		// Zag moves the focus once the month view is rendered: wait for where it ends.
+		await waitFor(() => expect(document.activeElement?.getAttribute('data-view')).toBe('month'));
+		expect(document.activeElement?.getAttribute('aria-label')).toBe('March 2026');
+	});
+
+	it('disables its field, and its calendar button, which stays focusable, while disabled', async () => {
+		const { getByRole } = render(DatePicker, {
+			label: 'Release date',
+			placeholder: 'Pick a day',
+			disabled: true,
+			translations
+		});
+		expect(getByRole('textbox', { name: 'Release date' }).hasAttribute('disabled')).toBe(true);
+		const button = getByRole('button', { name: 'Show days' });
+		expect(button.getAttribute('aria-disabled')).toBe('true');
+		expect(button.hasAttribute('disabled')).toBe(false);
+		await fireEvent.click(button);
+		expect(button.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('requires the names of its icon buttons, each', () => {
+		const { trigger, ...withoutTrigger } = translations;
+		const { prevTrigger, ...withoutPrevious } = translations;
+		const { nextTrigger, ...withoutNext } = translations;
+		const field = { label: 'Release date', placeholder: 'Pick a day' };
+		const noTrigger: ComponentProps<typeof DatePicker> = {
+			...field,
+			// @ts-expect-error the calendar button's name, its tooltip, is required.
+			translations: withoutTrigger
+		};
+		const noPrevious: ComponentProps<typeof DatePicker> = {
+			...field,
+			// @ts-expect-error the previous arrow's name, its tooltip, is required.
+			translations: withoutPrevious
+		};
+		const noNext: ComponentProps<typeof DatePicker> = {
+			...field,
+			// @ts-expect-error the next arrow's name, its tooltip, is required.
+			translations: withoutNext
+		};
+		expect([trigger(false), prevTrigger('day'), nextTrigger('day')]).toEqual([
+			'Show days',
+			'Before day',
+			'After day'
+		]);
+		expect([noTrigger.label, noPrevious.label, noNext.label]).toEqual([
+			'Release date',
+			'Release date',
+			'Release date'
+		]);
 	});
 });
