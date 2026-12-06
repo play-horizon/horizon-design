@@ -5,7 +5,7 @@
  * names the panel.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import Sheet from './Sheet.svelte';
@@ -26,6 +26,7 @@ describe('Sheet', () => {
 	});
 
 	it('shows the close button and an icon-only trigger by their names as tooltips', async () => {
+		vi.useFakeTimers();
 		const { getByRole, findByRole } = render(Sheet, {
 			title: 'Menu',
 			closeLabel: 'Close the menu',

@@ -10,7 +10,7 @@
  */
 import type { ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { parseDate } from '@ark-ui/svelte/date-picker';
 import Calendar from './Calendar.svelte';
@@ -114,43 +114,40 @@ describe('Calendar', () => {
 	});
 
 	it('keeps the keyboard focus in the calendar as the view switch opens the wider views', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Calendar, {
 			locale: 'en-GB',
 			defaultFocusedValue: parseDate('2026-03-10'),
 			translations
 		});
-		const user = userEvent.setup();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		const viewTrigger = getByRole('button', { name: 'March 2026' });
 		viewTrigger.focus();
 		await user.keyboard('{Enter}');
-		await waitFor(() => expect(document.activeElement).not.toBe(viewTrigger));
-		await waitFor(() =>
-			expect(document.activeElement?.getAttribute('aria-label')).toBe('March 2026')
-		);
+		// Zag moves the focus a frame after the view is rendered.
+		await vi.runAllTimersAsync();
+		expect(document.activeElement?.getAttribute('aria-label')).toBe('March 2026');
 		await user.keyboard('{ArrowRight}{Enter}');
+		await vi.runAllTimersAsync();
 		// Picking a month goes back to the day view, on the focused day of that month.
-		await waitFor(() =>
-			expect(document.activeElement?.getAttribute('aria-label')).toBe('Pick Friday, 10 April 2026')
-		);
+		expect(document.activeElement?.getAttribute('aria-label')).toBe('Pick Friday, 10 April 2026');
 	});
 
 	it('keeps the focus in the calendar when a month is picked with the pointer', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Calendar, {
 			locale: 'en-GB',
 			defaultFocusedValue: parseDate('2026-03-10'),
 			translations
 		});
-		const user = userEvent.setup();
-		const viewTrigger = getByRole('button', { name: 'March 2026' });
-		await user.click(viewTrigger);
-		await waitFor(() => expect(document.activeElement).not.toBe(viewTrigger));
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		await user.click(getByRole('button', { name: 'March 2026' }));
+		// Zag moves the focus a frame after the view is rendered.
+		await vi.runAllTimersAsync();
 		expect(document.activeElement?.getAttribute('aria-label')).toBe('March 2026');
 		await user.click(getByRole('button', { name: 'June 2026' }));
-		await waitFor(() =>
-			expect(document.activeElement?.getAttribute('aria-label')).toBe(
-				'Pick Wednesday, 10 June 2026'
-			)
-		);
+		await vi.runAllTimersAsync();
+		expect(document.activeElement?.getAttribute('aria-label')).toBe('Pick Wednesday, 10 June 2026');
 	});
 
 	it('disables its days and months while disabled', () => {
@@ -216,6 +213,7 @@ describe('Calendar', () => {
 	});
 
 	it('names the previous and next buttons in their tooltips', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Calendar, {
 			locale: 'en-GB',
 			defaultFocusedValue: parseDate('2026-03-10'),

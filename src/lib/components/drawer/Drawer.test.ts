@@ -6,7 +6,7 @@
  * close button.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { render } from '@testing-library/svelte';
 import Drawer from './Drawer.svelte';
@@ -33,6 +33,7 @@ describe('Drawer', () => {
 	});
 
 	it('shows the close label as the close button tooltip', async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(Drawer, {
 			open: true,
 			title: 'Filters',
@@ -52,6 +53,7 @@ describe('Drawer', () => {
 	});
 
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Drawer, {
 			title: 'Profile',
 			closeLabel: 'Close',
@@ -85,6 +87,7 @@ describe('Drawer', () => {
 
 describe('DrawerClose', () => {
 	it("gives its icon form an id of its own, apart from the drawer's close button", async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(DrawerCloseFixture);
 		const own = await findByRole('button', { name: 'Close' });
 		const close = await findByRole('button', { name: 'Close the players' });

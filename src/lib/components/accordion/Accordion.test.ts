@@ -4,7 +4,7 @@
  * icon-only trigger without its label, and a section without a trigger.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
@@ -14,6 +14,7 @@ import { expectTooltip } from '../../../test/tooltip';
 
 describe('Accordion', () => {
 	it('names an icon-only trigger by its label, shown as its tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(AccordionFixture);
 		await expectTooltip(getByRole('button', { name: 'Icon trigger' }), 'Icon trigger');
 	});

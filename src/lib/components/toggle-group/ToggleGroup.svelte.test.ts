@@ -50,6 +50,7 @@ describe('ToggleGroup', () => {
 	});
 
 	it('shows the label of an icon-only item in its tooltip, and the text of the others', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(ToggleGroup, {
 			props: {
 				items: [...items, { value: 'underline', label: 'Underline', icon }],

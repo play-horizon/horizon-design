@@ -5,7 +5,7 @@
  * content.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import PopoverClose from './PopoverClose.svelte';
@@ -23,6 +23,7 @@ describe('PopoverClose', () => {
 	});
 
 	it('shows the label of its icon form as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(Fixture);
 		const close = await findByRole('button', { name: 'Close' });
 		await expectTooltip(close, 'Close');

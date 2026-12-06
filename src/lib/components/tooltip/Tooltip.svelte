@@ -8,14 +8,27 @@ the props it receives onto that element. Those props carry no `data-scope`, `dat
 `open`). Both components also find the element by its id: give the tooltip the id the other
 component gives its trigger, `triggerId`, set through that component's `ids` (Ark's `ids` prop). The
 tooltip describes its trigger; an icon-only trigger still needs its own `aria-label`. It zooms in
-from its trigger as it shows and out toward it as it hides.
+from its trigger as it shows and out toward it as it hides, and hides while its trigger is scrolled
+out of sight. It closes as the pointer leaves the trigger, as the keyboard's focus leaves it, on a
+press and on Escape. It also closes when the page scrolls, unless its trigger holds the keyboard's
+focus (`:focus-visible`, not a click's) as it opens, however it opened: the scroll that brings a
+focused trigger into view would close it. `positioning` merges over the kit's options (above the
+trigger, hidden out of sight), so the app's `placement` wins.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Tooltip } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
-	import { cn } from '#lib/utils.js';
+	import { Tooltip } from '@ark-ui/svelte/tooltip';
+	import { mergeProps } from '@ark-ui/svelte/utils';
+	import TooltipContent from './TooltipContent.svelte';
+	import {
+		TriggerFocus,
+		tooltipCloseDelay,
+		tooltipOpenDelay,
+		tooltipPositioning,
+		withoutPartAttributes,
+		type TooltipPositioning
+	} from './tooltip-behaviour.svelte.js';
 
 	let {
 		children,
@@ -23,9 +36,10 @@ from its trigger as it shows and out toward it as it hides.
 		triggerClass = '',
 		content,
 		contentClass = '',
-		openDelay = 200,
-		closeDelay = 100,
+		openDelay = tooltipOpenDelay,
+		closeDelay = tooltipCloseDelay,
 		triggerId,
+		positioning,
 		...rest
 	}: {
 		/** The content of the trigger button. */
@@ -41,64 +55,48 @@ from its trigger as it shows and out toward it as it hides.
 		content: string | Snippet;
 		/** Classes merged onto the tooltip. */
 		contentClass?: string;
-		/** How long the pointer rests on the trigger before it shows, in milliseconds. */
+		/** How long the pointer rests on the trigger before it shows, in milliseconds (200). */
 		openDelay?: number;
-		/** How long it stays after the pointer leaves, in milliseconds. */
+		/** How long it stays after the pointer leaves, in milliseconds (100). */
 		closeDelay?: number;
 		/**
 		 * The id of the element `trigger` renders, when another component also gives it one (its
 		 * trigger's id, set through its `ids`), so both find the same element.
 		 */
 		triggerId?: string;
+		/** Ark's positioning options, over the kit's: above the trigger, hidden while it is out of sight. */
+		positioning?: TooltipPositioning;
 		/** Other props of Ark's `Tooltip.Root`. */
 		[key: string]: unknown;
 	} = $props();
 
-	const partAttributes = new Set(['data-scope', 'data-part', 'data-state']);
-
-	/** The trigger's props but the attributes that would override another component's own. */
-	function withoutPartAttributes(props: HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
-		return Object.fromEntries(
-			Object.entries(props).filter(([name]) => !partAttributes.has(name))
-		) as HTMLAttributes<HTMLElement>;
-	}
+	const triggerFocus = new TriggerFocus();
+	const focusAttributes = triggerFocus.attributes('trigger');
 </script>
 
 <Tooltip.Root
 	{openDelay}
 	{closeDelay}
-	positioning={{ placement: 'top' }}
+	positioning={tooltipPositioning('top', positioning)}
+	closeOnScroll={triggerFocus.current === null}
 	ids={triggerId ? { trigger: triggerId } : undefined}
 	{...rest}
 >
 	{#if trigger}
 		<Tooltip.Trigger data-slot="tooltip-trigger">
 			{#snippet asChild(getProps)}
-				{@render trigger(withoutPartAttributes(getProps()))}
+				{@render trigger(withoutPartAttributes(mergeProps(focusAttributes, getProps())))}
 			{/snippet}
 		</Tooltip.Trigger>
 	{:else}
-		<Tooltip.Trigger type="button" class={triggerClass} data-slot="tooltip-trigger">
+		<Tooltip.Trigger
+			type="button"
+			class={triggerClass}
+			data-slot="tooltip-trigger"
+			{...focusAttributes}
+		>
 			{@render children?.()}
 		</Tooltip.Trigger>
 	{/if}
-	<Portal>
-		<Tooltip.Positioner>
-			<!-- Above every layer, the toasts' (Ark's highest z-index) included: a tooltip names the
-			     control it shows on, wherever that control sits. -->
-			<Tooltip.Content
-				class={cn(
-					'z-2147483647 origin-(--transform-origin) rounded-lg border border-border bg-raised px-3 py-1.5 text-xs text-fg shadow-lg data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
-					contentClass
-				)}
-				data-slot="tooltip-content"
-			>
-				{#if typeof content === 'string'}
-					{content}
-				{:else}
-					{@render content()}
-				{/if}
-			</Tooltip.Content>
-		</Tooltip.Positioner>
-	</Portal>
+	<TooltipContent {content} class={contentClass} />
 </Tooltip.Root>

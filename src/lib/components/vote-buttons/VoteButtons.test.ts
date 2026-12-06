@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expectTooltip } from '../../../test/tooltip';
 import VoteButtons from './VoteButtons.svelte';
@@ -45,6 +45,7 @@ describe('VoteButtons', () => {
 	});
 
 	it('shows the counts and refuses votes when disabled, its buttons staying focusable', async () => {
+		vi.useFakeTimers();
 		const onVote = vi.fn();
 		const { getByRole, getByText } = render(VoteButtons, {
 			upCount: '4.2k',
@@ -64,12 +65,14 @@ describe('VoteButtons', () => {
 	});
 
 	it('names each button in a tooltip, its label', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(VoteButtons, { upCount: '4.2k', downCount: '310', labels });
 		await expectTooltip(getByRole('button', { name: 'Vote up 4.2k' }), 'Vote up');
 		await expectTooltip(getByRole('button', { name: 'Vote down 310' }), 'Vote down');
 	});
 
 	it('closes the tooltip of the button pressed from the keyboard', async () => {
+		vi.useFakeTimers();
 		const onVote = vi.fn();
 		const { getByRole } = render(VoteButtons, {
 			upCount: '4.2k',
@@ -79,9 +82,10 @@ describe('VoteButtons', () => {
 		});
 		const up = getByRole('button', { name: 'Vote up 4.2k' });
 		await expectTooltip(up, 'Vote up');
-		await userEvent.keyboard('{Enter}');
+		await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
 		expect(onVote).toHaveBeenLastCalledWith('up');
-		await waitFor(() => expect(up.hasAttribute('aria-describedby')).toBe(false));
+		await vi.runOnlyPendingTimersAsync();
+		expect(up.hasAttribute('aria-describedby')).toBe(false);
 	});
 
 	it('requires the labels that name its icon buttons', () => {

@@ -6,10 +6,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Toggle from './Toggle.svelte';
 import ToggleInTooltip from './Toggle.test.svelte';
+import { tooltipOpenDelay } from '../../../test/tooltip';
 
 const children = createRawSnippet(() => ({ render: () => '<span>Online only</span>' }));
 
@@ -55,15 +56,15 @@ describe('Toggle', () => {
 	});
 
 	it('shows its tooltip and keeps its pressed look inside a Tooltip', async () => {
-		const user = userEvent.setup();
+		vi.useFakeTimers();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		const { getByRole } = render(ToggleInTooltip);
 		const toggle = getByRole('button', { name: 'Online only' });
 		expect(toggle.dataset.slot).toBe('toggle');
 		await user.hover(toggle);
-		await waitFor(() =>
-			expect(getByRole('tooltip').textContent?.trim()).toBe(
-				'Shows only the games with players online'
-			)
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		expect(getByRole('tooltip').textContent?.trim()).toBe(
+			'Shows only the games with players online'
 		);
 
 		await user.click(toggle);

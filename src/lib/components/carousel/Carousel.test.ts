@@ -9,8 +9,9 @@
 import type { ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import Carousel from './Carousel.svelte';
+import { tooltipOpenDelay } from '../../../test/tooltip';
 
 // jsdom has neither; Ark's carousel tracks the slides in view and scrolls to the chosen page.
 vi.stubGlobal(
@@ -80,6 +81,7 @@ describe('Carousel', () => {
 	});
 
 	it('shows the name of each arrow and dot as its tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole, getAllByRole } = render(Carousel, {
 			slides: [slide('One'), slide('Two')],
 			label: 'Holiday pictures',
@@ -96,13 +98,12 @@ describe('Carousel', () => {
 		for (const name of ['Back', 'Forward', 'Show 2']) {
 			const button = getByRole('button', { name });
 			await fireEvent.pointerMove(button, { pointerType: 'mouse' });
-			await waitFor(() =>
-				expect(
-					getAllByRole('tooltip', { hidden: true })
-						.filter((tooltip) => tooltip.dataset.state === 'open')
-						.map((tooltip) => tooltip.textContent?.trim())
-				).toEqual([name])
-			);
+			await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+			expect(
+				getAllByRole('tooltip', { hidden: true })
+					.filter((tooltip) => tooltip.dataset.state === 'open')
+					.map((tooltip) => tooltip.textContent?.trim())
+			).toEqual([name]);
 			await fireEvent.pointerLeave(button, { pointerType: 'mouse' });
 		}
 	});

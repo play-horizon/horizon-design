@@ -5,7 +5,7 @@
  * title.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import Dialog from './Dialog.svelte';
@@ -37,6 +37,7 @@ describe('Dialog', () => {
 	});
 
 	it('shows the close label as the close button tooltip', async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(Dialog, {
 			open: true,
 			title: 'Paused',
@@ -69,6 +70,7 @@ describe('Dialog', () => {
 	});
 
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Dialog, {
 			title: 'Game settings',
 			closeLabel: 'Close',

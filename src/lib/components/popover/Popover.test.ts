@@ -5,7 +5,7 @@
  * without a title, `label` names the panel; `closeLabel` adds a close button it names.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import Popover from './Popover.svelte';
@@ -36,6 +36,7 @@ describe('Popover', () => {
 	});
 
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole, findByRole } = render(Popover, {
 			title: 'Filters',
 			triggerLabel: 'Show filters',
@@ -95,6 +96,7 @@ describe('Popover', () => {
 	});
 
 	it('has a close button named by closeLabel, shown as a tooltip, that closes it', async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(Popover, {
 			title: 'Filters',
 			closeLabel: 'Close the filters',

@@ -1,6 +1,6 @@
 {
 	"name": "horizon-design",
-	"version": "3.0.0",
+	"version": "3.0.1",
 	"keywords": [
 		"svelte"
 	],
@@ -105,5 +105,5 @@
 			"onFail": "error"
 		}
 	},
-	"packageManager": "pnpm@12.23.0"
+	"packageManager": "pnpm@12.26.0"
 }

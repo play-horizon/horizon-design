@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expectTooltip } from '../../../test/tooltip';
 import ThemeSwitch from './ThemeSwitch.svelte';
@@ -50,18 +50,21 @@ describe('ThemeSwitch', () => {
 	});
 
 	it('shows the name of each mode in a tooltip, the same as its accessible name', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(ThemeSwitch, { labels });
 		await expectTooltip(getByRole('button', { name: 'Dark' }), 'Dark');
 	});
 
 	it('closes the tooltip of the mode chosen from the keyboard', async () => {
+		vi.useFakeTimers();
 		setMedia('(prefers-reduced-motion: reduce)', true);
 		const { getByRole } = render(ThemeSwitch, { labels });
 		const dark = getByRole('button', { name: 'Dark' });
 		await expectTooltip(dark, 'Dark');
-		await userEvent.keyboard('{Enter}');
+		await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
 		expect(theme.mode).toBe('dark');
-		await waitFor(() => expect(dark.hasAttribute('aria-describedby')).toBe(false));
+		await vi.runOnlyPendingTimersAsync();
+		expect(dark.hasAttribute('aria-describedby')).toBe(false);
 	});
 
 	it('applies the theme at once under reduced motion, with nothing to slide', async () => {

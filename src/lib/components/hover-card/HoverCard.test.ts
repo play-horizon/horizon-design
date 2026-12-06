@@ -3,7 +3,7 @@
  * shown as a tooltip, and keeps the id the card finds it by.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { render } from '@testing-library/svelte';
 import HoverCard from './HoverCard.svelte';
@@ -13,6 +13,7 @@ const icon = createRawSnippet(() => ({ render: () => '<span aria-hidden="true">i
 
 describe('HoverCard', () => {
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(HoverCard, {
 			triggerIcon: icon,
 			triggerLabel: 'About the studio',

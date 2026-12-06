@@ -6,9 +6,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Tour from './Tour.svelte';
+import { tooltipOpenDelay } from '../../../test/tooltip';
 
 const steps = [
 	{
@@ -95,15 +96,18 @@ describe('Tour', () => {
 	});
 
 	it("shows the close button's name as its tooltip", async () => {
-		const user = userEvent.setup();
-		const { getByRole, findByRole } = render(Tour, {
+		vi.useFakeTimers();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const { getByRole } = render(Tour, {
 			steps,
 			closeLabel: 'End the tour',
 			progressText: () => '',
 			trigger
 		});
 		await fireEvent.click(getByRole('button', { name: 'Start tour' }));
-		await user.hover(await findByRole('button', { name: 'End the tour' }));
-		await waitFor(() => expect(getByRole('tooltip').textContent?.trim()).toBe('End the tour'));
+		await vi.runAllTimersAsync();
+		await user.hover(getByRole('button', { name: 'End the tour' }));
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		expect(getByRole('tooltip').textContent?.trim()).toBe('End the tour');
 	});
 });

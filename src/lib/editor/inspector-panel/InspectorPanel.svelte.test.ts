@@ -7,11 +7,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { tick, type ComponentProps } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { dragOver, drop, startDrag } from '../../../test/drag';
 import InspectorPanel from './InspectorPanel.svelte';
-import { expectTooltip } from '../../../test/tooltip';
+import { expectTooltip, tooltipOpenDelay } from '../../../test/tooltip';
 
 const cards = [
 	{ id: 'transform', title: 'Transform' },
@@ -134,6 +134,7 @@ describe('InspectorPanel', () => {
 	});
 
 	it('reports a removal, and focuses the next header once the app removes the card', async () => {
+		vi.useFakeTimers();
 		const shown = $state({ cards: [...cards, { id: 'name', title: 'Name', removable: false }] });
 		const onRemove = vi.fn((card: { id: string }) => {
 			shown.cards = shown.cards.filter((c) => c.id !== card.id);
@@ -249,13 +250,13 @@ describe('InspectorPanel', () => {
 	});
 
 	it("shows the drag handle's tooltip under the pointer", async () => {
+		vi.useFakeTimers();
 		const { container } = setup();
 		const handle = container.querySelector<HTMLElement>('[data-slot=inspector-panel-handle]')!;
-		await userEvent.setup().hover(handle);
-		await waitFor(() => {
-			const id = handle.getAttribute('aria-describedby');
-			expect(id && document.getElementById(id)?.textContent?.trim()).toBe('Drag to reorder');
-		});
+		await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).hover(handle);
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		const id = handle.getAttribute('aria-describedby');
+		expect(id && document.getElementById(id)?.textContent?.trim()).toBe('Drag to reorder');
 	});
 
 	it('keeps no place for a remove button on a panel that removes nothing', () => {

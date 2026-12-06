@@ -103,19 +103,24 @@ describe('CommandPalette', () => {
 	});
 
 	it('runs the highlighted command with Enter', async () => {
+		vi.useFakeTimers({ toFake: [...scheduled] });
 		const { input, onRun } = await setup();
 		await fireEvent.keyDown(input, { key: 'ArrowDown' });
 		await fireEvent.keyDown(input, { key: 'Enter' });
-		await vi.waitFor(() => expect(onRun).toHaveBeenCalledWith(commands[1]));
+		// The command runs once the palette has closed.
+		await vi.runAllTimersAsync();
+		expect(onRun).toHaveBeenCalledWith(commands[1]);
 	});
 
 	it('skips a disabled command, and stops at the last one', async () => {
+		vi.useFakeTimers({ toFake: [...scheduled] });
 		const { input, onRun } = await setup();
 		for (let press = 0; press < 4; press++) {
 			await fireEvent.keyDown(input, { key: 'ArrowDown' });
 		}
 		await fireEvent.keyDown(input, { key: 'Enter' });
-		await vi.waitFor(() => expect(onRun).toHaveBeenCalledWith(commands[2]));
+		await vi.runAllTimersAsync();
+		expect(onRun).toHaveBeenCalledWith(commands[2]);
 	});
 
 	it('runs the command once closed, so it can move the focus out of the palette', async () => {
@@ -126,62 +131,62 @@ describe('CommandPalette', () => {
 			fieldWasHidden = field.closest('[inert], [aria-hidden="true"]') !== null;
 			field.focus();
 		});
+		vi.useFakeTimers({ toFake: [...scheduled] });
 		const { input, queryByRole } = await setup({ onRun });
 		// The dialog hides the rest of the page a frame after it opens.
-		await vi.waitFor(() => expect(field.closest('[inert], [aria-hidden="true"]')).not.toBeNull());
+		await vi.runOnlyPendingTimersAsync();
+		expect(field.closest('[inert], [aria-hidden="true"]')).not.toBeNull();
 
-		vi.useFakeTimers({ toFake: [...scheduled] });
 		try {
 			await fireEvent.keyDown(input, { key: 'Enter' });
 			expect(onRun).not.toHaveBeenCalled();
-			await vi.waitFor(() => expect(onRun).toHaveBeenCalledExactlyOnceWith(commands[0]));
+			// The command runs once the palette has closed. The dialog's focus restoration, which
+			// comes later, must leave the focus where the command put it: run everything pending.
+			await vi.runAllTimersAsync();
+			expect(onRun).toHaveBeenCalledExactlyOnceWith(commands[0]);
 			expect(fieldWasHidden).toBe(false);
 			expect(queryByRole('combobox')).toBeNull();
-			// The dialog's focus restoration, which comes later, must leave the focus where the
-			// command put it: run everything still pending.
-			await vi.runAllTimersAsync();
 			expect(document.activeElement).toBe(field);
 		} finally {
-			vi.useRealTimers();
 			field.remove();
 		}
 	});
 
 	it('runs a clicked command, and keeps the focus in the search field when pressed', async () => {
+		vi.useFakeTimers({ toFake: [...scheduled] });
 		const { getAllByRole, onRun } = await setup();
 		const option = getAllByRole('option')[1];
 		const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
 		option.dispatchEvent(press);
 		expect(press.defaultPrevented).toBe(true);
 		await fireEvent.click(option);
-		await vi.waitFor(() => expect(onRun).toHaveBeenCalledExactlyOnceWith(commands[1]));
+		await vi.runAllTimersAsync();
+		expect(onRun).toHaveBeenCalledExactlyOnceWith(commands[1]);
 	});
 
 	it('stays open while nothing matches, and closes with a single Escape', async () => {
+		vi.useFakeTimers({ toFake: [...scheduled] });
 		const { input, queryByRole, container } = await setup();
 		// The dialog listens for Escape once it has hidden the rest of the page, a frame after it opens.
-		await vi.waitFor(() =>
-			expect(container.closest('[inert], [aria-hidden="true"]')).not.toBeNull()
-		);
-		vi.useFakeTimers({ toFake: [...scheduled] });
-		try {
-			await fireEvent.input(input, { target: { value: 'zzz' } });
-			await fireEvent.input(input, { target: { value: '' } });
-			await vi.runAllTimersAsync();
-		} finally {
-			vi.useRealTimers();
-		}
+		await vi.runOnlyPendingTimersAsync();
+		expect(container.closest('[inert], [aria-hidden="true"]')).not.toBeNull();
+		await fireEvent.input(input, { target: { value: 'zzz' } });
+		await fireEvent.input(input, { target: { value: '' } });
+		await vi.runAllTimersAsync();
 		expect(queryByRole('combobox')).toBe(input);
 
 		await fireEvent.keyDown(input, { key: 'Escape' });
-		await vi.waitFor(() => expect(queryByRole('combobox')).toBeNull());
+		await vi.runAllTimersAsync();
+		expect(queryByRole('combobox')).toBeNull();
 	});
 
 	it('starts with an empty search each time it opens', async () => {
+		vi.useFakeTimers({ toFake: [...scheduled] });
 		const { input, rerender, findByRole, queryByRole } = await setup();
 		await fireEvent.input(input, { target: { value: 'docs' } });
 		await rerender({ open: false });
-		await vi.waitFor(() => expect(queryByRole('combobox')).toBeNull());
+		await vi.runAllTimersAsync();
+		expect(queryByRole('combobox')).toBeNull();
 		await rerender({ open: true });
 		const reopened = (await findByRole('combobox', { name: 'Commands' })) as HTMLInputElement;
 		expect(reopened.value).toBe('');
@@ -208,7 +213,7 @@ describe('CommandPalette', () => {
 		);
 
 		await fireEvent.input(input, { target: { value: 'zzz' } });
-		await vi.waitFor(() => expect(input.getAttribute('aria-expanded')).toBe('false'));
+		expect(input.getAttribute('aria-expanded')).toBe('false');
 		expect(input.hasAttribute('aria-activedescendant')).toBe(false);
 	});
 
@@ -225,16 +230,12 @@ describe('CommandPalette', () => {
 		const { input, getAllByRole } = await setup();
 		// Ark's live regions time their messages on `setTimeout` and `Date`.
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-		try {
-			await fireEvent.input(input, { target: { value: 'p' } });
-			const arkRegions = getAllByRole('status').filter((region) => region.dataset.liveAnnouncer);
-			expect(arkRegions.length).toBeGreaterThan(0);
-			// Past Ark's announcement delay (1 s).
-			await vi.advanceTimersByTimeAsync(1_000);
-			expect(arkRegions.map((region) => region.textContent)).toEqual(arkRegions.map(() => ''));
-		} finally {
-			vi.useRealTimers();
-		}
+		await fireEvent.input(input, { target: { value: 'p' } });
+		const arkRegions = getAllByRole('status').filter((region) => region.dataset.liveAnnouncer);
+		expect(arkRegions.length).toBeGreaterThan(0);
+		// Past Ark's announcement delay (1 s).
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(arkRegions.map((region) => region.textContent)).toEqual(arkRegions.map(() => ''));
 	});
 
 	it('scrolls back to the first command, which it highlights, when the query changes', async () => {

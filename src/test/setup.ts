@@ -3,10 +3,11 @@
  * answers from `mediaState` (tests flip `prefers-color-scheme` and `prefers-reduced-motion` with
  * `setMedia`), `ResizeObserver` and `IntersectionObserver` do nothing (jsdom has no layout), and
  * `checkVisibility` reads the computed `display` and `visibility`. Components are unmounted after
- * each test by the testing library's own setup (`svelteTesting` in vite.config.ts).
+ * each test by the testing library's own setup (`svelteTesting` in vite.config.ts), and a test that
+ * ran on the fake clock (`vi.useFakeTimers()`) leaves the real one to the next.
  * @module
  */
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 type Listener = (event: MediaQueryListEvent) => void;
 
@@ -70,4 +71,7 @@ Element.prototype.checkVisibility = function (
 	return this.parentElement?.checkVisibility() ?? true;
 };
 
-afterEach(() => mediaState.clear());
+afterEach(() => {
+	mediaState.clear();
+	vi.useRealTimers();
+});

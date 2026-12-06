@@ -138,6 +138,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('names its swatch button in a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(ColorPicker, { labels });
 		await expectTooltip(getByRole('button', { name: 'Choose a colour' }), 'Choose a colour');
 	});
@@ -151,6 +152,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('names its trigger by its tooltip text, and the hex field by the visible label', async () => {
+		vi.useFakeTimers();
 		const { getByRole, getByText } = render(ColorPicker, { label: 'Material colour', labels });
 		const trigger = getByRole('button', { name: 'Choose a colour' });
 		await expectTooltip(trigger, 'Choose a colour');
@@ -175,6 +177,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('names each preset in a tooltip, and marks the chosen one', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(ColorPicker, {
 			labels,
 			defaultValue: parseColor('#ffffff'),

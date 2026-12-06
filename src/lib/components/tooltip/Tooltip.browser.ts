@@ -1,11 +1,70 @@
 /**
  * Browser tests of `Tooltip`, on its docs page: it zooms in from its trigger as it shows, and out
- * toward it as it hides rather than vanishing. Animations are frozen at their start (Chrome
- * DevTools Protocol), so the one a tooltip plays is read however long the test takes.
+ * toward it as it hides rather than vanishing; shown on keyboard focus, it stays as the focus
+ * scrolls its trigger into view, and hides while its trigger is out of sight; shown under the
+ * pointer, it closes when the page scrolls, a trigger focused by a click too, but not on a trigger
+ * the keyboard focused. Animations are frozen at their start (Chrome DevTools Protocol),
+ * so the one a tooltip plays is read however long the test takes.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
-import { cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	openDocsPage,
+	resizeWindow,
+	scrollIntoView,
+	scrollPageALittle,
+	scrollPageBy,
+	styleOf
+} from '../../../test/browser.js';
+
+/** The Search button, whose tooltip's content is a snippet, and the icon button before it. */
+function searchAndBefore(page: Page) {
+	return {
+		before: cardTitled(page, 'On an icon button, on each side').getByRole('button', {
+			name: 'Move left'
+		}),
+		trigger: cardTitled(page, 'Snippet content').getByRole('button', { name: 'Search' }),
+		tooltip: page.getByRole('tooltip', { name: 'Open it with Ctrl K' })
+	};
+}
+
+/**
+ * Opens the tooltip page in a window just tall enough to show the Search button and the button
+ * before it, with 16 px to spare at each end (so the page scrolls, and the focus scrolls nothing),
+ * then tabs from that button to Search, whose tooltip shows.
+ */
+async function tabToSearch(page: Page) {
+	await openDocsPage(page, 'tooltip');
+	const { before, trigger, tooltip } = searchAndBefore(page);
+	const top = (await boxOf(before)).y;
+	const end = await boxOf(trigger);
+	const pageTop = (await boxOf(page.locator('main'))).y;
+	await resizeWindow(page, {
+		width: 1280,
+		height: Math.ceil(pageTop + end.y + end.height - top + 32)
+	});
+	await scrollIntoView(before, 'start');
+	await scrollPageBy(page, -16);
+	await before.focus();
+	await page.keyboard.press('Tab');
+	await expect(trigger).toBeFocused();
+	await expect(tooltip).toBeVisible();
+	return { trigger, tooltip };
+}
+
+/** Opens the tooltip page in a short window, with the Cloud saves button in the middle of it. */
+async function cloudSavesInView(page: Page) {
+	await openDocsPage(page, 'tooltip');
+	await resizeWindow(page, { width: 1280, height: 400 });
+	const trigger = cardTitled(page, 'Its own trigger').getByRole('button', { name: 'Cloud saves' });
+	await scrollIntoView(trigger);
+	return {
+		trigger,
+		tooltip: page.getByRole('tooltip', { name: 'Saved games sync to every device.' })
+	};
+}
 
 /** Freezes every animation of `page` at its start, with motion no longer reduced. */
 async function freezeAnimations(page: Page): Promise<void> {
@@ -40,4 +99,86 @@ test('a tooltip zooms in from its trigger and out toward it', async ({ page }) =
 	// Still shown while it fades out: Ark removes it once the animation ends.
 	await expect(tooltip).toBeVisible();
 	expect(await styleOf(tooltip, 'animation-name')).toBe('zoom-out');
+});
+
+test('a tooltip shown on keyboard focus stays as the focus scrolls its trigger into view', async ({
+	page
+}) => {
+	await openDocsPage(page, 'tooltip');
+	const { before, trigger, tooltip } = searchAndBefore(page);
+	// The page ends at the button before, so the next one, the trigger, is out of sight.
+	await resizeWindow(page, { width: 1280, height: 400 });
+	await scrollIntoView(before, 'end');
+	// The test needs the Tab to scroll: it waits for that scroll.
+	await expect(trigger).not.toBeInViewport();
+	await before.focus();
+	const main = page.locator('main');
+	const scrolled = await main.evaluateHandle((element) => ({
+		done: new Promise((resolve) => element.addEventListener('scroll', resolve, { once: true }))
+	}));
+	await page.keyboard.press('Tab');
+	await expect(trigger).toBeFocused();
+	// The focus scrolls the trigger into view; the scroll event comes after the tooltip opened.
+	await scrolled.evaluate((listener) => listener.done);
+	await expect(tooltip).toHaveAttribute('data-state', 'open');
+	await expect(tooltip).toBeVisible();
+});
+
+test('a tooltip shown under the pointer closes when the page scrolls', async ({ page }) => {
+	const { trigger, tooltip } = await cloudSavesInView(page);
+	await trigger.hover();
+	await expect(tooltip).toBeVisible();
+	await scrollPageALittle(page);
+	await expect(tooltip).toBeHidden();
+});
+
+test('a tooltip shown under the pointer on a trigger focused by a click closes when the page scrolls', async ({
+	page
+}) => {
+	const { trigger, tooltip } = await cloudSavesInView(page);
+	// The click focuses the trigger and closes its tooltip; the pointer leaves and comes back.
+	await trigger.click();
+	await expect(trigger).toBeFocused();
+	await page.mouse.move(0, 0);
+	await trigger.hover();
+	await expect(tooltip).toBeVisible();
+	await scrollPageALittle(page);
+	await expect(tooltip).toBeHidden();
+});
+
+test('a tooltip shown on keyboard focus hides while its trigger is out of sight', async ({
+	page
+}) => {
+	const { trigger, tooltip } = await tabToSearch(page);
+	// Found by its text, which a hidden tooltip keeps: hidden, it leaves the accessibility tree.
+	const positioner = page.locator('[data-scope=tooltip][data-part=positioner]', {
+		has: page.getByText('Open it with Ctrl K')
+	});
+	// Far enough for the trigger's top to pass below the page's end.
+	const distance = await trigger.evaluate((element) => {
+		const main = element.closest('main');
+		if (!main) throw new Error('The trigger is outside the page');
+		return Math.ceil(main.getBoundingClientRect().bottom - element.getBoundingClientRect().top) + 1;
+	});
+	await scrollPageBy(page, -distance);
+	// Still open, the focus being on its trigger, but hidden while the trigger is out of sight:
+	// read through the positioner, as the hidden tooltip has no role a locator could find.
+	await expect(positioner.locator('[data-part=content]')).toHaveAttribute('data-state', 'open');
+	await expect(positioner).toHaveCSS('visibility', 'hidden');
+	await scrollPageBy(page, distance);
+	await expect(positioner).toHaveCSS('visibility', 'visible');
+	await expect(tooltip).toBeVisible();
+});
+
+test('a tooltip the pointer opens on a trigger the keyboard focused stays when the page scrolls', async ({
+	page
+}) => {
+	const { trigger, tooltip } = await tabToSearch(page);
+	// Escape closes it, the focus staying; the pointer opens it again.
+	await page.keyboard.press('Escape');
+	await expect(tooltip).toBeHidden();
+	await trigger.hover();
+	await expect(tooltip).toBeVisible();
+	await scrollPageALittle(page);
+	await expect(tooltip).toHaveAttribute('data-state', 'open');
 });
