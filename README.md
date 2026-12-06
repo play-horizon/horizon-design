@@ -13,7 +13,7 @@ them.
 
 | Import                              | What it holds                                                                                                                                                                                                                    |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizon-design`                    | The general kit: every component below but the Editor's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                   |
+| `horizon-design`                    | The general kit: every component below but the Editor's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.      |
 | `horizon-design/editor`             | The Editor window's components: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
 | `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                       |
 | `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, page motion.                                                                                                                                               |
@@ -197,7 +197,17 @@ Switching documents or views inside one window is not a navigation: it switches 
 ## Focus rings
 
 Every ring of the kit shows on keyboard focus only (`:focus-visible`; a text field, which matches
-it whenever it has the focus, keeps its ring), one ring by kind of element:
+it whenever it has the focus, keeps its ring). `focusRing` holds them as class strings, by kind of
+element, so an app's own focusable elements (a link around a logo, a poster card that is a link, a
+row it renders itself) draw exactly the kit's rings instead of copying them:
+
+```svelte
+<script lang="ts">
+	import { cn, focusRing } from 'horizon-design';
+</script>
+
+<a href="/" class={cn('rounded-lg', focusRing.control)}><Logo /></a>
+```
 
 | Kind        | For                                                         | Ring                                                                                       |
 | ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
