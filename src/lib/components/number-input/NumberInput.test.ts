@@ -60,6 +60,7 @@ describe('NumberInput', () => {
 	});
 
 	it('shows each step button by its name as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(NumberInput, { label: 'Quantity', translations });
 		await expectTooltip(getByRole('button', { name: 'Increase' }), 'Increase');
 		await expectTooltip(getByRole('button', { name: 'Decrease' }), 'Decrease');

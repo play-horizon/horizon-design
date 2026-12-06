@@ -4,19 +4,20 @@
  * (required by the types), shown as a tooltip, and keeps the id Ark gives it.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Menu from './Menu.svelte';
 import MenuItem from './MenuItem.svelte';
 import IconItemFixture from './MenuItem.test.svelte';
-import { expectTooltip } from '../../../test/tooltip';
+import { expectTooltip, tooltipOpenDelay } from '../../../test/tooltip';
 
 const icon = createRawSnippet(() => ({ render: () => '<span aria-hidden="true">…</span>' }));
 
 describe('Menu', () => {
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Menu, { triggerLabel: 'More actions', triggerIcon: icon });
 		const trigger = getByRole('button', { name: 'More actions' });
 
@@ -42,15 +43,17 @@ describe('Menu', () => {
 
 describe('MenuItem', () => {
 	it('names an icon item by its label, shown as a tooltip, and keeps its id', async () => {
-		const { findByRole } = render(IconItemFixture);
-		const item = await findByRole('menuitem', { name: 'Like' });
+		vi.useFakeTimers();
+		const { getByRole } = render(IconItemFixture);
+		// The menu opens once the fixture has mounted it.
+		await vi.advanceTimersByTimeAsync(0);
+		const item = getByRole('menuitem', { name: 'Like' });
 		// Ark's `<menu id>/<value>`, which it finds the highlighted item by.
 		expect(item.id).toMatch(/\/like$/);
-		await userEvent.setup().hover(item);
-		await waitFor(() => {
-			const id = item.getAttribute('aria-describedby');
-			expect(id && document.getElementById(id)?.textContent?.trim()).toBe('Like');
-		});
+		await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).hover(item);
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		const id = item.getAttribute('aria-describedby');
+		expect(id && document.getElementById(id)?.textContent?.trim()).toBe('Like');
 	});
 
 	it('requires the label of an icon item', () => {

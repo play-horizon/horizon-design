@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import IconToggle from './IconToggle.svelte';
 import { expectTooltip } from '../../../test/tooltip';
@@ -63,6 +63,7 @@ describe('IconToggle', () => {
 	});
 
 	it('shows its label in a tooltip on the layer of every tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(IconToggle, { props: { label: 'Italic', children } });
 		const toggle = getByRole('button', { name: 'Italic' });
 		await expectTooltip(toggle, 'Italic');
@@ -71,6 +72,7 @@ describe('IconToggle', () => {
 	});
 
 	it('stays focusable when disabled, its tooltip shown, and keeps its state', async () => {
+		vi.useFakeTimers();
 		const onPressedChange = vi.fn();
 		const onclick = vi.fn();
 		const { getByRole } = render(IconToggle, {
@@ -83,7 +85,7 @@ describe('IconToggle', () => {
 		await expectTooltip(toggle, 'Bold');
 		expect(document.activeElement).toBe(toggle);
 
-		const user = userEvent.setup();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		await user.click(toggle);
 		await user.keyboard(' ');
 		await user.keyboard('{Enter}');
@@ -93,6 +95,7 @@ describe('IconToggle', () => {
 	});
 
 	it("gives the app's attributes and handlers to its button, keeping its tooltip", async () => {
+		vi.useFakeTimers();
 		const onfocus = vi.fn();
 		const onclick = vi.fn();
 		const { getByRole } = render(IconToggle, {
@@ -110,13 +113,14 @@ describe('IconToggle', () => {
 		expect(toggle.id).toBe('bold-toggle');
 		expect(toggle.getAttribute('aria-controls')).toBe('editor');
 
-		await userEvent.setup().tab();
+		await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).tab();
 		expect(document.activeElement).toBe(toggle);
 		expect(onfocus).toHaveBeenCalledOnce();
 		// The app's description, then the tooltip's, which opens on the keyboard focus.
 		const [hint, tooltip] = (toggle.getAttribute('aria-describedby') ?? '').split(' ');
 		expect(hint).toBe('bold-hint');
-		await waitFor(() => expect(document.getElementById(tooltip)?.textContent?.trim()).toBe('Bold'));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(document.getElementById(tooltip)?.textContent?.trim()).toBe('Bold');
 
 		await fireEvent.click(toggle);
 		expect(onclick).toHaveBeenCalledOnce();

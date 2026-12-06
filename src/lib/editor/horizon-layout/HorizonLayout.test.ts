@@ -7,7 +7,7 @@
  * ratio.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
@@ -73,24 +73,22 @@ describe('HorizonLayout', () => {
 	});
 
 	it("gives the focus to the restored view's tab list", async () => {
+		vi.useFakeTimers();
 		const { getByRole } = setup({ root: split, maximizedView: 'console' });
 		await fireEvent.click(getByRole('button', { name: 'Restore view' }));
-		await waitFor(() =>
-			expect(document.activeElement).toBe(
-				getByRole('tablist', { name: 'Onglets, Console affiché' })
-			)
-		);
+		await vi.runAllTimersAsync();
+		expect(document.activeElement).toBe(getByRole('tablist', { name: 'Onglets, Console affiché' }));
 	});
 
 	it("shows the restored view in its group, and gives that group's tab list the focus", async () => {
+		vi.useFakeTimers();
 		const { getByRole } = setup({
 			root: { tabs: ['scene', 'console'], activeTabIndex: 1 },
 			maximizedView: 'scene'
 		});
 		await fireEvent.click(getByRole('button', { name: 'Restore view' }));
-		await waitFor(() =>
-			expect(document.activeElement).toBe(getByRole('tablist', { name: 'Onglets, Scene affiché' }))
-		);
+		await vi.runAllTimersAsync();
+		expect(document.activeElement).toBe(getByRole('tablist', { name: 'Onglets, Scene affiché' }));
 	});
 
 	it('focuses the layout when the tab bar is hidden, until the focus leaves it', async () => {

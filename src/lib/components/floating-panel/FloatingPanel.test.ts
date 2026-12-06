@@ -29,6 +29,7 @@ describe('FloatingPanel', () => {
 	});
 
 	it('shows the close label as the close button tooltip', async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(FloatingPanel, {
 			open: true,
 			title: 'Settings',
@@ -42,6 +43,7 @@ describe('FloatingPanel', () => {
 	});
 
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(FloatingPanel, {
 			title: 'Inspector',
 			closeLabel: 'Close',

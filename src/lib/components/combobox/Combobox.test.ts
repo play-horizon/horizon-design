@@ -55,9 +55,6 @@ describe('Combobox', () => {
 		beforeEach(() => {
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 		});
-		afterEach(() => {
-			vi.useRealTimers();
-		});
 
 		/**
 		 * The text of Ark's live regions once its announcement delay (1 s) has passed, on the faked
@@ -141,6 +138,7 @@ describe('Combobox', () => {
 	});
 
 	it('names the open button in its tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = setup();
 		await expectTooltip(getByRole('button', { name: 'Show modes' }), 'Show modes');
 	});

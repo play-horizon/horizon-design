@@ -18,25 +18,22 @@ describe('Timer', () => {
 		// Ark's timer reads `performance.now()` on each animation frame: both are faked, so the test
 		// moves the clock itself.
 		vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
-		try {
-			const { getByRole, queryByRole, container } = render(Timer, { labels, startMs: 5_000 });
-			const time = () =>
-				container.querySelector('[data-slot="timer-time"]')?.textContent?.replace(/\s/g, '');
-			expect(getByRole('button', { name: 'Start' })).toBeTruthy();
-			expect(queryByRole('button', { name: 'Pause' })).toBeNull();
-			await vi.advanceTimersByTimeAsync(3_000);
-			expect(time()).toBe('00:00:05');
+		const { getByRole, queryByRole, container } = render(Timer, { labels, startMs: 5_000 });
+		const time = () =>
+			container.querySelector('[data-slot="timer-time"]')?.textContent?.replace(/\s/g, '');
+		expect(getByRole('button', { name: 'Start' })).toBeTruthy();
+		expect(queryByRole('button', { name: 'Pause' })).toBeNull();
+		await vi.advanceTimersByTimeAsync(3_000);
+		expect(time()).toBe('00:00:05');
 
-			// Started, the same clock moves it: 5 s, then 3 s later, 8 s.
-			await fireEvent.click(getByRole('button', { name: 'Start' }));
-			await vi.advanceTimersByTimeAsync(3_000);
-			expect(time()).toBe('00:00:08');
-		} finally {
-			vi.useRealTimers();
-		}
+		// Started, the same clock moves it: 5 s, then 3 s later, 8 s.
+		await fireEvent.click(getByRole('button', { name: 'Start' }));
+		await vi.advanceTimersByTimeAsync(3_000);
+		expect(time()).toBe('00:00:08');
 	});
 
 	it('shows the name of each button in its tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Timer, { labels });
 		await expectTooltip(getByRole('button', { name: 'Start' }), 'Start');
 	});

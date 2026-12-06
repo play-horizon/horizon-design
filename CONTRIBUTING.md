@@ -68,6 +68,16 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
 - Every behaviour has a test next to the component (`<Name>.test.ts`, or `<Name>.svelte.test.ts`
   when the test uses runes). What needs a real layout (a size, a position, a radius, a focus ring)
   is measured in Chromium, in `<Name>.browser.ts`, on the component's docs page.
+- No test waits for real time, so none depends on the machine's load. What a component does on a
+  timer or an animation frame (a tooltip's open delay, the focus Ark moves a frame after a view
+  opens) is tested on the fake clock: the test calls `vi.useFakeTimers()` before rendering, gives
+  `userEvent.setup` `advanceTimers: vi.advanceTimersByTime`, advances the clock
+  (`vi.advanceTimersByTimeAsync`, `vi.runAllTimersAsync`), then checks the result, without
+  `waitFor`. `expectTooltip` (`src/test/tooltip.ts`) runs on it. The one real wait allowed is an
+  animation frame a test asks for only to come after the one a component asked for first (the
+  browser runs them in that order, whatever the load), as `HierarchyView`'s tests do after a key
+  press; nothing there is timed. A browser test waits for the event it expects, never a fixed
+  delay.
 - Every component has a docs page (`src/routes/sections/<Name>.svelte`, listed in
   `src/routes/navigation.ts`): a `Playground` (`src/routes/playground/`) whose controls toggle
   every prop, then cards showing every variant, size and state side by side. Pages stay axe clean
@@ -117,9 +127,9 @@ Two workflows run every day on `main` (and on demand from the Actions tab):
 
   ```json
   {
-  	"typescript": {
-  		"reason": "SvelteKit, svelte-check, svelte-package and typescript-eslint don't support TypeScript 7 yet (their peer ranges stop at 6).",
-  		"recheck": "2026-12-21"
+  	"some-package": {
+  		"reason": "What its new major breaks, and which release of which tool would let it in.",
+  		"recheck": "YYYY-MM-DD"
   	}
   }
   ```

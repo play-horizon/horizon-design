@@ -4,12 +4,13 @@
  * calendar button shows its name in a tooltip, `openOnClick` opens the calendar from the field,
  * switching views keeps the focus in the popover, a disabled picker disables its field and turns
  * its button off while keeping it focusable, and the names of its icon buttons are required by the
- * types.
+ * types. Zag moves the focus and opens tooltips on timers and animation frames: the tests that wait
+ * for them run on the fake clock and advance it.
  * @module
  */
 import type { ComponentProps } from 'svelte';
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { parseDate, type DateValue } from '@ark-ui/svelte/date-picker';
 import DatePicker from './DatePicker.svelte';
@@ -103,6 +104,7 @@ describe('DatePicker', () => {
 	});
 
 	it('names the calendar button in its tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(DatePicker, {
 			label: 'Release date',
 			placeholder: 'Pick a day',
@@ -112,6 +114,7 @@ describe('DatePicker', () => {
 	});
 
 	it('opens the calendar from a press on the field only with openOnClick', async () => {
+		vi.useFakeTimers();
 		const content = () => document.querySelector('[data-slot="date-picker-content"]');
 		const closed = render(DatePicker, {
 			label: 'Release date',
@@ -129,9 +132,10 @@ describe('DatePicker', () => {
 			openOnClick: true
 		});
 		const field = getByRole('textbox', { name: 'Release date' });
-		const user = userEvent.setup();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		await user.click(field);
-		await waitFor(() => expect(content()?.getAttribute('data-state')).toBe('open'));
+		await vi.runAllTimersAsync();
+		expect(content()?.getAttribute('data-state')).toBe('open');
 		await user.keyboard('15');
 		expect(document.activeElement).toBe(field);
 		expect((field as HTMLInputElement).value).toBe('15');
@@ -164,6 +168,7 @@ describe('DatePicker', () => {
 	});
 
 	it('keeps the focus in the popover as the view switch opens the month view', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(DatePicker, {
 			label: 'Release date',
 			placeholder: 'Pick a day',
@@ -171,17 +176,17 @@ describe('DatePicker', () => {
 			defaultFocusedValue: parseDate('2026-03-10'),
 			translations
 		});
-		const user = userEvent.setup();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		await user.click(getByRole('button', { name: 'Show days' }));
-		// The popover's content is always rendered: wait until it is open and holds the focus.
-		await waitFor(() =>
-			expect(document.activeElement?.getAttribute('aria-label')).toBe('Pick Tuesday, 10 March 2026')
-		);
+		// Zag focuses the day a frame after the popover opens.
+		await vi.runAllTimersAsync();
+		expect(document.activeElement?.getAttribute('aria-label')).toBe('Pick Tuesday, 10 March 2026');
 		const viewTrigger = getByRole('button', { name: 'March 2026' });
 		viewTrigger.focus();
 		await user.keyboard('{Enter}');
-		// Zag moves the focus once the month view is rendered: wait for where it ends.
-		await waitFor(() => expect(document.activeElement?.getAttribute('data-view')).toBe('month'));
+		// Zag moves the focus a frame after the month view is rendered.
+		await vi.runAllTimersAsync();
+		expect(document.activeElement?.getAttribute('data-view')).toBe('month');
 		expect(document.activeElement?.getAttribute('aria-label')).toBe('March 2026');
 	});
 

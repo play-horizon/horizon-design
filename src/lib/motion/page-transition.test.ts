@@ -38,7 +38,9 @@ describe('slidePage', () => {
 		expect(update).toHaveBeenCalledOnce();
 		expect(document.documentElement.dataset.slide).toBe('backward');
 		fake.finish();
-		await vi.waitFor(() => expect(document.documentElement.dataset.slide).toBeUndefined());
+		// The direction is cleared as the transition finishes.
+		await fake.start.mock.results[0].value.finished;
+		expect(document.documentElement.dataset.slide).toBeUndefined();
 	});
 
 	it('passes a failed update to the caller, with nothing left unhandled', async () => {
@@ -58,7 +60,8 @@ describe('slidePage', () => {
 		await expect(
 			slidePage('forward', () => Promise.reject(new Error('navigation cancelled')))
 		).rejects.toThrow('navigation cancelled');
-		await vi.waitFor(() => expect(document.documentElement.dataset.slide).toBeUndefined());
+		await fake.start.mock.results[0].value.finished.catch(() => {});
+		expect(document.documentElement.dataset.slide).toBeUndefined();
 	});
 
 	it('skips the transition when the system asks for reduced motion', async () => {

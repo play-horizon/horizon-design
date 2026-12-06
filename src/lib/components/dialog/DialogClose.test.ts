@@ -4,7 +4,7 @@
  * label of the icon form and refuse one beside visible content.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import DialogClose from './DialogClose.svelte';
@@ -13,6 +13,7 @@ import { expectTooltip } from '../../../test/tooltip';
 
 describe('DialogClose', () => {
 	it('is named by its label, shows it as a tooltip and closes the dialog', async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(Fixture);
 		const dialog = await findByRole('dialog', { name: 'Paused' });
 		const close = await findByRole('button', { name: 'Close the pause menu' });
@@ -24,6 +25,7 @@ describe('DialogClose', () => {
 	});
 
 	it("has an id of its own, apart from the dialog's close button", async () => {
+		vi.useFakeTimers();
 		const { findByRole } = render(Fixture, { showClose: true });
 		const own = await findByRole('button', { name: 'Close' });
 		const close = await findByRole('button', { name: 'Close the pause menu' });

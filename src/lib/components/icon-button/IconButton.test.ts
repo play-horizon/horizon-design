@@ -16,6 +16,7 @@ const icon = createRawSnippet(() => ({ render: () => '<span aria-hidden="true">x
 
 describe('IconButton', () => {
 	it('is named by its label, shows it as a tooltip and runs its action', async () => {
+		vi.useFakeTimers();
 		const onclick = vi.fn();
 		const { getByRole } = render(IconButton, {
 			props: { label: 'Delete', onclick, children: icon }
@@ -48,6 +49,7 @@ describe('IconButton', () => {
 	});
 
 	it('stays focusable when disabled, its tooltip shown, and ignores its action', async () => {
+		vi.useFakeTimers();
 		const onclick = vi.fn();
 		const parentClick = vi.fn();
 		const { getByRole } = render(IconButton, {
@@ -61,7 +63,7 @@ describe('IconButton', () => {
 		await expectTooltip(button, 'Delete');
 		expect(document.activeElement).toBe(button);
 
-		const user = userEvent.setup();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		await user.click(button);
 		await user.keyboard('{Enter}');
 		await user.keyboard(' ');
@@ -70,6 +72,7 @@ describe('IconButton', () => {
 	});
 
 	it('keeps the id and the data-slot it is given, and its tooltip finds it by that id', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(IconButton, {
 			props: { label: 'Close', id: 'panel-close', 'data-slot': 'panel-close', children: icon }
 		});

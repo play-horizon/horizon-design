@@ -9,10 +9,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SegmentGroup from './SegmentGroup.svelte';
 import type { SegmentItem } from './segment-item';
+import { tooltipOpenDelay } from '../../../test/tooltip';
 
 const icon = createRawSnippet(() => ({ render: () => '<svg aria-hidden="true"></svg>' }));
 
@@ -110,7 +111,8 @@ describe('SegmentGroup', () => {
 	});
 
 	it('names an icon-only segment by its label, shown in its tooltip', async () => {
-		const user = userEvent.setup();
+		vi.useFakeTimers();
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 		const { getByRole } = render(SegmentGroup, {
 			items: [
 				{ value: 'list', label: 'List', icon, iconOnly: true },
@@ -128,11 +130,13 @@ describe('SegmentGroup', () => {
 
 		await user.tab();
 		expect(document.activeElement).toBe(getByRole('radio', { name: 'List' }));
-		await waitFor(() => expect(getByRole('tooltip').textContent?.trim()).toBe('List'));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getByRole('tooltip').textContent?.trim()).toBe('List');
 		await user.tab();
 
 		await user.hover(segment);
-		await waitFor(() => expect(getByRole('tooltip').textContent?.trim()).toBe('Grid'));
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		expect(getByRole('tooltip').textContent?.trim()).toBe('Grid');
 	});
 
 	it('requires the label of every segment, and the icon of an icon-only one', () => {

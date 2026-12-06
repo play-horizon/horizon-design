@@ -75,6 +75,7 @@ describe('AlertDialog', () => {
 	});
 
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(AlertDialog, {
 			triggerIcon: icon,
 			triggerLabel: 'Delete the world',

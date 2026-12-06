@@ -4,7 +4,7 @@
  * icon is named by `triggerLabel`, its tooltip, which the types require.
  * @module
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
@@ -33,6 +33,7 @@ describe('Collapsible', () => {
 	});
 
 	it('names an icon-only trigger by its label, shown as its tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Collapsible, {
 			triggerIcon,
 			triggerLabel: 'Repositories',

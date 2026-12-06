@@ -97,6 +97,7 @@ describe('Pagination', () => {
 	});
 
 	it('shows the built-in arrows by their names as tooltips', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = render(Pagination, {
 			count: 100,
 			defaultPage: 5,
