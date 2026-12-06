@@ -1,86 +1,100 @@
 <!--
 @component
-Docs: ToggleGroup. A playground over every prop; a single-choice group, whose highlight slides to
-the pressed item; a multiple-choice group, whose pressed items are raised in place; and text items.
+Docs: ToggleGroup. A playground over every prop, then icon items named by their tooltips, items
+with an icon and a label, text items, and an item off. Each pressed item is raised in place; for
+one choice, use SegmentGroup.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
 	import { ToggleGroup } from '#lib/components/toggle-group/index.js';
-	import MingcuteAlignCenterLine from '~icons/mingcute/align-center-line';
-	import MingcuteAlignLeftLine from '~icons/mingcute/align-left-line';
-	import MingcuteAlignRightLine from '~icons/mingcute/align-right-line';
 	import MingcuteBoldLine from '~icons/mingcute/bold-line';
 	import MingcuteItalicLine from '~icons/mingcute/italic-line';
 	import MingcuteUnderlineLine from '~icons/mingcute/underline-line';
+	import MingcuteGame2Line from '~icons/mingcute/game-2-line';
+	import MingcuteUser3Line from '~icons/mingcute/user-3-line';
 	import Playground from '../playground/Playground.svelte';
-	import { boolean } from '../playground/controls';
+	import { boolean, choice } from '../playground/controls';
+
+	const styles = [
+		{ value: 'bold', label: 'Bold', icon: bold },
+		{ value: 'italic', label: 'Italic', icon: italic },
+		{ value: 'underline', label: 'Underline', icon: underline }
+	];
 </script>
 
-{#snippet left()}<MingcuteAlignLeftLine class="size-4" aria-hidden="true" />{/snippet}
-{#snippet center()}<MingcuteAlignCenterLine class="size-4" aria-hidden="true" />{/snippet}
-{#snippet right()}<MingcuteAlignRightLine class="size-4" aria-hidden="true" />{/snippet}
-{#snippet bold()}<MingcuteBoldLine class="size-4" aria-hidden="true" />{/snippet}
-{#snippet italic()}<MingcuteItalicLine class="size-4" aria-hidden="true" />{/snippet}
-{#snippet underline()}<MingcuteUnderlineLine class="size-4" aria-hidden="true" />{/snippet}
-{#snippet list()}List{/snippet}
-{#snippet grid()}Grid{/snippet}
-{#snippet map()}Map{/snippet}
+{#snippet bold()}<MingcuteBoldLine aria-hidden="true" />{/snippet}
+{#snippet italic()}<MingcuteItalicLine aria-hidden="true" />{/snippet}
+{#snippet underline()}<MingcuteUnderlineLine aria-hidden="true" />{/snippet}
+{#snippet games()}<MingcuteGame2Line aria-hidden="true" />{/snippet}
+{#snippet people()}<MingcuteUser3Line aria-hidden="true" />{/snippet}
 
 <div class="grid gap-4">
 	<Playground
-		description="Switching multiple starts the group over."
-		controls={{ multiple: boolean(), disabled: boolean(), loopFocus: boolean(true) }}
+		controls={{
+			icons: choice(['alone', 'before the label', 'none'] as const),
+			disabledItem: boolean(),
+			disabled: boolean(),
+			loopFocus: boolean(true)
+		}}
 	>
 		{#snippet example(values)}
-			{#key values.multiple}
-				<ToggleGroup
-					aria-label="Alignment"
-					multiple={values.multiple}
-					disabled={values.disabled}
-					loopFocus={values.loopFocus}
-					value={['left']}
-					items={[
-						{ value: 'left', label: 'Align left', content: left },
-						{ value: 'center', label: 'Align center', content: center },
-						{ value: 'right', label: 'Align right', content: right }
-					]}
-				/>
-			{/key}
+			<ToggleGroup
+				aria-label="Text style"
+				disabled={values.disabled}
+				loopFocus={values.loopFocus}
+				value={['bold']}
+				items={styles.map((style) => ({
+					value: style.value,
+					label: style.label,
+					disabled: values.disabledItem && style.value === 'underline',
+					...(values.icons === 'alone'
+						? { icon: style.icon, iconOnly: true as const }
+						: { icon: values.icons === 'none' ? undefined : style.icon })
+				}))}
+			/>
 		{/snippet}
 	</Playground>
 	<div class="grid gap-4 md:grid-cols-3">
-		<Card title="One choice" description="The highlight slides.">
-			<ToggleGroup
-				aria-label="Alignment"
-				value={['center']}
-				items={[
-					{ value: 'left', label: 'Align left', content: left },
-					{ value: 'center', label: 'Align center', content: center },
-					{ value: 'right', label: 'Align right', content: right }
-				]}
-			/>
-		</Card>
-		<Card title="Several choices" description="Each pressed item is raised.">
+		<Card title="Icons" description="Each label is its icon's tooltip and name.">
 			<ToggleGroup
 				aria-label="Text style"
-				multiple
 				value={['bold', 'italic']}
+				items={styles.map((style) => ({ ...style, iconOnly: true as const }))}
+			/>
+		</Card>
+		<Card title="Icons and labels" description="Each pressed item is raised.">
+			<ToggleGroup
+				aria-label="Search in"
+				value={['games']}
 				items={[
-					{ value: 'bold', label: 'Bold', content: bold },
-					{ value: 'italic', label: 'Italic', content: italic },
-					{ value: 'underline', label: 'Underline', content: underline }
+					{ value: 'games', label: 'Games', icon: games },
+					{ value: 'people', label: 'People', icon: people }
 				]}
 			/>
 		</Card>
-		<Card title="Text items" description="No label, no tooltip.">
+		<Card title="Text items" description="No icon, no tooltip.">
 			<ToggleGroup
-				aria-label="View"
-				value={['list']}
+				aria-label="Servers"
+				value={['open']}
 				items={[
-					{ value: 'list', content: list },
-					{ value: 'grid', content: grid },
-					{ value: 'map', content: map }
+					{ value: 'open', label: 'Open' },
+					{ value: 'full', label: 'Full' },
+					{ value: 'private', label: 'Private' }
 				]}
+			/>
+		</Card>
+		<Card
+			title="An item off"
+			description="Dimmed, it stays focusable: the arrow keys reach it, and its tooltip names it."
+		>
+			<ToggleGroup
+				aria-label="Text style"
+				value={['bold']}
+				items={styles.map((style) => ({
+					...style,
+					iconOnly: true as const,
+					disabled: style.value === 'underline'
+				}))}
 			/>
 		</Card>
 	</div>

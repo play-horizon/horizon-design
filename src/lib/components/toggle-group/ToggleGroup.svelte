@@ -1,105 +1,96 @@
 <!--
 @component
-A row of toggles of which one or several stay pressed (Ark ToggleGroup); `value` binds the
-pressed items' values. With one choice (`multiple` unset), a raised highlight slides to the pressed
-item; with `multiple`, each pressed item is raised in place. The group takes its accessible name through `aria-label`, and an item
-whose content is only an icon through its `label`, which its tooltip shows too.
+A row of toggles of which several can be pressed at once (Ark ToggleGroup), such as a text's bold,
+italic and underline; `value` binds the pressed items' values. Each pressed item is raised on a
+sunken track, the look of every segmented track of the kit; for one choice among a few, use
+`SegmentGroup`. Name the group with an `aria-label`. Every item has a `label`, with an `icon`
+before it if given; an `iconOnly` item shows its icon alone, with `label` as its tooltip and its
+accessible name. The track is as high as an `md` control (30 px), rounded as a `Button` of that
+size, and a raised item inside it follows the same curve. An item turned off (its own `disabled`,
+or the group's) is dimmed and refuses presses but stays focusable, the arrow keys reaching it, so
+its tooltip still names it.
 -->
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import type { ComponentProps } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { ToggleGroup } from '@ark-ui/svelte';
+	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
+	import { segmentedTrack } from '#lib/segmented-track/segmented-track.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
-	import { slidingIndicator, slidingIndicatorClasses } from '#lib/motion/sliding-indicator.js';
-
-	/** One toggle of the group. */
-	interface ToggleItem {
-		/** The item's stable, unique value. */
-		value: string;
-		/** Its content: an icon, a label, or both. */
-		content: Snippet;
-		/**
-		 * Its accessible name, translated, also shown in a tooltip: needed when the content is only
-		 * an icon, and only then.
-		 */
-		label?: string;
-	}
+	import type { ToggleGroupItem } from './toggle-group-item';
 
 	let {
 		items = [],
 		class: className = '',
 		value = $bindable([]),
-		multiple = false,
+		disabled = false,
 		ids: appIds,
 		...rest
 	}: {
 		/** The toggles, in order. */
-		items?: ToggleItem[];
+		items?: ToggleGroupItem[];
+		/** Turns every item off, each staying focusable. */
+		disabled?: boolean;
 		/** Classes merged onto Ark's `ToggleGroup.Root`. */
 		class?: string;
 		/** The pressed items' values (bindable). */
 		value?: string[];
-		/** Whether several items can be pressed at once; otherwise pressing one releases the other. */
-		multiple?: boolean;
-		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
+		/** Ark's `ids`, merged with the ids the kit gives the items it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof ToggleGroup.Root>['ids'];
+		/** Not taken: several items can always be pressed; for one choice, use `SegmentGroup`. */
+		multiple?: never;
 		/** Other props of Ark's `ToggleGroup.Root`, such as `aria-label` or `onValueChange`. */
 		[key: string]: unknown;
 	} = $props();
 
-	// The items' ids, shared by Ark's toggle group and their tooltips, which both find them by id.
-	const uid = $props.id();
-	const itemId = (value: string) => `${uid}-item-${value}`;
-
-	const itemClass = $derived(
-		cn(
-			'relative inline-flex h-7 items-center justify-center rounded-md border border-transparent px-3 text-sm font-medium text-muted transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:text-fg',
-			multiple &&
-				'data-[state=on]:border-border data-[state=on]:bg-background data-[state=on]:shadow-sm'
-		)
-	);
+	// The items' ids, shared by Ark's toggle group and the tooltips of icon-only items, which both
+	// find them by id.
+	const componentId = $props.id();
+	const itemId = (value: string) => `${componentId}-item-${value}`;
 </script>
 
-<!-- Without `multiple`, one highlight slides between the items; with it, a pressed item is raised
-     in place, as several can be. -->
+{#snippet toggle(item: ToggleGroupItem, tooltip: HTMLAttributes<HTMLElement>)}
+	<!-- The track's height less its border and padding (2 × 3 px), and its radius less the same. -->
+	<!-- Ark would disable an item natively, out of the Tab order and the arrow keys' reach; it isn't
+	     told, so the item stays focusable, its tooltip still naming it, and refuses its clicks. -->
+	<ToggleGroup.Item
+		{...mergeProps(tooltip, focusableDisabled(disabled || Boolean(item.disabled)))}
+		value={item.value}
+		aria-label={item.iconOnly ? item.label : undefined}
+		class={cn(
+			'relative inline-flex h-6 items-center justify-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg [&_svg]:size-4',
+			segmentedTrack.raisedWhenOn,
+			focusRing.control,
+			item.iconOnly && 'aspect-square px-0'
+		)}
+		data-slot="toggle-group-item"
+	>
+		{@render item.icon?.()}
+		{#if !item.iconOnly}{item.label}{/if}
+	</ToggleGroup.Item>
+{/snippet}
+
 <ToggleGroup.Root
-	class={cn(
-		'group relative inline-flex items-center gap-1 rounded-lg border border-border bg-hover p-1',
-		className
-	)}
+	class={cn('inline-flex h-control-md items-stretch rounded-lg', segmentedTrack.track, className)}
 	data-slot="toggle-group"
+	aria-disabled={disabled || undefined}
 	bind:value
-	{multiple}
 	ids={{ ...appIds, item: itemId }}
 	{...rest}
-	{@attach multiple ? undefined : slidingIndicator('[data-state="on"]')}
+	multiple
 >
-	{#if !multiple}
-		<span
-			class={cn(slidingIndicatorClasses, 'rounded-md border border-border bg-background shadow-sm')}
-			aria-hidden="true"
-			data-slot="toggle-group-indicator"
-		></span>
-	{/if}
 	{#each items as item (item.value)}
-		{#if item.label}
+		{#if item.iconOnly}
 			<Tooltip content={item.label} triggerId={itemId(item.value)}>
 				{#snippet trigger(props)}
-					<ToggleGroup.Item
-						{...props}
-						value={item.value}
-						aria-label={item.label}
-						class={itemClass}
-						data-slot="toggle-group-item"
-					>
-						{@render item.content()}
-					</ToggleGroup.Item>
+					{@render toggle(item, props)}
 				{/snippet}
 			</Tooltip>
 		{:else}
-			<ToggleGroup.Item value={item.value} class={itemClass} data-slot="toggle-group-item">
-				{@render item.content()}
-			</ToggleGroup.Item>
+			{@render toggle(item, {})}
 		{/if}
 	{/each}
 </ToggleGroup.Root>
