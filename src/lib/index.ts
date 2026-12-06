@@ -70,6 +70,7 @@ export * from './components/link-overlay';
 export * from './components/listbox';
 export * from './components/marquee';
 export * from './components/menu';
+export * from './components/nav-link';
 export * from './components/native-select';
 export * from './components/notification-center';
 export * from './components/number-input';

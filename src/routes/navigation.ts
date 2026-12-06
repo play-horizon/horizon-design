@@ -123,6 +123,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'collapsible', label: 'Collapsible' },
 			{ id: 'command-palette', label: 'Command Palette' },
 			{ id: 'link-overlay', label: 'Link Overlay' },
+			{ id: 'nav-link', label: 'Nav Link' },
 			{ id: 'pagination', label: 'Pagination' },
 			{ id: 'sidebar', label: 'Sidebar' },
 			{ id: 'skip-nav', label: 'Skip Nav' },

@@ -21,4 +21,9 @@ describe('horizon-design', () => {
 		expect(kit.focusRing).toBe(focusRing);
 		expect(Object.keys(kit.focusRing)).toEqual(['control', 'field', 'stretched', 'row']);
 	});
+
+	it('has NavLink and navLinkVariants for the navigation of a header', () => {
+		expect(kit.NavLink).toBeTypeOf('function');
+		expect(kit.navLinkVariants).toBeTypeOf('function');
+	});
 });
