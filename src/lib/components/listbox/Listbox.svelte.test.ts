@@ -1,11 +1,16 @@
 /**
  * Tests of `Listbox`: the list is named by its label, choosing an option updates the bound value
- * alongside `onValueChange`, and a disabled option can't be chosen.
+ * alongside `onValueChange`, and a disabled option can't be chosen; an icon-only option is named
+ * by its label, which the types require, with its icon.
  * @module
  */
+import type { ComponentProps, Snippet } from 'svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
 import Listbox from './Listbox.svelte';
+
+const icon: Snippet = createRawSnippet(() => ({ render: () => '<svg aria-hidden="true"></svg>' }));
 
 const items = [
 	{ label: 'Obby', value: 'obby' },
@@ -51,5 +56,36 @@ describe('Listbox', () => {
 
 		await fireEvent.click(horror);
 		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
+	it('names an icon-only option by its label', () => {
+		const { getByRole } = render(Listbox, {
+			props: {
+				label: 'Text alignment',
+				iconOnly: true,
+				items: [
+					{ label: 'Align left', value: 'left', icon },
+					{ label: 'Align right', value: 'right', icon }
+				]
+			}
+		});
+		const option = getByRole('option', { name: 'Align right' });
+		expect(option.textContent?.trim()).toBe('');
+	});
+
+	it('requires the label and the icon of an icon-only option', () => {
+		const withoutLabel: ComponentProps<typeof Listbox> = {
+			label: 'Text alignment',
+			iconOnly: true,
+			// @ts-expect-error an icon-only option shows no text: its label is its name and tooltip
+			items: [{ value: 'left', icon }]
+		};
+		// @ts-expect-error an icon-only option shows its icon alone
+		const withoutIcon: ComponentProps<typeof Listbox> = {
+			label: 'Text alignment',
+			iconOnly: true,
+			items: [{ label: 'Align left', value: 'left' }]
+		};
+		expect([withoutLabel, withoutIcon]).toHaveLength(2);
 	});
 });
