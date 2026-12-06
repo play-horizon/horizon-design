@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: DataList. A playground over the rows (their count, a text pair, a snippet value), then a
-game's details with text and snippet values side by side.
+game's details with text and snippet values side by side, and a narrow list whose long label and
+long value wrap, its values still lined up.
 -->
 <script lang="ts">
 	import { Badge } from '#lib/components/badge/index.js';
@@ -53,5 +54,22 @@ game's details with text and snippet values side by side.
 				{ label: 'Status', value: active }
 			]}
 		/>
+	</Card>
+	<Card
+		title="Long labels and values"
+		description="The values stay in one column; long text wraps."
+	>
+		<div class="max-w-xs" data-testid="long-pairs">
+			<DataList
+				items={[
+					{ label: 'Name', value: 'Neon Drift' },
+					{ label: 'Players in one server at once', value: '12' },
+					{
+						label: 'Download',
+						value: 'https://cdn.example.com/games/neon-drift/releases/neon-drift-18.2.0.pak'
+					}
+				]}
+			/>
+		</div>
 	</Card>
 </div>

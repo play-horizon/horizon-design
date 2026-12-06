@@ -5,7 +5,7 @@ hovered, what closes it, disabled), then a tooltip on its own trigger button, on
 on each side, and one whose content is a snippet with a keyboard shortcut.
 -->
 <script lang="ts">
-	import { buttonVariants } from '#lib/components/button/index.js';
+	import { buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { Kbd } from '#lib/components/kbd/index.js';
 	import { Tooltip } from '#lib/components/tooltip/index.js';
@@ -81,7 +81,7 @@ on each side, and one whose content is a snippet with a keyboard shortcut.
 							{...props}
 							type="button"
 							aria-label={entry.label}
-							class={buttonVariants({ variant: 'default', size: 'icon-md' })}
+							class={iconButtonVariants({ variant: 'default' })}
 						>
 							<entry.Icon aria-hidden="true" />
 						</button>

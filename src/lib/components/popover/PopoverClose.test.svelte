@@ -1,7 +1,7 @@
 <!--
 @component
 Test fixture of `PopoverClose`: an open `Popover` whose panel holds a close button named by its
-`label`, and an icon-only one.
+text, and the icon form, named by its `label`.
 -->
 <script lang="ts">
 	import Popover from './Popover.svelte';
@@ -9,6 +9,6 @@ Test fixture of `PopoverClose`: an open `Popover` whose panel holds a close butt
 </script>
 
 <Popover title="Layer size" defaultOpen>
-	<PopoverClose label="Close the layer size">Done</PopoverClose>
-	<PopoverClose label="Close" iconOnly><span aria-hidden="true">×</span></PopoverClose>
+	<PopoverClose>Done</PopoverClose>
+	<PopoverClose label="Close" />
 </Popover>

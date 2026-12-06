@@ -1,9 +1,12 @@
 <!--
 @component
-The Editor window's docking layout: horizon-layout styled with horizon-design, with a button that
-restores a maximised view (`restoreLabel`, its accessible name and tooltip). It takes every prop of horizon-layout's
-`HorizonLayout`, documented there, with `translations` required and complete, so no English is
-left in another language.
+The Editor window's docking layout: horizon-layout styled with horizon-design. A maximised view
+shows under a slim bar, as high as a tab bar, holding the view's title and a button that restores
+the layout (`restoreLabel`, its accessible name and tooltip), shows the restored view in its tab
+group and gives that group the focus (horizon-layout's `focusView`); the bar takes its height from
+the view, so nothing covers the view. It takes every prop of horizon-layout's `HorizonLayout`,
+documented there, with `translations` required and complete and `formatRatio` required, so no
+English text or number format is left in another language.
 -->
 <script lang="ts">
 	import { HorizonLayout as HL } from 'horizon-layout';
@@ -18,45 +21,80 @@ left in another language.
 		restoreButton,
 		restoreLabel,
 		...rest
-	}: Omit<ComponentProps<typeof HL>, 'translations'> & {
+	}: Omit<ComponentProps<typeof HL>, 'translations' | 'formatRatio'> & {
 		/**
 		 * The text the layout writes itself, its accessible names, in the app's language: the
 		 * split handles' (`resizePane`), the floating panels' (`floatingPanel`) and the tab lists'
 		 * (`tabList`).
 		 */
 		translations: LayoutTranslations;
-		/** Replaces the button that restores a maximised view. */
+		/**
+		 * A split's ratio, from 0 to 1, as text in the app's language and number format: the label
+		 * shown while a split is resized (`showSplitRatio`), and the value assistive technologies
+		 * read on a split handle. For example
+		 * `new Intl.NumberFormat(locale, { style: 'percent' }).format`.
+		 */
+		formatRatio: (ratio: number) => string;
+		/**
+		 * Replaces the button that restores a maximised view, at the end of the maximised view's
+		 * bar. The app's button moves the focus itself, since the button goes when the view is
+		 * restored.
+		 */
 		restoreButton?: Snippet<[Id]>;
 		/** The restore button's accessible name and tooltip, such as "Restore view". */
 		restoreLabel: string;
 	} = $props();
 
+	let layoutElement: HTMLElement;
+	let layout: ReturnType<typeof HL>;
+
 	/**
-	 * Leaves the maximised view. A new config rather than a mutation, so the layout updates even
-	 * when the app passes a config that isn't deeply reactive (unbound, or `$state.raw`).
+	 * Leaves the maximised view, shows it in its tab group and gives that group the focus, which
+	 * fell with the restore button (or the layout itself, when no tab bar shows). A new config rather than a mutation, so the layout updates even when the
+	 * app passes a config that isn't deeply reactive (unbound, or `$state.raw`).
 	 */
-	function restore() {
+	async function restore() {
+		const view = config.maximizedView;
 		config = { ...config, maximizedView: undefined };
+		const focused = view !== undefined && (await layout.focusView(view));
+		if (!focused) focusLayout();
+	}
+
+	/**
+	 * Focuses the layout's own element, when no tab list can take the focus: out of the tab order,
+	 * and focusable only until it loses the focus, so a click inside a view never focuses it.
+	 */
+	function focusLayout() {
+		layoutElement.tabIndex = -1;
+		layoutElement.addEventListener('blur', () => layoutElement.removeAttribute('tabindex'), {
+			once: true
+		});
+		layoutElement.focus();
 	}
 </script>
 
-<div class="relative h-full w-full">
-	<HL bind:config {...rest} />
-
+<div class="flex h-full w-full flex-col" data-slot="horizon-layout" bind:this={layoutElement}>
 	{#if config.maximizedView !== undefined}
-		{#if restoreButton}
-			{@render restoreButton(config.maximizedView)}
-		{:else}
-			<IconButton
-				label={restoreLabel}
-				variant="default"
-				size="xs"
-				side="left"
-				onclick={restore}
-				class="absolute top-1 right-1"
-			>
-				<MingcuteRestoreLine aria-hidden="true" />
-			</IconButton>
-		{/if}
+		<!-- As high as a tab bar (32 px), on the layout's background; the view's frame, below it,
+		     draws the line between them. -->
+		<div
+			class="flex h-8 shrink-0 items-center gap-2 border-x border-t border-border bg-background pr-1 pl-3"
+			data-slot="horizon-layout-maximized-bar"
+		>
+			<span class="min-w-0 flex-1 truncate text-xs font-semibold text-fg">
+				{rest.views.get(config.maximizedView)?.title}
+			</span>
+			{#if restoreButton}
+				{@render restoreButton(config.maximizedView)}
+			{:else}
+				<IconButton label={restoreLabel} size="xs" side="left" onclick={restore}>
+					<MingcuteRestoreLine aria-hidden="true" />
+				</IconButton>
+			{/if}
+		</div>
 	{/if}
+	<!-- The layout fills what the bar leaves (`min-h-0`, so a tall view scrolls inside it). -->
+	<div class="min-h-0 flex-1">
+		<HL bind:this={layout} bind:config {...rest} />
+	</div>
 </div>

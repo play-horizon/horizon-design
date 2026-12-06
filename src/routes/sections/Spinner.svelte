@@ -42,7 +42,10 @@ spinners with their labels in each status colour.
 			/>
 		{/snippet}
 	</Playground>
-	<Card title="Sizes" description="From sm (12 px) to xl (24 px).">
+	<Card
+		title="Sizes"
+		description="From sm (12 px) to xl (24 px). Under reduced motion they keep turning, slowly."
+	>
 		<div class="flex items-center gap-4">
 			{#each sizes as size (size)}
 				<Spinner {size} aria-label="Loading ({size})" />

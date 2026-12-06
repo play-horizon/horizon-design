@@ -1,12 +1,15 @@
 <!--
 @component
-Page links with previous and next (Ark Pagination). `page` binds the current page; without it,
-Ark's `defaultPage` sets the first one. Ark's `translations` name its controls (`rootLabel`,
-`prevTriggerLabel`, `nextTriggerLabel`, `itemLabel`); the previous and next arrows show their
-names as tooltips too.
+Page links with previous and next (Ark Pagination), each a medium control (30 px high). `page`
+binds the current page; without it, Ark's `defaultPage` sets the first one. Ark's `translations`
+name its controls (`rootLabel`, `prevTriggerLabel`, `nextTriggerLabel`, `itemLabel`); the previous
+and next arrows show their names as tooltips too. Below the `sm` breakpoint, too narrow for the
+page links, the built-in controls show `compactText` between the arrows instead, such as "Page 3
+of 12".
 
-`children` replaces the built-in controls with the app's own, composed from the parts:
-`PaginationPrevTrigger`, `PaginationNextTrigger`, `PaginationItem` (one page link),
+`children` replaces the built-in controls with the app's own (and `compactText` with them),
+composed from the parts:
+`PaginationPreviousTrigger`, `PaginationNextTrigger`, `PaginationItem` (one page link),
 `PaginationEllipsis`, and `PaginationContext`, whose `render` snippet reads the state (`page`,
 `totalPages`, `pages`) to draw them.
 -->
@@ -23,7 +26,23 @@ names as tooltips too.
 	import PaginationEllipsis from './PaginationEllipsis.svelte';
 	import PaginationItem from './PaginationItem.svelte';
 	import PaginationNextTrigger from './PaginationNextTrigger.svelte';
-	import PaginationPrevTrigger from './PaginationPrevTrigger.svelte';
+	import PaginationPreviousTrigger from './PaginationPreviousTrigger.svelte';
+
+	/** The controls: the built-in ones, with their compact text, or the app's own. */
+	type Controls =
+		| {
+				/**
+				 * The text shown between the arrows below the `sm` breakpoint, in place of the page
+				 * links, translated, such as `Page ${page} of ${totalPages}`.
+				 */
+				compactText: (details: { page: number; totalPages: number }) => string;
+				children?: never;
+		  }
+		| {
+				compactText?: never;
+				/** Controls composed from the parts, in place of the built-in ones. */
+				children: Snippet;
+		  };
 
 	let {
 		class: className = '',
@@ -33,9 +52,10 @@ names as tooltips too.
 		page = $bindable(),
 		onPageChange,
 		translations,
+		compactText,
 		children,
 		...rest
-	}: {
+	}: Controls & {
 		/** Classes added to the row of links. */
 		class?: string;
 		/** How many items there are in all, across every page. */
@@ -56,8 +76,6 @@ names as tooltips too.
 			>
 		> &
 			NonNullable<PaginationRootProps['translations']>;
-		/** Controls composed from the parts, in place of the built-in ones. */
-		children?: Snippet;
 		/** Other props of Ark's `Pagination.Root`. */
 		[key: string]: unknown;
 	} = $props();
@@ -82,15 +100,25 @@ names as tooltips too.
 	{:else}
 		<Pagination.Context>
 			{#snippet render(api)}
-				<PaginationPrevTrigger class="text-muted" label={translations.prevTriggerLabel}>
+				<PaginationPreviousTrigger class="text-muted" label={translations.prevTriggerLabel}>
 					<MingcuteLeftLine class="size-4" aria-hidden="true" />
-				</PaginationPrevTrigger>
+				</PaginationPreviousTrigger>
+
+				<!-- Polite, so a phone's screen reader, which has no page links to read, hears the new
+				     page after an arrow; hidden from the `sm` breakpoint, where it says nothing. -->
+				<span
+					class="px-2 text-sm whitespace-nowrap text-muted tabular-nums sm:hidden"
+					aria-live="polite"
+					data-slot="pagination-compact-text"
+				>
+					{compactText?.({ page: api().page, totalPages: api().totalPages })}
+				</span>
 
 				{#each api().pages as item, index (item.type === 'page' ? item.value : `ellipsis-${index}`)}
 					{#if item.type === 'page'}
-						<PaginationItem value={item.value}>{item.value}</PaginationItem>
+						<PaginationItem value={item.value} class="max-sm:hidden">{item.value}</PaginationItem>
 					{:else}
-						<PaginationEllipsis {index} />
+						<PaginationEllipsis {index} class="max-sm:hidden" />
 					{/if}
 				{/each}
 

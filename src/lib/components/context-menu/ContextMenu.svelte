@@ -1,14 +1,28 @@
 <!--
 @component
-A menu opened by a right click (or a long press) on its content (Ark Menu): its `groups` of items,
-with a line between groups and each titled group named by its title; Ark's `onSelect` reports the
-chosen item's `id`. `frosted` for a translucent surface.
+A menu opened by a right click (or a long press) on its content (Ark Menu), or from the keyboard
+by Shift+F10 or the Menu key while the area around the content, named by `label`, or an element in
+it has the focus (the area is in the tab order, with the focus ring of a control): its `groups` of
+items, with a line between groups and each titled group named by its title; Ark's `onSelect`
+reports the chosen item's `id`. A menu opened from the keyboard shows at the area's top left
+corner. `frosted` for a translucent surface. Its items, titles and lines are `Menu`'s, and it stays
+inside the window and zooms in from where it was opened, as a `Menu` does. Once closed, it gives
+the focus back to what had it before the right click or the key, or to the area (without a focus
+ring after a close with the pointer). A context menu is hard to find: the app offers the same
+actions elsewhere too (a menu button, a toolbar).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Menu } from '@ark-ui/svelte';
+	import { Menu, type MenuOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
+	import { menuContentClass } from '../menu/menu-content';
+	import MenuGroup from '../menu/MenuGroup.svelte';
+	import MenuGroupLabel from '../menu/MenuGroupLabel.svelte';
+	import MenuItem from '../menu/MenuItem.svelte';
+	import MenuSeparator from '../menu/MenuSeparator.svelte';
 
 	/** An item to choose. */
 	interface ContextMenuItem {
@@ -34,69 +48,133 @@ chosen item's `id`. `frosted` for a translucent surface.
 	}
 
 	let {
+		label,
 		groups = [],
 		children,
+		class: className = '',
 		frosted = false,
+		onOpenChange,
 		...rest
 	}: {
+		/**
+		 * The name of the area around the content, translated, such as "Scene": the keyboard focuses
+		 * the area to open the menu from it.
+		 */
+		label: string;
 		/** The menu's groups, in order, with a line between each. */
 		groups?: ContextMenuGroup[];
 		/** The content that opens the menu on a right click. */
 		children?: Snippet;
+		/**
+		 * Classes merged onto the focusable area around the content, such as its radius (by default
+		 * `rounded-lg`, a card's), which its focus ring follows.
+		 */
+		class?: string;
 		/** A translucent, blurred surface: for overlays above busy content only. */
 		frosted?: boolean;
+		/** Called with the new state when the menu opens or closes. */
+		onOpenChange?: (details: MenuOpenChangeDetails) => void;
 		/** Other props of Ark's `Menu.Root`, such as `onSelect`. */
 		[key: string]: unknown;
 	} = $props();
+
+	const focusReturn = new QuietFocusReturn();
+
+	// The right click's press takes the focus from the element that had it (to the area, or to the
+	// body), so Ark, which gives the focus back to the element that has it when the menu opens, would
+	// give it there. What had it before the press is recorded, and the menu gives the focus back to
+	// it instead; opened from the keyboard, the area had it.
+	let area: HTMLElement | undefined;
+	let focusBeforePress: Element | null = null;
+	let returnFocusTo: HTMLElement | null = null;
+
+	function recordPress() {
+		focusBeforePress = document.activeElement;
+		focusReturn.onpointerdown();
+	}
+
+	function changeOpen(details: MenuOpenChangeDetails) {
+		if (details.open) {
+			const focused = document.activeElement;
+			const owner = focused === document.body || focused === area ? focusBeforePress : focused;
+			returnFocusTo = owner instanceof HTMLElement && owner !== document.body ? owner : null;
+		} else {
+			focusReturn.arm();
+		}
+		onOpenChange?.(details);
+	}
+
+	/**
+	 * Opens the menu from the keyboard, as the platform's own context menu opens: Shift+F10 or the
+	 * Menu key. The menu opens as on a right click at the area's top left corner.
+	 */
+	function openFromKeyboard(event: KeyboardEvent) {
+		if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return;
+		if (!(event.currentTarget instanceof HTMLElement)) return;
+		event.preventDefault();
+		focusBeforePress = event.currentTarget;
+		const box = event.currentTarget.getBoundingClientRect();
+		event.currentTarget.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: box.left,
+				clientY: box.top
+			})
+		);
+	}
 </script>
+
+<svelte:document
+	onpointerdowncapture={recordPress}
+	onkeydowncapture={focusReturn.onkeydown}
+	onfocusincapture={focusReturn.onfocusin}
+/>
 
 {#snippet menuItems(entries: ContextMenuItem[])}
 	{#each entries as item (item.id)}
-		<Menu.Item
-			value={item.id}
-			disabled={item.disabled}
-			class={cn(
-				'relative flex h-7.5 items-center gap-2 rounded-md px-2 text-sm transition-colors hover:bg-hover data-highlighted:bg-hover data-highlighted:text-fg',
-				{ 'pointer-events-none opacity-50': item.disabled }
-			)}
-			data-slot="context-menu-item"
-		>
+		<MenuItem value={item.id} disabled={item.disabled} data-slot="context-menu-item">
 			{item.label}
-		</Menu.Item>
+		</MenuItem>
 	{/each}
 {/snippet}
 
-<Menu.Root {...rest}>
+<Menu.Root
+	onOpenChange={changeOpen}
+	finalFocusEl={() => (returnFocusTo?.isConnected ? returnFocusTo : null)}
+	{...rest}
+>
 	<Menu.ContextTrigger data-slot="context-menu-trigger">
 		{#snippet asChild(getProps)}
-			<div {...getProps()} class="contents">
+			<!-- In the tab order, so the keyboard can open the menu from it: a group whose one action is
+			     its keyboard shortcut, which no interactive role describes. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				{...getProps()}
+				bind:this={area}
+				role="group"
+				tabindex="0"
+				aria-label={label}
+				aria-keyshortcuts="Shift+F10 ContextMenu"
+				class={cn('rounded-lg', focusRing.control, className)}
+				onkeydown={openFromKeyboard}
+			>
 				{@render children?.()}
 			</div>
 		{/snippet}
 	</Menu.ContextTrigger>
 	<Portal>
 		<Menu.Positioner>
-			<Menu.Content
-				class={cn(
-					'z-50 min-w-36 overflow-hidden rounded-lg border border-border-strong p-1 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
-					frosted ? 'frosted' : 'bg-raised'
-				)}
-				data-slot="context-menu-content"
-			>
+			<Menu.Content class={menuContentClass(frosted)} data-slot="context-menu-content">
 				{#each groups as group, index (group.id)}
 					{#if index > 0}
-						<Menu.Separator class="-mx-1 my-1 h-px bg-border" data-slot="context-menu-separator" />
+						<MenuSeparator data-slot="context-menu-separator" />
 					{/if}
 					{#if group.label}
-						<Menu.ItemGroup data-slot="context-menu-group">
-							<Menu.ItemGroupLabel
-								class="px-2.5 py-1 text-xs font-semibold text-muted"
-								data-slot="context-menu-label"
-							>
-								{group.label}
-							</Menu.ItemGroupLabel>
+						<MenuGroup data-slot="context-menu-group">
+							<MenuGroupLabel data-slot="context-menu-label">{group.label}</MenuGroupLabel>
 							{@render menuItems(group.items)}
-						</Menu.ItemGroup>
+						</MenuGroup>
 					{:else}
 						{@render menuItems(group.items)}
 					{/if}

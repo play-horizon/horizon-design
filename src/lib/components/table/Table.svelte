@@ -42,12 +42,10 @@ button. `rowKey` gives each row's stable key.
 </script>
 
 <div class="w-full overflow-auto">
-	<table class={cn('w-full caption-bottom text-sm', className)} data-slot="table" {...rest}>
-		<thead class="[&_tr]:border-b [&_tr]:border-border" data-slot="table-header">
-			<tr
-				class="border-b border-border transition-colors hover:bg-hover data-[state=selected]:bg-hover"
-				data-slot="table-row"
-			>
+	<table class={cn('w-full text-sm', className)} data-slot="table" {...rest}>
+		<thead data-slot="table-header">
+			<!-- The header row is no row of data: it marks no hover. -->
+			<tr class="border-b border-border" data-slot="table-row">
 				{#each columns as column (column.key)}
 					<th
 						class="h-10 px-3 text-left align-middle text-xs font-medium text-muted"
@@ -60,10 +58,7 @@ button. `rowKey` gives each row's stable key.
 		</thead>
 		<tbody class="[&_tr:last-child]:border-0" data-slot="table-body">
 			{#each rows as row (rowKey(row))}
-				<tr
-					class="border-b border-border transition-colors hover:bg-hover data-[state=selected]:bg-hover"
-					data-slot="table-row"
-				>
+				<tr class="border-b border-border transition-colors hover:bg-hover" data-slot="table-row">
 					{#each columns as column (column.key)}
 						<td class="p-3 align-middle text-sm" data-slot="table-cell">
 							{#if column.cell}

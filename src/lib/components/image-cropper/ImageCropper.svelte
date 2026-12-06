@@ -1,7 +1,8 @@
 <!--
 @component
 Crops an image to a frame that can be moved and resized (Ark ImageCropper), for avatars and
-thumbnails; Ark `translations` name and describe it for assistive technology.
+thumbnails; Ark `translations` name and describe it for assistive technology. Keyboard focus on
+the frame draws a primary ring just inside its border.
 -->
 <script lang="ts">
 	import { ImageCropper, type ImageCropperRootProps } from '@ark-ui/svelte';
@@ -60,7 +61,8 @@ thumbnails; Ark `translations` name and describe it for assistive technology.
 				'border-2 border-on-art/64',
 				'cursor-move',
 				'data-[shape=circle]:rounded-full',
-				'outline-none focus-visible:border-(--cropper-accent)',
+				// Inside the border: the viewport clips what is outside, where the frame meets its edges.
+				'outline-none focus-visible:border-(--cropper-accent) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary focus-visible:outline-solid',
 				'data-disabled:cursor-default',
 				'data-dragging:cursor-grabbing data-dragging:border-on-art/84'
 			)}

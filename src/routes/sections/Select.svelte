@@ -1,8 +1,9 @@
 <!--
 @component
-Docs: Select. A playground over every prop (the label, the placeholder, several choices and Ark's
-states and behaviour), then a placeholder, a chosen value, several values, a disabled option and
-the disabled, read-only and invalid states.
+Docs: Select. A playground over every prop (the label, the placeholder, the size, several choices
+and Ark's states and behaviour), then every size, a placeholder, a chosen value, several values, a
+disabled option, the disabled, read-only and invalid states, and long text: a placeholder and
+options too long for the field.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -17,7 +18,13 @@ the disabled, read-only and invalid states.
 		{ label: 'Simulator', value: 'simulator' },
 		{ label: 'Horror', value: 'horror', disabled: true }
 	];
+	const regions = [
+		{ label: 'Europe West: Frankfurt, Amsterdam, Paris and London', value: 'europe-west' },
+		{ label: 'North America East: Virginia, Toronto and Montreal', value: 'america-east' },
+		{ label: 'Asia Pacific: Tokyo, Seoul, Singapore and Sydney', value: 'asia-pacific' }
+	];
 	const placements = ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top'] as const;
+	const sizes = ['sm', 'md', 'lg'] as const;
 
 	let chosen = $state<string[]>([]);
 </script>
@@ -28,6 +35,7 @@ the disabled, read-only and invalid states.
 		controls={{
 			label: text('Genre'),
 			placeholder: text('Choose a genre…'),
+			size: choice(sizes, 'md'),
 			multiple: boolean(),
 			deselectable: boolean(),
 			closeOnSelect: boolean(true),
@@ -46,6 +54,7 @@ the disabled, read-only and invalid states.
 					bind:value={chosen}
 					label={values.label}
 					placeholder={values.placeholder}
+					size={values.size}
 					multiple={values.multiple}
 					deselectable={values.deselectable}
 					closeOnSelect={values.closeOnSelect}
@@ -60,6 +69,13 @@ the disabled, read-only and invalid states.
 			</div>
 		{/snippet}
 	</Playground>
+	<Card title="Sizes">
+		<div class="grid gap-4 sm:grid-cols-3">
+			{#each sizes as size (size)}
+				<Select items={genres} label="Size {size}" {size} placeholder="Choose a genre…" />
+			{/each}
+		</div>
+	</Card>
 	<Card title="Values">
 		<div class="grid gap-4 sm:grid-cols-3">
 			<Select items={genres} label="Placeholder" placeholder="Choose a genre…" />
@@ -78,6 +94,16 @@ the disabled, read-only and invalid states.
 			<Select items={genres} label="Disabled" disabled defaultValue={['racing']} />
 			<Select items={genres} label="Read-only" readOnly defaultValue={['racing']} />
 			<Select items={genres} label="Invalid" invalid placeholder="Choose a genre…" />
+		</div>
+	</Card>
+	<Card title="Long text">
+		<div class="grid gap-4 sm:grid-cols-3">
+			<Select
+				items={regions}
+				label="Long placeholder"
+				placeholder="Choose the region your players connect from…"
+			/>
+			<Select items={regions} label="Long option" defaultValue={['europe-west']} />
 		</div>
 	</Card>
 </div>

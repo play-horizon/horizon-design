@@ -43,7 +43,8 @@ of the page), so the page's outline stays in order.
 	{...rest}
 >
 	{#if title || description}
-		<div class="flex flex-col gap-1 px-4 pt-3.5" data-slot="card-header">
+		<!-- Alone in the card, the header pads its bottom as it pads its top. -->
+		<div class="flex flex-col gap-1 px-4 pt-3.5 last:pb-3.5" data-slot="card-header">
 			{#if title}
 				<svelte:element this={`h${headingLevel}`} class="text-md font-bold" data-slot="card-title">
 					{title}

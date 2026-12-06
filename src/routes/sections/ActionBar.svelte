@@ -1,8 +1,9 @@
 <!--
 @component
 Docs: ActionBar. A playground over its content (the selection text, labelled or icon-only
-actions, the separator), then an icon-only bar, a labelled bar and a bar with its selection count.
-The bar is fixed to the bottom of the window; here a class puts it back in the page's flow.
+actions, the separator) and its place (`fixed` shows it at the bottom of the window, as in an app,
+where a long selection text is cut short), then an icon-only bar, a labelled bar and a bar with its
+selection count. Elsewhere a class puts the bar back in the page's flow.
 -->
 <script lang="ts">
 	import { ActionBar, ActionBarSeparator } from '#lib/components/action-bar/index.js';
@@ -42,32 +43,38 @@ The bar is fixed to the bottom of the window; here a class puts it back in the p
 
 <div class="grid gap-4">
 	<Playground
-		description="An empty selection hides the count."
+		description="An empty selection hides the count. fixed puts the bar at the bottom of the window, as an app does."
 		controls={{
 			selection: text('3 games selected'),
 			labels: boolean(),
-			separator: boolean(true)
+			separator: boolean(true),
+			fixed: boolean()
 		}}
 	>
 		{#snippet example(values)}
-			<ActionBar class={inFlow}>
+			<ActionBar label="Selection actions" class={values.fixed ? '' : inFlow}>
 				{#if values.selection}
-					<span class="px-2 text-sm font-medium">{values.selection}</span>
+					<span class="min-w-0 truncate px-2 text-sm font-medium">{values.selection}</span>
 					<ActionBarSeparator />
 				{/if}
 				{@render actions(values.labels, values.separator)}
 			</ActionBar>
 		{/snippet}
 	</Playground>
-	<Card title="Variants" description="Icon-only actions, labelled actions, and a selection count.">
+	<Card
+		title="Variants"
+		description="Icon-only actions, labelled actions, and a selection count. Tab reaches each bar once; the arrow keys, Home and End move between its actions."
+	>
 		<div class="flex flex-col items-center gap-4">
-			<ActionBar class={inFlow}>{@render actions(false, true)}</ActionBar>
-			<ActionBar class={inFlow}>{@render actions(true, true)}</ActionBar>
-			<ActionBar class={inFlow}>
+			<ActionBar label="Game actions" class={inFlow}>{@render actions(false, true)}</ActionBar>
+			<ActionBar label="Game actions, labelled" class={inFlow}>
+				{@render actions(true, true)}
+			</ActionBar>
+			<ActionBar label="Asset actions" class={inFlow}>
 				<IconButton label="Clear the selection" size="sm">
 					<MingcuteCloseLine aria-hidden="true" />
 				</IconButton>
-				<span class="pr-2 text-sm font-medium">12 assets selected</span>
+				<span class="min-w-0 truncate pr-2 text-sm font-medium">12 assets selected</span>
 				<ActionBarSeparator />
 				{@render actions(false, false)}
 			</ActionBar>

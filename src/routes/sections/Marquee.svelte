@@ -24,7 +24,7 @@ down), a reversed one, one filled to its width and a paused one.
 
 <div class="grid gap-4">
 	<Playground
-		description="It pauses while hovered or focused when pauseOnInteraction is on."
+		description="It pauses while it has the keyboard focus (Tab to it), and while hovered when pauseOnInteraction is on."
 		controls={{
 			label: text('Featured games'),
 			roleDescription: text('marquee'),

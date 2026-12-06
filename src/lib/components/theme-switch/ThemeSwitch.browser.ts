@@ -1,0 +1,84 @@
+/**
+ * Browser tests of `ThemeSwitch`, on its docs page: at both sizes the track is as high as the
+ * control scale says, the track, the thumb and the buttons are fully round, and the thumb sits on
+ * the chosen button; the track is sunken and the thumb a surface, the look of every segmented
+ * track, and a button the keyboard reaches draws the kit's control ring.
+ * @module
+ */
+import { expect, test, type Locator } from '@playwright/test';
+import {
+	boxOf,
+	cardTitled,
+	colourRgb,
+	hasControlRing,
+	isNear,
+	openDocsPage,
+	styleOf,
+	tokenRgb
+} from '../../../test/browser.js';
+
+/** The control scale's height of each size, in pixels (scale.css), in the "Sizes" card's order. */
+const heights = [
+	{ size: 'md', height: 30 },
+	{ size: 'sm', height: 26 }
+];
+
+/** Expects `element` to be fully round: a radius of at least half its height, on a square or pill. */
+async function expectRound(element: Locator, name: string): Promise<void> {
+	const { height } = await boxOf(element);
+	const radius = Number.parseFloat(await styleOf(element, 'border-top-left-radius'));
+	expect(radius, name).toBeGreaterThanOrEqual(height / 2);
+}
+
+test('the track, the thumb and the buttons are round, on the control scale', async ({ page }) => {
+	await openDocsPage(page, 'theme-switch');
+	const switches = cardTitled(page, 'Sizes').locator('[data-slot=theme-switch]');
+	for (const [index, { size, height }] of heights.entries()) {
+		const track = switches.nth(index);
+		expect((await boxOf(track)).height, size).toBe(height);
+		await expectRound(track, `${size} track`);
+		await expectRound(track.locator('[data-slot=theme-switch-indicator]'), `${size} thumb`);
+		const buttons = track.locator('[data-slot=theme-switch-button]');
+		await expect(buttons).toHaveCount(3);
+		for (const button of await buttons.all()) {
+			const box = await boxOf(button);
+			expect(box.width, `${size} button`).toBe(box.height);
+			await expectRound(button, `${size} button`);
+		}
+	}
+});
+
+test('the thumb is centred on the chosen button', async ({ page }) => {
+	await openDocsPage(page, 'theme-switch');
+	const switches = cardTitled(page, 'Sizes').locator('[data-slot=theme-switch]');
+	await switches.first().getByRole('button', { name: 'Light' }).click();
+	for (const [index, { size }] of heights.entries()) {
+		const track = switches.nth(index);
+		const chosen = await boxOf(track.getByRole('button', { name: 'Light' }));
+		await expect(track.getByRole('button', { name: 'Light' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		const thumb = await boxOf(track.locator('[data-slot=theme-switch-indicator]'));
+		expect(thumb.x + thumb.width / 2, size).toBeCloseTo(chosen.x + chosen.width / 2, 1);
+		expect(thumb.y + thumb.height / 2, size).toBeCloseTo(chosen.y + chosen.height / 2, 1);
+		expect(thumb.width, size).toBeCloseTo(chosen.width, 1);
+	}
+});
+
+test('a sunken track, a surface thumb and the control ring', async ({ page }) => {
+	await openDocsPage(page, 'theme-switch');
+	const track = cardTitled(page, 'Sizes').locator('[data-slot=theme-switch]').first();
+	const thumb = track.locator('[data-slot=theme-switch-indicator]');
+	const fill = async (element: Locator) =>
+		colourRgb(page, await styleOf(element, 'background-color'));
+	expect(isNear(await fill(track), await tokenRgb(page, '--sunken'))).toBe(true);
+	expect(isNear(await fill(thumb), await tokenRgb(page, '--surface'))).toBe(true);
+
+	const system = track.getByRole('button', { name: 'System' });
+	await system.focus();
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Shift+Tab');
+	await expect(system).toBeFocused();
+	expect(await hasControlRing(system)).toBe(true);
+});

@@ -1,8 +1,8 @@
 <!--
 @component
-Docs: Progress. A playground over every prop (the label, the value and its bounds, the value
-text), then a bar with a label and its value, one with only a label, one with neither, a bar with
-content under its label, and a grid of metrics.
+Docs: Progress. A playground over every prop (the label, shown or hidden, the value and its
+bounds, the value text), then a bar with a label and its value, one with only a label, one whose
+label is hidden, a bar with content under its label, and a grid of metrics.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -21,6 +21,7 @@ content under its label, and a grid of metrics.
 	<Playground
 		controls={{
 			label: text('Upload'),
+			hideLabel: boolean(),
 			showValue: boolean(true),
 			value: number(72, { step: 1 }),
 			min: number(0, { step: 1 }),
@@ -30,7 +31,8 @@ content under its label, and a grid of metrics.
 		{#snippet example(values)}
 			<div class="w-full max-w-md">
 				<Progress
-					label={values.label || undefined}
+					label={values.label}
+					hideLabel={values.hideLabel}
 					showValue={values.showValue}
 					value={values.value}
 					min={values.min}
@@ -43,7 +45,7 @@ content under its label, and a grid of metrics.
 		<div class="grid gap-5">
 			<Progress label="Upload" showValue value={72} />
 			<Progress label="Publishing" value={30} />
-			<Progress value={90} />
+			<Progress label="Storage" hideLabel value={90} />
 			<Progress label="Release 18" showValue value={3} max={5}>
 				<p class="text-xs text-muted">3 of 5 steps done.</p>
 			</Progress>

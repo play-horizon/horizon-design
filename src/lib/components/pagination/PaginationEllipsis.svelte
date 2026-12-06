@@ -26,7 +26,7 @@ The ellipsis between page links of a `Pagination`.
 
 <Pagination.Ellipsis
 	{index}
-	class={cn('flex size-8 items-center justify-center text-sm text-muted', className)}
+	class={cn('flex size-control-md items-center justify-center text-sm text-muted', className)}
 	data-slot="pagination-ellipsis"
 	{...rest}
 >

@@ -3,8 +3,9 @@
 The notification centre: a heading with "Mark all as read", then the account's notifications,
 newest first, each with its image (a game's icon), its text, its time and, while unread, a dot.
 `actions` renders a notification's buttons (Accept and Decline for an invitation); a notification
-with an `href` is a link. With no notification, `emptyText` shows instead. The app passes every
-text translated and every time formatted.
+with an `href` is a link, tinted while hovered. With no notification, `emptyText` shows instead.
+The app passes every text translated and every time formatted. "Mark all as read" goes once
+nothing is unread: if it had the focus, the heading takes it, so the focus stays in the centre.
 -->
 <script lang="ts" module>
 	/** One notification as the centre shows it. */
@@ -52,7 +53,10 @@ text translated and every time formatted.
 		markAllLabel: string;
 		/** Called by "mark all as read"; without it, the button doesn't show. */
 		onMarkAllRead?: () => void;
-		/** Announced for an unread notification, such as "Unread". */
+		/**
+		 * Announced after an unread notification's text, such as "unread", with any punctuation the
+		 * language puts before it.
+		 */
 		unreadLabel: string;
 		/** A notification's buttons. */
 		actions?: Snippet<[NotificationEntry]>;
@@ -62,6 +66,28 @@ text translated and every time formatted.
 
 	const anyUnread = $derived(items.some((item) => item.unread));
 	const headingId = $props.id();
+
+	// "Mark all as read" is removed once nothing is unread, and a removed button drops the focus to
+	// the page's body: when it had the focus, the heading takes it once the button is gone. The
+	// button is out of the page when its attachment is torn down, so whether it had the focus is
+	// recorded as it gets and loses it; Chrome blurs a focused button as it removes it, so a blur
+	// counts only if the button is still in the page afterwards.
+	function keepFocusOnRemoval(button: HTMLElement) {
+		let focused = document.activeElement === button;
+		const onFocus = () => (focused = true);
+		const onBlur = () =>
+			queueMicrotask(() => {
+				if (button.isConnected) focused = false;
+			});
+		button.addEventListener('focus', onFocus);
+		button.addEventListener('blur', onBlur);
+		return () => {
+			button.removeEventListener('focus', onFocus);
+			button.removeEventListener('blur', onBlur);
+			if (!focused || document.activeElement !== document.body) return;
+			document.getElementById(headingId)?.focus();
+		};
+	}
 </script>
 
 <section
@@ -70,9 +96,15 @@ text translated and every time formatted.
 	data-slot="notification-center"
 >
 	<header class="flex items-center gap-2 border-b border-border px-4 py-3">
-		<h2 id={headingId} class="text-md font-bold">{heading}</h2>
+		<h2 id={headingId} tabindex="-1" class="text-md font-bold">{heading}</h2>
 		{#if anyUnread && onMarkAllRead}
-			<Button variant="ghost" size="sm" class="ml-auto" onclick={onMarkAllRead}>
+			<Button
+				variant="ghost"
+				size="sm"
+				class="ml-auto"
+				onclick={onMarkAllRead}
+				{@attach keepFocusOnRemoval}
+			>
 				{markAllLabel}
 			</Button>
 		{/if}
@@ -84,7 +116,8 @@ text translated and every time formatted.
 			{#each items as item (item.id)}
 				<li
 					class={cn(
-						'relative flex gap-3 border-b border-border px-4 py-3 last:border-b-0 hover:bg-hover',
+						'relative flex gap-3 border-b border-border px-4 py-3 last:border-b-0',
+						item.href && 'hover:bg-hover',
 						item.unread && 'bg-primary-subtle/50'
 					)}
 				>
@@ -109,7 +142,7 @@ text translated and every time formatted.
 							{:else}
 								{item.title}
 							{/if}
-							{#if item.unread}<span class="sr-only">({unreadLabel})</span>{/if}
+							{#if item.unread}<span class="sr-only">{unreadLabel}</span>{/if}
 						</p>
 						{#if item.body}<p class="mt-0.5 text-xs text-muted">{item.body}</p>{/if}
 						<p class="mt-0.5 text-xs text-muted">{item.time}</p>

@@ -2,7 +2,8 @@
 @component
 Docs: RadioGroup. A playground over every prop (the label, the size, the orientation and Ark's
 states), then every size, a horizontal group, a disabled option, an option with a snippet label,
-and the disabled and invalid states.
+the disabled and invalid states, and option labels long enough to wrap, each circle on their
+first line.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -45,8 +46,7 @@ and the disabled and invalid states.
 				<RadioGroup
 					items={visibilities}
 					bind:value={visibility}
-					label={values.label || undefined}
-					aria-label={values.label ? undefined : 'Visibility'}
+					{...values.label ? { label: values.label } : { 'aria-label': 'Visibility' }}
 					size={values.size}
 					orientation={values.orientation}
 					disabled={values.disabled}
@@ -88,6 +88,22 @@ and the disabled and invalid states.
 		<div class="grid gap-6 sm:grid-cols-2">
 			<RadioGroup label="Disabled" disabled items={visibilities} defaultValue="public" />
 			<RadioGroup label="Invalid" invalid items={visibilities} />
+		</div>
+	</Card>
+	<Card title="Long labels">
+		<div class="grid gap-6 sm:grid-cols-3">
+			{#each sizes as size (size)}
+				<RadioGroup
+					class="max-w-48"
+					label="Who can join, size {size}"
+					{size}
+					defaultValue="friends"
+					items={[
+						{ value: 'friends', label: 'Only the friends I invite to this server' },
+						{ value: 'anyone', label: 'Anyone with the link to this server' }
+					]}
+				/>
+			{/each}
 		</div>
 	</Card>
 </div>

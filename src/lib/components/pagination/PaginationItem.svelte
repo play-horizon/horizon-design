@@ -1,10 +1,12 @@
 <!--
 @component
-One page link of a `Pagination`.
+One page link of a `Pagination`: a 30 px square (a medium control) for short numbers, as wide as
+its number needs for long ones.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Pagination } from '@ark-ui/svelte';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -28,7 +30,8 @@ One page link of a `Pagination`.
 	{value}
 	type="page"
 	class={cn(
-		'inline-flex size-8 items-center justify-center rounded-lg border border-transparent text-sm font-medium transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 data-selected:border-transparent data-selected:bg-primary data-selected:text-on-primary',
+		'inline-flex h-control-md min-w-control-md items-center justify-center rounded-lg border border-transparent px-1.5 text-sm font-medium tabular-nums transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 data-selected:border-transparent data-selected:bg-primary data-selected:text-on-primary',
+		focusRing.control,
 		className
 	)}
 	data-slot="pagination-item"

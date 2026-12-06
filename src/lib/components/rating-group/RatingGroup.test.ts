@@ -1,10 +1,11 @@
 /**
- * Tests of `RatingGroup`: the label names the group, `translations` name each star and give the
- * role it is announced as, Ark's `defaultValue` sets the first rating, and a half rating marks
- * its star half filled.
+ * Tests of `RatingGroup`: the label names the group, `translations`, required, name each star and
+ * give the role it is announced as, Ark's `defaultValue` sets the first rating, and a half rating
+ * marks its star half filled.
  * @module
  */
 import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'svelte';
 import { render } from '@testing-library/svelte';
 import RatingGroup from './RatingGroup.svelte';
 
@@ -51,5 +52,12 @@ describe('RatingGroup', () => {
 			false,
 			false
 		]);
+	});
+
+	it('requires the names of its stars', () => {
+		const withoutNames = { roleDescription: 'rating' };
+		// @ts-expect-error `translations.ratingValueText` is required: a star shows only an icon.
+		const translations: ComponentProps<typeof RatingGroup>['translations'] = withoutNames;
+		expect(translations.roleDescription).toBe('rating');
 	});
 });

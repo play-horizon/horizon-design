@@ -3,7 +3,8 @@
 A small label for state the user must notice: a status, an unread or error count, a restriction
 badge. Metadata (tags, a kind, a role) is muted text, not a badge. `variant` sets its colour
 (neutral, primary, success, warning, danger, info, accent, and the Editor's server and local
-modes); `size` its height (md 20 px, sm 17 px).
+modes); `size` its height (md 20 px, sm 17 px). It is never wider than what holds it: a long
+text, such as a translation, is cut short with an ellipsis, the icon kept whole.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -22,14 +23,15 @@ modes); `size` its height (md 20 px, sm 17 px).
 	};
 
 	const sizes = {
-		sm: 'h-4.25 gap-1 px-1.25 text-2xs [&_svg]:size-2.5',
-		md: 'h-5 gap-1 px-1.75 text-xs [&_svg]:size-3'
+		sm: 'h-4.25 gap-1 px-1.25 text-2xs [&>svg]:size-2.5',
+		md: 'h-5 gap-1 px-1.75 text-xs [&>svg]:size-3'
 	};
 
 	let {
 		variant = 'neutral',
 		size = 'md',
 		class: className = '',
+		icon,
 		children,
 		...rest
 	}: {
@@ -39,8 +41,10 @@ modes); `size` its height (md 20 px, sm 17 px).
 		size?: keyof typeof sizes;
 		/** Classes merged onto the badge. */
 		class?: string;
-		/** The badge's text, with an optional icon. */
-		children?: Snippet;
+		/** An icon before the text. */
+		icon?: Snippet;
+		/** The badge's text. */
+		children: Snippet;
 		/** Other attributes of the badge. */
 		[key: string]: unknown;
 	} = $props();
@@ -48,7 +52,7 @@ modes); `size` its height (md 20 px, sm 17 px).
 
 <span
 	class={cn(
-		'inline-flex shrink-0 items-center rounded-md border font-semibold whitespace-nowrap',
+		'inline-flex max-w-full shrink-0 items-center rounded-md border font-semibold whitespace-nowrap [&>svg]:shrink-0',
 		variants[variant],
 		sizes[size],
 		className
@@ -57,5 +61,6 @@ modes); `size` its height (md 20 px, sm 17 px).
 	data-variant={variant}
 	{...rest}
 >
-	{@render children?.()}
+	{@render icon?.()}
+	<span class="min-w-0 truncate" data-slot="badge-text">{@render children()}</span>
 </span>

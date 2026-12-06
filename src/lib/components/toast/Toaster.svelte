@@ -1,7 +1,8 @@
 <!--
 @component
 Shows the toasts of a toaster made with `createToaster`, stacked at the window's edge, in a live
-region named by `label`. The toaster's `placement` and `offsets` position the stack.
+region named by `label`. The toaster's `placement` and `offsets` position the stack, which is at
+most 24 rem wide and narrows to fit the window between the offsets.
 -->
 <script lang="ts">
 	import { Toaster } from '@ark-ui/svelte';
@@ -38,7 +39,10 @@ region named by `label`. The toaster's `placement` and `offsets` position the st
 <Toaster
 	{toaster}
 	aria-label={label}
-	class={cn('pointer-events-none w-full max-w-sm', className)}
+	class={cn(
+		'pointer-events-none w-[calc(100%_-_var(--viewport-offset-left)_-_var(--viewport-offset-right))] max-w-sm',
+		className
+	)}
 	{...rest}
 >
 	{#snippet children(toast)}

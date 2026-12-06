@@ -15,16 +15,16 @@ export const art = {
 	icon: asset('examples/icon.svg')
 };
 
-/** Example people. */
+/** Example people, each with a stable id that picks their avatar's colour. */
 export const people: StackPerson[] = [
-	{ id: 'sam', name: 'Sam Ito', initials: 'SI' },
-	{ id: 'kofi', name: 'Kofi Owusu', initials: 'KO' },
-	{ id: 'rayan', name: 'Rayan M.', initials: 'RM' },
-	{ id: 'lena', name: 'Lena Novak', initials: 'LN' },
-	{ id: 'ada', name: 'Ada Brun', initials: 'AB' }
+	{ id: 'sam-ito', name: 'Sam Ito', initials: 'SI' },
+	{ id: 'kofi-owusu', name: 'Kofi Owusu', initials: 'KO' },
+	{ id: 'rayan-m', name: 'Rayan M.', initials: 'RM' },
+	{ id: 'lena-novak', name: 'Lena Novak', initials: 'LN' },
+	{ id: 'ada-brun', name: 'Ada Brun', initials: 'AB' }
 ];
 
-/** The game tag list the platform seeds (games.md). */
+/** The game tag list the platform seeds (games.md), each labelled in sentence case. */
 export const gameTags: { id: string; label: string }[] = [
 	'adventure',
 	'action',
@@ -44,4 +44,4 @@ export const gameTags: { id: string; label: string }[] = [
 	'social',
 	'sandbox',
 	'educational'
-].map((id) => ({ id, label: id }));
+].map((id) => ({ id, label: id.charAt(0).toUpperCase() + id.slice(1) }));

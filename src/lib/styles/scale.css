@@ -1,6 +1,8 @@
 /* horizon-design's Tailwind theme apart from the colours (which theme.css, generated from the
    token source, provides per theme): the fonts, the type scale for apps and marketing, radius,
-   control sizes, easing, durations and the keyframes the components animate with.
+   control sizes, easing, durations, and the animations (`animate-*`) the components and apps play
+   as an element enters, leaves, opens or closes, with their keyframes. With reduced motion,
+   base.css ends every animation at once.
 
    Tailwind's default colour palette and its shadows (which carry colour literals) are removed, so
    only horizon-design's tokens produce colour utilities. */
@@ -60,17 +62,23 @@
 	--spacing-control-md: 1.875rem;
 	--spacing-control-lg: 2.5rem;
 
+	/* A navigation entry (SidebarItem, h-nav-item): a row of a navigation, not a control, so it
+	   sits between the control heights md and lg. */
+	--spacing-nav-item: 2.125rem;
+
 	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 	--ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
 
-	--animate-slide-down: slide-down 0.2s var(--ease-standard);
-	--animate-slide-up: slide-up 0.2s var(--ease-standard);
-	--animate-collapsible-open: collapsible-open 0.15s ease-out;
-	--animate-collapsible-close: collapsible-close 0.15s ease-in;
+	--animate-expand: expand 0.2s var(--ease-standard);
+	--animate-collapse: collapse 0.2s var(--ease-standard);
 	--animate-fade-in: fade-in 0.15s ease-out;
 	--animate-fade-out: fade-out 0.15s ease-in;
 	--animate-zoom-in: zoom-in 0.2s var(--ease-standard);
 	--animate-zoom-out: zoom-out 0.15s ease-in;
+	--animate-slide-in-from-below: slide-in-from-below 0.2s var(--ease-emphasized);
+	--animate-slide-in-from-above: slide-in-from-above 0.2s var(--ease-emphasized);
+	--animate-slide-out-to-below: slide-out-to-below 0.15s ease-in;
+	--animate-slide-out-to-above: slide-out-to-above 0.15s ease-in;
 	--animate-sheet-enter-right: sheet-enter-right 0.32s var(--ease-emphasized);
 	--animate-sheet-exit-right: sheet-exit-right 0.25s ease-in;
 	--animate-sheet-enter-left: sheet-enter-left 0.32s var(--ease-emphasized);
@@ -79,11 +87,10 @@
 	--animate-sheet-exit-top: sheet-exit-top 0.25s ease-in;
 	--animate-sheet-enter-bottom: sheet-enter-bottom 0.32s var(--ease-emphasized);
 	--animate-sheet-exit-bottom: sheet-exit-bottom 0.25s ease-in;
-	--animate-pulse-soft: pulse-soft 1.2s ease-in-out infinite;
 	--animate-swap-in: swap-in 0.2s var(--ease-emphasized) 0.15s both;
 	--animate-swap-out: swap-out 0.15s ease-in both;
 
-	@keyframes slide-down {
+	@keyframes expand {
 		from {
 			height: 0;
 		}
@@ -91,32 +98,12 @@
 			height: var(--height);
 		}
 	}
-	@keyframes slide-up {
+	@keyframes collapse {
 		from {
 			height: var(--height);
 		}
 		to {
 			height: 0;
-		}
-	}
-	@keyframes collapsible-open {
-		from {
-			height: 0;
-			overflow: hidden;
-		}
-		to {
-			height: var(--height);
-			overflow: hidden;
-		}
-	}
-	@keyframes collapsible-close {
-		from {
-			height: var(--height);
-			overflow: hidden;
-		}
-		to {
-			height: 0;
-			overflow: hidden;
 		}
 	}
 	@keyframes fade-in {
@@ -139,6 +126,30 @@
 		to {
 			opacity: 0;
 			transform: scale(0.96);
+		}
+	}
+	@keyframes slide-in-from-below {
+		from {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
+	}
+	@keyframes slide-in-from-above {
+		from {
+			opacity: 0;
+			transform: translateY(-0.5rem);
+		}
+	}
+	@keyframes slide-out-to-below {
+		to {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
+	}
+	@keyframes slide-out-to-above {
+		to {
+			opacity: 0;
+			transform: translateY(-0.5rem);
 		}
 	}
 	@keyframes sheet-enter-right {
@@ -191,11 +202,6 @@
 		to {
 			opacity: 0;
 			transform: rotate(45deg) scale(0.6);
-		}
-	}
-	@keyframes pulse-soft {
-		50% {
-			opacity: 0.25;
 		}
 	}
 }

@@ -3,7 +3,7 @@
 Docs: GameCard. A playground over its variant, its link, button or plain display, its art and
 every slot, then the large Continue playing cards with their Play action, a row of cards with
 live counts and tags, cards with editing avatars, a status line, and no thumbnail, and a plain
-card that leads nowhere.
+card that leads nowhere, and cards whose long name truncates.
 -->
 <script lang="ts">
 	import { GameCard } from '#lib/components/game-card/index.js';
@@ -17,6 +17,7 @@ card that leads nowhere.
 	import { art, people } from '../examples';
 
 	let opened = $state('');
+	const longName = 'The extraordinarily long adventure of the lighthouse keeper and the storm';
 	const games = [
 		{
 			id: 'skyline',
@@ -149,6 +150,32 @@ card that leads nowhere.
 		<div class="grid grid-cols-3 gap-4">
 			<GameCard name="Quiet Woods" thumbnail={art.woods}>
 				{#snippet meta()}Developer{/snippet}
+			</GameCard>
+		</div>
+	</div>
+	<div>
+		<h2 class="mb-3 text-lg font-bold">Long names</h2>
+		<p class="mb-3 text-sm text-muted">
+			A name longer than the card truncates; the card keeps its width.
+		</p>
+		<div class="grid grid-cols-3 gap-4" data-testid="long-names">
+			<GameCard name={longName} thumbnail={art.skyline} onclick={() => (opened = longName)}>
+				{#snippet meta()}adventure{/snippet}
+			</GameCard>
+			<GameCard
+				class="col-span-2"
+				variant="feature"
+				name={longName}
+				thumbnail={art.skyline}
+				icon={art.icon}
+				onclick={() => (opened = longName)}
+			>
+				{#snippet meta()}Last played yesterday{/snippet}
+				{#snippet action()}
+					<Button variant="primary" size="sm" aria-label="Play {longName}">
+						<MingcutePlayFill aria-hidden="true" />Play
+					</Button>
+				{/snippet}
 			</GameCard>
 		</div>
 	</div>

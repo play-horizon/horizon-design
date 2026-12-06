@@ -1,7 +1,8 @@
 <!--
 @component
-Docs: InputGroup. A playground over its addons (start, end), the input's size and states, then
-an addon at the start, at the end, on both sides, and an icon addon.
+Docs: InputGroup. A playground over its addons (start, end), its size and the input's states, then
+an addon at the start, at the end, on both sides, and an icon addon, every size, and the disabled
+state, which dims the addons with the input.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -24,12 +25,11 @@ an addon at the start, at the end, on both sides, and an icon addon.
 		}}
 	>
 		{#snippet example(values)}
-			<InputGroup class="max-w-md">
+			<InputGroup class="max-w-md" size={values.size}>
 				{#if values.start}<InputAddon>{values.start}</InputAddon>{/if}
 				<Input
 					aria-label="Studio address"
 					value="nova"
-					size={values.size}
 					disabled={values.disabled}
 					invalid={values.invalid}
 				/>
@@ -57,5 +57,22 @@ an addon at the start, at the end, on both sides, and an icon addon.
 				<InputAddon><MingcuteSearchLine class="size-4" aria-hidden="true" /></InputAddon>
 			</InputGroup>
 		</div>
+	</Card>
+	<Card title="Sizes" description="The input and the addons take the group's size.">
+		<div class="grid max-w-md gap-4">
+			{#each ['sm', 'md', 'lg'] as const as size (size)}
+				<InputGroup {size}>
+					<InputAddon>@</InputAddon>
+					<Input placeholder="nova" aria-label="Handle, size {size}" />
+					<InputAddon>.horizon.gg</InputAddon>
+				</InputGroup>
+			{/each}
+		</div>
+	</Card>
+	<Card title="Disabled" description="The addons are dimmed with the input.">
+		<InputGroup class="max-w-md">
+			<InputAddon>https://</InputAddon>
+			<Input value="nova.horizon.gg" aria-label="Website, disabled" disabled />
+		</InputGroup>
 	</Card>
 </div>

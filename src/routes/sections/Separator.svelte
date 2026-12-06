@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: Separator. A playground over every prop, then a horizontal line between blocks and vertical
-lines between items of a row, decorative or announced.
+lines between items of a row with no height of its own, decorative or announced.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -22,7 +22,7 @@ lines between items of a row, decorative or announced.
 			<div
 				class={[
 					'flex gap-3 text-sm text-muted',
-					values.orientation === 'horizontal' ? 'w-full flex-col' : 'h-8 items-center'
+					values.orientation === 'horizontal' ? 'w-full flex-col' : 'items-center'
 				]}
 			>
 				<span>Play</span>
@@ -31,12 +31,15 @@ lines between items of a row, decorative or announced.
 			</div>
 		{/snippet}
 	</Playground>
-	<Card title="Orientations">
+	<Card
+		title="Orientations"
+		description="A vertical line stretches to the height of the row it sits in."
+	>
 		<div class="space-y-3">
 			<p class="text-sm text-muted">Above the line</p>
 			<Separator />
 			<p class="text-sm text-muted">Below the line</p>
-			<div class="flex h-5 items-center gap-4">
+			<div class="flex items-center gap-4">
 				<span class="text-sm text-muted">Games</span>
 				<Separator orientation="vertical" />
 				<span class="text-sm text-muted">Assets</span>

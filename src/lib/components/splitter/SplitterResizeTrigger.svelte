@@ -1,9 +1,13 @@
 <!--
 @component
-The draggable handle between two `SplitterPanel`s; arrow keys move it too. `label` names it.
+The draggable handle between two `SplitterPanel`s; arrow keys move it too. `label` names it. Its
+line is 6 px thick, and a transparent band around it widens what a pointer can grab to 24 px, the
+WCAG 2.5.8 minimum target, over the panels' edges. Focused from the keyboard, it draws a 2 px ring
+2 px outside its line.
 -->
 <script lang="ts">
 	import { Splitter } from '@ark-ui/svelte';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -26,7 +30,8 @@ The draggable handle between two `SplitterPanel`s; arrow keys move it too. `labe
 <Splitter.ResizeTrigger
 	{id}
 	class={cn(
-		'flex touch-none items-center justify-center bg-border select-none hover:bg-primary/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:bg-primary data-[orientation=horizontal]:w-1.5 data-[orientation=horizontal]:cursor-col-resize data-[orientation=vertical]:h-1.5 data-[orientation=vertical]:w-full data-[orientation=vertical]:cursor-row-resize',
+		'relative z-10 flex touch-none items-center justify-center bg-border select-none before:absolute hover:bg-primary/50 active:bg-primary data-[orientation=horizontal]:w-1.5 data-[orientation=horizontal]:cursor-col-resize data-[orientation=horizontal]:before:-inset-x-2.25 data-[orientation=horizontal]:before:inset-y-0 data-[orientation=vertical]:h-1.5 data-[orientation=vertical]:w-full data-[orientation=vertical]:cursor-row-resize data-[orientation=vertical]:before:inset-x-0 data-[orientation=vertical]:before:-inset-y-2.25',
+		focusRing.control,
 		className
 	)}
 	aria-label={label}

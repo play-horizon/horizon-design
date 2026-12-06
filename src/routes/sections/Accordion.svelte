@@ -2,7 +2,8 @@
 @component
 Docs: Accordion. A playground over every prop (several sections open at once, closing the last
 one, a disabled accordion or section, lazy and unmounted content), then a single and a multiple
-accordion, a disabled section and triggers written as snippets.
+accordion, a disabled section, triggers written as snippets, and icon-only triggers named by
+their tooltips.
 -->
 <script lang="ts">
 	import { Accordion, AccordionItem } from '#lib/components/accordion/index.js';
@@ -108,6 +109,25 @@ accordion, a disabled section and triggers written as snippets.
 							<MingcuteMoonLine class="size-4 text-primary" aria-hidden="true" />
 							Dark by default
 						</span>
+					{/snippet}
+					<code>data-theme="light"</code> on the root switches to the light theme.
+				</AccordionItem>
+			</Accordion>
+		</Card>
+		<Card
+			title="Icon-only triggers"
+			description="A trigger showing only an icon is named by triggerLabel, its tooltip."
+		>
+			<Accordion>
+				<AccordionItem value="colours" triggerLabel="Colours">
+					{#snippet triggerIcon()}
+						<MingcutePaletteLine class="size-4 text-primary" aria-hidden="true" />
+					{/snippet}
+					Components use only the semantic tokens, never a colour literal.
+				</AccordionItem>
+				<AccordionItem value="theme" triggerLabel="Theme">
+					{#snippet triggerIcon()}
+						<MingcuteMoonLine class="size-4 text-primary" aria-hidden="true" />
 					{/snippet}
 					<code>data-theme="light"</code> on the root switches to the light theme.
 				</AccordionItem>

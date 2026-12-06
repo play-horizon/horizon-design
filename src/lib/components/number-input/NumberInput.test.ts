@@ -5,6 +5,7 @@
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import NumberInput from './NumberInput.svelte';
 import { expectTooltip } from '../../../test/tooltip';
@@ -62,5 +63,18 @@ describe('NumberInput', () => {
 		const { getByRole } = render(NumberInput, { label: 'Quantity', translations });
 		await expectTooltip(getByRole('button', { name: 'Increase' }), 'Increase');
 		await expectTooltip(getByRole('button', { name: 'Decrease' }), 'Decrease');
+	});
+
+	it('requires the name of each step button', () => {
+		const noIncrement: ComponentProps<typeof NumberInput> = {
+			// @ts-expect-error `incrementLabel` is required: the increment button shows only an icon.
+			translations: { decrementLabel: 'Decrease', roleDescription: 'number field' }
+		};
+		expect(noIncrement.translations.incrementLabel).toBeUndefined();
+		const noDecrement: ComponentProps<typeof NumberInput> = {
+			// @ts-expect-error `decrementLabel` is required: the decrement button shows only an icon.
+			translations: { incrementLabel: 'Increase', roleDescription: 'number field' }
+		};
+		expect(noDecrement.translations.decrementLabel).toBeUndefined();
 	});
 });

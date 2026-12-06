@@ -47,6 +47,14 @@ jobs:
       - name: Build
         run: pnpm run build
 
+      # The browser tests measure the built docs site (playwright.config.ts) in Chromium, at the
+      # version the lockfile's Playwright expects.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: pnpm exec playwright test
+
   # The release is split in two jobs, so the npm credential (the OIDC token of trusted
   # publishing, which `id-token: write` lets any step of its job mint) never sits in a job that
   # installs dependencies and runs their scripts: `package` builds the tarball without it, and

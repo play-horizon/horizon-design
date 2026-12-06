@@ -36,7 +36,11 @@ pnpm lint       # prettier --check + eslint
 pnpm check      # svelte-check type checking
 pnpm test       # vitest: token pipeline, scripts and component tests
 pnpm build      # builds the docs site and packages the library (svelte-package + publint)
+pnpm test:browser  # Playwright: builds the docs site, then measures it in Chromium
 ```
+
+The browser tests need Playwright's Chromium once: `pnpm exec playwright install chromium`. Once
+the docs site is built, `pnpm exec playwright test` runs them again without rebuilding.
 
 `pnpm format` fixes formatting. Files use LF line endings.
 
@@ -51,11 +55,19 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
 - Svelte 5 runes only, with Svelte 5's event attributes, snippets and `{@attach}`.
 - Every icon comes from Mingcute through `unplugin-icons` (`~icons/mingcute/…`).
 - Every icon-only button has a tooltip naming its action, with the same text as its accessible name:
-  use `IconButton`, or wrap an Ark trigger in `Tooltip`'s `trigger` snippet.
+  use `IconButton` (or `IconToggle`), or wrap an Ark trigger styled by `iconButtonVariants` in
+  `Tooltip`'s `trigger` snippet. A prop or an item that can show an icon alone requires that text
+  by its type (a `label` that becomes the tooltip with `iconOnly`), and the component's test file
+  checks it with a `// @ts-expect-error` on props missing it, which `pnpm check` verifies. An
+  overlay's trigger takes `OverlayTriggerContent` (`src/lib/overlay/`: `trigger`, or `triggerIcon`
+  with its required `triggerLabel`) and renders it with `OverlayTrigger`; its close button is an
+  `IconButton` of size `sm` given to the Ark part through `asChild`, and one that `showClose` can
+  hide takes `OverlayClose` (`closeLabel`, required unless `showClose={false}`).
 - Every prop is documented in the component's source (a doc comment on its type), every file starts
   with a header saying what it is for, and the README's row of the component says what it does.
 - Every behaviour has a test next to the component (`<Name>.test.ts`, or `<Name>.svelte.test.ts`
-  when the test uses runes).
+  when the test uses runes). What needs a real layout (a size, a position, a radius, a focus ring)
+  is measured in Chromium, in `<Name>.browser.ts`, on the component's docs page.
 - Every component has a docs page (`src/routes/sections/<Name>.svelte`, listed in
   `src/routes/navigation.ts`): a `Playground` (`src/routes/playground/`) whose controls toggle
   every prop, then cards showing every variant, size and state side by side. Pages stay axe clean

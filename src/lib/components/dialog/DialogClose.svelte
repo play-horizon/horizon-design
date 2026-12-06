@@ -1,28 +1,27 @@
 <!--
 @component
-A button that closes the `Dialog` it is in: the children, or a close icon named by `label`, which
-is then also its tooltip.
+A button that closes the `Dialog` (or `Sheet`) it is in: its visible content (`children`), or,
+without children, a close icon at the dialog's top right, a small `IconButton` named by `label`,
+which is then also its tooltip.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Dialog } from '@ark-ui/svelte';
-	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
-	import Tooltip from '../tooltip/Tooltip.svelte';
-	import { dialogContext } from './context';
+	import { focusRing } from '#lib/focus/focus-ring.js';
+	import IconButton from '../icon-button/IconButton.svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 
 	type Content =
 		| {
-				/** The button's content, such as its text. */
+				/** The button's visible content, such as its text, which names it. */
 				children: Snippet;
-				/** The button's accessible name, when its content doesn't say it. */
-				label?: string;
+				label?: never;
 		  }
 		| {
 				/** Unset: a close icon at the dialog's top right. */
 				children?: undefined;
-				/** The icon's accessible name and tooltip, such as "Close". */
+				/** The icon's action, translated, such as "Close": its accessible name and tooltip. */
 				label: string;
 		  };
 
@@ -38,33 +37,32 @@ is then also its tooltip.
 		[key: string]: unknown;
 	} = $props();
 
-	// The dialog's close button id, shared with the icon's tooltip (see `context.ts`).
-	const closeTriggerId = dialogContext()?.closeTriggerId;
-
-	const classes = $derived(
-		cn(
-			'rounded-sm text-muted transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none',
-			{ 'absolute top-4 right-4 p-1 opacity-70 hover:opacity-100': !children },
-			className
-		)
-	);
+	// The icon form's own id, which its tooltip finds it by: Ark gives every close button of the
+	// dialog the same id, which the dialog's own close button may have too.
+	const id = $props.id();
 </script>
 
 {#if children}
-	<Dialog.CloseTrigger class={classes} aria-label={label} data-slot="dialog-close" {...rest}>
+	<Dialog.CloseTrigger
+		class={cn('rounded-sm text-muted transition-colors', focusRing.control, className)}
+		data-slot="dialog-close"
+		{...rest}
+	>
 		{@render children()}
 	</Dialog.CloseTrigger>
-{:else}
-	<Tooltip content={label} triggerId={closeTriggerId}>
-		{#snippet trigger(props)}
-			<Dialog.CloseTrigger
-				{...mergeProps(props, rest)}
-				class={classes}
-				aria-label={label}
+{:else if label}
+	<Dialog.CloseTrigger {...rest}>
+		{#snippet asChild(props)}
+			<IconButton
+				{...props()}
+				{id}
+				{label}
+				size="sm"
+				class={cn('absolute top-4 right-4 text-muted', className)}
 				data-slot="dialog-close"
 			>
-				<MingcuteCloseLine class="size-4" aria-hidden="true" />
-			</Dialog.CloseTrigger>
+				<MingcuteCloseLine aria-hidden="true" />
+			</IconButton>
 		{/snippet}
-	</Tooltip>
+	</Dialog.CloseTrigger>
 {/if}

@@ -1,13 +1,16 @@
 <!--
 @component
 The trail of pages leading to the current one, each a link but the last; `label` names the trail.
+A page's name longer than 12 rem, or than the trail's width, is cut short with an ellipsis (its
+accessible name stays whole), so one long name doesn't push the trail onto another line.
 -->
 <script lang="ts">
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightLine from '~icons/mingcute/right-line';
 
 	interface BreadcrumbItemConfig {
-		/** The page's name. */
+		/** The page's name, cut short with an ellipsis past 12 rem. */
 		label: string;
 		/** The page's link, already resolved by the app; the current page, last, has none. */
 		href?: string;
@@ -35,14 +38,21 @@ The trail of pages leading to the current one, each a link but the last; `label`
 <nav class={cn(className)} aria-label={label} data-slot="breadcrumb" {...rest}>
 	<ol class="flex flex-wrap items-center gap-1.5 text-sm text-muted" data-slot="breadcrumb-list">
 		{#each items as item, i (`${item.label}:${item.href ?? ''}`)}
-			<li class="inline-flex items-center gap-1.5" data-slot="breadcrumb-item">
+			<li class="inline-flex min-w-0 items-center gap-1.5" data-slot="breadcrumb-item">
 				{#if item.href}
-					<a class="transition-colors hover:text-fg" href={item.href} data-slot="breadcrumb-link">
+					<a
+						class={cn(
+							'max-w-48 min-w-0 truncate rounded-sm transition-colors hover:text-fg',
+							focusRing.control
+						)}
+						href={item.href}
+						data-slot="breadcrumb-link"
+					>
 						{item.label}
 					</a>
 				{:else}
 					<span
-						class="font-medium text-fg"
+						class="max-w-48 min-w-0 truncate font-medium text-fg"
 						aria-current={i === items.length - 1 ? 'page' : undefined}
 						data-slot="breadcrumb-page"
 					>
@@ -51,7 +61,7 @@ The trail of pages leading to the current one, each a link but the last; `label`
 				{/if}
 			</li>
 			{#if i < items.length - 1}
-				<li class="flex items-center" aria-hidden="true" data-slot="breadcrumb-separator">
+				<li class="flex shrink-0 items-center" aria-hidden="true" data-slot="breadcrumb-separator">
 					<MingcuteRightLine class="size-3" aria-hidden="true" />
 				</li>
 			{/if}

@@ -1,8 +1,10 @@
 /**
- * Tests of `Checkbox`: the indeterminate state draws its dash (one horizontal bar), and checking it both reports the
- * change and updates the box when the app listens to `onCheckedChange`.
+ * Tests of `Checkbox`: the indeterminate state draws its dash (one horizontal bar), checking it
+ * both reports the change and updates the box when the app listens to `onCheckedChange`, and a box
+ * shown alone is named by its `aria-label`, which the types require without a label.
  * @module
  */
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
 import Checkbox from './Checkbox.svelte';
@@ -24,5 +26,18 @@ describe('Checkbox', () => {
 		await fireEvent.click(box);
 		expect(onCheckedChange).toHaveBeenCalledWith(expect.objectContaining({ checked: true }));
 		expect(box.checked).toBe(true);
+	});
+
+	it('names a box shown alone by its aria-label', () => {
+		const { getByRole } = render(Checkbox, { 'aria-label': 'Select every game' });
+		expect(getByRole('checkbox', { name: 'Select every game' })).toBeTruthy();
+	});
+
+	it('requires a name', () => {
+		// @ts-expect-error a checkbox needs its label, its children or an aria-label
+		const nameless: ComponentProps<typeof Checkbox> = { checked: true };
+		// @ts-expect-error a visible label and an aria-label would give it two names
+		const twice: ComponentProps<typeof Checkbox> = { label: 'Public', 'aria-label': 'Public' };
+		expect([nameless, twice]).toHaveLength(2);
 	});
 });

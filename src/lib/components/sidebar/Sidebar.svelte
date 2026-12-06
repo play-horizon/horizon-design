@@ -5,7 +5,7 @@ navigation landmark (named by `label`), which holds both the navigation itself (
 and `SidebarItem`), scrolling when it overflows, and the optional footer pinned beneath it (the
 account's entries). `collapsed` narrows it to the items' icons: their text and the sections' labels
 are clipped or visually hidden, and still read by assistive technology, and each item shows its
-text as a tooltip.
+text as a tooltip; the header is told, so it can show the brand's mark alone.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -25,13 +25,13 @@ text as a tooltip.
 		class?: string;
 		/** Narrows the sidebar to its icons. */
 		collapsed?: boolean;
+		/** The navigation's accessible name, translated, such as "Main". */
+		label: string;
 		/**
-		 * The navigation's accessible name, translated, such as "Main"; needed when the page has
-		 * more than one navigation.
+		 * The top of the sidebar, such as the brand, told whether the sidebar is collapsed: a
+		 * collapsed sidebar leaves it the width of an icon.
 		 */
-		label?: string;
-		/** The top of the sidebar, such as the brand. */
-		header?: Snippet;
+		header?: Snippet<[{ collapsed: boolean }]>;
 		/** The bottom of the sidebar, inside the navigation landmark, such as the account's entries. */
 		footer?: Snippet;
 		/** The navigation: `SidebarSection`s and `SidebarItem`s. */
@@ -59,7 +59,7 @@ text as a tooltip.
 >
 	{#if header}
 		<div class="flex items-center gap-2.5 px-4.5 pt-4 pb-3.5" data-slot="sidebar-header">
-			{@render header()}
+			{@render header({ collapsed })}
 		</div>
 	{/if}
 	<nav aria-label={label} class="flex min-h-0 flex-1 flex-col">

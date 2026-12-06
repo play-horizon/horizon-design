@@ -49,12 +49,15 @@ never changes size when the platform is known: the server and the first paint sh
 	{@attach command ? markPlatform : undefined}
 >
 	{#if command}
+		<!-- Both names share one cell, so the key's size doesn't change once the platform is known.
+		     The printed name comes first, so the key's baseline is its text's, as its neighbours'
+		     (an icon has none), and the icon is one line high, as their text. -->
 		<span class="grid place-items-center *:col-start-1 *:row-start-1">
+			<span class="group-data-[platform=apple]:invisible">{command.other}</span>
 			<span class="invisible flex items-center group-data-[platform=apple]:visible">
-				<MingcuteCommandLine class="size-[1.1em]" aria-hidden="true" />
+				<MingcuteCommandLine class="size-[1em]" aria-hidden="true" />
 				<span class="sr-only">{command.apple}</span>
 			</span>
-			<span class="group-data-[platform=apple]:invisible">{command.other}</span>
 		</span>
 	{:else}
 		{@render children?.()}

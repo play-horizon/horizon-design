@@ -1,12 +1,15 @@
 <!--
 @component
-Docs: Sheet. A playground over every prop (the side, the title, description and footer, the close
-button and its tooltip, an icon-only trigger with its tooltip, the surface and Ark's dismissal
-options), then a sheet from each side and a frosted one.
+Docs: Sheet. A playground over every prop (the side, the title or the label that names it without
+one, description and footer, the close button and its tooltip, an icon trigger with its required
+label, the surface and Ark's dismissal options), then a sheet from each side, a frosted one, one
+opened by an icon, and one that focuses its first field.
 -->
 <script lang="ts">
-	import { Button, buttonVariants } from '#lib/components/button/index.js';
+	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
+	import { Field } from '#lib/components/field/index.js';
+	import { Input } from '#lib/components/input/index.js';
 	import { Sheet } from '#lib/components/sheet/index.js';
 	import MingcuteMenuLine from '~icons/mingcute/menu-line';
 	import Playground from '../playground/Playground.svelte';
@@ -18,15 +21,16 @@ options), then a sheet from each side and a frosted one.
 </script>
 
 {#snippet closeFooter()}
-	<Button variant="primary" class="ml-auto" onclick={() => (open = false)}>Done</Button>
+	<Button variant="primary" onclick={() => (open = false)}>Done</Button>
 {/snippet}
 
 <div class="grid gap-4">
 	<Playground
-		description="An icon-only trigger takes a triggerLabel: its name and its tooltip."
+		description="An icon trigger (triggerIcon) requires its triggerLabel: its name and its tooltip. Without a title, label names the sheet."
 		controls={{
 			side: choice(sides, 'right'),
 			title: text('Filters'),
+			label: text('Filters'),
 			description: text('Narrow the games you see.'),
 			footer: boolean(true),
 			showClose: boolean(true),
@@ -39,26 +43,31 @@ options), then a sheet from each side and a frosted one.
 		}}
 	>
 		{#snippet example(values)}
+			{#snippet textTrigger()}
+				<MingcuteMenuLine class="size-4" aria-hidden="true" />
+				{values.triggerLabel}
+			{/snippet}
+			{#snippet iconTrigger()}
+				<MingcuteMenuLine class="size-4" aria-hidden="true" />
+			{/snippet}
 			<Sheet
 				bind:open
 				side={values.side}
-				title={values.title || undefined}
+				{...values.title ? { title: values.title } : { label: values.label }}
 				description={values.description || undefined}
 				showClose={values.showClose}
 				closeLabel={values.closeLabel}
-				triggerLabel={values.iconOnly ? values.triggerLabel : undefined}
+				{...values.iconOnly
+					? { triggerIcon: iconTrigger, triggerLabel: values.triggerLabel }
+					: { trigger: textTrigger }}
 				triggerClass={values.iconOnly
-					? buttonVariants({ variant: 'ghost', size: 'icon-md' })
+					? iconButtonVariants()
 					: buttonVariants({ variant: 'default' })}
 				frosted={values.frosted}
 				closeOnInteractOutside={values.closeOnInteractOutside}
 				closeOnEscape={values.closeOnEscape}
 				footer={values.footer ? closeFooter : undefined}
 			>
-				{#snippet trigger()}
-					<MingcuteMenuLine class="size-4" aria-hidden="true" />
-					{#if !values.iconOnly}{values.triggerLabel}{/if}
-				{/snippet}
 				<p class="text-sm text-muted">The content scrolls when it is taller than the sheet.</p>
 			</Sheet>
 		{/snippet}
@@ -91,10 +100,24 @@ options), then a sheet from each side and a frosted one.
 				closeLabel="Close the menu"
 				title="Menu"
 				triggerLabel="Open the menu"
-				triggerClass={buttonVariants({ variant: 'ghost', size: 'icon-md' })}
+				triggerClass={iconButtonVariants()}
 			>
-				{#snippet trigger()}<MingcuteMenuLine class="size-4" aria-hidden="true" />{/snippet}
-				<p class="text-sm text-muted">An icon-only trigger, named by its tooltip.</p>
+				{#snippet triggerIcon()}<MingcuteMenuLine class="size-4" aria-hidden="true" />{/snippet}
+				<p class="text-sm text-muted">An icon trigger, named by its tooltip.</p>
+			</Sheet>
+			<Sheet
+				closeLabel="Close"
+				title="Rename the world"
+				description="Opened, the sheet focuses its first field, never the close button."
+				triggerClass={buttonVariants({ variant: 'default' })}
+			>
+				{#snippet trigger()}First focus{/snippet}
+				<Field label="Name">
+					<Input value="Sunken City" />
+				</Field>
+				{#snippet footer()}
+					<Button variant="primary">Rename</Button>
+				{/snippet}
 			</Sheet>
 		</div>
 	</Card>

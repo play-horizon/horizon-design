@@ -13,6 +13,7 @@ describe('cn', () => {
 
 	it('lets a later control height, animation or easing override an earlier one', () => {
 		expect(cn('h-control-md', 'h-8')).toBe('h-8');
+		expect(cn('h-nav-item', 'h-10')).toBe('h-10');
 		expect(cn('data-[state=open]:animate-fade-in', 'data-[state=open]:animate-zoom-in')).toBe(
 			'data-[state=open]:animate-zoom-in'
 		);

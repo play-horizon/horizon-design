@@ -76,11 +76,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	/* The delays go too: an animation that fills backwards (such as Swap's incoming content) would
+	   otherwise hold its first frame, hidden, for the whole delay. */
 	*,
 	::before,
 	::after {
 		animation-duration: 0.01ms !important;
+		animation-delay: 0s !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
 	}
 }

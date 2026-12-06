@@ -1,15 +1,19 @@
 <!--
 @component
 Docs: Float. A playground over its position and how many children it stacks, then every position
-side by side. Each example is pinned inside its frame (`class="absolute"`) instead of the window.
+side by side, and a button lifted over a `BottomNavigation`, which it stacks above. Each example is
+pinned inside its frame (`class="absolute"`) instead of the window.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
+	import { BottomNavigation } from '#lib/components/bottom-navigation/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { Float } from '#lib/components/float/index.js';
 	import { IconButton } from '#lib/components/icon-button/index.js';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteChat1Line from '~icons/mingcute/chat-1-line';
+	import MingcuteHome4Line from '~icons/mingcute/home-4-line';
+	import MingcuteSearchLine from '~icons/mingcute/search-line';
 	import MingcuteShareForwardLine from '~icons/mingcute/share-forward-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, number } from '../playground/controls';
@@ -27,6 +31,9 @@ side by side. Each example is pinned inside its frame (`class="absolute"`) inste
 		{ id: 'share', label: 'Share', icon: MingcuteShareForwardLine }
 	];
 </script>
+
+{#snippet home()}<MingcuteHome4Line class="size-5" aria-hidden="true" />{/snippet}
+{#snippet search()}<MingcuteSearchLine class="size-5" aria-hidden="true" />{/snippet}
 
 <div class="grid gap-4">
 	<Playground
@@ -78,6 +85,27 @@ side by side. Each example is pinned inside its frame (`class="absolute"`) inste
 					</div>
 				</div>
 			{/each}
+		</div>
+	</Card>
+	<Card
+		title="Above a bottom navigation"
+		description="Float stacks above the bar; a class such as bottom-20 lifts it over the bar."
+	>
+		<!-- `isolate` keeps the example's layers inside its frame. -->
+		<div class="relative isolate h-56 overflow-hidden rounded-xl border border-border bg-sunken">
+			<Float class="absolute bottom-20">
+				<IconButton label="New game" variant="primary" size="lg" class="rounded-full shadow-lg">
+					<MingcuteAddLine aria-hidden="true" />
+				</IconButton>
+			</Float>
+			<BottomNavigation
+				label="Example bar"
+				class="absolute"
+				items={[
+					{ label: 'Home', href: '#top', icon: home, active: true },
+					{ label: 'Search', href: '#top', icon: search }
+				]}
+			/>
 		</div>
 	</Card>
 </div>

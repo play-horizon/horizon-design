@@ -1,6 +1,7 @@
 <!--
 @component
 A live example with its controls beside it: the docs site's way to try every prop of a component.
+It is a titled section, not a `Card`, so a card component tried in it is no card in a card.
 `controls` declares one control per prop (see `controls.ts`); `example` renders the component with
 their current values, and re-renders as a control changes.
 
@@ -15,7 +16,6 @@ their current values, and re-renders as a control changes.
 <script lang="ts" generics="C extends Controls">
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
-	import { Card } from '#lib/components/card/index.js';
 	import { Input } from '#lib/components/input/index.js';
 	import { NativeSelect } from '#lib/components/native-select/index.js';
 	import { Switch } from '#lib/components/switch/index.js';
@@ -27,7 +27,7 @@ their current values, and re-renders as a control changes.
 		controls,
 		example
 	}: {
-		/** The card's title. */
+		/** The section's title. */
 		title?: string;
 		/** A line under the title. */
 		description?: string;
@@ -43,10 +43,17 @@ their current values, and re-renders as a control changes.
 	const names = $derived(Object.keys(controls) as (keyof C & string)[]);
 </script>
 
-<Card {title} {description}>
-	<div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
+<section class="grid gap-3" data-slot="playground">
+	<div class="grid gap-1">
+		<!-- The level of the example cards' titles, under the page's hidden "Examples" heading. -->
+		<h3 class="text-md font-bold">{title}</h3>
+		{#if description}
+			<p class="text-sm text-muted">{description}</p>
+		{/if}
+	</div>
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
 		<div
-			class="flex min-h-32 min-w-0 flex-wrap items-center justify-center gap-3 rounded-md border border-dashed border-border p-4"
+			class="flex min-h-32 min-w-0 flex-wrap items-center justify-center gap-3 overflow-x-auto rounded-md border border-dashed border-border p-4"
 			data-testid="playground-example"
 		>
 			{@render example(values)}
@@ -69,7 +76,7 @@ their current values, and re-renders as a control changes.
 						{#if control.type === 'choice'}
 							<NativeSelect
 								id="{id}-{name}"
-								class="h-control-sm"
+								size="sm"
 								value={values[name] as string}
 								onchange={(event: Event & { currentTarget: HTMLSelectElement }) => {
 									values[name] = event.currentTarget.value as C[typeof name]['value'];
@@ -108,4 +115,4 @@ their current values, and re-renders as a control changes.
 			{/each}
 		</div>
 	</div>
-</Card>
+</section>

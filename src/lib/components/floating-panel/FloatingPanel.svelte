@@ -1,19 +1,25 @@
 <!--
 @component
 A panel that floats over the window and can be dragged by its header and resized by its edges
-and corners (Ark FloatingPanel); `title` names it and `closeLabel` names its close button and is
-its tooltip.
+and corners (Ark FloatingPanel); `title` names it and `closeLabel` names its close button (a small
+`IconButton`) and is its tooltip. Its trigger shows `trigger`, or an icon (`triggerIcon`) named by
+`triggerLabel`, its tooltip too. A long title wraps beside the close button. It zooms in as it
+opens and out as it closes.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import { FloatingPanel, type FloatingPanelOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
-	import Tooltip from '../tooltip/Tooltip.svelte';
+	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
+	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import IconButton from '../icon-button/IconButton.svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 
 	let {
 		trigger,
+		triggerIcon,
+		triggerLabel,
 		triggerClass = '',
 		title,
 		children,
@@ -22,10 +28,9 @@ its tooltip.
 		class: className = '',
 		open = $bindable(),
 		onOpenChange,
+		ids: appIds,
 		...rest
-	}: {
-		/** The content of the button that opens the panel; no trigger when unset. */
-		trigger?: Snippet;
+	}: OverlayTriggerContent & {
 		/** Classes of the trigger button, such as `buttonVariants(…)`. */
 		triggerClass?: string;
 		/** The panel's heading, which names it for assistive technology. */
@@ -42,14 +47,20 @@ its tooltip.
 		open?: boolean;
 		/** Called with the new state when the panel opens or closes. */
 		onOpenChange?: (details: FloatingPanelOpenChangeDetails) => void;
+		/** Ark's `ids`, merged with the id the kit gives the trigger, which wins. */
+		ids?: ComponentProps<typeof FloatingPanel.Root>['ids'];
 		/** Other props of Ark's `FloatingPanel.Root`, such as `defaultSize`, `minSize` or `resizable`. */
 		[key: string]: unknown;
 	} = $props();
 
 	const resizeAxes = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
+
+	// The tooltip and the panel share the trigger, so both must know it by the same id.
+	const triggerId = $props.id();
 </script>
 
 <FloatingPanel.Root
+	ids={{ ...appIds, trigger: triggerId }}
 	{open}
 	onOpenChange={(details) => {
 		open = details.open;
@@ -57,44 +68,49 @@ its tooltip.
 	}}
 	{...rest}
 >
-	{#if trigger}
-		<FloatingPanel.Trigger class={triggerClass || undefined} data-slot="floating-panel-trigger">
-			{@render trigger()}
-		</FloatingPanel.Trigger>
-	{/if}
+	<OverlayTrigger
+		part={FloatingPanel.Trigger}
+		{triggerId}
+		class={triggerClass}
+		dataSlot="floating-panel-trigger"
+		{trigger}
+		{triggerIcon}
+		{triggerLabel}
+	/>
 	<Portal>
 		<FloatingPanel.Positioner class="z-80">
 			<FloatingPanel.Content
 				class={cn(
-					'relative flex flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=open]:animate-zoom-in',
+					'relative flex flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}
 				data-slot="floating-panel-content"
 			>
 				<FloatingPanel.Header
-					class="relative flex shrink-0 items-center justify-between border-b border-border px-4 py-3"
+					class="relative flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3"
 					data-slot="floating-panel-header"
 				>
 					<FloatingPanel.DragTrigger class="absolute inset-0 cursor-grab active:cursor-grabbing" />
 					<FloatingPanel.Title
-						class="relative z-10 text-sm font-semibold text-fg"
+						class="relative z-10 min-w-0 text-sm font-semibold text-fg"
 						data-slot="floating-panel-title"
 					>
 						{title}
 					</FloatingPanel.Title>
-					<Tooltip content={closeLabel}>
-						{#snippet trigger(props)}
-							<FloatingPanel.CloseTrigger
-								{...props}
-								class="relative z-10 inline-flex size-6 items-center justify-center rounded-md text-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-primary"
-								aria-label={closeLabel}
+					<FloatingPanel.CloseTrigger>
+						{#snippet asChild(props)}
+							<IconButton
+								{...props()}
+								label={closeLabel}
+								size="sm"
+								class="relative z-10 shrink-0 text-muted"
 								data-slot="floating-panel-close"
 							>
-								<MingcuteCloseLine class="size-3.5" aria-hidden="true" />
-							</FloatingPanel.CloseTrigger>
+								<MingcuteCloseLine aria-hidden="true" />
+							</IconButton>
 						{/snippet}
-					</Tooltip>
+					</FloatingPanel.CloseTrigger>
 				</FloatingPanel.Header>
 				{#if children}
 					<div class="min-h-0 flex-1 overflow-auto p-4" data-slot="floating-panel-body">

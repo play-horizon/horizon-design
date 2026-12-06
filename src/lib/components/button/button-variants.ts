@@ -1,52 +1,84 @@
 /**
- * The button styles, shared by `Button` and by anything that must look like a button without
- * being one (a link styled as a button: `<a class={buttonVariants({ variant: 'primary' })}>`).
+ * The button styles: `buttonVariants`, shared by `Button` and by anything that must look like a
+ * button without being one (a link styled as a button: `<a class={buttonVariants({ variant:
+ * 'primary' })}>`), and `iconButtonVariants`, the square icon-only button of `IconButton`, for the
+ * icon-only triggers an overlay renders itself (a menu's or a popover's `triggerClass`).
  * @module
  */
 import type { ClassValue } from 'clsx';
 import { cn } from '#lib/utils.js';
+import { focusRing } from '#lib/focus/focus-ring.js';
 
-const base =
-	'inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-medium outline-none transition-[background-color,border-color,color,opacity,transform] duration-150 active:scale-98 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0';
+// Never wider than its container (a long translated label is cut short instead), and a press
+// shrinks it for a moment, unless motion is reduced.
+const base = cn(
+	'inline-flex max-w-full shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 active:scale-98 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+	focusRing.control
+);
 
+/**
+ * Each look: its colours at rest, then under the pointer (`hover`), apart so a button that is off
+ * while it stays focusable and hoverable (`aria-disabled`) can leave the hover out.
+ */
 const variants = {
 	/** A neutral button on a surface: most actions. */
-	default: 'bg-surface border-border text-fg inset-shadow-highlight hover:bg-hover',
+	default: {
+		rest: 'bg-surface border-border text-fg inset-shadow-highlight',
+		hover: 'hover:bg-hover'
+	},
 	/** The one main action of a screen. */
-	primary:
-		'bg-primary border-primary text-on-primary font-semibold hover:bg-primary-hover hover:border-primary-hover',
+	primary: {
+		rest: 'bg-primary border-primary text-on-primary font-semibold',
+		hover: 'hover:bg-primary-hover hover:border-primary-hover'
+	},
 	/**
 	 * A secondary action that should stand out: tinted with the primary colour. Hovered, its border
 	 * takes the full colour: a darker tint behind the text would take it under 4.5:1.
 	 */
-	tint: 'bg-primary-subtle border-primary-border text-primary hover:border-primary',
+	tint: {
+		rest: 'bg-primary-subtle border-primary-border text-primary',
+		hover: 'hover:border-primary'
+	},
 	/** A quiet action in toolbars and lists. */
-	ghost: 'bg-transparent border-transparent text-fg-2 hover:bg-hover hover:text-fg',
+	ghost: {
+		rest: 'bg-transparent border-transparent text-fg-2',
+		hover: 'hover:bg-hover hover:text-fg'
+	},
 	/** A destructive action next to others. */
-	danger: 'bg-danger-subtle border-danger-border text-danger hover:border-danger',
+	danger: {
+		rest: 'bg-danger-subtle border-danger-border text-danger',
+		hover: 'hover:border-danger'
+	},
 	/** The confirming action of a destructive dialog. */
-	'danger-solid': 'bg-danger border-danger text-on-danger font-semibold hover:opacity-90',
+	'danger-solid': {
+		rest: 'bg-danger border-danger text-on-danger font-semibold',
+		hover: 'hover:opacity-90'
+	},
 	/** An action over game art, such as a game page's Back: a dark translucent button in both themes. */
-	art: 'bg-art-scrim border-transparent text-on-art hover:bg-art-scrim-hover',
+	art: { rest: 'bg-art-scrim border-transparent text-on-art', hover: 'hover:bg-art-scrim-hover' },
 	/** Text that acts like a link. */
-	link: 'border-transparent text-primary underline-offset-4 hover:underline'
+	link: { rest: 'border-transparent text-primary underline-offset-4', hover: 'hover:underline' }
 } as const;
 
 const sizes = {
 	xs: 'h-control-xs gap-1 rounded-md px-1.75 text-xs [&_svg]:size-3',
 	sm: 'h-control-sm gap-1.5 rounded-md px-2.25 text-sm [&_svg]:size-3.5',
 	md: 'h-control-md gap-1.5 rounded-lg px-2.75 text-sm [&_svg]:size-4',
-	lg: 'h-control-lg gap-2 rounded-lg px-4.5 text-md [&_svg]:size-4.5',
-	'icon-xs': 'size-control-xs rounded-md [&_svg]:size-3',
-	'icon-sm': 'size-control-sm rounded-md [&_svg]:size-3.5',
-	'icon-md': 'size-control-md rounded-lg [&_svg]:size-4',
-	'icon-lg': 'size-control-lg rounded-lg [&_svg]:size-4.5'
+	lg: 'h-control-lg gap-2 rounded-lg px-4.5 text-md [&_svg]:size-4.5'
 } as const;
+
+/** The square sizes of an icon-only button: a control's height both ways, with `sizes`' radii. */
+const iconSizes = {
+	xs: 'size-control-xs rounded-md [&_svg]:size-3',
+	sm: 'size-control-sm rounded-md [&_svg]:size-3.5',
+	md: 'size-control-md rounded-lg [&_svg]:size-4',
+	lg: 'size-control-lg rounded-lg [&_svg]:size-4.5'
+} as const satisfies Record<keyof typeof sizes, string>;
 
 /** A button's look. */
 export type ButtonVariant = keyof typeof variants;
 
-/** A button's size; the `icon-*` sizes are square, for icon-only buttons. */
+/** A button's size: its height, xs 22 px to lg 40 px (an icon-only button's side). */
 export type ButtonSize = keyof typeof sizes;
 
 /** The classes of a button of the given variant and size, with `className` merged last. */
@@ -58,12 +90,55 @@ export function buttonVariants({
 }: {
 	/** The look. */
 	variant?: ButtonVariant;
-	/** The height, or a square `icon-*` size. */
+	/** The height. */
 	size?: ButtonSize;
 	/** Fully rounded ends. */
 	pill?: boolean;
 	/** Classes merged last, so they win over the button's own. */
 	className?: ClassValue | null;
 } = {}): string {
-	return cn(base, variants[variant], sizes[size], pill && 'rounded-full', className);
+	return cn(
+		base,
+		variants[variant].rest,
+		variants[variant].hover,
+		sizes[size],
+		pill && 'rounded-full',
+		className
+	);
+}
+
+/**
+ * The classes of a square icon-only button of the given variant and size, with `className` merged
+ * last: `IconButton`'s, for an icon-only trigger an overlay renders itself, which can't be an
+ * `IconButton` (`<Menu triggerClass={iconButtonVariants()} …>`). Such a trigger still needs its
+ * name, the same text as its tooltip.
+ */
+export function iconButtonVariants({
+	variant = 'ghost',
+	size = 'md',
+	disabled = false,
+	className = ''
+}: {
+	/** The look; `ghost` by default, as `IconButton`'s. */
+	variant?: ButtonVariant;
+	/** The side of the square: a control's height. */
+	size?: ButtonSize;
+	/**
+	 * Draws a button that is off but stays focusable, its tooltip shown on hover and focus: give
+	 * the element `aria-disabled="true"` too. It is dimmed, with the not-allowed pointer, and
+	 * neither a hover nor a press changes it.
+	 */
+	disabled?: boolean;
+	/** Classes merged last, so they win over the button's own. */
+	className?: ClassValue | null;
+} = {}): string {
+	return cn(
+		base,
+		variants[variant].rest,
+		disabled
+			? 'active:scale-100 aria-disabled:pointer-events-auto aria-disabled:cursor-not-allowed'
+			: variants[variant].hover,
+		iconSizes[size],
+		className
+	);
 }

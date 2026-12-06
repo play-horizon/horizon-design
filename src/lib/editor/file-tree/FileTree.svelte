@@ -36,7 +36,10 @@ leaves the selection as it is.
 		collection: TreeCollection<TreeNode>;
 		/** The tree's accessible name, such as "Project files". */
 		label: string;
-		/** Replaces a node's icon (a folder or a file icon by default). */
+		/**
+		 * Replaces a node's icon (a folder or a file icon by default), drawn in `text-muted` or a
+		 * stronger text colour: a selected row is tinted, and `text-faint` never sits on a tint.
+		 */
 		icon?: Snippet<[TreeNode]>;
 		/** The values of the selected files. */
 		selectedValue?: string[];

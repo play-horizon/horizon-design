@@ -1,14 +1,16 @@
 <!--
 @component
-A scrolling region with a thin, themed vertical scrollbar (Ark ScrollArea), shown only while the
-content is taller than the region. The scrollbar keeps 8 px from the region's top and bottom, so a
-rounded container's corners never cover its thumb. While the content overflows, the viewport takes
-the keyboard focus, so the arrow keys scroll it even when nothing inside is focusable; it is a
-region named by `label`, required.
+A scrolling region with thin, themed scrollbars (Ark ScrollArea): a vertical one shown only while
+the content is taller than the region, a horizontal one only while it is wider. A scrollbar keeps
+8 px from the region's ends, so a rounded container's corners never cover its thumb. While the
+content overflows either way, the viewport takes the keyboard focus, so the arrow keys scroll it
+even when nothing inside is focusable; it is a region named by `label`, required. Its keyboard
+focus ring is drawn 2 px inside it, where the region's own clipping can't hide it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { ScrollArea } from '@ark-ui/svelte';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -18,7 +20,11 @@ region named by `label`, required.
 		children,
 		...rest
 	}: {
-		/** Classes added to the region; it needs a height, such as `h-52` or `size-full`. */
+		/**
+		 * Classes added to the region; it needs a height, such as `h-52` or `size-full`. For content
+		 * wider than it, its width mustn't follow that content: a grid or flex item on its way up
+		 * takes `min-w-0`, or the region grows instead of scrolling.
+		 */
 		class?: string;
 		/** Classes added to the content, inside the scrolling viewport. */
 		innerClass?: string;
@@ -32,6 +38,9 @@ region named by `label`, required.
 		/** Other props of Ark's `ScrollArea.Root`. */
 		[key: string]: unknown;
 	} = $props();
+
+	const thumbClass =
+		'relative flex-1 rounded-full bg-border transition-colors group-data-dragging/scrollbar:bg-muted group-data-scrolling/scrollbar:bg-faint hover:bg-border-strong';
 </script>
 
 <ScrollArea.Root
@@ -44,10 +53,14 @@ region named by `label`, required.
 			<!-- In the tab order only while there is something to scroll: the keyboard can then scroll
 			     it even when nothing inside takes the focus. Out of it otherwise, whatever Ark decides. -->
 			<ScrollArea.Viewport
-				tabindex={api().hasOverflowY ? 0 : -1}
+				tabindex={api().hasOverflowX || api().hasOverflowY ? 0 : -1}
 				role="region"
 				aria-label={label}
-				class="size-full scrollbar-none rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
+				class={cn(
+					'size-full scrollbar-none rounded-[inherit] [&::-webkit-scrollbar]:hidden',
+					// The row ring, inset: the root clips what overflows it, an outer ring included.
+					focusRing.row
+				)}
 				data-slot="scroll-area-viewport"
 			>
 				<!-- Ark measures this element to size the thumb, so it grows with the content. -->
@@ -62,9 +75,14 @@ region named by `label`, required.
 		data-slot="scroll-area-scrollbar"
 		class="group/scrollbar hidden w-2.5 touch-none border-l border-l-transparent px-px py-2 transition-colors select-none data-overflow-y:flex"
 	>
-		<ScrollArea.Thumb
-			class="relative flex-1 rounded-full bg-border transition-colors group-data-dragging/scrollbar:bg-muted group-data-scrolling/scrollbar:bg-faint hover:bg-border-strong"
-		/>
+		<ScrollArea.Thumb class={thumbClass} />
+	</ScrollArea.Scrollbar>
+	<ScrollArea.Scrollbar
+		orientation="horizontal"
+		data-slot="scroll-area-scrollbar"
+		class="group/scrollbar hidden h-2.5 touch-none flex-col border-t border-t-transparent px-2 py-px transition-colors select-none data-overflow-x:flex"
+	>
+		<ScrollArea.Thumb class={thumbClass} />
 	</ScrollArea.Scrollbar>
 	<ScrollArea.Corner />
 </ScrollArea.Root>

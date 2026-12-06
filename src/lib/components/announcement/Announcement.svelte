@@ -1,6 +1,8 @@
 <!--
 @component
-A small pill that announces something new, with an optional icon and a tag.
+A small pill that announces something new: its text, with an optional icon or tag before it
+(`start`) and an arrow after it (`end`). It stays one line, never wider than what holds it: a long
+text is cut short with an ellipsis, while `start` and `end` keep their width.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -8,13 +10,19 @@ A small pill that announces something new, with an optional icon and a tag.
 
 	let {
 		class: className = '',
+		start,
+		end,
 		children,
 		...rest
 	}: {
 		/** Classes merged onto the pill. */
 		class?: string;
-		/** The announcement: its text, with an optional icon and tag. */
-		children?: Snippet;
+		/** Before the text: an icon, a tag. */
+		start?: Snippet;
+		/** After the text, such as an arrow when the pill is inside a link. */
+		end?: Snippet;
+		/** The announcement's text. */
+		children: Snippet;
 		/** Other attributes of the pill. */
 		[key: string]: unknown;
 	} = $props();
@@ -22,11 +30,21 @@ A small pill that announces something new, with an optional icon and a tag.
 
 <div
 	class={cn(
-		'inline-flex items-center gap-2 rounded-full border border-primary-border bg-primary-subtle px-3 py-1 text-sm text-primary',
+		'inline-flex max-w-full items-center gap-2 rounded-full border border-primary-border bg-primary-subtle px-3 py-1 text-sm whitespace-nowrap text-primary',
 		className
 	)}
 	data-slot="announcement"
 	{...rest}
 >
-	{@render children?.()}
+	{#if start}
+		<span class="flex shrink-0 items-center gap-2" data-slot="announcement-start">
+			{@render start()}
+		</span>
+	{/if}
+	<span class="min-w-0 truncate" data-slot="announcement-text">{@render children()}</span>
+	{#if end}
+		<span class="flex shrink-0 items-center gap-2" data-slot="announcement-end">
+			{@render end()}
+		</span>
+	{/if}
 </div>

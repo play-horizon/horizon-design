@@ -1,17 +1,23 @@
 <!--
 @component
-A dropdown menu opened by its trigger (Ark Menu); `frosted` for a translucent surface. A trigger
-that shows only an icon takes a `triggerLabel`: its accessible name and its tooltip.
+A dropdown menu opened by its trigger (Ark Menu); `frosted` for a translucent surface. The trigger
+shows `trigger`, or an icon alone (`triggerIcon`) named by `triggerLabel`, its accessible name and
+its tooltip. The menu zooms in from its trigger and stays within the window, scrolling when its
+items don't fit. Closed with the pointer, it gives the focus back to its trigger without a focus
+ring; closed with the keyboard, with one.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Menu, type MenuOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
-	import { cn } from '#lib/utils.js';
-	import Tooltip from '../tooltip/Tooltip.svelte';
+	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
+	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
+	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import { menuContentClass } from './menu-content';
 
 	let {
-		trigger: triggerContent,
+		trigger,
+		triggerIcon,
 		triggerLabel,
 		triggerClass = '',
 		children,
@@ -21,14 +27,7 @@ that shows only an icon takes a `triggerLabel`: its accessible name and its tool
 		onOpenChange,
 		ids: appIds,
 		...rest
-	}: {
-		/** The content of the button that opens the menu; no trigger when unset. */
-		trigger?: Snippet;
-		/**
-		 * The trigger's action, translated, such as "More actions", for a trigger that shows only an
-		 * icon: its accessible name and its tooltip. Unset, the trigger's content names it.
-		 */
-		triggerLabel?: string;
+	}: OverlayTriggerContent & {
 		/** Classes of the trigger button, such as `buttonVariants(…)`. */
 		triggerClass?: string;
 		/** The menu's items: `MenuItem`, `MenuGroup` and `MenuSeparator`. */
@@ -49,45 +48,38 @@ that shows only an icon takes a `triggerLabel`: its accessible name and its tool
 
 	// The tooltip and the menu share the trigger, so both must know it by the same id.
 	const triggerId = $props.id();
+
+	const focusReturn = new QuietFocusReturn();
 </script>
+
+<svelte:document
+	onpointerdowncapture={focusReturn.onpointerdown}
+	onkeydowncapture={focusReturn.onkeydown}
+	onfocusincapture={focusReturn.onfocusin}
+/>
 
 <Menu.Root
 	ids={{ ...appIds, trigger: triggerId }}
 	{open}
 	onOpenChange={(details) => {
 		open = details.open;
+		if (!details.open) focusReturn.arm();
 		onOpenChange?.(details);
 	}}
 	{...rest}
 >
-	{#if triggerContent && triggerLabel}
-		<Tooltip content={triggerLabel} {triggerId}>
-			{#snippet trigger(props)}
-				<Menu.Trigger
-					{...props}
-					aria-label={triggerLabel}
-					class={triggerClass || undefined}
-					data-slot="menu-trigger"
-				>
-					{@render triggerContent()}
-				</Menu.Trigger>
-			{/snippet}
-		</Tooltip>
-	{:else if triggerContent}
-		<Menu.Trigger class={triggerClass || undefined} data-slot="menu-trigger">
-			{@render triggerContent()}
-		</Menu.Trigger>
-	{/if}
+	<OverlayTrigger
+		part={Menu.Trigger}
+		{triggerId}
+		class={triggerClass}
+		dataSlot="menu-trigger"
+		{trigger}
+		{triggerIcon}
+		{triggerLabel}
+	/>
 	<Portal>
 		<Menu.Positioner>
-			<Menu.Content
-				class={cn(
-					'z-50 min-w-36 overflow-hidden rounded-lg border border-border-strong p-1 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
-					frosted ? 'frosted' : 'bg-raised',
-					contentClass
-				)}
-				data-slot="menu-content"
-			>
+			<Menu.Content class={menuContentClass(frosted, contentClass)} data-slot="menu-content">
 				{@render children?.()}
 			</Menu.Content>
 		</Menu.Positioner>

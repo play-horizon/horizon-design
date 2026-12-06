@@ -3,7 +3,10 @@
 A row of stars to give a rating (Ark RatingGroup). `label` names the group; `translations` names
 each star (`ratingValueText`, "3 stars") and gives the role a star is announced as
 (`roleDescription`). `value` binds the rating; without it, Ark's `defaultValue` sets the first one.
-With Ark's `allowHalf`, a half rating fills half a star.
+With Ark's `allowHalf`, a half rating fills half a star. A star shows its focus ring only when the
+keyboard moved to it: Ark focuses the chosen star from script after a click, which the browser's
+`:focus-visible` counts as keyboard focus. The ring is the kit's control ring, 2 px outside the
+star. Read-only stars show no pointer, and a disabled group dims its label and its stars.
 -->
 <script lang="ts">
 	import {
@@ -45,7 +48,22 @@ With Ark's `allowHalf`, a half rating fills half a star.
 	} = $props();
 
 	const { roleDescription, ...arkTranslations } = $derived(translations);
+
+	// Whether the last input was the keyboard, as the browser's own heuristic for `:focus-visible`
+	// decides for focus it gives itself: a key other than a modifier shortcut sets it, a pointer
+	// press clears it.
+	let keyboardModality = $state(true);
+
+	function onKeyDown(event: KeyboardEvent) {
+		if (event.metaKey || event.altKey || event.ctrlKey) return;
+		keyboardModality = true;
+	}
 </script>
+
+<svelte:document
+	onkeydowncapture={onKeyDown}
+	onpointerdowncapture={() => (keyboardModality = false)}
+/>
 
 <RatingGroup.Root
 	translations={arkTranslations}
@@ -59,17 +77,23 @@ With Ark's `allowHalf`, a half rating fills half a star.
 	data-slot="rating-group"
 	{...rest}
 >
-	<RatingGroup.Label class="text-sm leading-none font-medium" data-slot="rating-group-label">
+	<RatingGroup.Label
+		class="text-sm font-medium data-disabled:opacity-50"
+		data-slot="rating-group-label"
+	>
 		{label}
 	</RatingGroup.Label>
 	<RatingGroup.Context>
 		{#snippet render(api)}
-			<RatingGroup.Control class="flex items-center gap-1 data-disabled:opacity-50">
+			<RatingGroup.Control
+				class="group/rating flex items-center gap-1 data-disabled:opacity-50"
+				data-keyboard-modality={keyboardModality || undefined}
+			>
 				{#each api().items as item (item)}
 					<RatingGroup.Item
 						index={item}
 						aria-roledescription={roleDescription}
-						class="group/star relative rounded-sm text-muted transition-colors data-highlighted:not-data-half:text-warning"
+						class="group/star relative rounded-sm text-muted transition-colors outline-none group-data-keyboard-modality/rating:focus-visible:ring-2 group-data-keyboard-modality/rating:focus-visible:ring-primary group-data-keyboard-modality/rating:focus-visible:ring-offset-2 group-data-keyboard-modality/rating:focus-visible:ring-offset-background data-highlighted:not-data-half:text-warning data-readonly:cursor-default"
 					>
 						<MingcuteStarFill class="size-5" aria-hidden="true" />
 						<MingcuteStarFill

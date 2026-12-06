@@ -1,6 +1,8 @@
 <!--
 @component
-Groups buttons into one connected row or column.
+Groups buttons into one connected row or column. A column is as wide as its widest button, and
+gives every button that width. A focused button is raised above its neighbours, so its focus ring
+isn't painted over.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -14,7 +16,7 @@ Groups buttons into one connected row or column.
 	}: {
 		/** Classes merged onto the group. */
 		class?: string;
-		/** A row or a column. */
+		/** A row, or a column of buttons of one width (the widest button's). */
 		orientation?: 'horizontal' | 'vertical';
 		/** The buttons, direct children of the group. */
 		children?: Snippet;
@@ -22,13 +24,15 @@ Groups buttons into one connected row or column.
 		[key: string]: unknown;
 	} = $props();
 
-	const base = 'flex items-center';
+	// The next button paints over the previous one's ring, which extends past its box: a focused
+	// button is lifted above the others.
+	const base = 'flex [&>*]:relative [&>*:focus-visible]:z-10';
 
-	const orientations: Record<string, string> = {
+	const orientations: Record<'horizontal' | 'vertical', string> = {
 		horizontal:
-			'flex-row [&>button:not(:first-child)]:rounded-l-none [&>button:not(:last-child)]:rounded-r-none [&>button:not(:first-child)]:border-l-0',
+			'flex-row items-center [&>button:not(:first-child)]:rounded-l-none [&>button:not(:last-child)]:rounded-r-none [&>button:not(:first-child)]:border-l-0',
 		vertical:
-			'flex-col [&>button:not(:first-child)]:rounded-t-none [&>button:not(:last-child)]:rounded-b-none [&>button:not(:first-child)]:border-t-0'
+			'w-fit flex-col items-stretch [&>button:not(:first-child)]:rounded-t-none [&>button:not(:last-child)]:rounded-b-none [&>button:not(:first-child)]:border-t-0'
 	};
 </script>
 

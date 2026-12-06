@@ -2,10 +2,13 @@
 @component
 Docs: InspectorPanel. A playground over every prop: the cards open and close, reorder by drag or
 with Shift+arrows on a header, and, with removal on, each removable card has a remove button (the
-Transform card is marked unremovable). Reset brings back the removed cards.
+Transform card is marked unremovable, and keeps the button's place, so its subtitle lines up with
+the others'). Each card's drag handle names itself in a tooltip. Reset brings back the removed
+cards. Then a narrow panel whose long titles and subtitles are cut with an ellipsis.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
+	import { Card } from '#lib/components/card/index.js';
 	import { ScrollArea } from '#lib/components/scroll-area/index.js';
 	import { InspectorPanel, type InspectorCard } from '#lib/editor/inspector-panel/index.js';
 	import Playground from '../playground/Playground.svelte';
@@ -43,6 +46,16 @@ Transform card is marked unremovable). Reset brings back the removed cards.
 		]
 	};
 
+	let longCards = $state<InspectorCard[]>([
+		{
+			id: 'character-controller',
+			title: 'Third Person Character Controller',
+			subtitle: 'Capsule, radius 0.5 m, height 2 m, step offset 0.3 m'
+		},
+		{ id: 'audio-source', title: 'Audio Source', subtitle: 'footsteps_on_wet_gravel_loop_03.ogg' },
+		{ id: 'box-collider', title: 'Box Collider' }
+	]);
+
 	let cards = $state(allCards);
 	let expandedIds = $state(['transform', 'rigidbody']);
 
@@ -60,27 +73,50 @@ Transform card is marked unremovable). Reset brings back the removed cards.
 	</div>
 {/snippet}
 
-<Playground controls={{ removal: boolean(true) }}>
-	{#snippet example(values)}
-		<div class="grid w-full gap-2">
-			<div class="h-72 overflow-hidden rounded-xl border border-border">
-				<ScrollArea class="size-full" label="Components">
-					{#if values.removal}
-						<InspectorPanel
-							bind:cards
-							bind:expandedIds
-							content={body}
-							onRemove={remove}
-							removeLabel={(card) => `Remove ${card.title}`}
-						/>
-					{:else}
-						<InspectorPanel bind:cards bind:expandedIds content={body} />
-					{/if}
-				</ScrollArea>
+<div class="grid gap-4">
+	<Playground controls={{ removal: boolean(true) }}>
+		{#snippet example(values)}
+			<div class="grid w-full gap-2">
+				<div class="h-72 overflow-hidden rounded-xl border border-border">
+					<ScrollArea class="size-full" label="Components">
+						{#if values.removal}
+							<InspectorPanel
+								bind:cards
+								bind:expandedIds
+								content={body}
+								onRemove={remove}
+								removeLabel={(card) => `Remove ${card.title}`}
+								handleLabel="Drag to reorder"
+							/>
+						{:else}
+							<InspectorPanel
+								bind:cards
+								bind:expandedIds
+								content={body}
+								handleLabel="Drag to reorder"
+							/>
+						{/if}
+					</ScrollArea>
+				</div>
+				<Button size="sm" class="justify-self-start" onclick={() => (cards = allCards)}>
+					Reset the cards
+				</Button>
 			</div>
-			<Button size="sm" class="justify-self-start" onclick={() => (cards = allCards)}>
-				Reset the cards
-			</Button>
+		{/snippet}
+	</Playground>
+	<Card
+		title="Long titles and subtitles"
+		description="The subtitle takes at most half the header and the title what remains, each cut with an ellipsis: the remove button and the handle stay in the row."
+	>
+		<div class="w-72 overflow-hidden rounded-xl border border-border">
+			<ScrollArea class="size-full" label="Components with long names">
+				<InspectorPanel
+					bind:cards={longCards}
+					removeLabel={(card) => `Remove ${card.title}`}
+					onRemove={(card) => (longCards = longCards.filter((c) => c.id !== card.id))}
+					handleLabel="Drag to reorder"
+				/>
+			</ScrollArea>
 		</div>
-	{/snippet}
-</Playground>
+	</Card>
+</div>

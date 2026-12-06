@@ -1,14 +1,17 @@
 <!--
 @component
-Docs: Drawer. A playground over its texts, parts, surface and closing behaviour, then a filters
-drawer with a footer, a drawer opened from outside (`bind:open`), and a frosted one.
+Docs: Drawer, the touch panel swiped away. A playground over its texts, parts, surface and closing
+behaviour, then a filters drawer with a footer (which focuses its first field as it opens), one
+opened by an icon, a drawer opened from outside (`bind:open`) with `DrawerClose`'s icon form, a
+frosted one, and one whose long title wraps clear of the close button.
 -->
 <script lang="ts">
-	import { Button, buttonVariants } from '#lib/components/button/index.js';
+	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { Checkbox } from '#lib/components/checkbox/index.js';
 	import { Drawer, DrawerClose } from '#lib/components/drawer/index.js';
 	import MingcuteFilterLine from '~icons/mingcute/filter-line';
+	import MingcuteUserLine from '~icons/mingcute/user-3-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, text } from '../playground/controls';
 
@@ -17,7 +20,7 @@ drawer with a footer, a drawer opened from outside (`bind:open`), and a frosted 
 
 <div class="grid gap-4">
 	<Playground
-		description="Open the drawer after changing a control. It is swiped right to dismiss."
+		description="The touch panel: swiped right to dismiss it. For a panel from another side, or a pointer, use Sheet."
 		controls={{
 			title: text('Settings'),
 			description: text('Changes apply to this device only.'),
@@ -56,7 +59,10 @@ drawer with a footer, a drawer opened from outside (`bind:open`), and a frosted 
 			</Drawer>
 		{/snippet}
 	</Playground>
-	<Card title="Filters" description="A body and a footer with its actions.">
+	<Card
+		title="Filters"
+		description="A body and a footer with its actions. Opened, it focuses its first field."
+	>
 		<Drawer
 			closeLabel="Close"
 			title="Filters"
@@ -79,11 +85,26 @@ drawer with a footer, a drawer opened from outside (`bind:open`), and a frosted 
 		</Drawer>
 	</Card>
 	<Card
+		title="Icon trigger"
+		description="triggerIcon with triggerLabel, required: the button's name and its tooltip."
+	>
+		<Drawer
+			closeLabel="Close"
+			title="Profile"
+			triggerLabel="Show the profile"
+			triggerClass={iconButtonVariants({ variant: 'default' })}
+		>
+			{#snippet triggerIcon()}<MingcuteUserLine aria-hidden="true" />{/snippet}
+			<p class="text-sm text-muted">Nova, level 12.</p>
+		</Drawer>
+	</Card>
+	<Card
 		title="Opened from outside"
-		description="No trigger: the app opens it with bind:open, here from a button."
+		description="No trigger: the app opens it with bind:open, here from a button. showClose off, with DrawerClose's icon form, named by its label."
 	>
 		<Button onclick={() => (friendsOpen = true)}>Show friends</Button>
-		<Drawer bind:open={friendsOpen} closeLabel="Close" title="Friends">
+		<Drawer bind:open={friendsOpen} closeLabel="Close" showClose={false} title="Friends">
+			<DrawerClose label="Close the friends" />
 			<p class="text-sm text-muted">3 friends are online.</p>
 		</Drawer>
 	</Card>
@@ -96,6 +117,16 @@ drawer with a footer, a drawer opened from outside (`bind:open`), and a frosted 
 			triggerClass={buttonVariants({ variant: 'default' })}
 		>
 			{#snippet trigger()}Open a frosted drawer{/snippet}
+		</Drawer>
+	</Card>
+	<Card title="Long title" description="The title wraps before the close button.">
+		<Drawer
+			closeLabel="Close"
+			title="Players in this world, with their roles and how long they have played"
+			triggerClass={buttonVariants({ variant: 'default' })}
+		>
+			{#snippet trigger()}Open a drawer with a long title{/snippet}
+			<p class="text-sm text-muted">12 players in this world.</p>
 		</Drawer>
 	</Card>
 </div>

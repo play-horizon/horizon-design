@@ -10,4 +10,9 @@ describe('horizon-design', () => {
 		expect(kit.SegmentGroup).toBeTypeOf('function');
 		expect('Tabs' in kit).toBe(false);
 	});
+
+	it('has AngleSlider for dials and rings, and no separate CircularSlider', () => {
+		expect(kit.AngleSlider).toBeTypeOf('function');
+		expect('CircularSlider' in kit).toBe(false);
+	});
 });

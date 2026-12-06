@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: PinInput. A playground over every prop (the label, the number of fields, the accepted
-characters, masking, one-time code and Ark's states and behaviour), then a hint under the label,
+characters, masking, one-time code and Ark's states and behaviour), then a hint under the fields,
 a masked code, and the disabled, read-only and invalid states.
 -->
 <script lang="ts">

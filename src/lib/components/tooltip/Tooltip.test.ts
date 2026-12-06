@@ -1,11 +1,11 @@
 /**
  * Tests of `Tooltip`: its own trigger is a button, and an app's trigger receives the trigger props,
  * but the tooltip's `data-scope`, `data-part` and `data-state`, so its element keeps its own, and
- * `triggerId` sets the trigger's id.
+ * `triggerId` sets the trigger's id; `content` is required.
  * @module
  */
 import { describe, expect, it } from 'vitest';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type ComponentProps } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
 import { render } from '@testing-library/svelte';
 import Tooltip from './Tooltip.svelte';
@@ -37,5 +37,12 @@ describe('Tooltip', () => {
 		for (const name of ['data-scope', 'data-part', 'data-state'])
 			expect(name in received).toBe(false);
 		expect(received.id).toBe('toolbar-bold');
+	});
+
+	it('requires its content', () => {
+		const children = createRawSnippet(() => ({ render: () => '<span>Help</span>' }));
+		// @ts-expect-error `content` is required: a tooltip always says something.
+		const props: ComponentProps<typeof Tooltip> = { children };
+		expect(props.content).toBeUndefined();
 	});
 });

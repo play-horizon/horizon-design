@@ -1,9 +1,11 @@
 <!--
 @component
-A number field with increment and decrement buttons (Ark NumberInput). `value` binds the text of
+A number field with increment and decrement buttons (Ark NumberInput), drawn as every field of the
+kit (`fieldVariants`) at its `size`, with `children` (a hint) under it. `value` binds the text of
 the field; without it, Ark's `defaultValue` sets the first value. `translations` names the two
 buttons (`incrementLabel`, `decrementLabel`), which show their names as tooltips too, and gives the
-field's announced role (`roleDescription`). Ark's `invalid` turns the border danger.
+field's announced role (`roleDescription`). Ark's `invalid` turns the border danger. A step button
+is dimmed while it can't step (the value is at its bound), like the whole field when disabled.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
@@ -15,10 +17,13 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 	import MingcuteUpLine from '~icons/mingcute/up-line';
 	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import { cn } from '#lib/utils.js';
+	import { fieldVariants } from '../input/field-variants.js';
+	import { fieldSizes, type FieldSize } from '../input/sizes.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
 	let {
 		class: className = '',
+		size = 'md',
 		label,
 		children,
 		value = $bindable(),
@@ -27,11 +32,13 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 		ids: appIds,
 		...rest
 	}: {
-		/** Classes added to the root, around the label and the field. */
+		/** Classes added to the root, around the label, the field and the hint. */
 		class?: string;
+		/** The field's height, radius, padding and text size. */
+		size?: FieldSize;
 		/** The field's label, tied to the input. */
 		label?: string;
-		/** Content between the label and the field, such as a hint. */
+		/** Content under the field, such as a hint. */
 		children?: Snippet;
 		/** The field's text, such as `"5"`. */
 		value?: string;
@@ -71,18 +78,26 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 	{...rest}
 >
 	{#if label}
-		<NumberInput.Label class="text-sm leading-none font-medium" data-slot="number-input-label">
+		<NumberInput.Label class="text-sm font-medium" data-slot="number-input-label">
 			{label}
 		</NumberInput.Label>
 	{/if}
-	{@render children?.()}
+	<!-- The input carries the side padding, so the step buttons reach the field's edge. -->
 	<NumberInput.Control
-		class="flex h-9 w-full overflow-hidden rounded-lg border border-border bg-sunken transition-all has-[input:focus-visible]:border-primary has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-primary/20 data-disabled:opacity-50 data-invalid:border-danger data-invalid:has-[input:focus-visible]:border-danger data-invalid:has-[input:focus-visible]:ring-danger/20"
+		class={fieldVariants({
+			size,
+			frame: true,
+			className: 'group/control items-stretch gap-0 overflow-hidden px-0'
+		})}
 	>
 		<NumberInput.Input
 			aria-roledescription={roleDescription}
-			class="min-w-0 flex-1 bg-transparent pl-2 text-sm text-fg outline-none placeholder:text-muted disabled:cursor-not-allowed"
+			class={cn(
+				'min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed',
+				fieldSizes[size].padding
+			)}
 		/>
+		<!-- A step button at its bound is dimmed, but not again inside a disabled field, which is. -->
 		<div class="flex shrink-0 flex-col border-l border-border">
 			<Tooltip
 				content={translations.incrementLabel}
@@ -92,7 +107,7 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 				{#snippet trigger(props)}
 					<NumberInput.IncrementTrigger
 						{...props}
-						class="flex flex-1 items-center justify-center px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-1 focus-visible:ring-primary disabled:pointer-events-none"
+						class="flex flex-1 items-center justify-center px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50"
 					>
 						<MingcuteUpLine class="size-3" aria-hidden="true" />
 					</NumberInput.IncrementTrigger>
@@ -106,7 +121,7 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 				{#snippet trigger(props)}
 					<NumberInput.DecrementTrigger
 						{...props}
-						class="flex flex-1 items-center justify-center border-t border-border px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-1 focus-visible:ring-primary disabled:pointer-events-none"
+						class="flex flex-1 items-center justify-center border-t border-border px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50"
 					>
 						<MingcuteDownLine class="size-3" aria-hidden="true" />
 					</NumberInput.DecrementTrigger>
@@ -114,4 +129,5 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 			</Tooltip>
 		</div>
 	</NumberInput.Control>
+	{@render children?.()}
 </NumberInput.Root>

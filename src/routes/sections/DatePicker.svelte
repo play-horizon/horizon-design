@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: DatePicker. A playground over every prop (with `openOnClick`, a press on the field opens the
-calendar), and the three selection modes side by side.
+calendar), the three selection modes side by side, every size, and a disabled picker.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -25,12 +25,12 @@ calendar), and the three selection modes side by side.
 			day.selected ? `${day.valueText}, chosen` : day.valueText,
 		prevTrigger: (view: keyof typeof periods) => `Previous ${periods[view]}`,
 		nextTrigger: (view: keyof typeof periods) => `Next ${periods[view]}`,
-		viewTrigger: (_view: string, nextView: string | undefined) =>
-			`show the ${nextView ?? 'day'} view`,
+		viewTrigger: (_view: string, nextView: string | undefined) => `show the ${nextView} view`,
 		trigger: (open: boolean) => (open ? 'Close the calendar' : 'Open the calendar'),
 		content: 'Calendar',
 		contentRoleDescription: 'date picker',
-		tableRoleDescription: (view: keyof typeof tables) => tables[view]
+		tableRoleDescription: (view: keyof typeof tables) => tables[view],
+		visibleRange: (start: string, end: string) => `${start} – ${end}`
 	};
 
 	const modes = ['single', 'multiple', 'range'] as const;
@@ -41,6 +41,7 @@ calendar), and the three selection modes side by side.
 		controls={{
 			label: text('Release date'),
 			placeholder: text('Pick a date…'),
+			size: choice(['sm', 'md', 'lg'] as const, 'md'),
 			openOnClick: boolean(true),
 			selectionMode: choice(modes),
 			locale: choice(['en-US', 'en-GB', 'fr-FR', 'de-DE', 'ja-JP']),
@@ -57,6 +58,7 @@ calendar), and the three selection modes side by side.
 					{translations}
 					label={values.label}
 					placeholder={values.placeholder}
+					size={values.size}
 					openOnClick={values.openOnClick}
 					selectionMode={values.selectionMode}
 					locale={values.locale}
@@ -81,5 +83,21 @@ calendar), and the three selection modes side by side.
 				/>
 			{/each}
 		</div>
+	</Card>
+	<Card title="Sizes">
+		<div class="grid gap-6 sm:grid-cols-3">
+			{#each ['sm', 'md', 'lg'] as const as size (size)}
+				<DatePicker {translations} label="Size {size}" {size} placeholder="Pick a date…" />
+			{/each}
+		</div>
+	</Card>
+	<Card title="Disabled">
+		<DatePicker
+			class="w-64"
+			{translations}
+			label="Release date"
+			placeholder="Pick a date…"
+			disabled
+		/>
 	</Card>
 </div>

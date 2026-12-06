@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: Announcement. A playground over its content (the text, an icon, a tag, an arrow), then a
-plain pill, one with an icon, one with a tag and one inside a link.
+plain pill, one with an icon, one with a tag and one inside a link, and a long text cut short in a
+narrow column.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -13,16 +14,25 @@ plain pill, one with an icon, one with a tag and one inside a link.
 	import { boolean, text } from '../playground/controls';
 </script>
 
-<!-- A solid tag: a tinted badge on the pill's own tint would be too faint to read. -->
+<!-- A solid tag: a tinted badge on the pill's own tint would be too faint to read. A tag is never
+     a pill: it is rounded like the controls. -->
 {#snippet tag(text: string)}
-	<span class="-ml-1.5 rounded-full bg-primary px-2 text-xs font-semibold text-on-primary">
+	<span class="-ml-1.5 rounded-md bg-primary px-2 text-xs font-semibold text-on-primary">
 		{text}
 	</span>
 {/snippet}
 
+{#snippet lightning()}
+	<MingcuteLightningLine class="size-3.5" aria-hidden="true" />
+{/snippet}
+
+{#snippet arrow()}
+	<MingcuteArrowRightLine class="size-3.5" aria-hidden="true" />
+{/snippet}
+
 <div class="grid gap-4">
 	<Playground
-		description="An empty tag hides it."
+		description="An empty tag hides it. A long text is cut short on one line."
 		controls={{
 			text: text('Playgrounds on every page'),
 			icon: boolean(true),
@@ -31,31 +41,36 @@ plain pill, one with an icon, one with a tag and one inside a link.
 		}}
 	>
 		{#snippet example(values)}
-			<Announcement>
-				{#if values.tag}{@render tag(values.tag)}{/if}
-				{#if values.icon}<MingcuteLightningLine class="size-3.5" aria-hidden="true" />{/if}
+			<Announcement end={values.arrow ? arrow : undefined}>
+				{#snippet start()}
+					{#if values.tag}{@render tag(values.tag)}{/if}
+					{#if values.icon}{@render lightning()}{/if}
+				{/snippet}
 				{values.text}
-				{#if values.arrow}<MingcuteArrowRightLine class="size-3.5" aria-hidden="true" />{/if}
 			</Announcement>
 		{/snippet}
 	</Playground>
-	<Card title="Content" description="The pill holds whatever the app gives it.">
+	<Card title="Content" description="An icon or a tag before the text, an arrow after it.">
 		<div class="flex flex-wrap items-center gap-3">
 			<Announcement>Version 1.0 is out</Announcement>
+			<Announcement start={lightning}>Faster uploads</Announcement>
 			<Announcement>
-				<MingcuteLightningLine class="size-3.5" aria-hidden="true" />
-				Faster uploads
-			</Announcement>
-			<Announcement>
-				{@render tag('New')}
+				{#snippet start()}{@render tag('New')}{/snippet}
 				Dark and light themes
 			</Announcement>
 			<a href={resolve('/[section]', { section: 'button' })} class="rounded-full">
-				<Announcement class="transition-colors hover:border-primary">
+				<Announcement class="transition-colors hover:border-primary" end={arrow}>
 					See the buttons
-					<MingcuteArrowRightLine class="size-3.5" aria-hidden="true" />
 				</Announcement>
 			</a>
+		</div>
+	</Card>
+	<Card title="A long text" description="Cut short on one line, its tag and arrow kept.">
+		<div class="max-w-xs" data-testid="long-text">
+			<Announcement end={arrow}>
+				{#snippet start()}{@render tag('New')}{/snippet}
+				Every component of the kit now has a playground with controls for each of its props
+			</Announcement>
 		</div>
 	</Card>
 </div>

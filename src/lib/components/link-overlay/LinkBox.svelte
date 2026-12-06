@@ -1,7 +1,9 @@
 <!--
 @component
 Makes a whole card clickable through the `LinkOverlay` inside it, while the other links and
-controls in it stay usable: they are lifted above the overlay's stretched area.
+controls in it stay usable: they are lifted above the overlay's stretched area. While the overlay
+has the keyboard focus, the box draws the focus ring, since the whole box is the link's target; it
+follows the box's radius.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -26,6 +28,8 @@ controls in it stay usable: they are lifted above the overlay's stretched area.
 <div
 	class={cn(
 		'relative',
+		// The control focus ring (`focusRing.control`), drawn on the box for its overlay link.
+		'has-[[data-slot=link-overlay]:focus-visible]:ring-2 has-[[data-slot=link-overlay]:focus-visible]:ring-primary has-[[data-slot=link-overlay]:focus-visible]:ring-offset-2 has-[[data-slot=link-overlay]:focus-visible]:ring-offset-background',
 		'[:where(&_:is(a[href],button,input,select,textarea,[tabindex]):not([data-slot=link-overlay]))]:relative',
 		'[:where(&_:is(a[href],button,input,select,textarea,[tabindex]):not([data-slot=link-overlay]))]:z-1',
 		className

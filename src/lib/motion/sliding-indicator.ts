@@ -1,7 +1,7 @@
 /**
- * The sliding indicator of the kit's single-choice button rows (`ThemeSwitch`, a single-choice
- * `ToggleGroup`): one highlight that moves to the chosen button, as Ark's `SegmentGroup` indicator
- * does, instead of each button lighting up in place. An attachment on the row measures the chosen
+ * The sliding indicator of the kit's single-choice button rows (`ThemeSwitch`): one highlight
+ * that moves to the chosen button, as Ark's `SegmentGroup` indicator does, instead of each button
+ * lighting up in place. An attachment on the row measures the chosen
  * button and writes its box as CSS variables on the row; the row's indicator element is positioned
  * from them and transitions between two choices.
  * @module
@@ -14,8 +14,8 @@ import type { Attachment } from 'svelte/attachments';
  * `--indicator-height` on the row, in pixels from its padding box (the row must be positioned).
  * `data-indicator` on the row is `none` while no button is chosen, `placed` once the first box is
  * set, and `moving` from the next frame on, so the indicator appears in place and only slides
- * between two choices. It follows the choice (attribute changes inside the row) and the buttons'
- * sizes (a font that loads late, a resized window).
+ * between two choices. It follows the choice (the `aria-pressed` changes inside the row) and the
+ * buttons' sizes (a font that loads late, a resized window).
  */
 export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 	return (row) => {
@@ -40,7 +40,7 @@ export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 		mutations.observe(row, {
 			subtree: true,
 			attributes: true,
-			attributeFilter: ['aria-pressed', 'data-state']
+			attributeFilter: ['aria-pressed']
 		});
 		// The row is as wide as its buttons, so a button that grows resizes the row too.
 		const sizes = new ResizeObserver(place);

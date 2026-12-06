@@ -1,17 +1,21 @@
 <!--
 @component
 An asset in a list (a store listing, an entry of My assets or of a game's assets): its square
-thumbnail, its name, then its kind and a `meta` line in muted text (votes, the rig profile), and
-`actions` (Add to my assets). Without a thumbnail, `placeholder` (an icon of the kind) is drawn on a neutral fill.
+thumbnail, its name, then its kind and a `meta` line in muted text (votes, the rig profile; a long
+kind truncates before the meta does), and
+`actions` (Add to my assets). Without a thumbnail, `placeholder` (an icon of the kind) is drawn on a
+neutral fill.
 
 It is interactive only when given something to do: with `href`, its name is a link; with `onclick`,
 a button; with `selectable` too, a toggle whose pressed state is `selected`, for pickers. The link
-or button then covers the whole card (pointer cursor, hover fill, focus ring, Enter, and Space for
-a button), and the actions stay their own buttons. With none of them, it is a plain display.
+or button then covers the whole card (pointer cursor, hover fill, Enter, and Space for a button,
+and on keyboard focus the control ring around its border), and the actions stay their own
+buttons. With none of them, it is a plain display.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
 		name,
@@ -50,8 +54,12 @@ a button), and the actions stay their own buttons. With none of them, it is a pl
 		class?: string;
 	} = $props();
 
-	const stretched =
-		'cursor-pointer outline-none after:absolute after:inset-0 after:z-1 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-primary';
+	// The name's link or button stretches over the card, border included, so the whole card is
+	// the target and the focus ring is drawn around its border.
+	const stretched = cn(
+		'cursor-pointer after:absolute after:-inset-px after:z-1 after:rounded-lg',
+		focusRing.stretched
+	);
 	const interactive = $derived(Boolean(href || onclick));
 	const chosen = $derived(selectable && selected);
 </script>
@@ -91,11 +99,15 @@ a button), and the actions stay their own buttons. With none of them, it is a pl
 		{:else}
 			<span class="truncate text-sm font-semibold text-fg">{name}</span>
 		{/if}
+		<!-- A long kind truncates first: the meta keeps its width, and truncates only when it is
+		     wider than the card by itself. -->
 		<div class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-			<span class="shrink-0">{kind}</span>
+			<span class="min-w-0 truncate" data-slot="asset-card-kind">{kind}</span>
 			{#if meta}
 				<span aria-hidden="true">·</span>
-				<span class="relative z-2 truncate">{@render meta()}</span>
+				<span class="relative z-2 max-w-full shrink-0 truncate" data-slot="asset-card-meta">
+					{@render meta()}
+				</span>
 			{/if}
 		</div>
 	</div>

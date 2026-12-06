@@ -3,11 +3,15 @@
 A row of a list, laying out what it is given (media, a title, a description, actions) in a line.
 It is interactive only when given something to do: with `href`, the row is a link; with `onclick`,
 a button (pointer cursor, hover fill, focus ring, Enter, and Space for a button). Its content must
-then hold no other link or button. With neither, it is a plain display.
+then hold no other link or button. With neither, it is a plain display. Its children may shrink
+below their content's width (`min-w-0`; icons keep theirs) and a long word wraps, so nothing runs
+out of the row: give a label `truncate` to cut it short on one line instead. A focused row draws
+the inset ring of list rows (`focusRing.row`).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
 		class: className = '',
@@ -28,9 +32,12 @@ then hold no other link or button. With neither, it is a plain display.
 		[key: string]: unknown;
 	} = $props();
 
-	const layout = 'flex items-center gap-3 rounded-lg px-3 py-2';
-	const interactive =
-		'w-full cursor-pointer text-left transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-primary';
+	const layout =
+		'flex items-center gap-3 rounded-lg px-3 py-2 wrap-anywhere [&>*]:min-w-0 [&>svg]:shrink-0';
+	const interactive = cn(
+		'w-full cursor-pointer text-left transition-colors hover:bg-hover',
+		focusRing.row
+	);
 </script>
 
 {#if href}

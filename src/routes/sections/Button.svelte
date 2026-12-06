@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: Button. A playground over every prop, then every variant and size, a link styled as a
-button, and the loading and disabled states.
+button, the loading state, which keeps the button's width, the disabled state, and long texts cut
+at the end of a narrow column.
 -->
 <script lang="ts">
 	import { Button, buttonVariants } from '#lib/components/button/index.js';
@@ -21,6 +22,7 @@ button, and the loading and disabled states.
 		'ghost',
 		'danger',
 		'danger-solid',
+		'art',
 		'link'
 	] as const;
 	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -91,6 +93,19 @@ button, and the loading and disabled states.
 			<Button disabled>Disabled</Button>
 			<Button pill>Pill</Button>
 			<a href="#top" class={buttonVariants({ variant: 'primary', size: 'sm' })}>A link</a>
+		</div>
+	</Card>
+	<Card
+		title="Long text"
+		description="A button is never wider than its container: a long text is cut at its end, with an ellipsis in a truncate span."
+	>
+		<div class="flex w-48 flex-col items-start gap-2" data-testid="long-text">
+			<Button>Publish this update to every server</Button>
+			<Button variant="primary">
+				<MingcutePlayFill aria-hidden="true" /><span class="truncate">
+					Play with your friends tonight
+				</span>
+			</Button>
 		</div>
 	</Card>
 </div>

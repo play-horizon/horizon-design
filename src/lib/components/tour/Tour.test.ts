@@ -1,10 +1,11 @@
 /**
- * Tests of `Tour`: its progress line comes from `progressText`, each action button is named by
- * its label, the close button's tooltip says its name, and the tour's own props (such as `onStatusChange`) reach the tour.
+ * Tests of `Tour`: its progress line comes from `progressText`, each action button is named by its
+ * label, the close button's tooltip says its name (`closeLabel`, required while it shows), and the
+ * tour's own props (such as `onStatusChange`) reach the tour.
  * @module
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Tour from './Tour.svelte';
@@ -51,6 +52,14 @@ const trigger = createRawSnippet((start: () => () => void) => ({
 }));
 
 describe('Tour', () => {
+	it('requires closeLabel only while the close button shows', () => {
+		const progressText = () => '';
+		// @ts-expect-error A shown close button needs `closeLabel`, its name and tooltip.
+		const shown: ComponentProps<typeof Tour> = { steps, progressText };
+		const hidden: ComponentProps<typeof Tour> = { steps, progressText, showClose: false };
+		expect([shown.closeLabel, hidden.closeLabel]).toEqual([undefined, undefined]);
+	});
+
 	it('shows the translated progress and names the actions by their labels', async () => {
 		const { getByRole, findByRole, findByText } = render(Tour, {
 			steps,

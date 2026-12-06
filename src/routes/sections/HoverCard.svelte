@@ -1,13 +1,15 @@
 <!--
 @component
 Docs: HoverCard. A playground over its surface, placement, delays and disabled state, then a
-profile card on a button, a card on an inline link, and a frosted card over game art.
+profile card on a button, a card on an inline link, one on an icon trigger named by its label, and
+a frosted card over game art.
 -->
 <script lang="ts">
 	import { Avatar } from '#lib/components/avatar/index.js';
-	import { buttonVariants } from '#lib/components/button/index.js';
+	import { buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { HoverCard } from '#lib/components/hover-card/index.js';
+	import MingcuteInformationLine from '~icons/mingcute/information-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, number } from '../playground/controls';
 	import { art } from '../examples';
@@ -17,7 +19,7 @@ profile card on a button, a card on an inline link, and a frosted card over game
 
 {#snippet profile()}
 	<div class="flex items-start gap-3">
-		<Avatar size="md" fallback="NS" />
+		<Avatar size="md" personId="studio-north" fallback="NS" />
 		<div>
 			<p class="text-sm font-semibold">Nova Studio</p>
 			<p class="mt-0.5 text-xs text-muted">Makes racing games since 2024.</p>
@@ -51,7 +53,7 @@ profile card on a button, a card on an inline link, and a frosted card over game
 			</HoverCard>
 		{/snippet}
 	</Playground>
-	<div class="grid gap-4 md:grid-cols-3">
+	<div class="grid gap-4 md:grid-cols-2">
 		<Card title="On a button">
 			<HoverCard triggerClass={buttonVariants({ variant: 'default' })}>
 				{#snippet trigger()}Nova Studio{/snippet}
@@ -70,6 +72,15 @@ profile card on a button, a card on an inline link, and a frosted card over game
 				</HoverCard>
 				for Horizon.
 			</p>
+		</Card>
+		<Card
+			title="Icon trigger"
+			description="triggerIcon with triggerLabel, required: the button's name and its tooltip."
+		>
+			<HoverCard triggerLabel="About the studio" triggerClass={iconButtonVariants()}>
+				{#snippet triggerIcon()}<MingcuteInformationLine aria-hidden="true" />{/snippet}
+				{@render profile()}
+			</HoverCard>
 		</Card>
 		<Card title="Frosted" description="A translucent, blurred surface over busy content.">
 			<div class="relative overflow-hidden rounded-lg p-6">

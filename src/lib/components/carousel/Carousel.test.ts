@@ -1,9 +1,12 @@
 /**
  * Tests of `Carousel`: one slide and one indicator per snippet, counted from `slides`, every string
  * announced coming from `translations`, an indicator asking for its own page, and the arrows and
- * dots each showing their accessible name as a tooltip while keeping the carousel's ids.
+ * dots each showing their accessible name as a tooltip while keeping the carousel's ids, an arrow
+ * with nowhere to go staying focusable while it refuses its clicks, and those names required by
+ * the types.
  * @module
  */
+import type { ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
@@ -80,9 +83,8 @@ describe('Carousel', () => {
 		const { getByRole, getAllByRole } = render(Carousel, {
 			slides: [slide('One'), slide('Two')],
 			label: 'Holiday pictures',
-			translations,
-			// Looping, Back is enabled on the first page: a disabled button shows no tooltip.
-			loop: true
+			// Back is off on the first page, yet shows its tooltip.
+			translations
 		});
 		// The carousel's ids, not the tooltips': it finds its dots by id to move the focus between them.
 		const ids = ['Back', 'Forward', 'Show 2'].map((name) => getByRole('button', { name }).id);
@@ -103,5 +105,37 @@ describe('Carousel', () => {
 			);
 			await fireEvent.pointerLeave(button, { pointerType: 'mouse' });
 		}
+	});
+
+	it('keeps an arrow with nowhere to go focusable, refusing its clicks', async () => {
+		const onPageChange = vi.fn();
+		const { getByRole } = render(Carousel, {
+			slides: [slide('One'), slide('Two')],
+			label: 'Holiday pictures',
+			translations,
+			onPageChange
+		});
+		const back = getByRole('button', { name: 'Back' });
+		expect(back.getAttribute('aria-disabled')).toBe('true');
+		expect(back.hasAttribute('disabled')).toBe(false);
+		await fireEvent.click(back);
+		expect(onPageChange).not.toHaveBeenCalled();
+	});
+
+	it('requires the names of its arrows and dots, which show only an icon', () => {
+		const { prevTrigger, ...withoutPrevious } = translations;
+		const { indicator, ...withoutIndicator } = translations;
+		const noPrevious: ComponentProps<typeof Carousel> = {
+			label: 'Games',
+			// @ts-expect-error the previous arrow's name, its tooltip, is required.
+			translations: withoutPrevious
+		};
+		const noDots: ComponentProps<typeof Carousel> = {
+			label: 'Games',
+			// @ts-expect-error each dot's name, its tooltip, is required.
+			translations: withoutIndicator
+		};
+		expect([prevTrigger, indicator(0)]).toEqual(['Back', 'Show 1']);
+		expect([noPrevious.label, noDots.label]).toEqual(['Games', 'Games']);
 	});
 });

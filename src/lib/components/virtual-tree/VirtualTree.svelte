@@ -16,9 +16,9 @@ view, and the focused row stays rendered while scrolled out, so the focus is nev
 branch closes over it, the tab stop moves to that branch.
 
 `row` renders a row's content (icon, name, badges) from the node and its state; the tree draws
-the indentation, the disclosure caret, the selection (a tinted background, nothing more), and the
-rename field, after `row`, while the node is renamed (`row` leaves the name out then:
-`state.renaming`).
+the indentation, the disclosure caret, the selection (a tinted background, nothing more), the
+keyboard focus ring (2 px inside the row, as the tree itself draws it when empty), and the rename
+field, after `row`, while the node is renamed (`row` leaves the name out then: `state.renaming`).
 -->
 <script lang="ts" generics="T extends TreeNode">
 	import { flushSync, type Snippet } from 'svelte';
@@ -34,6 +34,7 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 		type TreeViewRenameCompleteDetails,
 		type TreeViewSelectionChangeDetails
 	} from '@ark-ui/svelte';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightFill from '~icons/mingcute/right-fill';
 	import VirtualList from '../virtual-list/VirtualList.svelte';
@@ -65,7 +66,11 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 		collection: TreeCollection<T>;
 		/** The tree's accessible name. */
 		label: string;
-		/** A row's content, from its node and its state (depth, expanded, selected, renaming…). */
+		/**
+		 * A row's content, from its node and its state (depth, expanded, selected, renaming…). Its
+		 * icons and secondary text take `text-muted` or a stronger text colour: a selected row is
+		 * tinted, and `text-faint` never sits on a tint.
+		 */
 		row: Snippet<[T, TreeViewNodeState]>;
 		/** The values of the open branches. */
 		expandedValue?: string[];
@@ -110,7 +115,7 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 		class?: string;
 	} = $props();
 
-	const uid = $props.id();
+	const componentId = $props.id();
 	let list = $state<VirtualList<Entry>>();
 
 	/**
@@ -124,7 +129,7 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 	});
 
 	const api = useTreeView<T>(() => ({
-		id: uid,
+		id: componentId,
 		collection,
 		selectionMode: multiple ? 'multiple' : 'single',
 		expandOnClick,
@@ -234,7 +239,7 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 	key={(entry) => collection.getNodeValue(entry.node)}
 	keepIndex={focusIndex >= 0 && visible.length > 0 ? focusIndex : undefined}
 	tabindex={visible.length === 0 ? 0 : -1}
-	class={cn('rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary', className)}
+	class={cn('rounded-md', className)}
 	data-slot="virtual-tree"
 >
 	{#snippet row(entry)}
@@ -262,7 +267,10 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 	<div
 		{...props}
 		{@attach attachRow?.(entry.node)}
-		class="relative flex h-full cursor-default items-center gap-1.5 rounded-md pr-2 text-sm whitespace-nowrap text-fg-2 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset data-selected:bg-primary-subtle data-selected:text-fg"
+		class={cn(
+			'relative flex h-full cursor-default items-center gap-1.5 rounded-md pr-2 text-sm whitespace-nowrap text-fg-2 hover:bg-hover data-selected:bg-primary-subtle data-selected:text-fg',
+			focusRing.row
+		)}
 		style:padding-left="{(state.depth - 1) * indent + 4}px"
 		onkeydown={(event) => onRowKeyDown(event, entry.node)}
 		ondblclick={() => onActivate?.(entry.node)}
@@ -277,7 +285,7 @@ rename field, after `row`, while the node is renamed (`row` leaves the name out 
 					if (state.expanded) api().collapse([state.value]);
 					else api().expand([state.value]);
 				}}
-				class="grid size-4 shrink-0 place-items-center text-faint transition-transform data-[state=open]:rotate-90"
+				class="grid size-4 shrink-0 place-items-center text-muted transition-transform data-[state=open]:rotate-90"
 			>
 				<MingcuteRightFill class="size-3" />
 			</span>

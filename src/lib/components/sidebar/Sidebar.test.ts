@@ -6,8 +6,11 @@
  * @module
  */
 import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'svelte';
 import { render, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import Sidebar from './Sidebar.svelte';
+import SidebarItem from './SidebarItem.svelte';
 import SidebarFixture from './Sidebar.test.svelte';
 
 describe('Sidebar', () => {
@@ -15,7 +18,7 @@ describe('Sidebar', () => {
 		const { getByRole } = render(SidebarFixture);
 		expect(getByRole('navigation', { name: 'Main' })).toBeTruthy();
 		expect(getByRole('group', { name: 'General' })).toBeTruthy();
-		const home = getByRole('link', { name: 'Home' });
+		const home = getByRole('link', { name: 'Home 12' });
 		expect(home.getAttribute('href')).toBe('/home');
 		expect(home.getAttribute('aria-current')).toBe('page');
 		const button = getByRole('button', { name: 'New game' });
@@ -27,16 +30,20 @@ describe('Sidebar', () => {
 		const { getByRole } = render(SidebarFixture);
 		const navigation = within(getByRole('navigation', { name: 'Main' }));
 		expect(navigation.getByRole('link', { name: 'Settings' })).toBeTruthy();
-		expect(navigation.getByRole('link', { name: 'Home' })).toBeTruthy();
+		expect(navigation.getByRole('link', { name: 'Home 12' })).toBeTruthy();
 		expect(navigation.queryByText('Brand')).toBeNull();
 		expect(within(getByRole('complementary')).getByText('Brand')).toBeTruthy();
 	});
 
-	it('keeps every name when collapsed', () => {
+	it('keeps every name when collapsed, with the count hidden and the header told', () => {
 		const { getByRole } = render(SidebarFixture, { collapsed: true });
-		expect(getByRole('complementary').getAttribute('data-collapsed')).toBe('true');
+		const sidebar = getByRole('complementary');
+		expect(sidebar.getAttribute('data-collapsed')).toBe('true');
 		expect(getByRole('group', { name: 'General' })).toBeTruthy();
+		// The name is the label alone, the text of the tooltip: the count isn't shown.
 		expect(getByRole('link', { name: 'Home' })).toBeTruthy();
+		expect(within(sidebar).queryByText('12')).toBeNull();
+		expect(within(sidebar).getByText('B')).toBeTruthy();
 	});
 
 	it("shows an item's text as its tooltip only while collapsed", async () => {
@@ -53,10 +60,19 @@ describe('Sidebar', () => {
 
 		const expanded = render(SidebarFixture);
 		await user.tab();
-		const home = expanded.getByRole('link', { name: 'Home' });
+		const home = expanded.getByRole('link', { name: 'Home 12' });
 		expect(document.activeElement).toBe(home);
 		// Ark opens a tooltip on focus at once: the expanded item's stays closed.
 		expect(home.hasAttribute('aria-describedby')).toBe(false);
 		expect(expanded.queryByRole('tooltip', { hidden: true })).toBeNull();
+	});
+
+	it("requires the navigation's name and each item's text", () => {
+		// @ts-expect-error `label` is required: it names the navigation landmark.
+		const sidebar: ComponentProps<typeof Sidebar> = { collapsed: true };
+		expect(sidebar.label).toBeUndefined();
+		// @ts-expect-error `label` is required: it is the item's text, and its name once collapsed.
+		const item: ComponentProps<typeof SidebarItem> = { href: '/home' };
+		expect(item.label).toBeUndefined();
 	});
 });

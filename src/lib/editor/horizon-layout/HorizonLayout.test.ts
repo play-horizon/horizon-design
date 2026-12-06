@@ -1,8 +1,10 @@
 /**
- * Tests of `HorizonLayout`'s own part: the restore button, shown only while a view is maximised,
- * named and tooltipped by `restoreLabel`, restoring the layout when pressed, and replaced by `restoreButton`; and
- * the `translations` it passes on, which name the split handles, the tab lists and the floating
- * panels.
+ * Tests of `HorizonLayout`'s own part: the bar of a maximised view, shown only while a view is
+ * maximised, with the view's title and the restore button, named and tooltipped by `restoreLabel`,
+ * restoring the layout when pressed, showing the restored view in its tab group and giving that
+ * group the focus, and replaced by `restoreButton`; the `translations` it passes on, which name the
+ * split handles, the tab lists and the floating panels; and `formatRatio`, which writes a split's
+ * ratio.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -19,7 +21,7 @@ function view(title: string): View {
 
 function setup(
 	config: LayoutConfig,
-	extra: { restoreButton?: ReturnType<typeof createRawSnippet<[Id]>> } = {}
+	extra: { restoreButton?: ReturnType<typeof createRawSnippet<[Id]>>; hideTabBar?: boolean } = {}
 ) {
 	return render(HorizonLayout, {
 		config,
@@ -29,6 +31,7 @@ function setup(
 		]),
 		restoreLabel: 'Restore view',
 		translations,
+		formatRatio: (ratio: number) => `${ratio * 100} pour cent`,
 		...extra
 	});
 }
@@ -50,15 +53,56 @@ const split: LayoutConfig['root'] = {
 };
 
 describe('HorizonLayout', () => {
-	it('shows no restore button while no view is maximised', () => {
-		const { queryByRole } = setup({ root: split });
+	it('shows no bar and no restore button while no view is maximised', () => {
+		const { container, queryByRole } = setup({ root: split });
 		expect(queryByRole('button', { name: 'Restore view' })).toBeNull();
+		expect(container.querySelector('[data-slot=horizon-layout-maximized-bar]')).toBeNull();
+	});
+
+	it("shows a maximised view's title and the restore button in its bar", () => {
+		const { container, getByRole } = setup({ root: split, maximizedView: 'console' });
+		const bar = container.querySelector('[data-slot=horizon-layout-maximized-bar]');
+		expect(bar?.textContent?.trim()).toBe('Console');
+		expect(bar?.contains(getByRole('button', { name: 'Restore view' }))).toBe(true);
 	});
 
 	it('restores a maximised view with its restore button', async () => {
 		const { getByRole, queryByRole } = setup({ root: split, maximizedView: 'scene' });
 		await fireEvent.click(getByRole('button', { name: 'Restore view' }));
 		expect(queryByRole('button', { name: 'Restore view' })).toBeNull();
+	});
+
+	it("gives the focus to the restored view's tab list", async () => {
+		const { getByRole } = setup({ root: split, maximizedView: 'console' });
+		await fireEvent.click(getByRole('button', { name: 'Restore view' }));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				getByRole('tablist', { name: 'Onglets, Console affiché' })
+			)
+		);
+	});
+
+	it("shows the restored view in its group, and gives that group's tab list the focus", async () => {
+		const { getByRole } = setup({
+			root: { tabs: ['scene', 'console'], activeTabIndex: 1 },
+			maximizedView: 'scene'
+		});
+		await fireEvent.click(getByRole('button', { name: 'Restore view' }));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(getByRole('tablist', { name: 'Onglets, Scene affiché' }))
+		);
+	});
+
+	it('focuses the layout when the tab bar is hidden, until the focus leaves it', async () => {
+		const { getByRole, container } = setup(
+			{ root: split, maximizedView: 'scene' },
+			{ hideTabBar: true }
+		);
+		await fireEvent.click(getByRole('button', { name: 'Restore view' }));
+		const layout = container.querySelector<HTMLElement>('[data-slot=horizon-layout]')!;
+		await waitFor(() => expect(document.activeElement).toBe(layout));
+		layout.blur();
+		expect(layout.hasAttribute('tabindex')).toBe(false);
 	});
 
 	it('shows the restore label as the restore button tooltip', async () => {
@@ -86,6 +130,11 @@ describe('HorizonLayout', () => {
 		expect(getByRole('separator', { name: 'Redimensionner le panneau 1' })).toBeTruthy();
 		expect(getByRole('tablist', { name: 'Onglets, Scene affiché' })).toBeTruthy();
 		expect(getByRole('tablist', { name: 'Onglets, Console affiché' })).toBeTruthy();
+	});
+
+	it("writes a split's ratio with formatRatio", () => {
+		const { getByRole } = setup({ root: split });
+		expect(getByRole('separator').getAttribute('aria-valuetext')).toBe('50 pour cent');
 	});
 
 	it('names a floating panel with its translations', () => {

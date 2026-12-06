@@ -6,8 +6,9 @@ such as an icon button or another component's trigger, the app passes `trigger` 
 the props it receives onto that element. Those props carry no `data-scope`, `data-part` or
 `data-state`, so another component's trigger keeps its own (a toggle's `on`, a popover trigger's
 `open`). Both components also find the element by its id: give the tooltip the id the other
-component gives its trigger, `triggerId`, set through that component's `ids` (Ark's `ids` prop). The tooltip describes its trigger; an icon-only trigger still needs its own
-`aria-label`.
+component gives its trigger, `triggerId`, set through that component's `ids` (Ark's `ids` prop). The
+tooltip describes its trigger; an icon-only trigger still needs its own `aria-label`. It zooms in
+from its trigger as it shows and out toward it as it hides.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -36,8 +37,8 @@ component gives its trigger, `triggerId`, set through that component's `ids` (Ar
 		trigger?: Snippet<[props: HTMLAttributes<HTMLElement>]>;
 		/** Classes of the trigger button, such as `buttonVariants(…)`. */
 		triggerClass?: string;
-		/** The tooltip's text, translated, or a snippet. */
-		content?: string | Snippet;
+		/** The tooltip's text, translated, or a snippet: required, a tooltip always says something. */
+		content: string | Snippet;
 		/** Classes merged onto the tooltip. */
 		contentClass?: string;
 		/** How long the pointer rests on the trigger before it shows, in milliseconds. */
@@ -87,14 +88,14 @@ component gives its trigger, `triggerId`, set through that component's `ids` (Ar
 			     control it shows on, wherever that control sits. -->
 			<Tooltip.Content
 				class={cn(
-					'z-2147483647 animate-fade-in rounded-lg border border-border bg-raised px-3 py-1.5 text-xs text-fg shadow-lg',
+					'z-2147483647 origin-(--transform-origin) rounded-lg border border-border bg-raised px-3 py-1.5 text-xs text-fg shadow-lg data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					contentClass
 				)}
 				data-slot="tooltip-content"
 			>
 				{#if typeof content === 'string'}
 					{content}
-				{:else if content}
+				{:else}
 					{@render content()}
 				{/if}
 			</Tooltip.Content>

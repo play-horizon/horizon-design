@@ -1,8 +1,9 @@
 <!--
 @component
 Docs: Collapsible. A playground over every prop (the trigger's text, open at first, disabled, lazy
-and unmounted content), then a closed one, one open at first, a disabled one, and one the app
-opens and closes through `open`.
+and unmounted content), then a closed one, one open at first, a disabled one, one the app opens
+and closes through `open`, one whose long trigger wraps, and one whose trigger shows only an icon,
+named by its tooltip.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
@@ -93,6 +94,30 @@ opens and closes through `open`.
 					{@render list()}
 				</Collapsible>
 			</div>
+		</Card>
+		<Card
+			title="Long trigger"
+			description="The text wraps from the left; the icons keep their size."
+		>
+			<Collapsible>
+				{#snippet trigger()}
+					{@render folder(
+						'Repositories shared with every member of the organisation, its partners and its contractors'
+					)}
+				{/snippet}
+				{@render list()}
+			</Collapsible>
+		</Card>
+		<Card
+			title="Icon-only trigger"
+			description="A trigger showing only an icon is named by triggerLabel, its tooltip."
+		>
+			<Collapsible triggerLabel="Branches">
+				{#snippet triggerIcon()}
+					<MingcuteGitBranchLine class="size-4 text-primary" aria-hidden="true" />
+				{/snippet}
+				{@render list()}
+			</Collapsible>
 		</Card>
 	</div>
 </div>

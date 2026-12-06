@@ -1,6 +1,7 @@
 <!--
 @component
-Docs: IconButton. A playground over every prop, and every variant and size side by side.
+Docs: IconButton. A playground over every prop, every variant and size side by side, and the
+disabled state, which keeps its tooltip.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -61,6 +62,19 @@ Docs: IconButton. A playground over every prop, and every variant and size side 
 					<MingcuteSettings3Line aria-hidden="true" />
 				</IconButton>
 			{/each}
+		</div>
+	</Card>
+	<Card
+		title="Disabled"
+		description="A disabled icon button stays focusable and hoverable: its tooltip still names it."
+	>
+		<div class="flex flex-wrap items-center gap-2">
+			<IconButton label="Delete" disabled>
+				<MingcuteDelete2Line aria-hidden="true" />
+			</IconButton>
+			<IconButton label="Settings" variant="default" disabled>
+				<MingcuteSettings3Line aria-hidden="true" />
+			</IconButton>
 		</div>
 	</Card>
 </div>

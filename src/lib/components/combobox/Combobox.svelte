@@ -1,14 +1,18 @@
 <!--
 @component
-A text field that filters a list of options to choose from (Ark Combobox): typing keeps the
-options whose label contains the text, ignoring case and accents, and `emptyText` shows when none
-does. `label`, required, names the field, and Ark `translations` name the open button
-(`triggerLabel`, also its tooltip). `openOnClick` opens the options as soon as the field is pressed. Ark announces the number of matching options to screen readers only when
-`translations` gives the messages (`resultsCount`, `noResults`, `loading`): it has no English of its
-own to fall back on here. On Apple devices, where screen readers don't read the highlighted
-option (the one the keyboard or the pointer moved to, or the chosen one when the options open),
-Ark announces it: by its label alone, unless `translations` gives `highlightedItem`, which then
-says in the app's language that the option is already chosen.
+A text field that filters a list of options to choose from (Ark Combobox), drawn as every field of
+the kit (`fieldVariants`) at its `size`: typing keeps the options whose label contains the text,
+ignoring case and accents, and `emptyText` shows when none does. `label`, required, names the field,
+and Ark `translations` name the open button (`triggerLabel`, also its tooltip). `openOnClick` opens
+the options as soon as the field is pressed. Ark announces the number of matching options to screen
+readers only when `translations` gives the messages (`resultsCount`, `noResults`, `loading`): it has
+no English of its own to fall back on here. On Apple devices, where screen readers don't read the
+highlighted option (the one the keyboard or the pointer moved to, or the chosen one when the options
+open), Ark announces it: by its label alone, unless `translations` gives `highlightedItem`, which
+then says in the app's language that the option is already chosen. Ark's `invalid` turns the field's
+border danger and `disabled` dims it; the list scrolls when it is taller than the room the viewport
+leaves, and zooms in from the field. In the list, the chosen options are tinted primary beside their
+check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -21,15 +25,26 @@ says in the app's language that the option is already chosen.
 	} from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
-	import MingcuteSelectorVerticalLine from '~icons/mingcute/selector-vertical-line';
+	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import MingcuteCheckLine from '~icons/mingcute/check-line';
+	import { fieldVariants } from '../input/field-variants.js';
+	import type { FieldSize } from '../input/sizes.js';
+	import { optionStateClasses } from '../listbox/option-classes.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
+
+	// The open button sits as far from the end as the text from the start: the size's side padding.
+	const triggerInsets: Record<FieldSize, string> = {
+		sm: 'right-2',
+		md: 'right-2.5',
+		lg: 'right-3.5'
+	};
 
 	type ArkTranslations = NonNullable<
 		ComboboxRootProps<{ label: string; value: string }>['translations']
 	>;
 
 	let {
+		size = 'md',
 		items = [],
 		label,
 		placeholder = '',
@@ -41,6 +56,8 @@ says in the app's language that the option is already chosen.
 		ids: appIds,
 		...rest
 	}: {
+		/** The field's height, radius, padding and text size. */
+		size?: FieldSize;
 		/** The options: the text shown and the value chosen, unique. */
 		items?: Array<{ label: string; value: string }>;
 		/** The field's visible label, which names it, such as "Framework". */
@@ -86,8 +103,8 @@ says in the app's language that the option is already chosen.
 	});
 
 	// The open button's id, shared by Ark's combobox and its tooltip, which both find it by id.
-	const uid = $props.id();
-	const triggerId = `${uid}-trigger`;
+	const componentId = $props.id();
+	const triggerId = `${componentId}-trigger`;
 
 	const filters = useFilter({ sensitivity: 'base' });
 	let query = $state('');
@@ -112,22 +129,25 @@ says in the app's language that the option is already chosen.
 	data-slot="combobox"
 	{...rest}
 >
-	<Combobox.Label class="mb-1 block text-sm font-medium text-fg" data-slot="combobox-label">
+	<Combobox.Label class="block text-sm font-medium text-fg" data-slot="combobox-label">
 		{label}
 	</Combobox.Label>
 	<Combobox.Control class="relative">
 		<Combobox.Input
 			{placeholder}
-			class="flex h-8 w-full rounded-lg border border-border bg-sunken px-3 py-1 text-sm text-fg shadow-sm outline-none placeholder:text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+			class={fieldVariants({ size, className: 'pr-8' })}
 			data-slot="combobox-input"
 		/>
 		<Tooltip content={translations.triggerLabel} {triggerId}>
 			{#snippet trigger(props)}
 				<Combobox.Trigger
 					{...props}
-					class="absolute top-1/2 right-2 -translate-y-1/2 text-muted transition-colors hover:text-fg"
+					class={cn(
+						'absolute top-1/2 -translate-y-1/2 text-muted transition-colors enabled:hover:text-fg disabled:opacity-50',
+						triggerInsets[size]
+					)}
 				>
-					<MingcuteSelectorVerticalLine class="size-4" aria-hidden="true" />
+					<MingcuteDownLine class="size-4" aria-hidden="true" />
 				</Combobox.Trigger>
 			{/snippet}
 		</Tooltip>
@@ -135,7 +155,7 @@ says in the app's language that the option is already chosen.
 	<Portal>
 		<Combobox.Positioner>
 			<Combobox.Content
-				class="z-50 min-w-32 overflow-hidden rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
+				class="z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
 				data-slot="combobox-content"
 			>
 				<Combobox.Empty class="px-2.5 py-4 text-center text-sm text-muted">
@@ -144,12 +164,15 @@ says in the app's language that the option is already chosen.
 				{#each matches as item (item.value)}
 					<Combobox.Item
 						{item}
-						class="relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-hover data-highlighted:bg-hover data-highlighted:text-fg data-[state=checked]:bg-hover"
+						class={cn(
+							'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors',
+							optionStateClasses
+						)}
 						data-slot="combobox-item"
 					>
 						<Combobox.ItemText>{item.label}</Combobox.ItemText>
 						<Combobox.ItemIndicator class="ml-auto">
-							<MingcuteCheckLine class="size-4" aria-hidden="true" />
+							<MingcuteCheckLine class="size-4 text-primary" aria-hidden="true" />
 						</Combobox.ItemIndicator>
 					</Combobox.Item>
 				{/each}

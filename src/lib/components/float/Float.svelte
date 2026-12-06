@@ -1,7 +1,12 @@
 <!--
 @component
 Pins its content at a corner or the bottom centre of the window, over the page, such as floating
-action buttons; several children stack in a column, aligned to that side.
+action buttons; several children stack in a column, aligned to that side. It keeps 1.5 rem from
+the window's edges, measured from the device's safe area (clear of a notch or a home indicator).
+
+It stacks above a `BottomNavigation` (z-index 30, the bar's 20, as `ActionBar`), and below the
+popovers and dialogs: on a page with the bar, a class such as `bottom-24` lifts a bottom position
+over the bar, which the content would otherwise cover.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -26,16 +31,21 @@ action buttons; several children stack in a column, aligned to that side.
 	} = $props();
 
 	const positions: Record<Position, string> = {
-		'bottom-right': 'bottom-6 right-6 items-end',
-		'bottom-left': 'bottom-6 left-6 items-start',
-		'top-right': 'top-6 right-6 items-end',
-		'top-left': 'top-6 left-6 items-start',
-		'bottom-center': 'bottom-6 left-1/2 -translate-x-1/2 items-center'
+		'bottom-right':
+			'bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))] items-end',
+		'bottom-left':
+			'bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-[calc(1.5rem+env(safe-area-inset-left))] items-start',
+		'top-right':
+			'top-[calc(1.5rem+env(safe-area-inset-top))] right-[calc(1.5rem+env(safe-area-inset-right))] items-end',
+		'top-left':
+			'top-[calc(1.5rem+env(safe-area-inset-top))] left-[calc(1.5rem+env(safe-area-inset-left))] items-start',
+		'bottom-center':
+			'bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 items-center'
 	};
 </script>
 
 <div
-	class={cn('fixed z-20 flex flex-col gap-2', positions[position], className)}
+	class={cn('fixed z-30 flex flex-col gap-2', positions[position], className)}
 	data-slot="float"
 	{...rest}
 >

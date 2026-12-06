@@ -1,8 +1,9 @@
 /**
  * Test setup for jsdom: the browser APIs the components use and jsdom lacks. `matchMedia`
  * answers from `mediaState` (tests flip `prefers-color-scheme` and `prefers-reduced-motion` with
- * `setMedia`), and `ResizeObserver` and `IntersectionObserver` do nothing (jsdom has no layout). Components are unmounted after each test by
- * the testing library's own setup (`svelteTesting` in vite.config.ts).
+ * `setMedia`), `ResizeObserver` and `IntersectionObserver` do nothing (jsdom has no layout), and
+ * `checkVisibility` reads the computed `display` and `visibility`. Components are unmounted after
+ * each test by the testing library's own setup (`svelteTesting` in vite.config.ts).
  * @module
  */
 import { afterEach } from 'vitest';
@@ -54,6 +55,19 @@ globalThis.IntersectionObserver = class {
 	takeRecords(): IntersectionObserverEntry[] {
 		return [];
 	}
+};
+
+/**
+ * Whether the element is rendered: neither it nor an ancestor is `display: none` (and, with
+ * `visibilityProperty`, it isn't `visibility: hidden`), as the browser's `checkVisibility` says.
+ */
+Element.prototype.checkVisibility = function (
+	this: Element,
+	options?: CheckVisibilityOptions
+): boolean {
+	if (options?.visibilityProperty && getComputedStyle(this).visibility === 'hidden') return false;
+	if (getComputedStyle(this).display === 'none') return false;
+	return this.parentElement?.checkVisibility() ?? true;
 };
 
 afterEach(() => mediaState.clear());

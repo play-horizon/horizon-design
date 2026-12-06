@@ -1,11 +1,11 @@
 /**
  * Tests of `NotificationCenter`: the empty state, unread notifications and "mark all as read",
- * and each notification's actions.
+ * each notification's actions, and the focus kept in the centre once "mark all as read" goes.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import NotificationCenter, { type NotificationEntry } from './NotificationCenter.svelte';
 
 const texts = {
@@ -40,12 +40,29 @@ describe('NotificationCenter', () => {
 		});
 		expect(getByRole('region', { name: 'Notifications' })).toBeTruthy();
 		expect(getAllByRole('listitem')).toHaveLength(2);
-		expect(getByText('(unread)')).toBeTruthy();
+		expect(getByText('unread', { exact: true })).toBeTruthy();
 		expect(getByRole('link', { name: 'Harbor Tycoon was published' }).getAttribute('href')).toBe(
 			'/g/h'
 		);
 		expect(getByRole('button', { name: 'Accept i' })).toBeTruthy();
 		await fireEvent.click(getByRole('button', { name: 'Mark all as read' }));
 		expect(onMarkAllRead).toHaveBeenCalledOnce();
+	});
+
+	it('gives the focus to the heading once "mark all as read" goes', async () => {
+		const view = render(NotificationCenter, {
+			...texts,
+			items,
+			onMarkAllRead: () => {
+				void view.rerender({ items: items.map((item) => ({ ...item, unread: false })) });
+			}
+		});
+		const button = view.getByRole('button', { name: 'Mark all as read' });
+		button.focus();
+		await fireEvent.click(button);
+		await waitFor(() =>
+			expect(document.activeElement).toBe(view.getByRole('heading', { name: 'Notifications' }))
+		);
+		expect(view.queryByRole('button', { name: 'Mark all as read' })).toBeNull();
 	});
 });

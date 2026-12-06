@@ -1,0 +1,99 @@
+/**
+ * Browser tests of `Switch`, on its docs page: at every size the thumb sits the same distance
+ * from the track's edges on, off, top and bottom, and an icon on it is centred; an invalid
+ * switch's track edge is danger (and its checked track); a label that wraps keeps its line
+ * height, with the track centred on its first line, in the regular weight; under the pointer, a
+ * 2 px rim in the stronger border colour rings the track.
+ * @module
+ */
+import { expect, test, type Locator } from '@playwright/test';
+import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import { tokenColour } from '../../../test/token.js';
+
+const sizes = ['sm', 'md', 'lg', 'xl'];
+
+/** The switches under `scope` whose label is exactly `label`. */
+function switchNamed(scope: Locator, label: string): Locator {
+	return scope.locator('[data-slot=switch]', {
+		has: scope.page().getByText(label, { exact: true })
+	});
+}
+
+test('the thumb is centred, and its on and off positions mirror each other', async ({ page }) => {
+	await openDocsPage(page, 'switch');
+	const card = cardTitled(page, 'Default');
+	for (const [index, size] of sizes.entries()) {
+		const off = switchNamed(card, 'Off').nth(index);
+		const on = switchNamed(card, 'On').nth(index);
+		const offTrack = await boxOf(off.locator('[data-part=control]'));
+		const offThumb = await boxOf(off.locator('[data-part=thumb]'));
+		const onTrack = await boxOf(on.locator('[data-part=control]'));
+		const onThumb = await boxOf(on.locator('[data-part=thumb]'));
+
+		const gap = offThumb.x - offTrack.x;
+		expect(gap, size).toBeGreaterThan(0);
+		expect(offThumb.y - offTrack.y, size).toBeCloseTo(gap, 1);
+		expect(offTrack.y + offTrack.height - (offThumb.y + offThumb.height), size).toBeCloseTo(gap, 1);
+		expect(onTrack.x + onTrack.width - (onThumb.x + onThumb.width), size).toBeCloseTo(gap, 1);
+		expect(onThumb.y - onTrack.y, size).toBeCloseTo(gap, 1);
+	}
+});
+
+test('an icon on the thumb is centred in it', async ({ page }) => {
+	await openDocsPage(page, 'switch');
+	const card = cardTitled(page, 'Default');
+	for (const [index, size] of sizes.entries()) {
+		const icons = switchNamed(card, 'Icons, on').nth(index);
+		const thumb = await boxOf(icons.locator('[data-part=thumb]'));
+		const icon = await boxOf(icons.locator('[data-part=thumb] svg').first());
+		expect(icon.x + icon.width / 2, size).toBeCloseTo(thumb.x + thumb.width / 2, 1);
+		expect(icon.y + icon.height / 2, size).toBeCloseTo(thumb.y + thumb.height / 2, 1);
+	}
+});
+
+test('an invalid switch has a danger edge, and a danger track when on', async ({ page }) => {
+	await openDocsPage(page, 'switch');
+	const card = cardTitled(page, 'Invalid and long labels');
+	const danger = await tokenColour(page, '--danger');
+	for (const [index, size] of sizes.entries()) {
+		const off = switchNamed(card, 'Invalid').nth(index).locator('[data-part=control]');
+		expect(await styleOf(off, 'border-top-color'), size).toBe(danger);
+		const on = switchNamed(card, 'Invalid, on').nth(index).locator('[data-part=control]');
+		expect(await styleOf(on, 'border-top-color'), size).toBe(danger);
+		expect(await styleOf(on, 'background-color'), size).toBe(danger);
+	}
+});
+
+test('a wrapping label keeps its line height, the track on its first line', async ({ page }) => {
+	await openDocsPage(page, 'switch');
+	const card = cardTitled(page, 'Invalid and long labels');
+	// Each size's label line height, in pixels: its text size times its line height.
+	const lineHeights = [11.5 * 1.4, 12.5 * 1.45, 13 * 1.45, 16 * 1.4];
+	for (const [index, size] of sizes.entries()) {
+		const root = switchNamed(card, 'Show my online status to the players I follow').nth(index);
+		const label = root.locator('[data-part=label]');
+		const labelBox = await boxOf(label);
+		const lineHeight = lineHeights[index] ?? 0;
+		expect(Number.parseFloat(await styleOf(label, 'line-height')), size).toBeCloseTo(lineHeight, 2);
+		expect(labelBox.height, size).toBeGreaterThanOrEqual(2 * lineHeight - 0.5);
+		const track = await boxOf(root.locator('[data-part=control]'));
+		expect(track.y + track.height / 2, size).toBeCloseTo(labelBox.y + lineHeight / 2, 0);
+	}
+});
+
+test('under the pointer, a 2 px rim in the stronger border colour rings the track', async ({
+	page
+}) => {
+	await openDocsPage(page, 'switch');
+	const control = cardTitled(page, 'Alone').locator('[data-part=control]');
+	expect(await styleOf(control, 'box-shadow')).toBe('none');
+	await control.hover();
+	const strong = await tokenColour(page, '--border-strong');
+	expect(await styleOf(control, 'box-shadow')).toContain(`${strong} 0px 0px 0px 2px`);
+});
+
+test('the label is in the regular weight of an option', async ({ page }) => {
+	await openDocsPage(page, 'switch');
+	const label = cardTitled(page, 'Default').locator('[data-part=label]').first();
+	expect(await styleOf(label, 'font-weight')).toBe('400');
+});

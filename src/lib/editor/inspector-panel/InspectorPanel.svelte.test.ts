@@ -1,12 +1,14 @@
 /**
  * Tests of `InspectorPanel`: opening and closing cards, moving the focus between headers,
- * reordering with the keyboard and by drag, the ids it reports, and the remove buttons (named and
- * with a tooltip, hidden on unremovable cards, the focus kept after the app removes the card).
+ * reordering with the keyboard and by drag, the ids it reports, the remove buttons (named and
+ * with a tooltip, their place kept empty on unremovable cards, the focus kept after the app removes
+ * the card), and the drag handles' tooltip, which the types require.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { tick, type ComponentProps } from 'svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { dragOver, drop, startDrag } from '../../../test/drag';
 import InspectorPanel from './InspectorPanel.svelte';
 import { expectTooltip } from '../../../test/tooltip';
@@ -24,7 +26,8 @@ function setup(expandedIds: string[] = []) {
 		cards,
 		expandedIds,
 		onCardsChange,
-		onExpandedChange
+		onExpandedChange,
+		handleLabel: 'Drag to reorder'
 	});
 	const header = (title: string) => result.getByRole('button', { name: title });
 	const order = () => onCardsChange.mock.lastCall![0].map((c: { id: string }) => c.id);
@@ -126,7 +129,8 @@ describe('InspectorPanel', () => {
 
 	it('offers no remove buttons without onRemove', () => {
 		const { container } = setup();
-		expect(container.querySelector('[data-slot="inspector-panel-remove"]')).toBeNull();
+		// The three headers, and nothing else.
+		expect(container.querySelectorAll('button')).toHaveLength(3);
 	});
 
 	it('reports a removal, and focuses the next header once the app removes the card', async () => {
@@ -143,10 +147,19 @@ describe('InspectorPanel', () => {
 					shown.cards = next;
 				},
 				onRemove,
-				removeLabel: (card: { title: string }) => `Remove ${card.title}`
+				removeLabel: (card: { title: string }) => `Remove ${card.title}`,
+				handleLabel: 'Drag to reorder'
 			}
 		});
 		expect(queryByRole('button', { name: 'Remove Name' })).toBeNull();
+		// The button's place is kept on the unremovable card, and only there.
+		const placeholders = document.querySelectorAll(
+			'[data-slot=inspector-panel-remove-placeholder]'
+		);
+		expect(placeholders).toHaveLength(1);
+		expect(placeholders[0]!.closest('[data-slot=inspector-panel-card]')?.textContent).toContain(
+			'Name'
+		);
 		const remove = getByRole('button', { name: 'Remove Mesh' });
 		await expectTooltip(remove, 'Remove Mesh');
 
@@ -169,7 +182,8 @@ describe('InspectorPanel', () => {
 				onRemove: (card: { id: string }) => {
 					confirm = () => (shown.cards = shown.cards.filter((c) => c.id !== card.id));
 				},
-				removeLabel: (card: { title: string }) => `Remove ${card.title}`
+				removeLabel: (card: { title: string }) => `Remove ${card.title}`,
+				handleLabel: 'Drag to reorder'
 			}
 		});
 		await fireEvent.click(getByRole('button', { name: 'Remove Transform' }));
@@ -194,7 +208,8 @@ describe('InspectorPanel', () => {
 						1
 					);
 				},
-				removeLabel: (card: { title: string }) => `Remove ${card.title}`
+				removeLabel: (card: { title: string }) => `Remove ${card.title}`,
+				handleLabel: 'Drag to reorder'
 			}
 		});
 		const remove = getByRole('button', { name: 'Remove Mesh' });
@@ -215,7 +230,8 @@ describe('InspectorPanel', () => {
 				},
 				// The app asks, and the user says no: nothing is removed.
 				onRemove: () => {},
-				removeLabel: (card: { title: string }) => `Remove ${card.title}`
+				removeLabel: (card: { title: string }) => `Remove ${card.title}`,
+				handleLabel: 'Drag to reorder'
 			}
 		});
 		await fireEvent.click(getByRole('button', { name: 'Remove Transform' }));
@@ -230,5 +246,26 @@ describe('InspectorPanel', () => {
 		await tick();
 		expect(document.activeElement).toBe(document.body);
 		outside.remove();
+	});
+
+	it("shows the drag handle's tooltip under the pointer", async () => {
+		const { container } = setup();
+		const handle = container.querySelector<HTMLElement>('[data-slot=inspector-panel-handle]')!;
+		await userEvent.setup().hover(handle);
+		await waitFor(() => {
+			const id = handle.getAttribute('aria-describedby');
+			expect(id && document.getElementById(id)?.textContent?.trim()).toBe('Drag to reorder');
+		});
+	});
+
+	it('keeps no place for a remove button on a panel that removes nothing', () => {
+		const { container } = setup();
+		expect(container.querySelector('[data-slot=inspector-panel-remove-placeholder]')).toBeNull();
+	});
+
+	it("requires the drag handle's tooltip", () => {
+		// @ts-expect-error `handleLabel`, the icon-only handle's tooltip, is required.
+		const props: ComponentProps<typeof InspectorPanel> = { cards };
+		expect(props.handleLabel).toBeUndefined();
 	});
 });

@@ -1,8 +1,9 @@
 <!--
 @component
 The docs site's foundations page: the library's version and how many components each entry point
-holds (counted from the navigation), every colour token side by side in both themes with its hex and OKLCH values,
-the type scale, radius, elevation, and the page motion (theme crossfade, navigation slide).
+holds (counted from the navigation), every colour token side by side in both themes with its hex and
+OKLCH values, the type scale, radius, elevation, the animations (each replayed by pressing it), and
+the page motion (theme crossfade, navigation slide).
 -->
 <script lang="ts">
 	import { tokenValues, type ColorToken } from '#lib/generated/tokens.js';
@@ -43,6 +44,50 @@ the type scale, radius, elevation, and the page motion (theme crossfade, navigat
 		'rounded-full'
 	];
 	const shadows = ['shadow-sm', 'shadow-md', 'shadow-lg', 'inset-shadow-highlight'];
+
+	/**
+	 * Every `animate-*` utility of the theme, with what it is for. An exit keeps its last frame
+	 * (`forwards`) in the demo, where a component removes the element it plays on once it ends.
+	 */
+	const animations = [
+		{ name: 'animate-expand', use: 'A collapsible section opening to its height.' },
+		{ name: 'animate-collapse', use: 'A collapsible section closing.', exit: true },
+		{ name: 'animate-fade-in', use: 'Backdrops and tooltips appearing.' },
+		{ name: 'animate-fade-out', use: 'Backdrops and tooltips leaving.', exit: true },
+		{ name: 'animate-zoom-in', use: 'Dialogs, popovers and menus opening.' },
+		{ name: 'animate-zoom-out', use: 'Dialogs, popovers and menus closing.', exit: true },
+		{
+			name: 'animate-slide-in-from-below',
+			use: 'An element rising a few pixels into place, such as content above its trigger.'
+		},
+		{
+			name: 'animate-slide-in-from-above',
+			use: 'An element dropping a few pixels into place, such as a message under a field.'
+		},
+		{
+			name: 'animate-slide-out-to-below',
+			use: 'The exit of an element that rose into place.',
+			exit: true
+		},
+		{
+			name: 'animate-slide-out-to-above',
+			use: 'The exit of an element that dropped into place.',
+			exit: true
+		},
+		{ name: 'animate-sheet-enter-right', use: 'A sheet sliding in from the right edge.' },
+		{ name: 'animate-sheet-exit-right', use: 'A sheet leaving by the right edge.', exit: true },
+		{ name: 'animate-sheet-enter-left', use: 'A sheet sliding in from the left edge.' },
+		{ name: 'animate-sheet-exit-left', use: 'A sheet leaving by the left edge.', exit: true },
+		{ name: 'animate-sheet-enter-top', use: 'A sheet sliding in from the top edge.' },
+		{ name: 'animate-sheet-exit-top', use: 'A sheet leaving by the top edge.', exit: true },
+		{ name: 'animate-sheet-enter-bottom', use: 'A sheet sliding in from the bottom edge.' },
+		{ name: 'animate-sheet-exit-bottom', use: 'A sheet leaving by the bottom edge.', exit: true },
+		{ name: 'animate-swap-in', use: 'The icon a swap shows, after the other one leaves.' },
+		{ name: 'animate-swap-out', use: 'The icon a swap hides.', exit: true }
+	];
+
+	/** How many times each animation was played: a change of count replays it. */
+	let plays = $state<Record<string, number>>({});
 
 	let slideStep = $state(0);
 
@@ -108,14 +153,14 @@ the type scale, radius, elevation, and the page motion (theme crossfade, navigat
 <h2 class="mt-10 mb-3 text-xl font-bold">Type scale</h2>
 <div class="grid gap-2 rounded-xl border border-border bg-surface p-5">
 	{#each textSizes as size (size)}
-		<div class="flex items-baseline gap-4">
+		<div class="flex flex-wrap items-baseline gap-x-4">
 			<span class="w-32 shrink-0 font-mono text-xs text-muted">{size}</span>
 			<span class={size}>Build worlds with your friends</span>
 		</div>
 	{/each}
 	<p class="mt-3 text-xs font-semibold text-muted">Marketing</p>
 	{#each displaySizes as size (size)}
-		<div class="flex items-baseline gap-4">
+		<div class="flex flex-wrap items-baseline gap-x-4">
 			<span class="w-32 shrink-0 font-mono text-xs text-muted">{size}</span>
 			<span class="{size} font-bold">Play together</span>
 		</div>
@@ -138,7 +183,46 @@ the type scale, radius, elevation, and the page motion (theme crossfade, navigat
 	{/each}
 </div>
 
-<h2 class="mt-10 mb-3 text-xl font-bold">Motion</h2>
+<h2 class="mt-10 mb-3 text-xl font-bold">Animations</h2>
+<p class="mb-3 max-w-2xl text-fg-2">
+	Elements enter, leave, open and close with these utilities, in 0.15 to 0.32 s. With reduced motion
+	every animation ends at once, except a spinner's slow turn. Press one to play it.
+</p>
+<div class="grid gap-2 sm:grid-cols-2" data-testid="animations">
+	{#each animations as animation (animation.name)}
+		<button
+			type="button"
+			class="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:bg-hover"
+			data-animation={animation.name}
+			onclick={() => (plays[animation.name] = (plays[animation.name] ?? 0) + 1)}
+		>
+			<span
+				class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-sunken"
+				aria-hidden="true"
+			>
+				{#key plays[animation.name]}
+					<span
+						class={[
+							'size-6 rounded-sm bg-primary',
+							plays[animation.name] && [
+								animation.name,
+								animation.exit && '[animation-fill-mode:forwards]'
+							]
+						]}
+						style:--height="1.5rem"
+						data-slot="animation-demo"
+					></span>
+				{/key}
+			</span>
+			<span class="grid gap-0.5">
+				<span class="font-mono text-xs">{animation.name}</span>
+				<span class="text-xs text-muted">{animation.use}</span>
+			</span>
+		</button>
+	{/each}
+</div>
+
+<h2 class="mt-10 mb-3 text-xl font-bold">Page motion</h2>
 <p class="mb-3 max-w-2xl text-fg-2">
 	Switching themes crossfades the whole page; navigating slides the screen in the direction of
 	travel (0.32 s each). Both are skipped when the system asks for reduced motion.
