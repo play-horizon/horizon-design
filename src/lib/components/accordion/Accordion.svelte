@@ -4,9 +4,10 @@ A vertical stack of collapsible sections (Ark Accordion); `AccordionItem` is one
 trigger. `value` binds the open items.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import { Accordion, type AccordionValueChangeDetails } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
+	import { setAccordionContext } from './context';
 
 	let {
 		class: className = '',
@@ -16,6 +17,7 @@ trigger. `value` binds the open items.
 		unmountOnExit = true,
 		value = $bindable(),
 		onValueChange,
+		ids: appIds,
 		...rest
 	}: {
 		/** Classes merged onto the accordion. */
@@ -32,12 +34,20 @@ trigger. `value` binds the open items.
 		value?: string[];
 		/** Called with the open sections when they change. */
 		onValueChange?: (details: AccordionValueChangeDetails) => void;
+		/** Ark's `ids`, merged with the triggers' ids the kit gives, which win. */
+		ids?: ComponentProps<typeof Accordion.Root>['ids'];
 		/** Other props of Ark's `Accordion.Root`, such as `multiple`. */
 		[key: string]: unknown;
 	} = $props();
+
+	const componentId = $props.id();
+	// The triggers' ids, shared by Ark's accordion and the tooltips of icon-only triggers.
+	const triggerId = (itemValue: string) => `${componentId}-trigger-${itemValue}`;
+	setAccordionContext({ triggerId });
 </script>
 
 <Accordion.Root
+	ids={{ ...appIds, itemTrigger: triggerId }}
 	{collapsible}
 	{lazyMount}
 	{unmountOnExit}
