@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: Badge. A playground over every prop (the text, an icon, the variant, the size), then every
-variant at both sizes, and badges with an icon.
+variant at both sizes, badges with an icon, and a long text cut short in a narrow column.
 -->
 <script lang="ts">
 	import { Badge } from '#lib/components/badge/index.js';
@@ -27,6 +27,11 @@ variant at both sizes, and badges with an icon.
 	const sizes = ['md', 'sm'] as const;
 </script>
 
+{#snippet bell()}<MingcuteNotificationLine aria-hidden="true" />{/snippet}
+{#snippet check()}<MingcuteCheckLine aria-hidden="true" />{/snippet}
+{#snippet cross()}<MingcuteCloseCircleLine aria-hidden="true" />{/snippet}
+{#snippet warning()}<MingcuteWarningLine aria-hidden="true" />{/snippet}
+
 <div class="grid gap-4">
 	<Playground
 		controls={{
@@ -37,8 +42,7 @@ variant at both sizes, and badges with an icon.
 		}}
 	>
 		{#snippet example(values)}
-			<Badge variant={values.variant} size={values.size}>
-				{#if values.icon}<MingcuteNotificationLine aria-hidden="true" />{/if}
+			<Badge variant={values.variant} size={values.size} icon={values.icon ? bell : undefined}>
 				{values.label}
 			</Badge>
 		{/snippet}
@@ -56,11 +60,14 @@ variant at both sizes, and badges with an icon.
 	</Card>
 	<Card title="With an icon" description="Badges mark state to notice; metadata is muted text.">
 		<div class="flex flex-wrap items-center gap-2">
-			<Badge variant="success"><MingcuteCheckLine aria-hidden="true" />Verified</Badge>
-			<Badge variant="danger"><MingcuteCloseCircleLine aria-hidden="true" />2 errors</Badge>
-			<Badge size="sm" variant="warning">
-				<MingcuteWarningLine aria-hidden="true" />Not applied
-			</Badge>
+			<Badge variant="success" icon={check}>Verified</Badge>
+			<Badge variant="danger" icon={cross}>2 errors</Badge>
+			<Badge size="sm" variant="warning" icon={warning}>Not applied</Badge>
+		</div>
+	</Card>
+	<Card title="A long text" description="Cut short with an ellipsis, never wider than its column.">
+		<div class="w-40" data-testid="long-text">
+			<Badge variant="warning" icon={warning}>Not applied to the published version</Badge>
 		</div>
 	</Card>
 </div>
