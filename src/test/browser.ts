@@ -1,8 +1,9 @@
 /**
  * Helpers of the browser tests (`*.browser.ts`, run by Playwright against the built docs site):
  * opening a component's docs page in a given theme, with motion reduced so every transition ends at
- * once, reading an element's box, style and text contrast, and reading the colour really painted at
- * a point (to check a focus ring is drawn, not clipped).
+ * once, resizing the window and scrolling the page so that no later step meets a resize or a scroll
+ * still on its way, reading an element's box, style and text contrast, and reading the colour
+ * really painted at a point (to check a focus ring is drawn, not clipped).
  * @module
  */
 import type { Locator, Page } from '@playwright/test';
@@ -12,14 +13,87 @@ export type Theme = 'dark' | 'light';
 
 /**
  * Opens the docs page of the component `id` (its route, such as `button`) in `theme`, and
- * resolves once the page is hydrated, so it reacts to input. Motion is reduced: transitions and
- * animations end at once, so a box is measured where it rests.
+ * resolves once the page is hydrated, so it reacts to input, and its fonts have loaded, so its
+ * layout no longer moves. Motion is reduced: transitions and animations end at once, so a box is
+ * measured where it rests.
  */
 export async function openDocsPage(page: Page, id: string, theme: Theme = 'dark'): Promise<void> {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.addInitScript((mode) => localStorage.setItem('horizon-theme', mode), theme);
 	await page.goto(`/${id}`);
 	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+	// The fonts swap in when they arrive: a later swap would move the layout under a test, and a
+	// scrolled area keeps its anchor by scrolling, which closes a tooltip opened by the pointer.
+	await page.evaluate(() => document.fonts.ready);
+}
+
+/**
+ * Resizes the window to `size` and resolves once the page has been laid out at that size, and the
+ * frame after it has dispatched the scroll events the resize caused: Playwright's resize resolves
+ * before the page is laid out again.
+ */
+export async function resizeWindow(
+	page: Page,
+	size: { width: number; height: number }
+): Promise<void> {
+	await page.setViewportSize(size);
+	await page.waitForFunction(
+		({ width, height }) => innerWidth === width && innerHeight === height,
+		size
+	);
+	await page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				// Reading a box lays the page out at the new size now, so the frame waited for
+				// dispatches the scroll events that layout caused.
+				void document.documentElement.offsetHeight;
+				requestAnimationFrame(resolve);
+			})
+	);
+}
+
+/**
+ * Scrolls the element into view, placed as `block` says, and resolves once the frame after it has
+ * dispatched the scroll events it caused (a scroll closes a tooltip opening under the pointer).
+ */
+export async function scrollIntoView(
+	locator: Locator,
+	block: ScrollLogicalPosition = 'center'
+): Promise<void> {
+	await locator.evaluate(async (element, position) => {
+		element.scrollIntoView({ block: position });
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+	}, block);
+}
+
+/**
+ * Scrolls the docs page's main area by `top` pixels, and resolves once its scroll event has been
+ * handled (Ark closes a tooltip on that event). Fails at once, rather than waiting for an event
+ * that never comes, when the area can't scroll by exactly `top`.
+ */
+export async function scrollPageBy(page: Page, top: number): Promise<void> {
+	const moved = await page.locator('main').evaluate(
+		(main, by) =>
+			new Promise<number>((resolve) => {
+				const from = main.scrollTop;
+				main.scrollBy({ top: by });
+				const distance = main.scrollTop - from;
+				if (distance === 0) resolve(0);
+				else main.addEventListener('scroll', () => resolve(distance), { once: true });
+			}),
+		top
+	);
+	if (moved !== top) throw new Error(`The page scrolled by ${moved} px, not ${top} px`);
+}
+
+/**
+ * Scrolls the docs page's main area by 10 pixels, down or, at its end, up, as `scrollPageBy` does.
+ */
+export async function scrollPageALittle(page: Page): Promise<void> {
+	const room = await page
+		.locator('main')
+		.evaluate((main) => main.scrollHeight - main.clientHeight - main.scrollTop);
+	await scrollPageBy(page, room >= 10 ? 10 : -10);
 }
 
 /** The element's border box, in CSS pixels; fails if the element isn't rendered. */
