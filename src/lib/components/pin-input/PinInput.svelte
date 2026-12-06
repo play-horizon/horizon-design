@@ -1,9 +1,10 @@
 <!--
 @component
-A row of one-character fields for a code, such as the sign-up code (Ark PinInput). `value` binds
-the characters; without it, Ark's `defaultValue` sets the first ones. Ark's
-`translations.inputLabel` names each field ("Digit 2 of 6"), and its `invalid` turns the fields'
-borders danger.
+A row of one-character fields for a code, such as the sign-up code (Ark PinInput), each a 40 px
+square drawn as every field of the kit (`fieldVariants` at `lg`, its text included), with
+`children` (a hint) under the row. `value` binds the characters; without it, Ark's `defaultValue`
+sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 of 6"), and its
+`invalid` turns the fields' borders danger.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -13,6 +14,7 @@ borders danger.
 		type PinInputValueChangeDetails
 	} from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
+	import { fieldVariants } from '../input/field-variants.js';
 
 	let {
 		class: className = '',
@@ -24,11 +26,11 @@ borders danger.
 		translations,
 		...rest
 	}: {
-		/** Classes added to the root, around the label and the fields. */
+		/** Classes added to the root, around the label, the fields and the hint. */
 		class?: string;
 		/** The code's label. */
 		label?: string;
-		/** Content between the label and the fields, such as a hint. */
+		/** Content under the fields, such as a hint. */
 		children?: Snippet;
 		/** How many characters the code has: one field each. */
 		count?: number;
@@ -48,7 +50,7 @@ borders danger.
 
 <PinInput.Root
 	{translations}
-	class={cn('flex flex-col gap-2', className)}
+	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="pin-input"
 	{count}
 	{value}
@@ -59,18 +61,21 @@ borders danger.
 	{...rest}
 >
 	{#if label}
-		<PinInput.Label class="text-sm leading-none font-medium" data-slot="pin-input-label">
+		<PinInput.Label class="text-sm font-medium" data-slot="pin-input-label">
 			{label}
 		</PinInput.Label>
 	{/if}
-	{@render children?.()}
 	<PinInput.Control class="flex items-center gap-2">
 		{#each indexes as index (index)}
 			<PinInput.Input
 				{index}
-				class="flex size-10 items-center justify-center rounded-lg border border-border bg-sunken text-center text-sm font-medium text-fg transition-colors outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 data-invalid:border-danger data-invalid:focus-visible:ring-danger"
+				class={fieldVariants({
+					size: 'lg',
+					className: 'w-control-lg justify-center px-0 text-center font-medium'
+				})}
 			/>
 		{/each}
 	</PinInput.Control>
+	{@render children?.()}
 	<PinInput.HiddenInput />
 </PinInput.Root>
