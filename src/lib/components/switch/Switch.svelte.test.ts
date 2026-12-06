@@ -1,11 +1,12 @@
 /**
  * Tests of `Switch`: its label, its bound state alongside an `onCheckedChange` callback, and the
  * neutral variant's checked colours, the same gap at both ends of the thumb's travel at every size,
- * and an icon sized to the thumb.
+ * and an icon sized to the thumb; a switch shown alone is named by its `aria-label`, which the
+ * types require without a label.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import Switch from './Switch.svelte';
 
@@ -84,5 +85,18 @@ describe('Switch', () => {
 		const control = container.querySelector<HTMLElement>('[data-part="control"]');
 		// 60% of the 24 px thumb, rounded.
 		expect(control?.style.getPropertyValue('--switch-icon')).toBe('14px');
+	});
+
+	it('names a switch shown alone by its aria-label', () => {
+		const { getByRole } = render(Switch, { props: { 'aria-label': 'Sound' } });
+		expect(getByRole('switch', { name: 'Sound' })).toBeTruthy();
+	});
+
+	it('requires a name', () => {
+		// @ts-expect-error a switch needs its label, its children or an aria-label
+		const nameless: ComponentProps<typeof Switch> = { size: 'sm' };
+		// @ts-expect-error a visible label and an aria-label would give it two names
+		const twice: ComponentProps<typeof Switch> = { label: 'Sound', 'aria-label': 'Sound' };
+		expect([nameless, twice]).toHaveLength(2);
 	});
 });

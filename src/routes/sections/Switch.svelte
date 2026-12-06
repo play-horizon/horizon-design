@@ -1,7 +1,9 @@
 <!--
 @component
 Docs: Switch. A playground over every prop, then every size in both variants, with and without
-thumb icons (sized and centred by the switch), and the disabled states.
+thumb icons (sized and centred by the switch), and the disabled states, then the invalid state and
+labels long enough to wrap, the track on their first line, and a switch shown alone, named by its
+`aria-label`.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -69,4 +71,18 @@ thumb icons (sized and centred by the switch), and the disabled states.
 			</div>
 		</Card>
 	{/each}
+	<Card title="Invalid and long labels">
+		<div class="grid gap-4 sm:grid-cols-4">
+			{#each sizes as size (size)}
+				<div class="grid max-w-48 content-start gap-3">
+					<Switch {size} label="Invalid" invalid />
+					<Switch {size} label="Invalid, on" invalid defaultChecked />
+					<Switch {size} label="Show my online status to the players I follow" />
+				</div>
+			{/each}
+		</div>
+	</Card>
+	<Card title="Alone" description="Without a label, an aria-label names the switch.">
+		<Switch aria-label="Sound" checkedContent={on} uncheckedContent={off} />
+	</Card>
 </div>

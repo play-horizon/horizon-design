@@ -1,6 +1,11 @@
 <!--
 @component
-An on/off switch with its label (Ark Switch); `checked` binds its state.
+An on/off switch with its label (Ark Switch); `checked` binds its state. Its name is required: the
+`label` text or `children`, in the regular weight of an option, or an `aria-label` for a switch
+shown alone. Under the pointer, a 2 px rim in the stronger border colour (`border-strong`) rings
+the track.
+Ark's `invalid` turns the track's edge danger (and the checked track). The track is centred on the
+label's first line, so a label that wraps keeps it at its top.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -20,37 +25,59 @@ An on/off switch with its label (Ark Switch); `checked` binds its state.
 	/** The track's border, in pixels: the gap around the thumb. */
 	const inset = 2;
 
-	let {
-		class: className = '',
-		size = 'md',
-		variant = 'default',
-		label,
-		checked = $bindable(undefined),
-		checkedContent,
-		uncheckedContent,
-		children,
-		...rest
-	}: {
+	/** The switch's name: its visible label, or an `aria-label` for a switch shown alone. */
+	type Name =
+		| {
+				/** The switch's label, translated. */
+				label: string;
+				children?: never;
+				'aria-label'?: never;
+		  }
+		| {
+				/** A richer label, in place of `label`. */
+				children: Snippet;
+				label?: never;
+				'aria-label'?: never;
+		  }
+		| {
+				/** The name of a switch shown without a label, for assistive technology. */
+				'aria-label': string;
+				label?: never;
+				children?: never;
+		  };
+
+	type Props = Name & {
 		/** Classes merged onto Ark's `Switch.Root`. */
 		class?: string;
 		/** The control's size. */
 		size?: 'sm' | 'md' | 'lg' | 'xl';
 		/** The checked track's colour: primary, or neutral (the text colour). */
 		variant?: 'default' | 'secondary';
-		/** The switch's label, translated; without it or `children`, the switch has no name. */
-		label?: string;
 		/** Whether the switch is on (bindable); unset, it starts at Ark's `defaultChecked`. */
 		checked?: boolean;
 		/** An icon on the thumb while the switch is on, sized and centred by the switch. */
 		checkedContent?: Snippet;
 		/** An icon on the thumb while the switch is off, sized and centred by the switch. */
 		uncheckedContent?: Snippet;
-		/** A richer label, in place of `label`. */
-		children?: Snippet;
 		/** Other props of Ark's `Switch.Root`, such as `defaultChecked`, `disabled` or `onCheckedChange`. */
 		[key: string]: unknown;
-	} = $props();
+	};
 
+	let {
+		class: className = '',
+		size = 'md',
+		variant = 'default',
+		label,
+		'aria-label': ariaLabel,
+		checked = $bindable(undefined),
+		checkedContent,
+		uncheckedContent,
+		children,
+		...rest
+	}: Props = $props();
+
+	// The label's text size is set on the root, so the track's `1lh` is the label's line height: its
+	// top margin centres it on the label's first line.
 	const sizing = $derived(sizes[size]);
 	// Every length follows from the track, so each size is right by construction: the thumb fills
 	// the track's height inside its border, travels the rest of its width (the same gap at both
@@ -62,7 +89,8 @@ An on/off switch with its label (Ark Switch); `checked` binds its state.
 
 <Switch.Root
 	class={cn(
-		'flex cursor-pointer items-center gap-2 data-disabled:pointer-events-none data-disabled:opacity-50',
+		'flex cursor-pointer items-start gap-2 data-disabled:pointer-events-none data-disabled:opacity-50',
+		sizing.label,
 		className
 	)}
 	data-slot="switch"
@@ -72,12 +100,16 @@ An on/off switch with its label (Ark Switch); `checked` binds its state.
 	<Switch.Control
 		class={cn(
 			'inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-2 data-focus-visible:ring-primary data-focus-visible:ring-offset-2 data-focus-visible:ring-offset-background',
+			// Under the pointer, a 2 px rim in the stronger border colour, as a field's border turns
+			// stronger: a lighter or darker track would take its thumb's contrast under 3:1 in one theme.
+			'data-hover:not-data-focus-visible:ring-2 data-hover:not-data-focus-visible:ring-border-strong',
 			{
 				'data-[state=checked]:bg-primary': variant === 'default',
 				'data-[state=checked]:bg-fg-2': variant === 'secondary'
-			}
+			},
+			'data-invalid:border-danger data-invalid:data-[state=checked]:bg-danger'
 		)}
-		style="width: {sizing.width}px; height: {sizing.height}px; --switch-travel: {travel}px; --switch-icon: {icon}px;"
+		style="width: {sizing.width}px; height: {sizing.height}px; margin-top: calc((1lh - {sizing.height}px) / 2); --switch-travel: {travel}px; --switch-icon: {icon}px;"
 	>
 		<Switch.Thumb
 			class={cn(
@@ -114,7 +146,7 @@ An on/off switch with its label (Ark Switch); `checked` binds its state.
 		</Switch.Thumb>
 	</Switch.Control>
 	{#if label || children}
-		<Switch.Label class={cn('leading-none font-medium', sizing.label)}>
+		<Switch.Label>
 			{#if children}
 				{@render children()}
 			{:else}
@@ -122,5 +154,5 @@ An on/off switch with its label (Ark Switch); `checked` binds its state.
 			{/if}
 		</Switch.Label>
 	{/if}
-	<Switch.HiddenInput role="switch" />
+	<Switch.HiddenInput role="switch" aria-label={ariaLabel} />
 </Switch.Root>
