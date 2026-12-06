@@ -152,32 +152,39 @@ describe('VirtualTree', () => {
 	});
 
 	it('finds names with spaces by typing, and cycles with a repeated character', async () => {
-		const { rowOf, press, focused, selected } = setup({
-			collection: tree([
-				{ id: 'light', name: 'Main Light' },
-				{ id: 'frame', name: 'Mainframe' },
-				{ id: 'camera', name: 'Main Camera' },
-				{ id: 'audio', name: 'audio' },
-				{ id: 'map', name: 'Map' }
-			]),
-			multiple: true,
-			selectedValue: ['audio']
-		});
-		rowOf('light').focus();
-		// Without the Space, "mainc" would find nothing and the focus would stay on Mainframe.
-		for (const key of 'main c') await press(key);
-		expect(focused()).toBe('camera');
-		// The Space inside the name selected nothing.
-		expect(selected()).toEqual(['audio']);
-		// Later, a plain `a` searches too, and `m` twice goes to Map, then round to Main Light.
-		await new Promise((resolve) => setTimeout(resolve, 400));
-		await press('a');
-		expect(focused()).toBe('audio');
-		await new Promise((resolve) => setTimeout(resolve, 400));
-		await press('m');
-		expect(focused()).toBe('map');
-		await press('m');
-		expect(focused()).toBe('light');
+		// Typed text is forgotten 350 ms after the last key, timed by the keys' `timeStamp`, which
+		// jsdom reads from `Date`: faked, so the test moves the clock itself.
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			const { rowOf, press, focused, selected } = setup({
+				collection: tree([
+					{ id: 'light', name: 'Main Light' },
+					{ id: 'frame', name: 'Mainframe' },
+					{ id: 'camera', name: 'Main Camera' },
+					{ id: 'audio', name: 'audio' },
+					{ id: 'map', name: 'Map' }
+				]),
+				multiple: true,
+				selectedValue: ['audio']
+			});
+			rowOf('light').focus();
+			// Without the Space, "mainc" would find nothing and the focus would stay on Mainframe.
+			for (const key of 'main c') await press(key);
+			expect(focused()).toBe('camera');
+			// The Space inside the name selected nothing.
+			expect(selected()).toEqual(['audio']);
+			// Later, a plain `a` searches too, and `m` twice goes to Map, then round to Main Light.
+			await vi.advanceTimersByTimeAsync(350);
+			await press('a');
+			expect(focused()).toBe('audio');
+			await vi.advanceTimersByTimeAsync(350);
+			await press('m');
+			expect(focused()).toBe('map');
+			await press('m');
+			expect(focused()).toBe('light');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('selects the focused node with a Space that starts no search', async () => {
