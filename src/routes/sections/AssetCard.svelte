@@ -1,18 +1,19 @@
 <!--
 @component
 Docs: AssetCard. A playground over every prop; a picker of selectable cards; store listings that
-link to their page, with Add to my assets apart; and plain display cards, with no action.
+link to their page, with Add to my assets apart; plain display cards, with no action; and a card
+whose long kind truncates, its votes kept whole.
 -->
 <script lang="ts">
 	import { AssetCard } from '#lib/components/asset-card/index.js';
 	import { Button } from '#lib/components/button/index.js';
-	import { Card } from '#lib/components/card/index.js';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteMusic2Line from '~icons/mingcute/music-2-line';
 	import MingcuteThumbUp2Line from '~icons/mingcute/thumb-up-2-line';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
+	import ExampleSection from '../ExampleSection.svelte';
 
 	let chosen = $state('sky');
 	let added = $state<string[]>([]);
@@ -30,7 +31,7 @@ link to their page, with Add to my assets apart; and plain display cards, with n
 	</span>
 {/snippet}
 
-<div class="grid gap-4">
+<div class="grid gap-6">
 	<Playground
 		controls={{
 			name: text('Sunset sky'),
@@ -67,7 +68,7 @@ link to their page, with Add to my assets apart; and plain display cards, with n
 			/>
 		{/snippet}
 	</Playground>
-	<Card
+	<ExampleSection
 		title="A picker"
 		description="Selectable cards: one is chosen, pressing another chooses it."
 	>
@@ -92,8 +93,8 @@ link to their page, with Add to my assets apart; and plain display cards, with n
 				{#snippet placeholder()}<MingcuteMusic2Line aria-hidden="true" />{/snippet}
 			</AssetCard>
 		</div>
-	</Card>
-	<Card
+	</ExampleSection>
+	<ExampleSection
 		title="Store listings"
 		description="Each card links to its page; Add to my assets is its own button."
 	>
@@ -114,8 +115,11 @@ link to their page, with Add to my assets apart; and plain display cards, with n
 				</AssetCard>
 			{/each}
 		</div>
-	</Card>
-	<Card title="Display only" description="No href, no onclick: no hover, no pointer, no focus.">
+	</ExampleSection>
+	<ExampleSection
+		title="Display only"
+		description="No href, no onclick: no hover, no pointer, no focus."
+	>
 		<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 			{#each listings as listing (listing.id)}
 				<AssetCard name={listing.name} kind={listing.kind} thumbnail={listing.art}>
@@ -123,5 +127,16 @@ link to their page, with Add to my assets apart; and plain display cards, with n
 				</AssetCard>
 			{/each}
 		</div>
-	</Card>
+	</ExampleSection>
+	<ExampleSection title="Long kind" description="A long kind truncates; the votes stay whole.">
+		<div class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="long-kind">
+			<AssetCard
+				name="Lighthouse keeper walk"
+				kind="Animation clip with a long kind name"
+				thumbnail={art.woods}
+			>
+				{#snippet meta()}{@render votes('1,204')}{/snippet}
+			</AssetCard>
+		</div>
+	</ExampleSection>
 </div>
