@@ -2,7 +2,8 @@
 @component
 Docs: ScrollArea. A playground over the region's size, content and name, and an overflowing and a
 fitting region side by side: the scrollbar keeps clear of the rounded corners, and only the
-overflowing region is a tab stop.
+overflowing region is a tab stop; then a region whose content is wider than it, with a horizontal
+scrollbar.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -14,6 +15,12 @@ overflowing region is a tab stop.
 		id: index + 1,
 		text: `Item ${index + 1}: lorem ipsum dolor sit amet consectetur`
 	}));
+
+	const log = Array.from(
+		{ length: 3 },
+		(_, index) =>
+			`[server] tick ${index + 1}: ${'the line keeps going past the edge of the region, '.repeat(4)}`
+	).join('\n');
 </script>
 
 {#snippet list(count: number)}
@@ -58,5 +65,15 @@ overflowing region is a tab stop.
 				{@render list(2)}
 			</ScrollArea>
 		</div>
+	</Card>
+	<!-- A grid item grows to its content's width unless its minimum is 0. -->
+	<Card
+		class="min-w-0"
+		title="Wide content"
+		description="Content wider than the region scrolls sideways."
+	>
+		<ScrollArea class="h-24 rounded-xl border border-border p-4" label="Log">
+			<pre class="font-mono text-sm text-fg-2">{log}</pre>
+		</ScrollArea>
 	</Card>
 </div>
