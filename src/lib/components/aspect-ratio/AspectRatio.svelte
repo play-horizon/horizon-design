@@ -1,6 +1,8 @@
 <!--
 @component
-Keeps its content at a fixed width-to-height ratio.
+Keeps its content at a fixed width-to-height ratio. Content taller or wider than the frame is
+clipped to it (`overflow-hidden`), so a rounded frame rounds its content too; an `overflow-*`
+class undoes it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -25,7 +27,7 @@ Keeps its content at a fixed width-to-height ratio.
 
 <div
 	style="aspect-ratio: {ratio}"
-	class={cn('relative', className)}
+	class={cn('relative overflow-hidden', className)}
 	data-slot="aspect-ratio"
 	{...rest}
 >
