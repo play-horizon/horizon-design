@@ -8,8 +8,10 @@ the highlighted row rendered so `aria-activedescendant` always names an element.
 the dialog (the combobox registers no dismissable layer of its own), so it closes the palette at
 once. A press on the list is cancelled, so a click runs a command without taking the focus from
 the field. A command is highlighted whenever one can be: the first enabled one when the search
-changes, or when the one chosen is filtered out. The component is mounted each time the palette
-opens (the dialog unmounts its content on close), so every opening starts with an empty search.
+changes, or when the one chosen is filtered out. The line under the field turns primary, twice as
+thick, while the field has the focus: the field's focus indicator, as a text field keeps one. The
+rows are 30 px high, as menu items are. The component is mounted each time the palette opens (the
+dialog unmounts its content on close), so every opening starts with an empty search.
 -->
 <script lang="ts">
 	import { createListCollection, useCombobox } from '@ark-ui/svelte/combobox';
@@ -38,8 +40,8 @@ opens (the dialog unmounts its content on close), so every opening starts with a
 		emptyText: string;
 	} = $props();
 
-	const ROW_HEIGHT = 34;
-	const uid = $props.id();
+	const ROW_HEIGHT = 30;
+	const componentId = $props.id();
 	const filter = useFilter({ sensitivity: 'base' });
 	let query = $state('');
 	// The command the keyboard or the pointer moved to; null once Ark clears it (the search
@@ -62,7 +64,7 @@ opens (the dialog unmounts its content on close), so every opening starts with a
 	);
 
 	const combobox = useCombobox(() => ({
-		id: uid,
+		id: componentId,
 		collection,
 		open: results.length > 0,
 		inputValue: query,
@@ -90,16 +92,22 @@ opens (the dialog unmounts its content on close), so every opening starts with a
 	}));
 </script>
 
-<div class="flex h-9 items-center gap-2 px-2.5 text-muted [&_svg]:size-4">
-	<MingcuteSearchLine aria-hidden="true" />
-	<input
-		{...combobox().getInputProps()}
-		{placeholder}
-		aria-label={label}
-		class="min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-muted"
-	/>
+<div class="group/search">
+	<div class="flex h-9 items-center gap-2 px-2.5 text-muted [&_svg]:size-4">
+		<MingcuteSearchLine aria-hidden="true" />
+		<input
+			{...combobox().getInputProps()}
+			{placeholder}
+			aria-label={label}
+			class="min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-muted"
+		/>
+	</div>
+	<!-- Scaled rather than resized, so the list below never moves. -->
+	<div
+		class="-mx-1.5 mt-0.5 mb-1.5 h-px bg-border transition-colors group-focus-within/search:scale-y-200 group-focus-within/search:bg-primary"
+		data-slot="command-palette-search-line"
+	></div>
 </div>
-<div class="-mx-1.5 mt-0.5 mb-1.5 h-px bg-border"></div>
 <!-- Always in the page, so screen readers announce the text when it appears. -->
 <div role="status">
 	{#if results.length === 0}
@@ -124,7 +132,7 @@ opens (the dialog unmounts its content on close), so every opening starts with a
 			{...combobox().getItemProps({ item: command, persistFocus: true })}
 			aria-posinset={index + 1}
 			aria-setsize={results.length}
-			class="flex h-full cursor-default items-center gap-2.5 rounded-md px-3 text-sm text-fg-2 data-disabled:opacity-45 data-highlighted:bg-primary-subtle data-highlighted:text-fg"
+			class="flex h-full cursor-default items-center gap-2.5 rounded-md px-3 text-sm text-fg-2 data-disabled:opacity-50 data-highlighted:bg-primary-subtle data-highlighted:text-fg"
 		>
 			<span class="min-w-0 truncate">{command.label}</span>
 			{#if command.group}

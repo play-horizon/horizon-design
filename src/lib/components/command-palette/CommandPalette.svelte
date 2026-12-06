@@ -7,12 +7,15 @@ closes. The list is virtualised, so every command of the app can be in it. The a
 (`open`, bound) from its shortcut, passes its commands translated, and runs the chosen one in
 `onRun`, called once the palette has finished closing: the page is no longer inert, so a command
 can move the focus (such as into a rename field) and keeps it; a command that doesn't gets the
-focus back where it was before the palette opened.
+focus back where it was before the palette opened, without a focus ring when the command was
+clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disabled commands dimmed to
+0.5.
 -->
 <script lang="ts">
 	import { Dialog } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
+	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import PaletteSearch from './PaletteSearch.svelte';
 	import type { Command } from './filter';
 
@@ -46,8 +49,13 @@ focus back where it was before the palette opened.
 	// comes after the trap and the inert attributes are gone.
 	let chosen: Command | undefined;
 
+	// The search field keeps the focus while a command is clicked, and a text field always shows
+	// its ring, so the focus the dialog gives back would inherit it.
+	const focusReturn = new QuietFocusReturn();
+
 	function run(command: Command) {
 		chosen = command;
+		focusReturn.arm();
 		open = false;
 	}
 
@@ -58,16 +66,25 @@ focus back where it was before the palette opened.
 	}
 </script>
 
+<svelte:document
+	onpointerdowncapture={focusReturn.onpointerdown}
+	onkeydowncapture={focusReturn.onkeydown}
+	onfocusincapture={focusReturn.onfocusin}
+/>
+
 <Dialog.Root
 	{open}
-	onOpenChange={(details) => (open = details.open)}
+	onOpenChange={(details) => {
+		open = details.open;
+		if (!details.open) focusReturn.arm();
+	}}
 	{onExitComplete}
 	lazyMount
 	unmountOnExit
 >
 	<Portal>
 		<Dialog.Backdrop
-			class="fixed inset-0 z-60 bg-scrim/50 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
 		<Dialog.Positioner class="fixed inset-0 z-70 flex items-start justify-center px-4 pt-16">
 			<Dialog.Content
