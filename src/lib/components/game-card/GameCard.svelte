@@ -58,7 +58,12 @@ both themes.
 
 	const interactive = $derived(Boolean(href || onclick));
 	// The art (the whole card, for `feature`) lifts on hover only when the card leads somewhere.
-	const lift = $derived(interactive && 'group-hover:-translate-y-0.5 group-hover:shadow-md');
+	// The `feature` card is its own group, so it lifts by its own hover.
+	const lift = $derived.by(() => {
+		if (!interactive) return '';
+		if (variant === 'feature') return 'hover:-translate-y-0.5 hover:shadow-md';
+		return 'group-hover:-translate-y-0.5 group-hover:shadow-md';
+	});
 	// The link's ::after covers the card, so a click anywhere follows it; focus rings the card.
 	const stretched = cn(
 		'after:absolute after:inset-0 after:z-1 after:rounded-lg',

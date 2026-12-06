@@ -1,7 +1,8 @@
 /**
  * Browser tests of `GameCard`, on its docs page: a long name truncates inside a card that keeps
- * its width, in both variants, and the keyboard focus ring of a `feature` card is drawn around it
- * (its art clips itself, not the ring).
+ * its width, in both variants, the keyboard focus ring of a `feature` card is drawn around it
+ * (its art clips itself, not the ring), and a `feature` card that leads somewhere lifts 2 px under
+ * the pointer.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -11,6 +12,7 @@ import {
 	isNear,
 	openDocsPage,
 	pixelAt,
+	styleOf,
 	tokenRgb
 } from '../../../test/browser.js';
 
@@ -55,3 +57,11 @@ for (const theme of ['dark', 'light'] as const) {
 		expect(isNear(await pixelAt(page, box.x - 3, box.y + box.height / 2), primary)).toBe(true);
 	});
 }
+
+test('a feature card lifts 2 px under the pointer', async ({ page }) => {
+	await openDocsPage(page, 'game-card');
+	const card = page.getByTestId('long-names').locator('[data-variant=feature]');
+	expect(await styleOf(card, 'translate')).toBe('none');
+	await card.hover();
+	await expect.poll(() => styleOf(card, 'translate')).toBe('0px -2px');
+});

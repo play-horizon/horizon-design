@@ -443,6 +443,14 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.0.1
+
+3.1.0 adds the touch density, the focus-ring tokens, the focus lift, `focusRing` and `NavLink`;
+nothing changes for an app that doesn't opt in, but for these, which an app's tests may see:
+
+- **`GameCard`'s `feature` variant** lifts under the pointer, as its docs said it does: it never
+  did.
+
 ## Upgrading from 3.0.0
 
 3.0.1 changes what an app may see or test:
