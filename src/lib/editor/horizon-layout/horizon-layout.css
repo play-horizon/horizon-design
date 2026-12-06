@@ -1,7 +1,7 @@
 /*
- * horizon-layout 2.0.4's default theme (`src/lib/horizon-layout.css` at its tag v2.0.4), adapted to
+ * horizon-layout 2.1.1's default theme (`src/lib/horizon-layout.css` at its tag v2.1.1), adapted to
  * horizon-design. It keeps the library's rules, in its order, so that upgrading horizon-layout is a
- * diff of the library's new default theme against 2.0.4's, applied here, with these deliberate
+ * diff of the library's new default theme against 2.1.1's, applied here, with these deliberate
  * differences kept:
  *
  * - The `--hl-*` variables take horizon-design's tokens, set on the layout's root
@@ -14,8 +14,10 @@
  * - Tabs are square and full height, divided by a line on their right (no radius, no margins),
  *   spaced on whole pixels (`gap` 0.375rem, `padding` 0 0.6875rem), their titles unspaced; hovered,
  *   a tab takes `--hover`, and its text `--fg` (`--hl-muted-foreground`, the library's colour of a
- *   hovered tab, maps to it); the active tab is set in weight 600 and topped by a 2px `--primary`
- *   bar (`.horizon-layout-tabgroup__tab--active::after`); the focus ring is square. The library's
+ *   hovered tab, maps to it); the active tab is set in weight 600 (and so is the hidden copy of
+ *   every title, `.horizon-layout-tabgroup__tab-title::after`, which keeps a tab's width as it
+ *   becomes active) and topped by a 2px `--primary` bar
+ *   (`.horizon-layout-tabgroup__tab--active::after`); the focus ring is square. The library's
  *   light-theme tab rules (`.light .horizon-layout-tabgroup__tab…`) are dropped.
  * - The split ratio label has the small radius, the strong border and the small elevation, and no
  *   backdrop blur: its fill is opaque, and horizon-design blurs nothing by default.
@@ -300,6 +302,17 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-size: var(--text-xs);
+}
+
+/* A hidden copy of the title in the active tab's weight, with no height: a tab keeps its width
+   as it becomes active. Its empty alternative text keeps it out of the tab's name. */
+.horizon-layout-tabgroup__tab-title::after {
+	content: attr(data-text) / '';
+	display: block;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	font-weight: 600;
 }
 
 .horizon-layout-tabgroup__tab-controls {

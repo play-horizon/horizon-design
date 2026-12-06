@@ -3,7 +3,7 @@
 Docs: HorizonLayout. A playground over the layout's behaviour (resizing, dragging, the tab bar,
 the minimum sizes and depth, the toolbar controls) and the restore button's label, on a layout
 of two splits and a floating panel whose toolbars pop a view out or maximise it; then a layout
-showing a maximised view with its restore button.
+showing a maximised view under its bar: its title and its restore button.
 -->
 <script lang="ts">
 	import { Alert } from '#lib/components/alert/index.js';
@@ -85,6 +85,10 @@ showing a maximised view with its restore button.
 		['scene', { title: 'Scene', snippet: maximizedScenePanel }],
 		['console', { title: 'Console', snippet: maximizedConsolePanel }]
 	]);
+
+	/** A split's ratio as the docs site, in English, writes it: "40%". */
+	const formatRatio = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 })
+		.format;
 
 	/** Moves a view into a window of its own. */
 	function popOut(id: Id) {
@@ -245,15 +249,15 @@ showing a maximised view with its restore button.
 			<p class="mb-2.5 text-xs font-semibold text-muted">Progress</p>
 			<div class="space-y-2">
 				<div class="flex items-center gap-3">
-					<Progress value={72} class="flex-1" />
+					<Progress label="Build" hideLabel value={72} class="flex-1" />
 					<span class="w-7 text-xs text-muted tabular-nums">72%</span>
 				</div>
 				<div class="flex items-center gap-3">
-					<Progress value={40} class="flex-1" />
+					<Progress label="Export" hideLabel value={40} class="flex-1" />
 					<span class="w-7 text-xs text-muted tabular-nums">40%</span>
 				</div>
 				<div class="flex items-center gap-3">
-					<Progress value={91} class="flex-1" />
+					<Progress label="Upload" hideLabel value={91} class="flex-1" />
 					<span class="w-7 text-xs text-muted tabular-nums">91%</span>
 				</div>
 			</div>
@@ -322,6 +326,7 @@ showing a maximised view with its restore button.
 				<HorizonLayout
 					restoreLabel={values.restoreLabel}
 					translations={englishTranslations}
+					{formatRatio}
 					bind:config={layoutConfig}
 					views={layoutViews}
 					tabgroupControls={values.toolbar === 'none'
@@ -343,12 +348,13 @@ showing a maximised view with its restore button.
 	</Playground>
 	<Card
 		title="A maximised view"
-		description="While a view is maximised, the restore button at the top right brings back the layout; its label is its name and tooltip."
+		description="A maximised view shows under a bar with its title and the restore button, which brings back the layout; restoreLabel is the button's name and tooltip."
 	>
 		<div class="h-48">
 			<HorizonLayout
 				restoreLabel="Restore view"
 				translations={englishTranslations}
+				{formatRatio}
 				bind:config={maximizedConfig}
 				views={maximizedViews}
 			/>
