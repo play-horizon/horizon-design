@@ -1,14 +1,14 @@
 <!--
 @component
-Test fixture of `Toggle.svelte.test.ts`: an icon-only toggle inside a `Tooltip` with its name.
+Test fixture of `Toggle.svelte.test.ts`: a toggle inside a `Tooltip` that describes it.
 -->
 <script lang="ts">
 	import Tooltip from '../tooltip/Tooltip.svelte';
 	import Toggle from './Toggle.svelte';
 </script>
 
-<Tooltip content="Bold">
+<Tooltip content="Shows only the games with players online">
 	{#snippet trigger(props)}
-		<Toggle {...props} aria-label="Bold"><span aria-hidden="true">B</span></Toggle>
+		<Toggle {...props}>Online only</Toggle>
 	{/snippet}
 </Tooltip>
