@@ -4,8 +4,8 @@
  * system. The resolved theme is applied as `data-theme` on `<html>`; changing the mode crossfades
  * the whole page.
  *
- * Apps call `theme.initialize()` once in the root layout, and set `data-theme` before the first paint
- * with the inline script the README gives, so the page never flashes the other theme.
+ * Apps call `theme.initialize()` once in the root layout, and set `data-theme` before the first
+ * paint with the inline script the README gives, so the page never flashes the other theme.
  * @module
  */
 import { flushSync } from 'svelte';
