@@ -1,12 +1,13 @@
 <!--
 @component
-Docs: AlertDialog. A playground over every prop (its texts, the frosted surface, extra content,
-closing on Escape or on a click outside), then the solid and frosted dialogs, one with extra
-content, and one opened from the app's own button through `open`.
+Docs: AlertDialog. A playground over every prop (its texts, the label that names it without a
+title, the frosted surface, extra content, closing on Escape or on a click outside), then the solid
+and frosted dialogs, one with extra content, one with a long action label, one opened by an icon
+named by its `triggerLabel`, and one opened from the app's own button through `open`.
 -->
 <script lang="ts">
 	import { AlertDialog } from '#lib/components/alert-dialog/index.js';
-	import { Button, buttonVariants } from '#lib/components/button/index.js';
+	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import Playground from '../playground/Playground.svelte';
@@ -23,8 +24,10 @@ content, and one opened from the app's own button through `open`.
 
 <div class="grid gap-4">
 	<Playground
+		description="Without a title, label names the dialog."
 		controls={{
 			title: text('Delete this game?'),
+			label: text('Delete this game'),
 			description: text('Its places, assets and saves are deleted too. This cannot be undone.'),
 			cancelLabel: text('Cancel'),
 			actionLabel: text('Delete game'),
@@ -38,7 +41,7 @@ content, and one opened from the app's own button through `open`.
 			<AlertDialog
 				trigger={deleteTrigger}
 				triggerClass={buttonVariants({ variant: 'danger' })}
-				title={values.title}
+				{...values.title ? { title: values.title } : { label: values.label }}
 				description={values.description}
 				cancelLabel={values.cancelLabel}
 				actionLabel={values.actionLabel}
@@ -90,6 +93,27 @@ content, and one opened from the app's own button through `open`.
 					<li>Kofi Owusu</li>
 					<li>Lena Novak</li>
 				</ul>
+			</AlertDialog>
+			{#snippet longTrigger()}Long action{/snippet}
+			<AlertDialog
+				trigger={longTrigger}
+				triggerClass={buttonVariants()}
+				title="Delete the game?"
+				description="On a narrow window the buttons wrap, and so does a long label."
+				cancelLabel="Cancel"
+				actionLabel="Delete the game and every one of its saved worlds"
+				onAction={() => (confirmed = 'Delete the game and every one of its saved worlds')}
+			/>
+			<AlertDialog
+				triggerLabel="Delete the world"
+				triggerClass={iconButtonVariants({ variant: 'danger' })}
+				title="Delete the world?"
+				description="Its saves are deleted too."
+				cancelLabel="Cancel"
+				actionLabel="Delete world"
+				onAction={() => (confirmed = 'Delete world')}
+			>
+				{#snippet triggerIcon()}<MingcuteDelete2Line aria-hidden="true" />{/snippet}
 			</AlertDialog>
 			<Button onclick={() => (open = true)}>Opened by the app</Button>
 			<AlertDialog
