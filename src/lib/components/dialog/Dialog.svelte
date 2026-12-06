@@ -1,22 +1,45 @@
 <!--
 @component
 A modal dialog (Ark Dialog): a title, a description, the content and a footer, on the raised
-surface over a scrim; `closeLabel` names its close button and is its tooltip; `frosted` for a
-translucent surface.
+surface over a scrim; `closeLabel` names its close button (a small `IconButton`) and is its
+tooltip; `frosted` for a translucent surface. Without a `title`, `label` names it. Its trigger
+shows `trigger`, or an icon (`triggerIcon`) named by `triggerLabel`, its tooltip too. As it opens,
+it focuses the element marked `autofocus`, else its first field, else its content (never the close
+button). The footer, a band on the surface colour, wraps its buttons when they don't fit.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Dialog, type DialogOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
-	import Tooltip from '../tooltip/Tooltip.svelte';
-	import { setDialogContext } from './context';
+	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
+	import { overlayFooterClass } from '#lib/overlay/footer.js';
+	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
+	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import type { OverlayClose } from '#lib/overlay/close.js';
+	import IconButton from '../icon-button/IconButton.svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
+
+	/** What names the dialog: its title, or `label` when it has none. */
+	type Naming =
+		| {
+				/** The dialog's heading, which names it for assistive technology. */
+				title: string;
+				label?: undefined;
+		  }
+		| {
+				title?: undefined;
+				/** The dialog's accessible name, translated, when it has no title. */
+				label: string;
+		  };
 
 	let {
 		trigger,
+		triggerIcon,
+		triggerLabel,
 		triggerClass = '',
 		title,
+		label,
 		description,
 		children,
 		footer,
@@ -28,46 +51,45 @@ translucent surface.
 		onOpenChange,
 		ids: appIds,
 		...rest
-	}: {
-		/** The content of the button that opens the dialog; no trigger when unset. */
-		trigger?: Snippet;
-		/** Classes of the trigger button, such as `buttonVariants(…)`. */
-		triggerClass?: string;
-		/** The dialog's heading, which names it for assistive technology. */
-		title?: string;
-		/** A line under the title, which describes the dialog for assistive technology. */
-		description?: string;
-		/** The dialog's body. */
-		children?: Snippet;
-		/** The footer under the body, such as Cancel and a confirm button. */
-		footer?: Snippet;
-		/** Whether to show the close button at the top right. */
-		showClose?: boolean;
-		/** The close button's accessible name and tooltip, such as "Close". */
-		closeLabel: string;
-		/** A translucent, blurred surface: for overlays above busy content only. */
-		frosted?: boolean;
-		/** Classes merged onto the dialog's surface. */
-		class?: string;
-		/** Whether the dialog is open (bindable); unset, Ark's `defaultOpen` gives the first state. */
-		open?: boolean;
-		/** Called with the new state when the dialog opens or closes. */
-		onOpenChange?: (details: DialogOpenChangeDetails) => void;
-		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
-		ids?: ComponentProps<typeof Dialog.Root>['ids'];
-		/** Other props of Ark's `Dialog.Root`, such as `role="alertdialog"` or `onExitComplete`. */
-		[key: string]: unknown;
-	} = $props();
+	}: Naming &
+		OverlayTriggerContent &
+		OverlayClose & {
+			/** Classes of the trigger button, such as `buttonVariants(…)`. */
+			triggerClass?: string;
+			/** A line under the title, which describes the dialog for assistive technology. */
+			description?: string;
+			/** The dialog's body. */
+			children?: Snippet;
+			/** The footer under the body, such as Cancel and a confirm button. */
+			footer?: Snippet;
+			/** A translucent, blurred surface: for overlays above busy content only. */
+			frosted?: boolean;
+			/** Classes merged onto the dialog's surface. */
+			class?: string;
+			/** Whether the dialog is open (bindable); unset, Ark's `defaultOpen` gives the first state. */
+			open?: boolean;
+			/** Called with the new state when the dialog opens or closes. */
+			onOpenChange?: (details: DialogOpenChangeDetails) => void;
+			/** Ark's `ids`, merged with the ids the kit gives the trigger and the content, which win. */
+			ids?: ComponentProps<typeof Dialog.Root>['ids'];
+			/**
+			 * Other props of Ark's `Dialog.Root`, such as `onExitComplete`, or `initialFocusEl` to focus
+			 * another element first.
+			 */
+			[key: string]: unknown;
+		} = $props();
 
-	// The close button's id, shared by Ark's dialog (which focuses it first in an alert dialog) and
-	// its tooltip, which both find it by id.
-	const uid = $props.id();
-	const closeTriggerId = `${uid}-close`;
-	setDialogContext({ closeTriggerId });
+	// The trigger's id, shared by Ark's dialog and the trigger's tooltip, which both find it by id,
+	// and the content's, where the first focus is looked for.
+	const componentId = $props.id();
+	const triggerId = `${componentId}-trigger`;
+	const contentId = `${componentId}-content`;
 </script>
 
 <Dialog.Root
-	ids={{ ...appIds, closeTrigger: closeTriggerId }}
+	ids={{ ...appIds, trigger: triggerId, content: contentId }}
+	initialFocusEl={firstFieldOrContent(contentId)}
+	aria-label={title ? undefined : label}
 	{open}
 	onOpenChange={(details) => {
 		open = details.open;
@@ -75,11 +97,15 @@ translucent surface.
 	}}
 	{...rest}
 >
-	{#if trigger}
-		<Dialog.Trigger class={triggerClass || undefined} data-slot="dialog-trigger">
-			{@render trigger()}
-		</Dialog.Trigger>
-	{/if}
+	<OverlayTrigger
+		part={Dialog.Trigger}
+		{triggerId}
+		class={triggerClass}
+		dataSlot="dialog-trigger"
+		{trigger}
+		{triggerIcon}
+		{triggerLabel}
+	/>
 	<Portal>
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
@@ -87,25 +113,28 @@ translucent surface.
 		<Dialog.Positioner class="fixed inset-0 z-70 flex items-center justify-center p-4">
 			<Dialog.Content
 				class={cn(
-					'relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+					'relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}
 				data-slot="dialog-content"
 			>
-				{#if showClose}
-					<Tooltip content={closeLabel} triggerId={closeTriggerId}>
-						{#snippet trigger(props)}
-							<Dialog.CloseTrigger
-								{...props}
-								class="absolute top-3.5 right-3.5 inline-flex size-7 items-center justify-center rounded-md text-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-primary"
-								aria-label={closeLabel}
+				<!-- The close button is centred on the title's first line: the header's 16 px padding plus
+				     half the title's 24.6 px line, less half the 26 px button. -->
+				{#if showClose && closeLabel !== undefined}
+					<Dialog.CloseTrigger>
+						{#snippet asChild(props)}
+							<IconButton
+								{...props()}
+								label={closeLabel}
+								size="sm"
+								class="absolute top-4 right-4 text-muted"
 								data-slot="dialog-close"
 							>
-								<MingcuteCloseLine class="size-4" aria-hidden="true" />
-							</Dialog.CloseTrigger>
+								<MingcuteCloseLine aria-hidden="true" />
+							</IconButton>
 						{/snippet}
-					</Tooltip>
+					</Dialog.CloseTrigger>
 				{/if}
 				{#if title || description}
 					<div class="flex flex-col gap-1 px-4.5 pt-4 pr-12 pb-3" data-slot="dialog-header">
@@ -127,10 +156,7 @@ translucent surface.
 					</div>
 				{/if}
 				{#if footer}
-					<div
-						class="flex items-center justify-end gap-2 border-t border-border bg-surface px-4.5 py-3"
-						data-slot="dialog-footer"
-					>
+					<div class={cn(overlayFooterClass, 'px-4.5')} data-slot="dialog-footer">
 						{@render footer()}
 					</div>
 				{/if}

@@ -1,14 +1,18 @@
 <!--
 @component
-Docs: Dialog. A playground over its texts, parts and closing behaviour, then a confirmation
-dialog, a dialog opened from outside (`bind:open`), the icon form of `DialogClose`, and a frosted
-dialog over game art.
+Docs: Dialog. A playground over its texts (and the label that names it without a title), parts and
+closing behaviour, then a confirmation dialog, one whose footer wraps, a dialog opened by an icon
+trigger, one that focuses its first field, a dialog opened from outside (`bind:open`), the icon
+form of `DialogClose`, and a frosted dialog over game art.
 -->
 <script lang="ts">
-	import { Button, buttonVariants } from '#lib/components/button/index.js';
+	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { Dialog, DialogClose } from '#lib/components/dialog/index.js';
+	import { Field } from '#lib/components/field/index.js';
+	import { Input } from '#lib/components/input/index.js';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
+	import MingcuteSettings3Line from '~icons/mingcute/settings-3-line';
 	import MingcuteWindowsLine from '~icons/mingcute/windows-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
@@ -19,9 +23,10 @@ dialog over game art.
 
 <div class="grid gap-4">
 	<Playground
-		description="Open the dialog after changing a control."
+		description="Open the dialog after changing a control. Without a title, label names the dialog."
 		controls={{
 			title: text('Leave the game?'),
+			label: text('Leave the game'),
 			description: text('Your progress since the last checkpoint is lost.'),
 			closeLabel: text('Close'),
 			showClose: boolean(true),
@@ -43,7 +48,7 @@ dialog over game art.
 				<DialogClose class={buttonVariants({ variant: 'danger' })}>Leave</DialogClose>
 			{/snippet}
 			<Dialog
-				title={values.title}
+				{...values.title ? { title: values.title } : { label: values.label }}
 				description={values.description}
 				closeLabel={values.closeLabel}
 				showClose={values.showClose}
@@ -87,6 +92,59 @@ dialog over game art.
 		</Dialog>
 	</Card>
 	<Card
+		title="Long footer"
+		description="On a narrow window the footer's buttons wrap onto another line."
+	>
+		<Dialog
+			closeLabel="Close"
+			title="Delete the game?"
+			triggerClass={buttonVariants({ variant: 'default' })}
+		>
+			{#snippet trigger()}Long footer{/snippet}
+			<p class="text-sm text-muted">Every player loses their saved worlds.</p>
+			{#snippet footer()}
+				<DialogClose class={buttonVariants({ variant: 'default' })}>Cancel</DialogClose>
+				<Button variant="danger-solid">Delete the game and all of its saved worlds</Button>
+			{/snippet}
+		</Dialog>
+	</Card>
+	<Card
+		title="Icon trigger"
+		description="triggerIcon with triggerLabel, required: the button's name and its tooltip."
+	>
+		<Dialog
+			closeLabel="Close"
+			title="Game settings"
+			description="Changes apply at once."
+			triggerLabel="Game settings"
+			triggerClass={iconButtonVariants({ variant: 'default' })}
+		>
+			{#snippet triggerIcon()}
+				<MingcuteSettings3Line aria-hidden="true" />
+			{/snippet}
+			<p class="text-sm text-muted">Sound, graphics and controls.</p>
+		</Dialog>
+	</Card>
+	<Card
+		title="First focus"
+		description="Opened, the dialog focuses its first field (else its content), never the close button."
+	>
+		<Dialog
+			closeLabel="Close"
+			title="Rename the game"
+			triggerClass={buttonVariants({ variant: 'default' })}
+		>
+			{#snippet trigger()}Rename{/snippet}
+			<Field label="Name">
+				<Input value="Neon Drift" />
+			</Field>
+			{#snippet footer()}
+				<DialogClose class={buttonVariants({ variant: 'default' })}>Cancel</DialogClose>
+				<DialogClose class={buttonVariants({ variant: 'primary' })}>Rename</DialogClose>
+			{/snippet}
+		</Dialog>
+	</Card>
+	<Card
 		title="Opened from outside"
 		description="No trigger: the app opens it with bind:open, here from a button."
 	>
@@ -100,10 +158,9 @@ dialog over game art.
 	</Card>
 	<Card
 		title="Its own close button"
-		description="showClose off, with DialogClose's icon form placed in the body: its label is its name and tooltip."
+		description="showClose off, which needs no closeLabel, with DialogClose's icon form placed in the body: its label is its name and tooltip."
 	>
 		<Dialog
-			closeLabel="Close"
 			showClose={false}
 			title="Controls"
 			triggerClass={buttonVariants({ variant: 'default' })}
