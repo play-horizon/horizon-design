@@ -1,8 +1,8 @@
 /**
  * Browser tests of `GameCard`, on its docs page: a long name truncates inside a card that keeps
  * its width, in both variants, the keyboard focus ring of a `feature` card is drawn around it
- * (its art clips itself, not the ring), and a `feature` card that leads somewhere lifts 2 px under
- * the pointer.
+ * (its art clips itself, not the ring), and a card that leads somewhere lifts its art (the whole
+ * card, for `feature`) 2 px under the pointer and under the keyboard's focus alike.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -58,10 +58,22 @@ for (const theme of ['dark', 'light'] as const) {
 	});
 }
 
-test('a feature card lifts 2 px under the pointer', async ({ page }) => {
-	await openDocsPage(page, 'game-card');
-	const card = page.getByTestId('long-names').locator('[data-variant=feature]');
-	expect(await styleOf(card, 'translate')).toBe('none');
-	await card.hover();
-	await expect.poll(() => styleOf(card, 'translate')).toBe('0px -2px');
-});
+for (const variant of ['default', 'feature'] as const) {
+	test(`a ${variant} card lifts 2 px under the pointer and the keyboard's focus`, async ({
+		page
+	}) => {
+		await openDocsPage(page, 'game-card');
+		const card = page.getByTestId('long-names').locator(`[data-variant=${variant}]`);
+		const lifted = variant === 'feature' ? card : card.locator('[data-slot=game-card-art]');
+		const name = card.getByRole('button', { name: /^The extraordinarily long adventure/ });
+		expect(await styleOf(lifted, 'translate')).toBe('none');
+		await card.hover();
+		await expect.poll(() => styleOf(lifted, 'translate')).toBe('0px -2px');
+		await page.mouse.move(0, 0);
+		await expect.poll(() => styleOf(lifted, 'translate')).toBe('none');
+		await page.keyboard.press('Shift');
+		await name.focus();
+		expect(await name.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+		expect(await styleOf(lifted, 'translate')).toBe('0px -2px');
+	});
+}

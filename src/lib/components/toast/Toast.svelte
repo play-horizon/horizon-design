@@ -3,8 +3,8 @@
 One toast message: an info, success, warning or error tint (or, while loading, a neutral one with
 a spinner), a title, a description and a close button (a small `IconButton`, on the title's first
 line) named by `closeLabel`, its tooltip and its accessible name. Where the pointer can hover, the
-close button shows while the toast is hovered or the button has the keyboard focus; on a touch
-screen it always shows.
+close button shows while the toast is hovered or holds the focus (its button's, or an action's);
+on a touch screen it always shows.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -90,7 +90,7 @@ screen it always shows.
 				{...props()}
 				label={closeLabel}
 				size="sm"
-				class="absolute top-3 right-3 text-muted transition-[color,opacity] group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+				class="absolute top-3 right-3 text-muted transition-[color,opacity] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
 				data-slot="toast-close"
 			>
 				<MingcuteCloseLine aria-hidden="true" />

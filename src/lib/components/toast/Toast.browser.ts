@@ -1,8 +1,8 @@
 /**
  * Browser tests of `Toast` and `Toaster`, on the Toast docs page: a toast fits a narrow window,
  * its title has normal letter spacing and line height, its close button, the overlays' 26 px one on
- * the title's line, shows in the muted text colour at full opacity while the toast is hovered, and
- * always on a touch screen.
+ * the title's line, shows in the muted text colour at full opacity while the toast is hovered or
+ * holds the keyboard's focus, and always on a touch screen.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -48,6 +48,16 @@ test('hovered, its close button shows at full opacity in the muted colour', asyn
 	);
 	expect(await styleOf(close, 'color')).toBe(muted);
 	await expectCloseOnTitle(close, toast.getByText('Connection lost'));
+});
+
+test("its close button shows while it has the keyboard's focus", async ({ page }) => {
+	const toast = await showLastingToast(page);
+	const close = toast.getByRole('button', { name: 'Close' });
+	expect(await styleOf(close, 'opacity')).toBe('0');
+	await page.keyboard.press('Shift');
+	await close.focus();
+	expect(await close.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+	expect(await styleOf(close, 'opacity')).toBe('1');
 });
 
 test.describe('on a touch screen', () => {

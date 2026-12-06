@@ -238,6 +238,18 @@ controls with their own ring) and a focused card (`GameCard`, `ThumbCard`, `Asse
 neighbours; `focus-lift:` is the Tailwind variant of an element under it. Without the attribute
 the kit sets no `scale` on focus, so a component's own (a swatch's zoom under the pointer) stays.
 
+A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
+colour) shows under the keyboard's focus too.
+
+## Hover and focus
+
+On a TV there is no pointer, so the kit reveals nothing on hover alone: everything shown on hover
+also shows on keyboard focus (a toast's close button while the toast holds the focus, a split
+handle's line, a card's lift and its title's colour), a component whose only label is a tooltip
+(`IconButton`, `IconToggle`, a collapsed `Sidebar`'s entries, the icon-only triggers) opens it on
+keyboard focus, and `HoverCard` opens on focus too. A test checks every component's classes for a
+hover-only reveal.
+
 ## Text
 
 Components hold no interface text of their own: every label, placeholder and accessible name is a
@@ -495,7 +507,10 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
 nothing changes for an app that doesn't opt in, but for these, which an app's tests may see:
 
 - **`GameCard`'s `feature` variant** lifts under the pointer, as its docs said it does: it never
-  did.
+  did. An interactive `GameCard` and `ThumbCard` also take their look under the pointer (the lift;
+  the border, shadow and title colour) while they hold the keyboard's focus.
+- **`ToastItem`'s close button** shows while the focus is anywhere in the toast, not only on the
+  button.
 - **The ring classes** of the components read the ring tokens
   (`focus-visible:ring-[length:var(--focus-ring-width)]` where they had `focus-visible:ring-2`),
   with the same 2 px values.
