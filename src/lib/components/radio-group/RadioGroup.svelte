@@ -2,9 +2,10 @@
 @component
 A group of radio buttons to choose one option (Ark RadioGroup): from `items`, or Ark's
 `RadioGroup.Item` parts in `children`. `value` binds the chosen option; without it, Ark's
-`defaultValue` sets the first one. Without `label`, name the group with an `aria-label`. Ark's
-`orientation="horizontal"` lays the options out in a row, and its `invalid` turns the circles
-danger.
+`defaultValue` sets the first one. The group's name is required: its visible `label`, or an
+`aria-label` when it shows none. Under the pointer, an unchosen circle's border turns stronger.
+Ark's `orientation="horizontal"` lays the options out in a row, and its `invalid` turns the circles
+danger. Each circle is centred on its label's first line, so a label that wraps keeps it at its top.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -16,10 +17,42 @@ danger.
 
 	type SizeConfig = { control: string; dot: string; label: string };
 
+	// An option's text size is set on the option, so its circle's `1lh` is the label's line height:
+	// the top margin centres the circle on the label's first line.
 	const sizes: Record<'sm' | 'md' | 'lg', SizeConfig> = {
-		sm: { control: 'size-3.5', dot: 'size-1.5', label: 'text-xs' },
-		md: { control: 'size-4', dot: 'size-2', label: 'text-sm' },
-		lg: { control: 'size-5', dot: 'size-2.5', label: 'text-base' }
+		sm: { control: 'size-3.5 mt-[calc((1lh-0.875rem)/2)]', dot: 'size-1.5', label: 'text-xs' },
+		md: { control: 'size-4 mt-[calc((1lh-1rem)/2)]', dot: 'size-2', label: 'text-sm' },
+		lg: { control: 'size-5 mt-[calc((1lh-1.25rem)/2)]', dot: 'size-2.5', label: 'text-base' }
+	};
+
+	/** The group's name: its visible label, or an `aria-label` when it shows none. */
+	type Name =
+		| {
+				/** The group's label, which names it. */
+				label: string;
+				'aria-label'?: never;
+		  }
+		| {
+				/** The group's name, for assistive technology, when it shows no label. */
+				'aria-label': string;
+				label?: never;
+		  };
+
+	type Props = Name & {
+		/** Classes added to the group. */
+		class?: string;
+		/** The size of the circles and of the text. */
+		size?: 'sm' | 'md' | 'lg';
+		/** The options; without them, `children` renders Ark's parts. */
+		items?: Item[];
+		/** Ark's `RadioGroup.Item` parts, used when there are no `items`. */
+		children?: Snippet;
+		/** The chosen option's value; `null` when none is. */
+		value?: string | null;
+		/** Called on every change of the value, after `value` is updated. */
+		onValueChange?: (details: RadioGroupValueChangeDetails) => void;
+		/** Other props of Ark's `RadioGroup.Root`. */
+		[key: string]: unknown;
 	};
 
 	let {
@@ -31,30 +64,13 @@ danger.
 		value = $bindable(),
 		onValueChange,
 		...rest
-	}: {
-		/** Classes added to the group. */
-		class?: string;
-		/** The size of the circles and of the text. */
-		size?: 'sm' | 'md' | 'lg';
-		/** The group's label, which names it. */
-		label?: string;
-		/** The options; without them, `children` renders Ark's parts. */
-		items?: Item[];
-		/** Ark's `RadioGroup.Item` parts, used when there are no `items`. */
-		children?: Snippet;
-		/** The chosen option's value; `null` when none is. */
-		value?: string | null;
-		/** Called on every change of the value, after `value` is updated. */
-		onValueChange?: (details: RadioGroupValueChangeDetails) => void;
-		/** Other props of Ark's `RadioGroup.Root`. */
-		[key: string]: unknown;
-	} = $props();
+	}: Props = $props();
 
 	const sizeClasses = $derived(sizes[size]);
 </script>
 
 <RadioGroup.Root
-	class={cn('group/radio-group flex flex-col gap-3', className)}
+	class={cn('group/radio-group flex flex-col gap-1.5', className)}
 	data-slot="radio-group"
 	{value}
 	onValueChange={(details) => {
@@ -64,10 +80,7 @@ danger.
 	{...rest}
 >
 	{#if label}
-		<RadioGroup.Label
-			class={cn('leading-none font-medium', sizeClasses.label)}
-			data-slot="radio-group-label"
-		>
+		<RadioGroup.Label class={cn('font-medium', sizeClasses.label)} data-slot="radio-group-label">
 			{label}
 		</RadioGroup.Label>
 	{/if}
@@ -79,12 +92,15 @@ danger.
 				<RadioGroup.Item
 					value={item.value}
 					disabled={item.disabled}
-					class="flex items-center gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50"
+					class={cn(
+						'flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50',
+						sizeClasses.label
+					)}
 					data-slot="radio-group-item"
 				>
 					<RadioGroup.ItemControl
 						class={cn(
-							'group relative aspect-square rounded-full border border-border bg-sunken transition-colors outline-none data-focus-visible:ring-2 data-focus-visible:ring-primary data-focus-visible:ring-offset-2 data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger',
+							'group relative aspect-square rounded-full border border-border bg-sunken transition-colors outline-none data-focus-visible:ring-2 data-focus-visible:ring-primary data-focus-visible:ring-offset-2 data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-border-strong',
 							sizeClasses.control
 						)}
 					>
@@ -96,7 +112,7 @@ danger.
 						></div>
 					</RadioGroup.ItemControl>
 					{#if typeof item.label === 'string'}
-						<span class={sizeClasses.label}>{item.label}</span>
+						<span>{item.label}</span>
 					{:else}
 						{@render item.label()}
 					{/if}
