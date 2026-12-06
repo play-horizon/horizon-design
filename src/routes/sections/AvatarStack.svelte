@@ -2,7 +2,8 @@
 @component
 Docs: AvatarStack. A playground over every prop (how many people, how many are shown, the size,
 the group's name), then every size side by side and stacks below, at and over their `max`, the
-last with an overflow chip whose text the app formats.
+last with an overflow chip whose text the app formats. Each person is named in a tooltip under the
+pointer.
 -->
 <script lang="ts">
 	import { AvatarStack, type StackPerson } from '#lib/components/avatar-stack/index.js';
@@ -13,9 +14,9 @@ last with an overflow chip whose text the app formats.
 
 	const crowd: StackPerson[] = [
 		...people,
-		{ id: 'mei', name: 'Mei Chen', initials: 'MC' },
-		{ id: 'omar', name: 'Omar Haddad', initials: 'OH' },
-		{ id: 'ines', name: 'Inès Duval', initials: 'ID' }
+		{ id: 'mei-chen', name: 'Mei Chen', initials: 'MC' },
+		{ id: 'omar-haddad', name: 'Omar Haddad', initials: 'OH' },
+		{ id: 'ines-duval', name: 'Inès Duval', initials: 'ID' }
 	];
 	const sizes = ['xs', 'sm', 'md'] as const;
 	const plus = (hidden: number) => `+${hidden}`;

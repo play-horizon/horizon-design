@@ -1,16 +1,17 @@
 <!--
 @component
-A row of overlapping avatars, such as who is editing a game now. Up to `max` people are shown,
-each ringed with the surface colour; the others are summed up in a last chip whose text the app
-gives (`overflowText(3)` → `+3`). The group's accessible name (`label`) says what the people are,
-and each avatar's image is named after its person.
+A row of overlapping avatars, such as who is editing a game now. Up to `max` people are shown
+(at least one), each ringed with the surface colour, coloured from their `id` and named in a
+tooltip under the pointer; the others are summed up in a last chip whose text the app gives
+(`overflowText(3)` → `+3`). The group's accessible name (`label`) says what the people are, and
+each avatar's image is named after its person.
 -->
 <script lang="ts" module>
 	import type { AvatarTone } from '../avatar/tone';
 
 	/** One person of the stack. */
 	export interface StackPerson {
-		/** A stable, unique id. */
+		/** A stable, unique id, such as their account's: it also picks their avatar's colour. */
 		id: string;
 		/** The person's name, the avatar's accessible name. */
 		name: string;
@@ -18,7 +19,7 @@ and each avatar's image is named after its person.
 		src?: string;
 		/** The initials shown without an image. */
 		initials: string;
-		/** The disc's colour; picked from the initials when unset. */
+		/** The disc's colour; picked from `id` when unset. */
 		tone?: AvatarTone;
 	}
 </script>
@@ -26,6 +27,7 @@ and each avatar's image is named after its person.
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
 	import Avatar from '../avatar/Avatar.svelte';
+	import Tooltip from '../tooltip/Tooltip.svelte';
 
 	let {
 		people,
@@ -37,7 +39,7 @@ and each avatar's image is named after its person.
 	}: {
 		/** The people, in the order they are shown. */
 		people: readonly StackPerson[];
-		/** How many avatars are shown before the overflow chip. */
+		/** How many avatars are shown before the overflow chip; at least one is. */
 		max?: number;
 		/** The avatars' size. */
 		size?: 'xs' | 'sm' | 'md';
@@ -49,8 +51,13 @@ and each avatar's image is named after its person.
 		class?: string;
 	} = $props();
 
-	const shown = $derived(people.slice(0, max));
+	const shown = $derived(people.slice(0, Math.max(1, Math.floor(max))));
 	const hidden = $derived(people.length - shown.length);
+
+	// Each avatar's 2 px ring covers the edge of the one before, and from sm on the avatars
+	// overlap too (by 2 and 4 px), so two wide initials (RM) stay clear of the next avatar at
+	// every size: at xs they fill all but the 2 px the ring covers.
+	const overlaps = { xs: '', sm: '-ml-0.5', md: '-ml-1' };
 
 	const chipSizes = {
 		xs: 'h-4.5 min-w-4.5 text-[0.5rem]',
@@ -66,22 +73,35 @@ and each avatar's image is named after its person.
 	data-slot="avatar-stack"
 >
 	{#each shown as person (person.id)}
-		<Avatar
-			src={person.src}
-			alt={person.name}
-			fallback={person.initials}
-			tone={person.tone}
-			{size}
-			title={person.name}
-			class="-ml-1 ring-2 ring-surface first:ml-0"
-		/>
+		<Tooltip content={person.name}>
+			{#snippet trigger(props)}
+				<span
+					{...props}
+					class={cn('flex first:ml-0', overlaps[size])}
+					data-slot="avatar-stack-item"
+				>
+					<Avatar
+						src={person.src}
+						alt={person.name}
+						fallback={person.initials}
+						personId={person.id}
+						tone={person.tone}
+						{size}
+						class="ring-2 ring-surface"
+					/>
+				</span>
+			{/snippet}
+		</Tooltip>
 	{/each}
 	{#if hidden > 0}
+		<!-- Positioned like the avatars, so it is drawn over the one before it, as they are. -->
 		<span
 			class={cn(
-				'-ml-1 inline-grid place-items-center rounded-full bg-active px-1 font-bold text-fg-2 ring-2 ring-surface',
+				'relative inline-grid place-items-center rounded-full bg-active px-1.5 font-bold whitespace-nowrap text-fg-2 ring-2 ring-surface',
+				overlaps[size],
 				chipSizes[size]
 			)}
+			data-slot="avatar-stack-overflow"
 		>
 			{overflowText(hidden)}
 		</span>
