@@ -25,3 +25,7 @@ vite.config.ts.timestamp-*
 
 # Token outputs, generated when the library is built (scripts/tokens/generate.ts)
 /src/lib/generated
+
+# Browser tests (Playwright)
+/test-results
+/playwright-report
