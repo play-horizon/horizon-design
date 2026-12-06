@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: PlayerCount. A playground over every prop, then the inline and overlay variants, each live
-and idle.
+and idle, and a long inline label wrapping in a narrow column.
 -->
 <script lang="ts">
 	import { PlayerCount } from '#lib/components/player-count/index.js';
@@ -40,6 +40,11 @@ and idle.
 		<div class="flex flex-wrap gap-6">
 			<PlayerCount count="988" label="playing now" />
 			<PlayerCount count="0" label="playing now" live={false} />
+		</div>
+	</Card>
+	<Card title="A long label" description="Inline, it wraps, the dot on its first line.">
+		<div class="w-40" data-testid="long-label">
+			<PlayerCount count="12,480" label="people playing in this world right now" />
 		</div>
 	</Card>
 	<Card title="Over art">
