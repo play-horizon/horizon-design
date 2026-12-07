@@ -256,14 +256,16 @@ and game controllers. Without it, nothing changes.
 - A control that keeps a smaller look keeps it, and its **hit area** grows to 48 px instead: an
   `xs` button, a checkbox, a radio, a switch, a star, a swatch, a tag, a calendar cell, a
   carousel's arrow, a field's own button. Its label, when it has one, is part of its target, and a
-  checkbox, radio or switch row is 48 px tall.
+  checkbox, radio or switch row is 48 px tall. Its focus ring stays around what is drawn, not
+  around the hit area.
 - Rows grow to 48 px: menu, select, combobox and listbox options, `Item`, `Collapsible`'s
   trigger, and `VirtualTree`'s and `CommandPalette`'s rows (whatever `itemHeight` says).
 - Some components lay themselves out for touch: `NumberInput`'s buttons sit side by side, each
   48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
   along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
   and `ColorPicker`'s swatches and sliders are spaced so their hit areas don't overlap;
-  `Calendar` and `DatePicker` cells are 48 px. A press on an `Input`'s or a
+  `Calendar` and `DatePicker` cells are 48 px; `ThemeSwitch`'s buttons are 48 px (three 48 px
+  targets side by side can't fit in its usual width). A press on an `Input`'s or a
   `NumberInput`'s frame, around the text, focuses the text, at any density.
 
 `data-density="tv"` is the touch density for a screen read from afar, whose app raises the root
@@ -292,6 +294,12 @@ apply();
 tv.addEventListener('change', apply);
 coarse.addEventListener('change', apply);
 ```
+
+A density on one element applies to that element too, so a single control can take it, such as a
+`Switch` shown alone where the rest of the page keeps the default density:
+`<Switch data-density="touch" aria-label="Sound" />`. Every component that passes its other
+attributes to its root takes it this way (`Switch`, `Checkbox`, `RadioGroup`, `ThemeSwitch`,
+`Button`, `IconButton`…).
 
 An app's own elements follow it with three tools of the stylesheet:
 
@@ -608,9 +616,10 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   30 px, `ToggleGroup`'s and `VoteButtons`' items 22 px, `ThemeSwitch`'s buttons 22 px at `md` and
   18 px at `sm`), and their tracks a few pixels wider.
 
-It also adds the tv density (`data-density="tv"`, see [Touch densities](#touch-densities)), the
-`touch-target` spacing value, and `HoverCard`'s `asTrigger`, for an element of the app's own as its
-trigger. The components' touch layouts read `--spacing-touch-target` where they had `3rem`
+It also adds `ThemeSwitch`'s other attributes (such as a `data-density` of its own), the tv
+density (`data-density="tv"`, see [Touch densities](#touch-densities)), the `touch-target` spacing
+value, and `HoverCard`'s `asTrigger`, for an element of the app's own as its trigger. The
+components' touch layouts read `--spacing-touch-target` where they had `3rem`
 (`touch:min-h-touch-target` where they had `touch:min-h-12`), with the same value under the touch
 density. The README's "Touch density" section is now "Touch densities" (`#touch-densities`).
 

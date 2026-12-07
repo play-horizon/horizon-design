@@ -3,7 +3,8 @@
  * control scale says, the buttons sit 4 px inside it, the track, the thumb and the buttons are
  * fully round, and the thumb sits on the chosen button; the track is sunken and the thumb a
  * surface, the look of every segmented track, and a button the keyboard reaches draws the kit's
- * control ring.
+ * control ring; a switch alone under the touch density (on itself) has 48 px buttons, each a
+ * target of its own, with the ring around the button.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -15,7 +16,8 @@ import {
 	isNear,
 	openDocsPage,
 	styleOf,
-	tokenRgb
+	tokenRgb,
+	undersizedTargets
 } from '../../../test/browser.js';
 
 /** The control scale's height of each size, in pixels (scale.css), in the "Sizes" card's order. */
@@ -84,4 +86,27 @@ test('a sunken track, a surface thumb and the control ring', async ({ page }) =>
 	await page.keyboard.press('Shift+Tab');
 	await expect(system).toBeFocused();
 	expect(await hasControlRing(system)).toBe(true);
+});
+
+test('a switch alone under the touch density has 48 px buttons, each its own target', async ({
+	page
+}) => {
+	await openDocsPage(page, 'theme-switch');
+	const sizes = cardTitled(page, 'Sizes');
+	const track = cardTitled(page, '48 px targets').locator('[data-slot=theme-switch]');
+	// Without the density, the switches' buttons are smaller than 48 px.
+	expect(await undersizedTargets(sizes)).not.toEqual([]);
+	expect(await undersizedTargets(track)).toEqual([]);
+	// 48 px buttons in the track's 1 px border and 3 px padding.
+	expect((await boxOf(track)).height).toBe(56);
+	const buttons = await track.getByRole('button').all();
+	for (const button of buttons) {
+		const box = await boxOf(button);
+		expect([box.width, box.height]).toEqual([48, 48]);
+	}
+	// From the last button of the card before, the `sm` switch's Light.
+	await sizes.getByRole('button', { name: 'Light' }).last().focus();
+	await page.keyboard.press('Tab');
+	await expect(buttons[0]).toBeFocused();
+	expect(await hasControlRing(buttons[0])).toBe(true);
 });

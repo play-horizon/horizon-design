@@ -2,8 +2,8 @@
 @component
 Docs: Switch. A playground over every prop, then every size in both variants, with and without
 thumb icons (sized and centred by the switch), and the disabled states, then the invalid state and
-labels long enough to wrap, the track on their first line, and a switch shown alone, named by its
-`aria-label`.
+labels long enough to wrap, the track on their first line, a switch shown alone, named by its
+`aria-label`, and one alone under the touch density, a 48 px target.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -84,5 +84,11 @@ labels long enough to wrap, the track on their first line, and a switch shown al
 	</Card>
 	<Card title="Alone" description="Without a label, an aria-label names the switch.">
 		<Switch aria-label="Sound" checkedContent={on} uncheckedContent={off} />
+	</Card>
+	<Card
+		title="A 48 px target"
+		description="With data-density set to touch on the switch alone, its target is 48 × 48 px, its look and its focus ring unchanged."
+	>
+		<Switch data-density="touch" aria-label="Music" />
 	</Card>
 </div>

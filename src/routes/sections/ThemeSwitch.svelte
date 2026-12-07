@@ -1,7 +1,7 @@
 <!--
 @component
-Docs: ThemeSwitch. A playground over every prop, and both sizes: the round thumb slides to the
-chosen mode, and each button's tooltip names it.
+Docs: ThemeSwitch. A playground over every prop, both sizes (the round thumb slides to the chosen
+mode, and each button's tooltip names it), and a switch under the touch density alone.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -28,5 +28,11 @@ chosen mode, and each button's tooltip names it.
 			<ThemeSwitch {labels} />
 			<ThemeSwitch size="sm" {labels} />
 		</div>
+	</Card>
+	<Card
+		title="48 px targets"
+		description="With data-density set to touch on the switch alone, each button is 48 px, as three 48 px targets need."
+	>
+		<ThemeSwitch data-density="touch" {labels} />
 	</Card>
 </div>

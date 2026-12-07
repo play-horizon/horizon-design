@@ -41,7 +41,8 @@ mode, both for assistive technology and in each button's tooltip; the app passes
 		labels,
 		size = 'md',
 		tooltipSide = 'bottom',
-		class: className = ''
+		class: className = '',
+		...rest
 	}: {
 		/** The names of the group and of each mode, translated. */
 		labels: ThemeSwitchLabels;
@@ -51,6 +52,11 @@ mode, both for assistive technology and in each button's tooltip; the app passes
 		tooltipSide?: 'top' | 'bottom' | 'left' | 'right';
 		/** Classes merged onto the `<div>`. */
 		class?: string;
+		/**
+		 * Other attributes of the `<div>`, such as `data-density="touch"`, which gives this switch
+		 * alone the touch density's 48 px targets.
+		 */
+		[key: string]: unknown;
 	} = $props();
 
 	const modes = [
@@ -83,6 +89,7 @@ mode, both for assistive technology and in each button's tooltip; the app passes
 </script>
 
 <div
+	{...rest}
 	role="group"
 	aria-label={labels.group}
 	class={cn(
