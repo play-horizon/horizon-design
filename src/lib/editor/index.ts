@@ -1,7 +1,8 @@
 /**
  * `horizon-design/editor`: the editor kit, the components of a game editor's window, apart from
  * the general kit. The hierarchy view, the inspector and its property grid, the file tree, the
- * docking layout wrapper (horizon-layout), the vector field, the gradient and curve editors, the console, the history timeline, the asset preview, and the themes of Monaco and Blockly
+ * docking layout wrapper (horizon-layout), the vector field, the gradient and curve editors, the
+ * console, the history timeline, the asset preview, and the themes of Monaco and Blockly
  * (xyflow's is a stylesheet, `horizon-design/xyflow.css`).
  * @module
  */
