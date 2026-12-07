@@ -766,6 +766,25 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.3.0
+
+3.4.0 changes what an app may see or test:
+
+- **`HoverCard` opens on keyboard focus only**, as [Hover and focus](#hover-and-focus) says: the
+  focus a click or a tap gives, which `:focus-visible` doesn't match, no longer opens it (a tap on
+  its trigger, a button or a link, opened its card). A finger on a touchscreen opens it no more,
+  as it hovers nothing: what a card shows must also be reachable another way.
+- **`HoverCard`'s `asTrigger`** props carry an `id` only when the app gives one, `ids.trigger`,
+  which the element then gets: the element keeps its own id, or has none, where it got one of the
+  kit's whatever `ids.trigger` said.
+- **Under the tv density**, `Switch`'s track, thumb and icons, and `ThemeSwitch`'s buttons, grow
+  with the root font size ([Touch densities](#touch-densities)). At the browser's 16 px root font
+  size they keep their sizes.
+
+It also adds `HoverCard`'s `focusOpenDelay`, `HoverCardGroup` with its `HoverCardTrigger`s (one
+card shared by many triggers), and the `--control-pixel` length (a CSS pixel, a 16th of a rem under
+the tv density).
+
 ## Upgrading from 3.2.0
 
 3.3.0 only adds; nothing an app relies on changes:
