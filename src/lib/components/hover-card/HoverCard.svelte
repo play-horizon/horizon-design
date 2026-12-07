@@ -1,8 +1,9 @@
 <!--
 @component
-A card that shows on hover or focus of its trigger (Ark HoverCard), such as the docs card of a
-function, zooming in from that trigger; `frosted` for a translucent surface. It opens after
-`openDelay` under the pointer, and after `focusOpenDelay` on focus. The trigger is a button showing
+A card that shows on hover or keyboard focus of its trigger (Ark HoverCard), such as the docs card
+of a function, zooming in from that trigger; `frosted` for a translucent surface. It opens after
+`openDelay` under the pointer, after `focusOpenDelay` on keyboard focus (the focus `:focus-visible`
+matches), and never on the focus a click or a tap gives. The trigger is a button showing
 `trigger`, or an icon alone (`triggerIcon`) named by `triggerLabel`, its accessible name and its
 tooltip. To make an element of the app's own the trigger, such as a link that must stay one (a
 poster card that leads to its page), the app passes `asTrigger` instead and spreads the props it
@@ -67,8 +68,8 @@ and gets no tooltip.
 		/** How long the pointer rests on the trigger before the card opens, in milliseconds (600). */
 		openDelay?: number;
 		/**
-		 * How long the focus rests on the trigger before the card opens, in milliseconds:
-		 * `openDelay` unless set.
+		 * How long the keyboard's focus rests on the trigger before the card opens, in
+		 * milliseconds: `openDelay` unless set.
 		 */
 		focusOpenDelay?: number;
 		/** Ark's `ids`, merged with the id the kit gives the trigger, which wins. */

@@ -1,7 +1,8 @@
 /**
  * Browser tests of `HoverCard`, on its docs page: the card grows from its trigger; a link of the
  * page's own as the trigger (`asTrigger`) stays a link, with its address and no tooltip, and opens
- * the card on hover and on keyboard focus, next to it.
+ * the card on hover and on keyboard focus, next to it, never on the focus a tap gives (on the
+ * page's fake clock).
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -56,4 +57,36 @@ test('a link as the trigger stays a link and opens the card on hover and on focu
 	await expect(page.getByRole('tooltip')).toHaveCount(0);
 	await page.keyboard.press('Shift+Tab');
 	await expect(card).toBeHidden();
+});
+
+test.describe('under a touchscreen', () => {
+	test.use({ hasTouch: true });
+
+	test("a tap's focus doesn't open the card, the keyboard's does", async ({ page }) => {
+		await openDocsPage(page, 'hover-card');
+		const link = cardTitled(page, 'On a link').getByRole('link', { name: 'Skyline Rush' });
+		const card = page.locator('[data-slot=hover-card-content]').filter({ hasText: 'Race across' });
+		// The tap focuses the link and stays on the page; the card's delays run on the page's clock.
+		await link.evaluate((element) => {
+			element.addEventListener('click', (event) => event.preventDefault());
+			const before = document.createElement('button');
+			before.textContent = 'Before';
+			element.before(before);
+		});
+		await page.clock.install();
+
+		await link.tap();
+		await expect(link).toBeFocused();
+		expect(await link.evaluate((element) => element.matches(':focus-visible'))).toBe(false);
+		// Far past the card's delays (500 ms to open).
+		await page.clock.runFor(5000);
+		await expect(link).toHaveAttribute('data-state', 'closed');
+		await expect(card).toBeHidden();
+
+		await page.getByRole('button', { name: 'Before' }).focus();
+		await page.keyboard.press('Tab');
+		await expect(link).toBeFocused();
+		await page.clock.runFor(500);
+		await expect(card).toHaveAttribute('data-state', 'open');
+	});
 });

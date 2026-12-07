@@ -2,17 +2,21 @@
  * Tests of `HoverCard`: an icon trigger is named by its `triggerLabel` (required by the types),
  * shown as a tooltip, and keeps the id the card finds it by; the app's own trigger (`asTrigger`)
  * stays what it is, a link here, with no tooltip, and opens the card on hover after `openDelay`
- * and on keyboard focus after `focusOpenDelay`; the types keep `asTrigger` apart from the
- * button's own props. Every delay runs on the fake clock.
+ * and on keyboard focus after `focusOpenDelay`, never on a focus `:focus-visible` doesn't match;
+ * the types keep `asTrigger` apart from the button's own props. Every delay runs on the fake clock.
  * @module
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import HoverCard from './HoverCard.svelte';
 import Fixture from './HoverCard.test.svelte';
 import { expectTooltip } from '../../../test/tooltip';
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 const icon = createRawSnippet(() => ({ render: () => '<span aria-hidden="true">i</span>' }));
 
@@ -84,6 +88,25 @@ describe('HoverCard', () => {
 		expect(link.dataset.state).toBe('closed');
 		await vi.advanceTimersByTimeAsync(1);
 		expect(link.dataset.state).toBe('open');
+	});
+
+	it("doesn't open on a focus :focus-visible doesn't match, such as a click's", async () => {
+		vi.useFakeTimers();
+		// jsdom matches `:focus-visible` on every focus: this focus is a click's, as a browser sees it.
+		const matches = Element.prototype.matches;
+		vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+			this: Element,
+			selectors: string
+		) {
+			return selectors === ':focus-visible' ? false : matches.call(this, selectors);
+		});
+		const { getByRole } = render(Fixture);
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		link.focus();
+		expect(document.activeElement).toBe(link);
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(link.dataset.state).toBe('closed');
+		expect(document.getElementById('preview')?.dataset.state).toBe('closed');
 	});
 
 	it('opens the card on keyboard focus of the link, after its delay, and closes it on blur', async () => {

@@ -1,6 +1,6 @@
 /**
- * How a trigger opens `HoverCard`: on hover, after `openDelay`, and on focus, after
- * `focusOpenDelay`. The card shares a `HoverCardOpening` with its trigger through a context, and
+ * How a trigger opens `HoverCard`: on hover, after `openDelay`, and on keyboard focus (the focus
+ * `:focus-visible` matches), after `focusOpenDelay`, never on the focus a click or a tap gives. The card shares a `HoverCardOpening` with its trigger through a context, and
  * the trigger takes its props from `triggerPropsOf`, which reads Ark's card from the trigger's
  * place inside it.
  * @module
@@ -13,12 +13,12 @@ import { useHoverCardContext } from '@ark-ui/svelte/hover-card';
 export interface OpenDelays {
 	/** How long the pointer rests on a trigger before the card opens. */
 	pointer: number | undefined;
-	/** How long the focus rests on a trigger before the card opens; unset, `pointer`. */
+	/** How long the keyboard's focus rests on a trigger before the card opens; unset, `pointer`. */
 	focus: number | undefined;
 }
 
 /**
- * Which way a card opens, by the pointer or by the focus, and the delay that way waits.
+ * Which way a card opens, by the pointer or by the keyboard's focus, and the delay that way waits.
  * Ark keeps one open delay, which it reads as the card starts opening: the trigger's handlers
  * record which way opens it before Ark's run, so `openDelay` is that way's as Ark reads it.
  */
@@ -38,15 +38,16 @@ export class HoverCardOpening {
 	}
 
 	/**
-	 * Ark's props of a trigger (`getTriggerProps`), whose focus and pointer handlers first record
-	 * which way opens the card. Ark doesn't open the card on a touch's pointer, so a touch records
-	 * nothing.
+	 * Ark's props of a trigger (`getTriggerProps`), whose focus handler runs only for a focus
+	 * `:focus-visible` matches, and whose focus and pointer handlers first record which way opens
+	 * the card. Ark doesn't open the card on a touch's pointer, so a touch records nothing.
 	 */
 	triggerProps(props: HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
 		const { onfocusin, onpointerenter, ...others } = props;
 		return {
 			...others,
 			onfocusin: (event) => {
+				if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
 				this.#byFocus = true;
 				onfocusin?.(event);
 			},

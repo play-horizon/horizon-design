@@ -1,8 +1,8 @@
 <!--
 @component
 `HoverCard`'s trigger button, the part `OverlayTrigger` renders: Ark's trigger props, through the
-card's `HoverCardOpening` (opening on hover and on focus, each after its delay), merged with the
-props it is given (its classes, its `data-slot`, a tooltip's props).
+card's `HoverCardOpening` (opening on hover and on keyboard focus, each after its delay), merged
+with the props it is given (its classes, its `data-slot`, a tooltip's props).
 -->
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
