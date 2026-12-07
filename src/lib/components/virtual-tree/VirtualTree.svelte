@@ -35,7 +35,7 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 		type TreeViewSelectionChangeDetails
 	} from '@ark-ui/svelte';
 	import { focusRing } from '#lib/focus/focus-ring.js';
-	import { isUnderTouchDensity, touchTargetPixels } from '#lib/density.svelte.js';
+	import { touchTargetPixels } from '#lib/density.svelte.js';
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightFill from '~icons/mingcute/right-fill';
 	import VirtualList from '../virtual-list/VirtualList.svelte';
@@ -123,9 +123,7 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 	let list = $state<VirtualList<Entry>>();
 	let treeElement = $state<HTMLElement>();
 	const rowHeight = $derived(
-		treeElement && isUnderTouchDensity(treeElement)
-			? Math.max(itemHeight, touchTargetPixels())
-			: itemHeight
+		Math.max(itemHeight, (treeElement && touchTargetPixels(treeElement)) ?? 0)
 	);
 
 	/**

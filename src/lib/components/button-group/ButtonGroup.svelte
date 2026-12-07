@@ -27,15 +27,16 @@ in a row, tall in a column), so no button's hit area reaches over its neighbour.
 
 	// The next button paints over the previous one's ring, which extends past its box: a focused
 	// button is lifted above the others. Under the touch density, a joined button, which lacks one
-	// border, is 3 rem and a pixel along the group: what lies inside its border is then 3 rem, so
-	// its hit area, centred there, stays inside its box and never covers its neighbour.
+	// border, is a touch target and a pixel along the group: what lies inside its border is then a
+	// touch target, so its hit area, centred there, stays inside its box and never covers its
+	// neighbour.
 	const base = 'flex [&>*]:relative [&>*:focus-visible]:z-10';
 
 	const orientations: Record<'horizontal' | 'vertical', string> = {
 		horizontal:
-			'flex-row items-center touch:[&>button]:min-w-[calc(3rem+1px)] [&>button:not(:first-child)]:rounded-l-none [&>button:not(:last-child)]:rounded-r-none [&>button:not(:first-child)]:border-l-0',
+			'flex-row items-center touch:[&>button]:min-w-[calc(var(--spacing-touch-target)+1px)] [&>button:not(:first-child)]:rounded-l-none [&>button:not(:last-child)]:rounded-r-none [&>button:not(:first-child)]:border-l-0',
 		vertical:
-			'w-fit flex-col items-stretch touch:[&>button]:min-h-[calc(3rem+1px)] [&>button:not(:first-child)]:rounded-t-none [&>button:not(:last-child)]:rounded-b-none [&>button:not(:first-child)]:border-t-0'
+			'w-fit flex-col items-stretch touch:[&>button]:min-h-[calc(var(--spacing-touch-target)+1px)] [&>button:not(:first-child)]:rounded-t-none [&>button:not(:last-child)]:rounded-b-none [&>button:not(:first-child)]:border-t-0'
 	};
 </script>
 

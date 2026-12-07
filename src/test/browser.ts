@@ -4,8 +4,7 @@
  * once, resizing the window and scrolling the page so that no later step meets a resize or a scroll
  * still on its way, reading an element's box, style and text contrast, reading the colour really
  * painted at a point (to check a focus ring is drawn, not clipped), telling which focus ring an
- * element draws at given ring tokens, and putting a page under the touch density to measure its
- * targets.
+ * element draws at given ring tokens, and putting a page under a density to measure its targets.
  * @module
  */
 import type { Locator, Page } from '@playwright/test';
@@ -351,24 +350,33 @@ export async function setRingTokens(page: Page, tokens: RingTokens): Promise<voi
 	}, tokens);
 }
 
+/** A density of the kit (`density.css`). */
+export type Density = 'touch' | 'tv';
+
 /**
- * Puts the open page under the touch density (`data-density="touch"` on `<html>`), as an app does
- * where the input in use is a finger or a remote, and resolves once the page is laid out under it
- * and its transitions have ended.
+ * Puts the open page under `density` (`data-density` on `<html>`), as an app does where the input
+ * in use is a finger or a remote, or the screen a TV, with the root font size at `rootFontSize`
+ * pixels, as an app sets it to scale the kit (16 by default, the browser's), and resolves once the
+ * page is laid out under them and its transitions have ended.
  */
-export async function useTouchDensity(page: Page): Promise<void> {
-	await page.evaluate(async () => {
-		document.documentElement.dataset.density = 'touch';
-		// A component that reads the density from script (`VirtualTree`'s rows) hears of it from a
-		// mutation observer and renders again in microtasks, all run before the next frame.
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		// A size that changes with a transition (a collapsed sidebar's width) ends it first, even
-		// under reduced motion: finite animations only, as a spinner's never ends.
-		const finite = document
-			.getAnimations()
-			.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
-		await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
-	});
+export async function useDensity(page: Page, density: Density, rootFontSize = 16): Promise<void> {
+	await page.evaluate(
+		async ({ name, fontSize }) => {
+			document.documentElement.dataset.density = name;
+			document.documentElement.style.fontSize = `${fontSize}px`;
+			// A component that reads the density from script (`VirtualTree`'s rows) hears of it from
+			// a mutation observer and renders again in microtasks, all run before the next frame (of
+			// a root font size, it hears later, from a resize observer: a test waits for that).
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			// A size that changes with a transition (a collapsed sidebar's width) ends it first, even
+			// under reduced motion: finite animations only, as a spinner's never ends.
+			const finite = document
+				.getAnimations()
+				.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+			await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
+		},
+		{ name: density, fontSize: rootFontSize }
+	);
 }
 
 /** An interactive element whose target is under 48 × 48 CSS px, and where it misses. */

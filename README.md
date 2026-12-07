@@ -16,7 +16,7 @@ them.
 | `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.              |
 | `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
 | `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                   |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                                        |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                      |
 
 ## Setup
 
@@ -107,8 +107,10 @@ the same, and never write a colour literal.
   [Fonts](#fonts)) and Lilex for code.
 - **Radius:** `rounded-xs` 2 px, `sm` 4 px, `md` 6 px, `lg` 10 px, `xl` 14 px.
 - **Control heights:** `h-control-xs` 22 px, `sm` 26 px, `md` 30 px, `lg` 40 px; a navigation
-  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-density)
-  they are 32, 48, 48 and 56 px, and 48 px.
+  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-densities)
+  they are 32, 48, 48 and 56 px, and 48 px; under the tv density, their text's line height and a
+  tight padding, at least those heights in px. `touch-target` (`--spacing-touch-target`) is the
+  side of a touch target: 3 rem, 48 px under the tv density.
 - **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
   `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
@@ -242,7 +244,7 @@ the kit sets no `scale` on focus, so a component's own (a swatch's zoom under th
 A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
 colour) shows under the keyboard's focus too.
 
-## Touch density
+## Touch densities
 
 `data-density="touch"` on `<html>`, or on any element for its subtree, makes every interactive
 element of the general kit a target of at least 48 × 48 CSS px (3 rem), for fingers, TV remotes
@@ -261,30 +263,45 @@ and game controllers. Without it, nothing changes.
   48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
   along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
   and `ColorPicker`'s swatches and sliders are spaced so their hit areas don't overlap;
-  `Calendar` and `DatePicker` cells are 48 px. A press on an `Input`'s or a `NumberInput`'s
-  frame, around the text, focuses the text, at any density.
+  `Calendar` and `DatePicker` cells are 48 px. A press on an `Input`'s or a
+  `NumberInput`'s frame, around the text, focuses the text, at any density.
 
-The density is a CSS switch: set it once, from where the app learns the input in use, such as
-media queries:
+`data-density="tv"` is the touch density for a screen read from afar, whose app raises the root
+font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with two differences:
+
+- Its targets are 48 CSS px whatever the root font size, where the touch density's 3 rem grow with
+  it (96 px at a 32 px root font size).
+- A control's height is the line height of the text it holds and a tight padding, in rem, so it
+  grows with its text, but never below the touch density's height in px: `xs`
+  max(1.25 rem, 32 px), `sm` max(1.5 rem, 48 px), `md` max(1.625 rem, 48 px), `lg`
+  max(2 rem, 56 px), a navigation entry max(1.75 rem, 48 px). At a 32 px root font size a `md`
+  button is 52 px high for its 25 px text, where the touch density makes it 96 px.
+
+The density is a CSS switch: set it once, from where the app learns the input in use and the
+screen, such as media queries:
 
 ```ts
-const coarse = matchMedia('(pointer: coarse), (width >= 120rem)');
+const tv = matchMedia('(width >= 120rem)');
+const coarse = matchMedia('(pointer: coarse)');
 const apply = () => {
-	if (coarse.matches) document.documentElement.dataset.density = 'touch';
+	const density = tv.matches ? 'tv' : coarse.matches ? 'touch' : null;
+	if (density) document.documentElement.dataset.density = density;
 	else delete document.documentElement.dataset.density;
 };
 apply();
+tv.addEventListener('change', apply);
 coarse.addEventListener('change', apply);
 ```
 
-An app's own elements follow it with two tools of the stylesheet:
+An app's own elements follow it with three tools of the stylesheet:
 
-- **`hit-area`**, a class: under the touch density it centres an empty `::before` of at least
-  3 rem each way on the element, which the pointer hits as the element, and makes the element
-  `relative` unless it is already positioned. It can't go on an element that clips its overflow
-  (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
-- **`touch:`**, a Tailwind variant for an element under the touch density
-  (`touch:min-h-12`).
+- **`hit-area`**, a class: under either density it centres an empty `::before` of at least a
+  touch target each way on the element, which the pointer hits as the element, and makes the
+  element `relative` unless it is already positioned. It can't go on an element that clips its
+  overflow (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
+- **`touch:`**, a Tailwind variant for an element under either density.
+- **`touch-target`**, the side of a touch target as a spacing value (`--spacing-touch-target`:
+  3 rem, 48 px under the tv density): `touch:min-h-touch-target`.
 
 A hit area reaches past the element's box, up to 8 px each way for a 32 px control and 16 px for
 a 16 px one, and the later of two overlapping hit areas wins a press: give small controls that room
@@ -303,7 +320,9 @@ hover-only reveal.
 
 Raising the root font size is the supported way to make the whole kit larger, such as for a TV
 read from three metres: every size of the theme is in `rem`, so text, spacing, radii, control
-heights, icons drawn at a Tailwind size (`size-4`) and the touch targets follow it.
+heights, icons drawn at a Tailwind size (`size-4`) and the touch density's targets follow it. With
+the [tv density](#touch-densities), the targets stay 48 px and each control is as high as its text
+needs, so a larger root font size doesn't leave empty space above and below a button's label.
 
 ```css
 @media (width >= 120rem) {
@@ -318,7 +337,8 @@ What doesn't follow it, being in px:
 - Borders and hairlines (1 px), the focus rings' width and offset (raise the [ring
   tokens](#focus-rings) yourself) and the elevation shadows.
 - The rows of `VirtualList`, `VirtualTree` and `CommandPalette` (`itemHeight`, in px, as a
-  virtual list places rows by it; under the touch density they are at least 3 rem), and
+  virtual list places rows by it; under the touch density they are at least 3 rem, under the tv
+  density 48 px), and
   `VirtualTree`'s indent.
 - Sizes given as numbers of pixels: `Switch`'s track, thumb and icons, `Checkbox`'s check,
   `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and thickness.
@@ -588,7 +608,11 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   30 px, `ToggleGroup`'s and `VoteButtons`' items 22 px, `ThemeSwitch`'s buttons 22 px at `md` and
   18 px at `sm`), and their tracks a few pixels wider.
 
-It also adds `HoverCard`'s `asTrigger`, for an element of the app's own as its trigger.
+It also adds the tv density (`data-density="tv"`, see [Touch densities](#touch-densities)), the
+`touch-target` spacing value, and `HoverCard`'s `asTrigger`, for an element of the app's own as its
+trigger. The components' touch layouts read `--spacing-touch-target` where they had `3rem`
+(`touch:min-h-touch-target` where they had `touch:min-h-12`), with the same value under the touch
+density. The README's "Touch density" section is now "Touch densities" (`#touch-densities`).
 
 ## Upgrading from 3.0.1
 

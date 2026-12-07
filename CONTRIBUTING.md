@@ -63,13 +63,15 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
   with its required `triggerLabel`) and renders it with `OverlayTrigger`; its close button is an
   `IconButton` of size `sm` given to the Ark part through `asChild`, and one that `showClose` can
   hide takes `OverlayClose` (`closeLabel`, required unless `showClose={false}`).
-- Under the touch density (`data-density="touch"`), every interactive part is a target of at least
-  48 × 48 px: take the control heights (`h-control-*`), give a smaller part the `hit-area` class
-  (and room from its neighbours), or a touch layout with the `touch:` variant;
-  `src/lib/styles/density.browser.ts` measures every docs page and overlay of the general kit. A
-  ring of the component's own reads the ring tokens (`--focus-ring-width`, `--focus-ring-offset`)
-  as `focusRing`'s do, and nothing shows on hover alone: what a hover reveals, keyboard focus
-  reveals too (`src/lib/focus/hover-only.test.ts` checks the classes).
+- Under the touch densities (`data-density="touch"` and `"tv"`), every interactive part is a
+  target of at least 48 × 48 px: take the control heights (`h-control-*`), give a smaller part the
+  `hit-area` class (and room from its neighbours), or a touch layout with the `touch:` variant,
+  sized by the `touch-target` spacing value (`touch:min-h-touch-target`), never `3rem`, which the
+  tv density doesn't use; `src/lib/styles/density.browser.ts` measures every docs page and
+  overlay of the general kit under both. A ring of the component's own reads the ring tokens
+  (`--focus-ring-width`, `--focus-ring-offset`) as `focusRing`'s do, and nothing shows on hover
+  alone: what a hover reveals, keyboard focus reveals too (`src/lib/focus/hover-only.test.ts`
+  checks the classes).
 - Every prop is documented in the component's source (a doc comment on its type), every file starts
   with a header saying what it is for, and the README's row of the component says what it does.
 - Every behaviour has a test next to the component (`<Name>.test.ts`, or `<Name>.svelte.test.ts`

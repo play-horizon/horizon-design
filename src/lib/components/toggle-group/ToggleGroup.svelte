@@ -61,7 +61,7 @@ its tooltip still names it.
 		value={item.value}
 		aria-label={item.iconOnly ? item.label : undefined}
 		class={cn(
-			'hit-area relative inline-flex h-5.5 items-center justify-center gap-1.5 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg touch:min-w-12 [&_svg]:size-4',
+			'hit-area relative inline-flex h-5.5 items-center justify-center gap-1.5 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg touch:min-w-touch-target [&_svg]:size-4',
 			segmentedTrack.sizes.md.segment,
 			segmentedTrack.raisedWhenOn,
 			focusRing.control,

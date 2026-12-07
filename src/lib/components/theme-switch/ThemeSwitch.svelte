@@ -115,7 +115,7 @@ mode, both for assistive technology and in each button's tooltip; the app passes
 						focusRing.control,
 						// The control's height less the track's border and padding (2 × 4 px).
 						size === 'sm' ? 'size-4.5 [&_svg]:size-3.5' : 'size-5.5 [&_svg]:size-4',
-						'touch:size-12',
+						'touch:size-touch-target',
 						chosen === mode.value && 'text-fg'
 					)}
 				>

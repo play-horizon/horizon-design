@@ -33,7 +33,7 @@ the inset ring of list rows (`focusRing.row`).
 	} = $props();
 
 	const layout =
-		'flex items-center gap-3 rounded-lg px-3 py-2 wrap-anywhere touch:min-h-12 [&>*]:min-w-0 [&>svg]:shrink-0';
+		'flex items-center gap-3 rounded-lg px-3 py-2 wrap-anywhere touch:min-h-touch-target [&>*]:min-w-0 [&>svg]:shrink-0';
 	const interactive = cn(
 		'w-full cursor-pointer text-left transition-colors hover:bg-hover',
 		focusRing.row

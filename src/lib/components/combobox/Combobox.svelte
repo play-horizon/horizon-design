@@ -165,7 +165,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 					<Combobox.Item
 						{item}
 						class={cn(
-							'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors touch:min-h-12',
+							'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors touch:min-h-touch-target',
 							optionStateClasses
 						)}
 						data-slot="combobox-item"

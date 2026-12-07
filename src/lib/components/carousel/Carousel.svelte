@@ -205,7 +205,7 @@ at once instead of scrolling to it.
 									index={i}
 									aria-label={name}
 									class={cn(
-										'hit-area flex size-6 items-center justify-center rounded-full after:size-1.5 after:rounded-full after:bg-faint after:transition-all data-current:after:w-4 data-current:after:bg-primary touch:size-12',
+										'hit-area flex size-6 items-center justify-center rounded-full after:size-1.5 after:rounded-full after:bg-faint after:transition-all data-current:after:w-4 data-current:after:bg-primary touch:size-touch-target',
 										focusRing.control
 									)}
 									data-slot="carousel-indicator"

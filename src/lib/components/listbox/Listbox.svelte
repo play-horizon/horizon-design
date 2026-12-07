@@ -145,7 +145,7 @@ keyboard highlights it), and a chosen option is tinted with its icon primary, wi
 				<Listbox.Item
 					{item}
 					class={cn(
-						'hit-area relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset touch:min-h-12 touch:min-w-12 [&_svg]:size-4 [&_svg]:shrink-0',
+						'hit-area relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset touch:min-h-touch-target touch:min-w-touch-target [&_svg]:size-4 [&_svg]:shrink-0',
 						optionStateClasses,
 						'data-highlighted:bg-surface'
 					)}
