@@ -1,0 +1,336 @@
+<!--
+@component
+A game editor's console: the output lines of a running game (`ConsoleLine`: a level, a message, and
+optionally its source, time, location and details), one per row of a virtual list, so any number
+of lines costs one screenful. A row shows the level's icon (none for a plain log line), the time,
+the source in its own column, as muted text, the message on one line, cut with an ellipsis, in the
+level's colour (an error's in the danger colour, a warning's in the warning colour), and the
+location at its end.
+
+A toolbar above the list filters the lines: a search field (the message, the source and the
+location, ignoring case) and a toggle per level, each with the level's count of lines, which shows
+or hides that level's lines; `query` and `levels` bind. With `onClear`, a button clears the console:
+the panel only reports the press, and the app empties `lines`.
+
+The list is a listbox: the arrows, Page Up and Page Down, Home and End choose a line, and so does a
+press. Under the list, the chosen line shows whole: its message, its details (a stack trace) in
+the code font, both selectable, and with `onOpenLocation`, a button that opens its location; Enter
+on a line, or a double click, opens it too. While the list is scrolled to its end, it stays there
+as lines arrive, so the newest line shows; scrolled up, it stays where it is. `labels` holds every
+text. Under the touch densities, every row is at least a touch target high.
+-->
+<script module lang="ts">
+	/** The levels of a console line, from the plainest. */
+	export type ConsoleLevel = 'log' | 'info' | 'warning' | 'error';
+
+	/** A line of the console. */
+	export interface ConsoleLine {
+		/** Unique among the lines. */
+		id: string;
+		level: ConsoleLevel;
+		/** The message; its first line shows in the row, all of it under the list once chosen. */
+		message: string;
+		/** Where it comes from, formatted, such as "Server". */
+		source?: string;
+		/** When it was written, formatted, such as "12:04:31". */
+		time?: string;
+		/** Where it was written, formatted, such as "Score saver:8". */
+		location?: string;
+		/** More about it, such as a stack trace, shown once the line is chosen. */
+		details?: string;
+	}
+</script>
+
+<script lang="ts">
+	import MingcuteCloseCircleFill from '~icons/mingcute/close-circle-fill';
+	import MingcuteWarningFill from '~icons/mingcute/warning-fill';
+	import MingcuteInformationFill from '~icons/mingcute/information-fill';
+	import MingcuteMessage4Line from '~icons/mingcute/message-4-line';
+	import MingcuteSearchLine from '~icons/mingcute/search-line';
+	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
+	import { cn } from '#lib/utils.js';
+	import { touchTargetPixels } from '#lib/density.svelte.js';
+	import { Button } from '../../components/button/index.js';
+	import { IconButton } from '../../components/icon-button/index.js';
+	import { Input } from '../../components/input/index.js';
+	import { Toggle } from '../../components/toggle/index.js';
+	import Tooltip from '../../components/tooltip/Tooltip.svelte';
+	import VirtualList from '../../components/virtual-list/VirtualList.svelte';
+	import { rowAfterKey } from '../list-keys';
+
+	let {
+		class: className = '',
+		lines,
+		labels,
+		query = $bindable(''),
+		levels = $bindable(['log', 'info', 'warning', 'error']),
+		itemHeight = 24,
+		onClear,
+		onOpenLocation
+	}: {
+		/** Classes merged onto the panel. */
+		class?: string;
+		/** The lines, oldest first. */
+		lines: readonly ConsoleLine[];
+		/** The panel's texts, translated. */
+		labels: {
+			/** The list's name, such as "Output". */
+			list: string;
+			/** The search field's name and placeholder, such as "Filter". */
+			search: string;
+			/**
+			 * A level's toggle's name and tooltip, from the level and its count of lines, such as
+			 * `${count} errors`.
+			 */
+			level: (level: ConsoleLevel, count: number) => string;
+			/** The clear button's name and tooltip, such as "Clear the console". */
+			clear: string;
+			/** The location button's text, from the location, such as `Open ${location}`. */
+			openLocation: (location: string) => string;
+			/** Shown while there is no line, such as "No output yet." */
+			empty: string;
+			/** Shown while no line passes the filters, such as "No line matches the filters." */
+			noMatch: string;
+		};
+		/** The search text (bindable). */
+		query?: string;
+		/** The levels shown (bindable). */
+		levels?: ConsoleLevel[];
+		/** The height of every row, in pixels; under the touch densities, at least a touch target. */
+		itemHeight?: number;
+		/** Called when the clear button is pressed; without it, there is no clear button. */
+		onClear?: () => void;
+		/** Called with a line whose location is to be opened; without it, nothing opens one. */
+		onOpenLocation?: (line: ConsoleLine) => void;
+	} = $props();
+
+	const id = $props.id();
+	const allLevels: ConsoleLevel[] = ['error', 'warning', 'info', 'log'];
+	const levelIcon = {
+		error: MingcuteCloseCircleFill,
+		warning: MingcuteWarningFill,
+		info: MingcuteInformationFill,
+		log: MingcuteMessage4Line
+	};
+	const levelColour: Record<ConsoleLevel, string> = {
+		error: 'text-danger',
+		warning: 'text-warning',
+		info: 'text-info',
+		log: 'text-fg-2'
+	};
+
+	const counts = $derived.by(() => {
+		const count: Record<ConsoleLevel, number> = { log: 0, info: 0, warning: 0, error: 0 };
+		for (const line of lines) count[line.level]++;
+		return count;
+	});
+	const shown = $derived.by(() => {
+		const search = query.trim().toLocaleLowerCase();
+		return lines.filter(
+			(line) =>
+				levels.includes(line.level) &&
+				(search === '' ||
+					[line.message, line.source, line.location].some((text) =>
+						text?.toLocaleLowerCase().includes(search)
+					))
+		);
+	});
+
+	let chosenId = $state<string | null>(null);
+	const chosenIndex = $derived(shown.findIndex((line) => line.id === chosenId));
+	const chosen = $derived(chosenIndex >= 0 ? shown[chosenIndex] : undefined);
+
+	let panel = $state<HTMLElement>();
+	let list = $state<VirtualList<ConsoleLine>>();
+	const rowHeight = $derived(Math.max(itemHeight, (panel && touchTargetPixels(panel)) ?? 0));
+
+	function rowId(line: ConsoleLine): string {
+		return `${id}-line-${encodeURIComponent(line.id)}`;
+	}
+
+	function choose(index: number) {
+		chosenId = shown[index]?.id ?? null;
+		list?.scrollToIndex(index);
+	}
+
+	function open(line: ConsoleLine | undefined) {
+		if (line?.location !== undefined) onOpenLocation?.(line);
+	}
+
+	/** The index of the row a pointer event happened in, or `null` outside any row. */
+	function rowIndexOf(event: MouseEvent): number | null {
+		const row = (event.target as Element).closest<HTMLElement>('[data-index]');
+		return row ? Number(row.dataset.index) : null;
+	}
+
+	function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+		if (event.key === 'Enter') {
+			open(chosen);
+			return;
+		}
+		const page = Math.floor(event.currentTarget.clientHeight / rowHeight);
+		const next = rowAfterKey(event.key, chosenIndex, shown.length, page);
+		if (next === null) return;
+		event.preventDefault();
+		choose(next);
+	}
+
+	// Whether the list is scrolled to its end, where it stays as lines arrive.
+	let atEnd = true;
+
+	/**
+	 * Keeps the list at its end as lines arrive, while it was there: run again with each change of
+	 * the lines shown, which it reads.
+	 */
+	function followEnd(element: HTMLElement) {
+		void shown.length;
+		if (atEnd) element.scrollTop = element.scrollHeight;
+		const track = () => {
+			atEnd = element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
+		};
+		element.addEventListener('scroll', track);
+		return () => element.removeEventListener('scroll', track);
+	}
+</script>
+
+<div
+	bind:this={panel}
+	data-slot="console-panel"
+	class={cn('flex min-h-0 flex-col text-xs', className)}
+>
+	<div
+		class="flex shrink-0 items-center gap-1 border-b border-border p-1"
+		data-slot="console-toolbar"
+	>
+		<Input
+			size="sm"
+			bind:value={query}
+			type="search"
+			aria-label={labels.search}
+			placeholder={labels.search}
+			class="max-w-60 min-w-0 flex-1 text-xs"
+		>
+			{#snippet start()}
+				<MingcuteSearchLine class="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+			{/snippet}
+		</Input>
+		{#each allLevels as level (level)}
+			{@const Icon = levelIcon[level]}
+			<Tooltip content={labels.level(level, counts[level])}>
+				{#snippet trigger(props)}
+					<Toggle
+						{...props}
+						size="xs"
+						variant="ghost"
+						aria-label={labels.level(level, counts[level])}
+						pressed={levels.includes(level)}
+						onPressedChange={(pressed: boolean) =>
+							(levels = pressed
+								? allLevels.filter((other) => other === level || levels.includes(other))
+								: levels.filter((other) => other !== level))}
+						class="gap-1 px-1.5 tabular-nums touch:min-w-touch-target"
+						data-slot="console-level"
+						data-level={level}
+					>
+						<Icon class={cn('size-3.5', levelColour[level])} aria-hidden="true" />
+						{counts[level]}
+					</Toggle>
+				{/snippet}
+			</Tooltip>
+		{/each}
+		{#if onClear}
+			<IconButton
+				label={labels.clear}
+				size="xs"
+				class="ml-auto touch:size-touch-target"
+				onclick={onClear}
+			>
+				<MingcuteDelete2Line aria-hidden="true" />
+			</IconButton>
+		{/if}
+	</div>
+	<div class="relative min-h-0 flex-1">
+		<VirtualList
+			bind:this={list}
+			{@attach followEnd}
+			items={shown}
+			itemHeight={rowHeight}
+			key={(line) => line.id}
+			keepIndex={chosenIndex}
+			role="listbox"
+			aria-label={labels.list}
+			aria-activedescendant={chosen ? rowId(chosen) : undefined}
+			tabindex={0}
+			class="absolute inset-0 font-mono"
+			onkeydown={handleKeydown}
+			onclick={(event: MouseEvent) => {
+				const index = rowIndexOf(event);
+				if (index !== null) choose(index);
+			}}
+			ondblclick={(event: MouseEvent) => {
+				const index = rowIndexOf(event);
+				if (index !== null) open(shown[index]);
+			}}
+		>
+			{#snippet row(line, index)}
+				{@const Icon = levelIcon[line.level]}
+				<div
+					id={rowId(line)}
+					role="option"
+					aria-selected={line.id === chosenId}
+					class={cn(
+						'flex h-full cursor-default items-center gap-2 overflow-hidden border-b border-border/50 px-2 select-none',
+						line.id === chosenId ? 'bg-hover' : 'hover:bg-hover/50'
+					)}
+					data-slot="console-line"
+					data-level={line.level}
+					data-index={index}
+				>
+					{#if line.level === 'log'}
+						<span class="size-3.5 shrink-0" aria-hidden="true"></span>
+					{:else}
+						<Icon class={cn('size-3.5 shrink-0', levelColour[line.level])} aria-hidden="true" />
+					{/if}
+					{#if line.time}
+						<span class="shrink-0 text-muted tabular-nums">{line.time}</span>
+					{/if}
+					{#if line.source}
+						<span class="w-16 shrink-0 truncate text-muted">{line.source}</span>
+					{/if}
+					<span class={cn('min-w-0 flex-1 truncate', levelColour[line.level])}>
+						{line.message.split('\n', 1)[0]}
+					</span>
+					{#if line.location}
+						<span class="max-w-1/3 shrink-0 truncate text-muted">{line.location}</span>
+					{/if}
+				</div>
+			{/snippet}
+		</VirtualList>
+		{#if shown.length === 0}
+			<p
+				class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-muted"
+				data-slot="console-empty"
+			>
+				{lines.length === 0 ? labels.empty : labels.noMatch}
+			</p>
+		{/if}
+	</div>
+	{#if chosen}
+		<div
+			class="grid max-h-40 shrink-0 gap-1.5 overflow-auto border-t border-border p-2"
+			data-slot="console-details"
+		>
+			<p class={cn('font-mono whitespace-pre-wrap select-text', levelColour[chosen.level])}>
+				{chosen.message}
+			</p>
+			{#if chosen.details}
+				<pre class="font-mono whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
+			{/if}
+			{#if chosen.location && onOpenLocation}
+				<Button size="xs" variant="ghost" class="justify-self-start" onclick={() => open(chosen)}>
+					{labels.openLocation(chosen.location)}
+				</Button>
+			{/if}
+		</div>
+	{/if}
+</div>

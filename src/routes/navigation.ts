@@ -161,6 +161,7 @@ export const navigationGroups: NavigationGroup[] = [
 		group: 'Editor',
 		kit: 'editor',
 		items: [
+			{ id: 'console-panel', label: 'Console Panel' },
 			{ id: 'curve-editor', label: 'Curve Editor' },
 			{ id: 'file-tree', label: 'File Tree' },
 			{ id: 'gradient-editor', label: 'Gradient Editor' },
