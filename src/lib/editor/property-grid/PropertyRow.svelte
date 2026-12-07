@@ -1,0 +1,305 @@
+<!--
+@component
+One field of a `PropertyGrid`, or one element of a list field, and everything under it: a group
+named by its label, whose first row is the label and the value's editor (`ValueEditor`), and whose
+next rows, indented one step, are a struct's fields, the fields of an enum's chosen variant, a
+list's elements or an optional's struct, each a `PropertyRow` of its own. A field's label carries
+its tooltip (its description, what scripts may do with it, editor only), shown under the pointer
+and while the field holds the keyboard's focus; an element's row ends with its remove button.
+-->
+<script lang="ts">
+	import MingcuteAddLine from '~icons/mingcute/add-line';
+	import MingcuteCloseLine from '~icons/mingcute/close-line';
+	import MingcuteCodeLine from '~icons/mingcute/code-line';
+	import MingcuteLockLine from '~icons/mingcute/lock-line';
+	import MingcuteEyeCloseLine from '~icons/mingcute/eye-close-line';
+	import { Checkbox } from '../../components/checkbox/index.js';
+	import { IconButton } from '../../components/icon-button/index.js';
+	import Tooltip from '../../components/tooltip/Tooltip.svelte';
+	import { propertyGridContext } from './context';
+	import type { FieldMetadata, PropertyPath, TypeMetadata } from './metadata';
+	import PropertyRow from './PropertyRow.svelte';
+	import ValueEditor from './ValueEditor.svelte';
+	import { ItemKeys } from '../item-keys';
+	import { defaultValue, isCustom, variantName } from './values';
+
+	let {
+		field,
+		type,
+		path,
+		value,
+		label,
+		depth,
+		element
+	}: {
+		/** The field shown, or the list field whose element this row is. */
+		field: FieldMetadata;
+		/** The value's type: the field's, or the list's element type. */
+		type: TypeMetadata;
+		/** Where the value is. */
+		path: PropertyPath;
+		/** The value. */
+		value: unknown;
+		/** The row's label, translated. */
+		label: string;
+		/** How many levels the row is nested: its label is indented that many steps. */
+		depth: number;
+		/** For a list's element: the list's label and what removes the element. */
+		element?: { list: string; remove: () => void };
+	} = $props();
+
+	const grid = propertyGridContext();
+	const id = $props.id();
+	const labelId = `${id}-label`;
+	const descriptionId = `${id}-description`;
+
+	const mixed = $derived(grid.isMixed(path));
+	/** An optional that isn't the app's: a checkbox sets or empties it. */
+	const optional = $derived(type.kind === 'optional' && !isCustom(type) ? type : undefined);
+	const isSet = $derived(!optional || value !== null);
+	/** The type under an optional, or the type itself. */
+	const shown = $derived(optional ? optional.inner : type);
+	const named = $derived(shown.kind === 'named' ? grid.types[shown.name] : undefined);
+
+	/** The rows under this one: a struct's fields, a variant's fields or a list's elements. */
+	interface Child {
+		key: string;
+		field: FieldMetadata;
+		type: TypeMetadata;
+		path: PropertyPath;
+		value: unknown;
+		label: string;
+		element?: { list: string; remove: () => void };
+	}
+	/** A list's elements' keys, which follow each element through the grid's adds and removes. */
+	const elementKeys = new ItemKeys();
+
+	function addElement(element: unknown) {
+		const items = Array.isArray(value) ? value : [];
+		elementKeys.insert(items.length, items.length);
+		grid.change(path, [...items, element]);
+	}
+
+	const children = $derived.by((): Child[] => {
+		// A mixed value's rows would show one object's: only a struct's fields, each mixed or not
+		// on its own, are shown.
+		if (!isSet || (mixed && (optional || named?.kind !== 'struct'))) return [];
+		const record = (value ?? {}) as Record<string, unknown>;
+		const fieldRows = (fields: readonly FieldMetadata[]): Child[] =>
+			fields.map((child) => ({
+				key: child.name,
+				field: child,
+				type: child.type,
+				path: [...path, child.name],
+				value: record[child.name],
+				label: grid.translate(child.label)
+			}));
+		if (named?.kind === 'struct') return fieldRows(named.fields);
+		if (named?.kind === 'enum') {
+			const variant = named.variants.find((v) => v.name === variantName(value));
+			return variant ? fieldRows(variant.fields) : [];
+		}
+		if (shown.kind === 'list') {
+			const items = Array.isArray(value) ? value : [];
+			return items.map((item, index) => {
+				const elementLabel = grid.labels.element(index);
+				return {
+					key: elementKeys.at(index, items.length),
+					field,
+					type: shown.element,
+					path: [...path, index],
+					value: item,
+					label: elementLabel,
+					element: {
+						list: label,
+						remove: () => {
+							elementKeys.remove(index, items.length);
+							grid.change(
+								path,
+								items.filter((_, other) => other !== index)
+							);
+						}
+					}
+				};
+			});
+		}
+		return [];
+	});
+
+	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
+	const onRow = $derived(isSet && !(named?.kind === 'struct') && shown.kind !== 'list');
+	/** An optional's new value, when its checkbox sets it; `null` when none can be made. */
+	const optionalDefault = $derived(
+		optional ? defaultValue(optional.inner, grid.types, field) : null
+	);
+	const listElement = $derived(
+		shown.kind === 'list' ? defaultValue(shown.element, grid.types, field) : null
+	);
+	/** Whether `labels.mixed` is written beside the label: for editors with no placeholder. */
+	const markMixed = $derived(
+		mixed &&
+			(shown.kind === 'color' ||
+				shown.kind === 'layers' ||
+				shown.kind === 'list' ||
+				(named?.kind === 'struct' && !optional))
+	);
+
+	// The tooltip shows under the pointer (Ark's), and while the row holds the keyboard's focus.
+	let pointerOpen = $state(false);
+	let keyboardOpen = $state(false);
+
+	/**
+	 * Opens the tooltip while the row's line holds the keyboard's focus. A press focuses too (a text
+	 * field then matches `:focus-visible`), so the line remembers it is pressed, from the press until
+	 * the pointer is released or leaves it, and a focus during a press opens nothing.
+	 */
+	function keyboardFocus(line: HTMLElement) {
+		let pressing = false;
+		const press = () => (pressing = true);
+		const release = () => (pressing = false);
+		const focusIn = (event: FocusEvent) => {
+			if (!pressing && event.target instanceof Element && event.target.matches(':focus-visible')) {
+				keyboardOpen = true;
+			}
+		};
+		const focusOut = (event: FocusEvent) => {
+			if (!(event.relatedTarget instanceof Node && line.contains(event.relatedTarget))) {
+				keyboardOpen = false;
+			}
+		};
+		const listeners = [
+			['pointerdown', press],
+			['pointerup', release],
+			['pointercancel', release],
+			['pointerleave', release],
+			['focusin', focusIn],
+			['focusout', focusOut]
+		] as const;
+		for (const [type, listener] of listeners)
+			line.addEventListener(type, listener as EventListener);
+		return () => {
+			for (const [type, listener] of listeners) {
+				line.removeEventListener(type, listener as EventListener);
+			}
+		};
+	}
+
+	const access = $derived(
+		field.access === 'writable' ? grid.labels.scriptWritable : grid.labels.scriptReadOnly
+	);
+</script>
+
+{#snippet tooltipText()}
+	{#if field.description}
+		<span class="block">{grid.translate(field.description)}</span>
+	{/if}
+	<span class="block">{access}</span>
+	{#if field.editorOnly}
+		<span class="block">{grid.labels.editorOnly}</span>
+	{/if}
+{/snippet}
+
+<div
+	role="group"
+	aria-labelledby={labelId}
+	aria-describedby={element ? undefined : descriptionId}
+	data-slot="property-row"
+	data-path={path.join('.')}
+	class="col-span-2 grid grid-cols-subgrid gap-y-1 touch:gap-y-0"
+>
+	<div
+		class="col-span-2 grid min-h-control-sm grid-cols-subgrid items-center gap-x-2"
+		data-slot="property-line"
+		{@attach keyboardFocus}
+	>
+		<div class="flex min-w-0 items-center gap-1 text-muted" style:padding-left="{depth * 0.75}rem">
+			{#if element}
+				<span id={labelId} class="min-w-0 truncate tabular-nums">{label}</span>
+			{:else}
+				<Tooltip
+					content={tooltipText}
+					open={pointerOpen || keyboardOpen}
+					onOpenChange={(details: { open: boolean }) => (pointerOpen = details.open)}
+					positioning={{ placement: 'top-start' }}
+				>
+					{#snippet trigger(props)}
+						<span {...props} id={labelId} class="min-w-0 truncate" data-slot="property-label">
+							{label}
+						</span>
+					{/snippet}
+				</Tooltip>
+				<span class="sr-only" id={descriptionId}>
+					{#if field.description}{grid.translate(field.description)}{/if}
+					{access}
+					{#if field.editorOnly}{grid.labels.editorOnly}{/if}
+				</span>
+				<!-- The tooltip says what each mark means. -->
+				{#if field.access === 'readOnly'}
+					<MingcuteLockLine class="size-3 shrink-0 text-faint" aria-hidden="true" />
+				{:else}
+					<MingcuteCodeLine class="size-3 shrink-0 text-faint" aria-hidden="true" />
+				{/if}
+				{#if field.editorOnly}
+					<MingcuteEyeCloseLine class="size-3 shrink-0 text-faint" aria-hidden="true" />
+				{/if}
+			{/if}
+			{#if markMixed}
+				<span class="shrink-0 text-faint" data-slot="property-mixed">{grid.labels.mixed}</span>
+			{/if}
+		</div>
+		<div class="flex min-w-0 items-center gap-1.5">
+			{#if optional}
+				<Checkbox
+					size="sm"
+					aria-label={grid.labels.set(label)}
+					checked={mixed ? 'indeterminate' : value !== null}
+					disabled={grid.disabled || (value === null && !optionalDefault)}
+					onCheckedChange={(details) => {
+						if (details.checked !== true) grid.change(path, null);
+						else if (optionalDefault) grid.change(path, optionalDefault.value);
+					}}
+				/>
+			{/if}
+			{#if onRow && !(optional && mixed)}
+				<div class="min-w-0 flex-1">
+					<ValueEditor {field} type={shown} {path} {value} {label} />
+				</div>
+			{:else}
+				<div class="flex-1"></div>
+			{/if}
+			{#if shown.kind === 'list' && isSet && !mixed && listElement && !grid.disabled}
+				<IconButton
+					label={grid.labels.add(label)}
+					size="xs"
+					side="left"
+					class="touch:size-touch-target"
+					onclick={() => addElement(listElement.value)}
+				>
+					<MingcuteAddLine aria-hidden="true" />
+				</IconButton>
+			{/if}
+			{#if element && !grid.disabled}
+				<IconButton
+					label={grid.labels.remove(element.list, label)}
+					size="xs"
+					side="left"
+					class="touch:size-touch-target"
+					onclick={element.remove}
+				>
+					<MingcuteCloseLine aria-hidden="true" />
+				</IconButton>
+			{/if}
+		</div>
+	</div>
+	{#each children as child (child.key)}
+		<PropertyRow
+			field={child.field}
+			type={child.type}
+			path={child.path}
+			value={child.value}
+			label={child.label}
+			depth={depth + 1}
+			element={child.element}
+		/>
+	{/each}
+</div>

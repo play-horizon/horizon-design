@@ -161,10 +161,17 @@ export const navigationGroups: NavigationGroup[] = [
 		group: 'Editor',
 		kit: 'editor',
 		items: [
+			{ id: 'asset-preview', label: 'Asset Preview' },
+			{ id: 'console-panel', label: 'Console Panel' },
+			{ id: 'curve-editor', label: 'Curve Editor' },
 			{ id: 'file-tree', label: 'File Tree' },
+			{ id: 'gradient-editor', label: 'Gradient Editor' },
 			{ id: 'hierarchy-view', label: 'Hierarchy View' },
 			{ id: 'horizon-layout', label: 'Horizon Layout' },
-			{ id: 'inspector-panel', label: 'Inspector Panel' }
+			{ id: 'inspector-panel', label: 'Inspector Panel' },
+			{ id: 'property-grid', label: 'Property Grid' },
+			{ id: 'timeline', label: 'Timeline' },
+			{ id: 'vector3-input', label: 'Vector3 Input' }
 		]
 	}
 ];

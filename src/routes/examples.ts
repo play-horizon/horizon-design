@@ -1,6 +1,7 @@
 /**
- * Sample data the docs site's live examples share: game art (SVG files in `static/examples`),
- * people and the game tag list.
+ * Sample data the docs site's live examples share: game art (SVG files in `static/examples`), a
+ * sound (a 3-second 440 Hz tone, Ogg Opus, generated with ffmpeg's `sine` source), people and the
+ * game tag list.
  * @module
  */
 import { asset } from '$app/paths';
@@ -14,6 +15,9 @@ export const art = {
 	woods: asset('examples/woods.svg'),
 	icon: asset('examples/icon.svg')
 };
+
+/** An example sound: a 3-second tone, Ogg Opus. */
+export const tone = asset('examples/tone.ogg');
 
 /** Example people, each with a stable id that picks their avatar's colour. */
 export const people: StackPerson[] = [

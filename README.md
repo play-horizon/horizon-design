@@ -11,12 +11,13 @@ them.
 
 ## Entry points
 
-| Import                              | What it holds                                                                                                                                                                                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.              |
-| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
-| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                   |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                      |
+| Import                              | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                                                                                                                                                                                                                       |
+| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `PropertyGrid` (with its metadata types), `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `Vector3Input`, `GradientEditor`, `CurveEditor`, `ConsolePanel`, `Timeline`, `AssetPreview` (with its renderer's types), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`, `createBlocklyTheme` and `blockHues`. |
+| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                                                                                                                                                                                                                            |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                                                                                                                                                                                                                               |
+| `horizon-design/xyflow.css`         | The theme of xyflow's Svelte Flow, for a node graph (see [Code, graph and block editors](#code-graph-and-block-editors)).                                                                                                                                                                                                                                                                                                                             |
 
 ## Setup
 
@@ -90,15 +91,15 @@ One OKLCH palette (a navy ramp, a blue ramp and the status hues) is mapped, per 
 semantic tokens. Components use only the semantic tokens, so both themes stay consistent; apps do
 the same, and never write a colour literal.
 
-| Group                | Tokens (Tailwind: `bg-*`, `text-*`, `border-*`…)                                                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `hover`, `active`                                                          |
-| Lines                | `border`, `border-strong`                                                                                                                                                                         |
-| Text                 | `fg`, `fg-2`, `muted`, `faint`                                                                                                                                                                    |
-| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                        |
-| Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line` |
-| Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`                                      |
-| Overlays             | `scrim`                                                                                                                                                                                           |
+| Group                | Tokens (Tailwind: `bg-*`, `text-*`, `border-*`…)                                                                                                                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `hover`, `active`                                                                                                                                                                                                            |
+| Lines                | `border`, `border-strong`                                                                                                                                                                                                                                                                                                                           |
+| Text                 | `fg`, `fg-2`, `muted`, `faint`                                                                                                                                                                                                                                                                                                                      |
+| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                                                                                                                                                          |
+| Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line`                                                                                                                                                   |
+| Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`, and a block editor's category colours `block-red`, `block-orange`, `block-gold`, `block-green`, `block-teal`, `block-blue`, `block-violet` and `block-magenta`, each under white text |
+| Overlays             | `scrim`                                                                                                                                                                                                                                                                                                                                             |
 
 - **Theme:** dark is the default; `data-theme="light"` on `<html>` (or on any element, for a
   light island) switches to light. `color-scheme` follows.
@@ -252,8 +253,10 @@ colour) shows under the keyboard's focus too.
 ## Touch densities
 
 `data-density="touch"` on `<html>`, or on any element for its subtree, makes every interactive
-element of the general kit a target of at least 48 × 48 CSS px (3 rem), for fingers, TV remotes
-and game controllers. Without it, nothing changes.
+element of the general kit, and of the editor kit's fields and panels (`AssetPreview`,
+`ConsolePanel`, `CurveEditor`, `GradientEditor`, `PropertyGrid`, `Timeline`, `Vector3Input`), a
+target of at least 48 × 48 CSS px (3 rem), for fingers, TV remotes and game controllers. Without
+it, nothing changes.
 
 - The control heights grow (`sm` and `md` to 48 px, `lg` to 56 px, `xs` to 32 px), and so does
   a navigation entry (48 px): buttons, fields, segmented controls and sidebar entries are drawn
@@ -264,7 +267,8 @@ and game controllers. Without it, nothing changes.
   checkbox, radio or switch row is 48 px tall. Its focus ring stays around what is drawn, not
   around the hit area.
 - Rows grow to 48 px: menu, select, combobox and listbox options, `Item`, `Collapsible`'s
-  trigger, and `VirtualTree`'s and `CommandPalette`'s rows (whatever `itemHeight` says).
+  trigger, `VirtualTree`'s, `CommandPalette`'s, `ConsolePanel`'s and `Timeline`'s rows (whatever
+  `itemHeight` says), and `PropertyGrid`'s lines.
 - Some components lay themselves out for touch: `NumberInput`'s buttons sit side by side, each
   48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
   along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
@@ -354,10 +358,10 @@ What doesn't follow it, being in px:
 - Borders and hairlines (1 px), the focus rings' width and offset (the tv density raises them to
   4 and 3 px; set the [ring tokens](#focus-rings) yourself for other values) and the elevation
   shadows.
-- The rows of `VirtualList`, `VirtualTree` and `CommandPalette` (`itemHeight`, in px, as a
-  virtual list places rows by it; under the touch density they are at least 3 rem, under the tv
-  density 48 px), and
-  `VirtualTree`'s indent.
+- The rows of `VirtualList`, `VirtualTree`, `CommandPalette`, `ConsolePanel` and `Timeline`
+  (`itemHeight`, in px, as a virtual list places rows by it; under the touch density they are at
+  least 3 rem, under the tv density 48 px), and `VirtualTree`'s indent.
+- The lines `CurveEditor` draws on its canvas.
 - Sizes given as numbers of pixels: `Switch`'s track, thumb and icons, `Checkbox`'s check,
   `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and thickness.
 - `ImageCropper`'s handles.
@@ -498,7 +502,7 @@ variants).
 | [`PinInput`](https://play-horizon.github.io/horizon-design/pin-input)           | A row of `count` one-character fields for a code, such as the sign-up code (Ark PinInput); `value` binds the characters, Ark `translations.inputLabel` names each field, `children` (a hint) shows under the fields, and Ark's `invalid` turns the borders danger. Each field is a 40 px square drawn as the other fields, its text `text-md`.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | [`RadioGroup`](https://play-horizon.github.io/horizon-design/radio-group)       | A group of radio buttons to choose one option (Ark RadioGroup), from `items` or Ark's `RadioGroup.Item` parts; `value` binds the chosen option, and `label` or, without one, an `aria-label`, required, names the group. Under the pointer, an unchosen circle's border turns stronger. Ark's `orientation="horizontal"` lays the options out in a row, and `invalid` turns the circles danger.                                                                                                                                                                                                                                                                                                                                                                  |
 | [`RatingGroup`](https://play-horizon.github.io/horizon-design/rating-group)     | A row of `count` stars to give a rating (Ark RatingGroup); `value` binds the rating, `label`, required, names the group, and `translations` (`ratingValueText`, `roleDescription`), required, name each star and its role. With Ark's `allowHalf`, a half rating fills half a star.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| [`Select`](https://play-horizon.github.io/horizon-design/select)                | A select field with a dropdown list of options (Ark Select), zooming in from the field; `value` binds the chosen values, `label`, required, names the field, `placeholder` shows while none is chosen, and `size` sets its height (26, 30 or 40 px). The chosen options are tinted primary beside their check. Ark's `invalid` turns its border danger.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| [`Select`](https://play-horizon.github.io/horizon-design/select)                | A select field with a dropdown list of options (Ark Select), zooming in from the field; `value` binds the chosen values, `label`, required, names the field (`hideLabel` keeps it for assistive technology only), `placeholder` shows while none is chosen, and `size` sets its height (26, 30 or 40 px). The chosen options are tinted primary beside their check. Ark's `invalid` turns its border danger.                                                                                                                                                                                                                                                                                                                                                     |
 | [`SignaturePad`](https://play-horizon.github.io/horizon-design/signature-pad)   | A pad to draw a signature or a sketch (Ark SignaturePad), with a clear button (a `Button` of size `sm`), off while nothing is drawn or the pad is read-only; `label`, `roleDescription` and `clearLabel`, required, name the pad, its role and the button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`Slider`](https://play-horizon.github.io/horizon-design/slider)                | A slider to pick a value, or a range with one thumb per value (Ark Slider); `value` binds the values, `label`, required, names the thumbs (`hideLabel` keeps it for assistive technology only), and Ark's `orientation="vertical"` stands it up.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | [`Switch`](https://play-horizon.github.io/horizon-design/switch)                | An on/off switch with its label (Ark Switch), named by the `label` text, `children` or, for a switch shown alone, an `aria-label` (one of them is required); `checked` binds its state. The label is in the regular weight of an option, and under the pointer a 2 px `border-strong` rim rings the track. `checkedContent` and `uncheckedContent` put an icon on the thumb, sized and centred by the switch; the thumb travels with the same gap at both ends at every `size`.                                                                                                                                                                                                                                                                                  |
@@ -597,12 +601,150 @@ it opens (else itself, never its close button), and a popup zooms in from what o
 
 ### Editor
 
-| Component                                                                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`FileTree`](https://play-horizon.github.io/horizon-design/file-tree)             | A tree of files and folders on `VirtualTree` (only the rows in view are rendered) from a `collection`, with expandable folders and custom icons; only files are selected. `label`, required, names it, and `selectedValue`, `expandedValue` and `focusedValue` bind.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| [`HierarchyView`](https://play-horizon.github.io/horizon-design/hierarchy-view)   | A game editor's hierarchy of a scene's objects, on `VirtualTree`: keyboard navigation, multiple selection, renaming, deletion, and drag and drop ([pragmatic-drag-and-drop](#drag-and-drop)) to reparent and reorder, which reports each change of `data` through `onDataChange`. `label`, `renameLabel` and `dragLabel` are required; `nodeWithName` writes a renamed node when `nodeToString` reads a field other than `name`, and `selectedValue` and `expandedValue` bind.                                                                                                                                                                                                |
-| [`HorizonLayout`](https://play-horizon.github.io/horizon-design/horizon-layout)   | A game editor's docking layout: horizon-layout 2.1.1 styled with horizon-design, taking every prop of its `HorizonLayout`, with docked panes that meet on a single line, floating panels raised over them, and a maximised view shown under a bar with its title and a button that restores the layout; `config` binds, `views` holds the views, horizon-layout's `translations`, required and complete, name the split handles, the tab lists and the floating panels, `formatRatio`, required, writes a split's ratio, and `restoreLabel`, required, names the restore button and is its tooltip; restoring shows the view in its tab group and gives that group the focus. |
-| [`InspectorPanel`](https://play-horizon.github.io/horizon-design/inspector-panel) | A game editor's inspector: a column of flat collapsible sections divided by hairlines (a component each, `cards` in the API), opened by their header rows, that can be reordered by drag ([pragmatic-drag-and-drop](#drag-and-drop)) or keyboard; `cards` and `expandedIds` bind, `handleLabel`, required, is the drag handles' tooltip, and `onRemove` with `removeLabel` adds a remove button (with its tooltip) to each card not marked `removable: false`, whose place stays empty on the others.                                                                                                                                                                         |
+| Component                                                                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`AssetPreview`](https://play-horizon.github.io/horizon-design/asset-preview)     | Previews an asset in a framed box (16:9 unless `class` sizes it), by `source`'s kind: an `image` (a thumbnail, or a turntable rendered as an animated image) fitted without cropping; an `audio` file (Ogg Opus) played by the browser's own audio element, with the kit's play button, position, position slider and length (`labels.time` formats them); or a live 3D `model` turntable, drawn by the app's `renderer` (`TurntableRenderer`, below), which the preview turns by itself (one turn every `secondsPerTurn` seconds, 12 by default, except under reduced motion), by a drag sideways and by the keyboard (a slider of the angle). A skeleton shows while a picture or a model loads, and `labels.failed` if the asset can't be shown.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| [`ConsolePanel`](https://play-horizon.github.io/horizon-design/console-panel)     | A game editor's console: the output lines of a running game (`ConsoleLine`: a level, a message and optionally its source, time, location and details), one per row of a virtual list, each with its level's icon, its time, its source as muted text in its own column, its message's first line in its level's colour and its location. A search field (the message, source and location) and a toggle per level, with its count, filter the lines (`query` and `levels` bind). The list is a listbox: the keyboard or a press chooses a line, shown whole under the list with its details and, with `onOpenLocation`, a button that opens its location (Enter and a double click open it too). Scrolled to its end, the list stays there as lines arrive. `onClear` adds a clear button; `labels`, required, holds every text.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| [`CurveEditor`](https://play-horizon.github.io/horizon-design/curve-editor)       | Edits a curve, a value over a line from 0 to 1 (a size over a particle's life, a volume over a fade), set by points (`CurvePoint`: `at` from 0 to 1 and its `value`), linear between them and flat beyond the end points, drawn on a plot spanning `min` to `max` (a canvas, in the theme's tokens). Each point is a handle (a 2D slider) dragged on the plot or moved with the arrows, never past its neighbours (at least 1 % apart) nor out of the range; Delete removes it and a double click on the plot adds one. The selected point's place (in percent) and value are typed under the plot, beside buttons that add a point on the curve in the widest gap and remove the selected one. `value` binds, `onValueChange` reports every change as it happens and `onValueCommit` each finished one; `minPoints` (1) and `maxPoints` bound the count; `labels`, required, names its parts.                                                                                                                                                                                                                                                                                                                                                                             |
+| [`FileTree`](https://play-horizon.github.io/horizon-design/file-tree)             | A tree of files and folders on `VirtualTree` (only the rows in view are rendered) from a `collection`, with expandable folders and custom icons; only files are selected. `label`, required, names it, and `selectedValue`, `expandedValue` and `focusedValue` bind.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| [`GradientEditor`](https://play-horizon.github.io/horizon-design/gradient-editor) | Edits a colour gradient's stops (`GradientStop`: a point from 0 to 1 and an `RgbaColor`, channels and alpha from 0 to 1), linear between stops: the gradient drawn as a bar over a checkerboard, its stops the thumbs of a slider over it (Ark Slider), dragged or moved with the arrows and never past their neighbours (at least 1 % apart). The selected stop's colour (`ColorPicker`) and point (in percent) are edited under the bar, with buttons that add a stop in the widest gap, in the gradient's colour there, and remove the selected one (Delete on a thumb too). `value` binds, `onValueChange` reports every change as it happens and `onValueCommit` each finished one; `minStops` (1) and `maxStops` bound the count; `labels`, required, names its parts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| [`HierarchyView`](https://play-horizon.github.io/horizon-design/hierarchy-view)   | A game editor's hierarchy of a scene's objects, on `VirtualTree`: keyboard navigation, multiple selection, renaming, deletion, and drag and drop ([pragmatic-drag-and-drop](#drag-and-drop)) to reparent and reorder, which reports each change of `data` through `onDataChange`. `label`, `renameLabel` and `dragLabel` are required; `nodeWithName` writes a renamed node when `nodeToString` reads a field other than `name`, and `selectedValue` and `expandedValue` bind.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [`HorizonLayout`](https://play-horizon.github.io/horizon-design/horizon-layout)   | A game editor's docking layout: horizon-layout 2.1.1 styled with horizon-design, taking every prop of its `HorizonLayout`, with docked panes that meet on a single line, floating panels raised over them, and a maximised view shown under a bar with its title and a button that restores the layout; `config` binds, `views` holds the views, horizon-layout's `translations`, required and complete, name the split handles, the tab lists and the floating panels, `formatRatio`, required, writes a split's ratio, and `restoreLabel`, required, names the restore button and is its tooltip; restoring shows the view in its tab group and gives that group the focus.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| [`InspectorPanel`](https://play-horizon.github.io/horizon-design/inspector-panel) | A game editor's inspector: a column of flat collapsible sections divided by hairlines (a component each, `cards` in the API), opened by their header rows, that can be reordered by drag ([pragmatic-drag-and-drop](#drag-and-drop)) or keyboard; `cards` and `expandedIds` bind, `handleLabel`, required, is the drag handles' tooltip, and `onRemove` with `removeLabel` adds a remove button (with its tooltip) to each card not marked `removable: false`, whose place stays empty on the others.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| [`PropertyGrid`](https://play-horizon.github.io/horizon-design/property-grid)     | A game editor's property grid, generated from schema metadata: the fields of a component (`fields`, and `types` for the structs and enums they name; the shape is `FieldMetadata`, `TypeMetadata` and `NamedTypeMetadata`, below), each a row of its label and its editor, which shows `value` and reports each change the user commits through `onChange(path, value)`, for the app to apply. Each type has its editor (a checkbox, a number field with its unit and range, a text field, a `Vector3Input`, Euler angles in degrees for a rotation, a `ColorPicker`, 32 layer toggles, a select of an enum's variants with the chosen variant's fields under it, a struct's fields indented, an optional's checkbox, a list's elements with add and remove buttons); the app's own kinds (objects, assets, documents, images, texts, types, encoded values) are drawn by its `custom` snippet. A field's tooltip, on its label, shows its description, whether scripts can change it and whether it is editor only, under the pointer and on keyboard focus. `labels`, required, holds every text; `translate` shows the metadata's texts in the app's language; `mixed` marks the values that differ between objects edited together; `disabled` turns every editor off. |
+| [`Timeline`](https://play-horizon.github.io/horizon-design/timeline)              | A game editor's history: a document's entries (`TimelineEntry`: a title and a formatted detail, such as who and when), newest first, on a line drawn down a virtual list, each at its dot or the app's `marker` (an author's avatar). The list is a listbox: the keyboard or a press chooses an entry, `selectedId` binds and `onSelect` reports each choice (for a preview); with `actions`, the chosen entry's title and actions (a Restore button) show in a bar under the list. `label` and `emptyText`, required, name it and fill an empty history.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| [`Vector3Input`](https://play-horizon.github.io/horizon-design/vector3-input)     | A 3D vector's three number fields (Ark NumberInput) side by side, each starting with its axis letter in the axis colour (X red, Y green, Z blue), which scrubs the value when dragged sideways; the arrows step it (Shift ten steps, Alt a tenth) and the values are written in the locale's format. `value` binds, `onValueChange` reports every change as it happens and `onValueCommit` once, as the focus leaves or on Enter, each with its axis; `labels`, required, names the fields; `mixed` shows axes that differ between objects empty, with `mixedText`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+### The turntable's renderer
+
+`AssetPreview` never draws a model itself, so the kit depends on no engine: the app's renderer
+draws it on the preview's canvas, and the preview only turns it.
+
+```ts
+interface TurntableRenderer {
+	// Starts drawing on `canvas` (sized in device pixels); a promise while the model loads, which
+	// shows the preview's failure if it rejects.
+	mount(canvas: HTMLCanvasElement): TurntableView | Promise<TurntableView>;
+}
+
+interface TurntableView {
+	setAngle(angle: number): void; // radians about the model's vertical axis, 0 facing the camera
+	resize(width: number, height: number): void; // the canvas's new size, in device pixels
+	destroy(): void; // the preview is going: stop drawing, release what `mount` took
+}
+```
+
+```svelte
+<AssetPreview source={{ kind: 'model', renderer }} {labels} class="aspect-square" />
+```
+
+### Schema metadata
+
+`PropertyGrid` renders schema metadata of one shape, plain data a schema generator writes, passed
+to the grid as it is (`horizon-design/editor` exports its types):
+
+```ts
+type TypeMetadata =
+	| { kind: 'bool' | 'count' | 'float' | 'string' | 'label' | 'text' }
+	| { kind: 'vec3' | 'quat' | 'color' | 'layers' | 'object' | 'image' }
+	| { kind: 'typeDescription' | 'encodedValue' }
+	| { kind: 'asset'; asset: string }
+	| { kind: 'document'; document: string }
+	| { kind: 'optional'; inner: TypeMetadata }
+	| { kind: 'list'; element: TypeMetadata }
+	| { kind: 'named'; name: string }; // a struct or an enum of `types`
+
+interface FieldMetadata {
+	name: string; // the field's key in its owner's value
+	label: string;
+	description: string;
+	type: TypeMetadata;
+	access: 'readOnly' | 'writable'; // for the game's scripts
+	editorOnly: boolean;
+	replicated: boolean;
+	unit: string | null; // camel case: `metresPerSecond`
+	min: number | null;
+	max: number | null;
+}
+
+type NamedTypeMetadata =
+	| { kind: 'struct'; description: string; fields: readonly FieldMetadata[] }
+	| { kind: 'enum'; description: string; variants: readonly VariantMetadata[] };
+
+interface VariantMetadata {
+	name: string;
+	label: string;
+	description: string;
+	fields: readonly FieldMetadata[];
+}
+```
+
+(every member is `readonly`). The values the grid reads and writes:
+
+| Type                                                                              | Value                                                                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `bool`                                                                            | a boolean                                                                                               |
+| `count`                                                                           | a whole number from 0 to 2³² − 1                                                                        |
+| `float`                                                                           | a finite number                                                                                         |
+| `layers`                                                                          | a 32-bit mask, a number; layer 1 is bit 0                                                               |
+| `string`, `label`                                                                 | a string                                                                                                |
+| `vec3`                                                                            | `{ x, y, z }`                                                                                           |
+| `quat`                                                                            | `{ x, y, z, w }`, edited as Euler angles in degrees: yaw about Y, then pitch about X, then roll about Z |
+| `color`                                                                           | `{ r, g, b, a }`, sRGB channels and alpha from 0 to 1                                                   |
+| `optional`                                                                        | the inner type's value, or `null`                                                                       |
+| `list`                                                                            | an array                                                                                                |
+| a struct                                                                          | an object holding each field's value under its `name`                                                   |
+| an enum                                                                           | the variant's `name` when no variant has fields; otherwise `{ kind, …fields }`                          |
+| `object`, `asset`, `document`, `image`, `text`, `typeDescription`, `encodedValue` | the app's own, drawn by its `custom` editor                                                             |
+
+A change's path goes from `value` through field names and list indices; a vector's change ends
+with its axis (`['position', 'y']`), and the rest are whole values (a rotation, a colour, an
+enum's new variant with its fields at their defaults).
+
+## Code, graph and block editors
+
+A game editor's script editors are existing libraries, restyled to the kit by three themes built
+from its tokens. The kit depends on none of the three: each theme is plain data or CSS.
+
+- **Monaco** (code): `createMonacoTheme(theme)` gives Monaco's theme data for a theme of the kit,
+  in the tokens' hex values (Monaco takes no CSS variables), with the code colours (`code-*`).
+  Define one per theme and switch with `theme.resolved`:
+
+  ```ts
+  import { createMonacoTheme } from 'horizon-design/editor';
+
+  monaco.editor.defineTheme('horizon-dark', createMonacoTheme('dark'));
+  monaco.editor.defineTheme('horizon-light', createMonacoTheme('light'));
+  monaco.editor.setTheme(`horizon-${theme.resolved}`);
+  ```
+
+- **xyflow** (node graphs): `horizon-design/xyflow.css` sets every colour, border, radius and
+  shadow Svelte Flow reads (its `--xy-*` variables) from the tokens, so a graph follows the theme
+  by itself. Import it after Svelte Flow's own stylesheet:
+
+  ```ts
+  import '@xyflow/svelte/dist/style.css';
+  import 'horizon-design/xyflow.css';
+  ```
+
+- **Blockly** (blocks): `createBlocklyTheme(theme, { blocks, categories })` gives Blockly's theme
+  data: the workspace, toolbox, flyout and scroll bars in the theme's tokens, the blocks' text in
+  Horizon Sans, and each block style and toolbox category in one of the eight saturated category
+  colours (`BlockHue`, the `block-*` tokens, listed in `blockHues`), the same in both themes,
+  each under white text at 4.5:1. A style with `hat: true` draws its top blocks with a hat, for
+  event handlers. Blockly derives each block's secondary and tertiary colours from it.
+
+  ```ts
+  import { createBlocklyTheme } from 'horizon-design/editor';
+
+  const styles = {
+  	blocks: { control: { hue: 'orange' }, events: { hue: 'gold', hat: true } },
+  	categories: { control: 'orange', events: 'gold' }
+  } as const;
+  for (const mode of ['dark', 'light'] as const) {
+  	Blockly.Theme.defineTheme(`horizon-${mode}`, createBlocklyTheme(mode, styles));
+  }
+  ```
 
 ## Drag and drop
 
@@ -613,6 +755,19 @@ Confluence, and built on native HTML5 drag and drop, which Electron's Chromium s
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+## Upgrading from 3.2.0
+
+3.3.0 only adds; nothing an app relies on changes:
+
+- **The editor kit's new components:** `PropertyGrid` (with the schema metadata types it renders),
+  `Vector3Input`, `GradientEditor`, `CurveEditor`, `ConsolePanel`, `Timeline` and
+  `AssetPreview` (with `TurntableRenderer`, the interface of the app's renderer of a model).
+- **Themes for the script editors' libraries:** `createBlocklyTheme` and `blockHues`, and the
+  stylesheet `horizon-design/xyflow.css`, beside `createMonacoTheme`.
+- **Tokens:** the block editor's category colours, `block-red` to `block-magenta`, the same in
+  both themes (CSS variables, Tailwind colours and `tokenValues`).
+- **`Select`'s `hideLabel`,** which keeps its label for assistive technology only.
 
 ## Upgrading from 3.1.0
 
@@ -1201,7 +1356,8 @@ The browser tests need Playwright's Chromium once: `pnpm exec playwright install
   back without a ring when an overlay is closed with the pointer.
 - `scripts/tokens/`: the token source and the generator, which converts OKLCH to hex with [colorjs.io](https://colorjs.io) when the library is built.
 - `src/routes/`: the docs site, one page per component (`sections/<Name>.svelte`), listed in
-  `src/routes/navigation.ts`; `shell.browser.ts` measures its shell in Chromium.
+  `src/routes/navigation.ts`; `shell.browser.ts` measures its shell in Chromium, and
+  `property-schema.ts` is the example schema `PropertyGrid`'s page and tests share.
 
 Every new component gets a docs page with live examples and component tests. Publishing: a push
 to `main` that bumps the version publishes to npm and deploys the docs site.

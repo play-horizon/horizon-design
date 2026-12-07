@@ -68,7 +68,8 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
   `hit-area` class (and room from its neighbours), or a touch layout with the `touch:` variant,
   sized by the `touch-target` spacing value (`touch:min-h-touch-target`), never `3rem`, which the
   tv density doesn't use; `src/lib/styles/density.browser.ts` measures every docs page and
-  overlay of the general kit under both. A ring of the component's own reads the ring tokens
+  overlay of the general kit, and the pages of the editor kit's fields and panels it lists, under
+  both. A ring of the component's own reads the ring tokens
   (`--focus-ring-width`, `--focus-ring-offset`) as `focusRing`'s do, and nothing shows on hover
   alone: what a hover reveals, keyboard focus reveals too (`src/lib/focus/hover-only.test.ts`
   checks the classes).

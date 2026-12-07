@@ -1,0 +1,87 @@
+/**
+ * Browser tests of `Vector3Input`, on its docs page, in both themes: the three fields share the
+ * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
+ * field ring on the field holding it; dragging an axis letter sideways scrubs its value and
+ * commits it; and the axis letters keep 4.5:1 on the field.
+ * @module
+ */
+import { expect, test } from '@playwright/test';
+import {
+	boxOf,
+	contrastOf,
+	focusRingOf,
+	openDocsPage,
+	useDensity,
+	type Theme
+} from '../../../test/browser.js';
+
+for (const theme of ['dark', 'light'] as Theme[]) {
+	test(`the fields share the row, 26 px high, 48 px under the touch density (${theme})`, async ({
+		page
+	}) => {
+		await openDocsPage(page, 'vector3-input', theme);
+		const group = page.getByRole('group', { name: 'Position' }).first();
+		const frames = group.locator('[data-field-frame]');
+		await expect(frames).toHaveCount(3);
+		const row = await boxOf(group);
+		const boxes = await Promise.all((await frames.all()).map((frame) => boxOf(frame)));
+		for (const box of boxes) {
+			expect(box.height).toBe(26);
+			expect(box.y).toBe(row.y);
+		}
+		// Side by side, 4 px apart, filling the row.
+		expect(boxes[1].x - (boxes[0].x + boxes[0].width)).toBe(4);
+		expect(boxes[2].x + boxes[2].width).toBeCloseTo(row.x + row.width, 0);
+		await useDensity(page, 'touch');
+		for (const frame of await frames.all()) expect((await boxOf(frame)).height).toBe(48);
+	});
+
+	test(`the axis letters keep 4.5:1 on the field (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'vector3-input', theme);
+		const letters = page
+			.getByRole('group', { name: 'Position' })
+			.first()
+			.locator('[data-slot=number-field-scrubber]');
+		for (const letter of await letters.all()) {
+			expect(await contrastOf(letter)).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+}
+
+test('the keyboard focus draws the field ring on the field', async ({ page }) => {
+	await openDocsPage(page, 'vector3-input');
+	const group = page.getByRole('group', { name: 'Position' }).first();
+	const x = group.getByRole('spinbutton', { name: 'X' });
+	await x.focus();
+	await page.keyboard.press('Tab');
+	const y = group.getByRole('spinbutton', { name: 'Y' });
+	await expect(y).toBeFocused();
+	const frame = group.locator('[data-field-frame]').nth(1);
+	await expect.poll(() => focusRingOf(frame)).toBe('field');
+});
+
+test('dragging an axis letter sideways scrubs its value, then commits it', async ({ page }) => {
+	await openDocsPage(page, 'vector3-input');
+	const group = page.getByRole('group', { name: 'Position' }).first();
+	const letter = group.locator('[data-slot=number-field-scrubber]').first();
+	const box = await boxOf(letter);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	// Once the press has started the scrub (and the frame after it, where the scrubber starts
+	// listening), the first move starts the drag and each later one to the right steps the value
+	// up by 0.1, from 12.5. The moves are sent with their movement, which the scrubber reads: under
+	// the pointer lock it takes, a moved pointer reports none of its own.
+	await expect(letter).toHaveAttribute('data-scrubbing', '');
+	await page.evaluate(async () => {
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		for (let move = 0; move < 5; move++) {
+			document.dispatchEvent(new MouseEvent('mousemove', { movementX: 2, bubbles: true }));
+		}
+	});
+	await page.mouse.up();
+	await expect(page.locator('[data-slot=vector3-input-value]')).toHaveText('12.9, 0, -3.25');
+	// The scrub leaves the focus in the field; leaving it commits the change.
+	await expect(group.getByRole('spinbutton', { name: 'X' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(page.locator('[data-slot=vector3-input-committed]')).toHaveText('Committed x: 12.9');
+});

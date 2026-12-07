@@ -1,0 +1,49 @@
+/* horizon-design's theme for xyflow's Svelte Flow (`@xyflow/svelte`), published as
+   `horizon-design/xyflow.css`: every colour, border, radius and shadow Svelte Flow reads from its
+   `--xy-*` variables, set from the kit's tokens, so a node graph follows the app's theme, both
+   themes alike, with nothing else to switch. Svelte Flow reads each variable before its own
+   default (`var(--xy-edge-stroke, var(--xy-edge-stroke-default))`), so these win wherever the
+   file is imported; the kit doesn't depend on xyflow. The widths stay xyflow's. */
+
+.svelte-flow {
+	--xy-background-color: var(--background);
+	--xy-background-pattern-color: var(--grid-line);
+
+	--xy-node-color: var(--fg);
+	--xy-node-background-color: var(--surface);
+	--xy-node-border: 1px solid var(--border);
+	--xy-node-border-radius: var(--radius-md);
+	--xy-node-group-background-color: var(--sunken);
+	--xy-node-boxshadow-hover: var(--elevation-sm);
+	--xy-node-boxshadow-selected: 0 0 0 var(--focus-ring-width) var(--primary);
+
+	--xy-handle-background-color: var(--fg-2);
+	--xy-handle-border-color: var(--surface);
+
+	--xy-edge-stroke: var(--border-strong);
+	--xy-edge-stroke-selected: var(--primary);
+	--xy-edge-label-color: var(--fg);
+	--xy-edge-label-background-color: var(--raised);
+	--xy-connectionline-stroke: var(--primary);
+
+	--xy-selection-background-color: var(--primary-subtle);
+	--xy-selection-border: 1px dashed var(--primary);
+	--xy-resize-background-color: var(--primary);
+
+	--xy-controls-button-color: var(--fg-2);
+	--xy-controls-button-color-hover: var(--fg);
+	--xy-controls-button-background-color: var(--surface);
+	--xy-controls-button-background-color-hover: var(--hover);
+	--xy-controls-button-border-color: var(--border);
+	--xy-controls-box-shadow: var(--elevation-sm);
+
+	--xy-minimap-background-color: var(--sunken);
+	--xy-minimap-mask-background-color: var(--scrim);
+	--xy-minimap-mask-stroke-color: var(--primary);
+	--xy-minimap-node-background-color: var(--active);
+	--xy-minimap-node-stroke-color: transparent;
+
+	--xy-attribution-background-color: var(--surface);
+
+	font-family: var(--font-sans);
+}

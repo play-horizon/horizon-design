@@ -1,7 +1,8 @@
 /**
  * Browser tests of the touch densities (`density.css`): under `data-density="touch"`, and under
  * `data-density="tv"` at a raised root font size, as a TV app sets it, every interactive element
- * on each docs page of the general kit, and in each overlay it opens, is a target of at least
+ * on each docs page of the general kit and of the editor kit's fields and panels, and in each
+ * overlay they open, is a target of at least
  * 48 × 48 CSS px, hit-tested as the browser does (and the measure itself catches a target a
  * neighbour covers); a virtual tree's rows follow the root font size under the touch density, and
  * stay 48 px under the tv density; the control heights are the default ones without a density, the
@@ -23,9 +24,23 @@ import {
 	type Density
 } from '../../test/browser.js';
 
-const generalPages = navigationGroups
-	.filter((group) => group.kit === 'general')
-	.flatMap((group) => group.items);
+/**
+ * The pages swept: every page of the general kit, and the pages of the editor kit's fields and
+ * panels; the hierarchy, file tree, inspector and docking layout are drawn for the pointer and the
+ * keyboard only.
+ */
+const editorPages = new Set([
+	'asset-preview',
+	'console-panel',
+	'curve-editor',
+	'gradient-editor',
+	'property-grid',
+	'timeline',
+	'vector3-input'
+]);
+const sweptPages = navigationGroups.flatMap((group) =>
+	group.items.filter((item) => group.kit === 'general' || editorPages.has(item.id))
+);
 
 /**
  * Each density the sweeps run under, with the root font size and the window it is measured at:
@@ -43,7 +58,7 @@ const densities: {
 ];
 
 for (const { density, rootFontSize, window } of densities) {
-	for (const { id, label } of generalPages) {
+	for (const { id, label } of sweptPages) {
 		test(`every target of the ${label} page is 48 × 48 px under the ${density} density`, async ({
 			page
 		}) => {

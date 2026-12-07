@@ -1,0 +1,171 @@
+/**
+ * Tests of `Vector3Input`: each field named by its axis and written in the locale's format, typing
+ * changing the bound vector as it goes and committing once on Enter or as the focus leaves, a
+ * field the focus only passes through committing nothing (even a value it shows rounded), the
+ * arrows stepping and the bounds applied on commit, mixed axes shown empty with the placeholder,
+ * and disabled and read-only fields.
+ * @module
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import Vector3Input, { type Vector3 } from './Vector3Input.svelte';
+
+const labels = { x: 'X', y: 'Y', z: 'Z' };
+
+function setup(props: Partial<{ value: Vector3; min: number; max: number; step: number }> = {}) {
+	const onValueChange = vi.fn();
+	const onValueCommit = vi.fn();
+	let bound: Vector3 = props.value ?? { x: 1, y: 2, z: 3 };
+	const result = render(Vector3Input, {
+		...props,
+		labels,
+		label: 'Position',
+		// An accessor pair is how Svelte passes `bind:value`.
+		get value() {
+			return bound;
+		},
+		set value(next: Vector3) {
+			bound = next;
+		},
+		onValueChange,
+		onValueCommit
+	});
+	const field = (name: string) => result.getByRole('spinbutton', { name }) as HTMLInputElement;
+	return { ...result, field, onValueChange, onValueCommit, bound: () => bound };
+}
+
+describe('Vector3Input', () => {
+	it('names the group and each field, and writes the values', () => {
+		const { getByRole, field } = setup({ value: { x: 1520.75, y: 0.1234, z: -3 } });
+		expect(getByRole('group', { name: 'Position' })).toBeTruthy();
+		// Three decimals at most, and no grouping of thousands.
+		expect(field('X').value).toBe('1520.75');
+		expect(field('Y').value).toBe('0.123');
+		expect(field('Z').value).toBe('-3');
+	});
+
+	it('changes the vector while typing, and commits once on Enter', async () => {
+		const user = userEvent.setup();
+		const { field, onValueChange, onValueCommit, bound } = setup();
+		await user.clear(field('Y'));
+		await user.type(field('Y'), '4.5');
+		expect(bound()).toEqual({ x: 1, y: 4.5, z: 3 });
+		expect(onValueChange).toHaveBeenLastCalledWith({ x: 1, y: 4.5, z: 3 }, 'y');
+		// The text being typed stays as typed, "4." included, while it isn't a full number.
+		expect(field('Y').value).toBe('4.5');
+		expect(onValueCommit).not.toHaveBeenCalled();
+		await user.keyboard('{Enter}');
+		expect(onValueCommit).toHaveBeenCalledTimes(1);
+		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 1, y: 4.5, z: 3 }, 'y');
+	});
+
+	it('commits as the focus leaves the field', async () => {
+		const user = userEvent.setup();
+		const { field, onValueCommit } = setup();
+		await user.clear(field('Z'));
+		await user.type(field('Z'), '-8');
+		await user.tab();
+		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 1, y: 2, z: -8 }, 'z');
+	});
+
+	it('commits nothing when the focus only passes through, even over a rounded value', async () => {
+		const user = userEvent.setup();
+		const { field, onValueChange, onValueCommit, bound } = setup({
+			value: { x: 1.23456, y: 2, z: 3 }
+		});
+		expect(field('X').value).toBe('1.235');
+		await user.click(field('X'));
+		await user.tab();
+		await user.tab();
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueCommit).not.toHaveBeenCalled();
+		expect(bound()).toEqual({ x: 1.23456, y: 2, z: 3 });
+	});
+
+	it('steps with the arrows, and brings a value back into its bounds on commit', async () => {
+		const user = userEvent.setup();
+		const { field, bound, onValueCommit } = setup({
+			value: { x: 9.5, y: 0, z: 0 },
+			min: 0,
+			max: 10,
+			step: 0.5
+		});
+		await user.click(field('X'));
+		await user.keyboard('{ArrowUp}');
+		expect(bound().x).toBe(10);
+		// Clamped at the maximum.
+		await user.keyboard('{ArrowUp}');
+		expect(bound().x).toBe(10);
+		await user.keyboard('{ArrowDown}{ArrowDown}');
+		expect(bound().x).toBe(9);
+		// Ten steps with Shift, a tenth of one with Alt.
+		await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+		expect(bound().x).toBe(4);
+		await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+		expect(bound().x).toBe(4.05);
+		await user.keyboard('{Alt>}{ArrowDown}{ArrowDown}{/Alt}{ArrowUp}{ArrowUp}');
+		expect(bound().x).toBe(4.95);
+		// 4.95 + 0.05 + 5 − 0.5 − 0.5.
+		await user.keyboard('{Alt>}{ArrowUp}{/Alt}{Shift>}{ArrowUp}{/Shift}{ArrowDown}{ArrowDown}');
+		expect(bound().x).toBe(9);
+
+		await user.clear(field('Y'));
+		await user.type(field('Y'), '-4');
+		await user.tab();
+		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 9, y: 0, z: 0 }, 'y');
+		expect(field('Y').value).toBe('0');
+	});
+
+	it('changes nothing while the text is no number yet', async () => {
+		const user = userEvent.setup();
+		const { field, onValueChange, bound } = setup();
+		await user.clear(field('X'));
+		await user.type(field('X'), '-');
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(bound()).toEqual({ x: 1, y: 2, z: 3 });
+		expect(field('X').value).toBe('-');
+	});
+
+	it('shows a mixed axis empty, with its placeholder, until it is typed in', async () => {
+		const user = userEvent.setup();
+		const onValueCommit = vi.fn();
+		const { getByRole } = render(Vector3Input, {
+			value: { x: 1, y: 2, z: 3 },
+			labels,
+			mixed: { y: true },
+			mixedText: 'Mixed',
+			onValueCommit
+		});
+		const y = getByRole('spinbutton', { name: 'Y' }) as HTMLInputElement;
+		expect(y.value).toBe('');
+		expect(y.placeholder).toBe('Mixed');
+		expect((getByRole('spinbutton', { name: 'X' }) as HTMLInputElement).placeholder).toBe('');
+		// Passing through commits nothing.
+		await user.click(y);
+		await user.tab();
+		expect(onValueCommit).not.toHaveBeenCalled();
+		await user.type(y, '7');
+		await user.keyboard('{Enter}');
+		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 1, y: 7, z: 3 }, 'y');
+	});
+
+	it('turns every field off when disabled, and keeps them read-only when asked', async () => {
+		const disabled = render(Vector3Input, { labels, disabled: true });
+		for (const name of ['X', 'Y', 'Z']) {
+			expect((disabled.getByRole('spinbutton', { name }) as HTMLInputElement).disabled).toBe(true);
+		}
+		disabled.unmount();
+		const readOnly = render(Vector3Input, { labels, readOnly: true });
+		const x = readOnly.getByRole('spinbutton', { name: 'X' }) as HTMLInputElement;
+		expect(x.readOnly).toBe(true);
+	});
+
+	it('focuses the text on a press on the frame', async () => {
+		const { container, field } = setup();
+		const frames = container.querySelectorAll('[data-field-frame]');
+		expect(frames).toHaveLength(3);
+		await fireEvent.pointerDown(frames[2]);
+		expect(document.activeElement).toBe(field('Z'));
+	});
+});

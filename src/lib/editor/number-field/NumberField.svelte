@@ -1,0 +1,149 @@
+<!--
+@component
+The editor kit's compact number field (Ark NumberInput): a small field of the kit
+(`fieldVariants`, 26 px, 48 px under the touch densities) with no step buttons, the number in
+the code font, an optional scrubber at its start (a short text, such as an axis letter, that
+scrubs the value by `step` when dragged sideways) and an optional unit at its end. The arrows step
+the value (ten steps with Shift, a tenth with Alt). `Vector3Input` and `PropertyGrid`
+draw their numbers with it; it isn't exported.
+
+The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) with
+`formatOptions`, which is also how a typed text is read. While the field is typed in, its text
+stays as typed ("1.", "-"); `onValueChange` reports each change that is a number, and
+`onValueCommit` the value once, when the focus leaves or on Enter, only if it changed: a field the
+focus only passes through commits nothing, even when it shows its value rounded. A `mixed` field
+shows no value and `placeholder`, until it is typed in.
+-->
+<script lang="ts">
+	import { NumberInput, type NumberInputValueChangeDetails } from '@ark-ui/svelte/number-input';
+	import { useLocaleContext } from '@ark-ui/svelte/locale';
+	import { cn } from '#lib/utils.js';
+	import { fieldVariants } from '../../components/input/field-variants.js';
+	import { focusInputOnFramePress } from '../../components/input/frame-press.js';
+
+	let {
+		class: className = '',
+		value,
+		label,
+		id,
+		step = 0.1,
+		min,
+		max,
+		formatOptions = { maximumFractionDigits: 3, useGrouping: false },
+		disabled = false,
+		readOnly = false,
+		mixed = false,
+		placeholder = '',
+		scrubber,
+		unit,
+		onValueChange,
+		onValueCommit
+	}: {
+		/** Classes merged onto the root. */
+		class?: string;
+		/** The value. */
+		value: number;
+		/** The input's accessible name, unless a `<label>` names it by `id`. */
+		label?: string;
+		/** The input's id, for a `<label for>` of the app. */
+		id?: string;
+		/** How much an arrow press, or a pixel of scrubbing, changes the value. */
+		step?: number;
+		/** The lowest value; a lower one is raised to it when committed. */
+		min?: number;
+		/** The highest value; a higher one is lowered to it when committed. */
+		max?: number;
+		/** How the value is written, as `Intl.NumberFormat`'s options. */
+		formatOptions?: Intl.NumberFormatOptions;
+		/** Turns the field off. */
+		disabled?: boolean;
+		/** Shows the value without letting it change. */
+		readOnly?: boolean;
+		/** Shows no value, and `placeholder`, until the field is typed in. */
+		mixed?: boolean;
+		/** The text shown while the field shows no value. */
+		placeholder?: string;
+		/** The scrubber at the field's start: its text and its classes (its colour). */
+		scrubber?: { text: string; class: string };
+		/** The unit written after the number, such as "m". */
+		unit?: string;
+		/** Called with each change that is a number, as it happens. */
+		onValueChange?: (value: number) => void;
+		/** Called with the value once a change is committed (focus leaves, or Enter). */
+		onValueCommit?: (value: number) => void;
+	} = $props();
+
+	// A value is written in the locale the field reads with, so a field the focus only passes
+	// through reads back the text it was given, and changes nothing.
+	const locale = useLocaleContext();
+	const formatter = $derived(new Intl.NumberFormat(locale().locale, formatOptions));
+
+	// The text being typed, kept as typed rather than as the number it parses to, which would
+	// rewrite it under the caret; `null` while the field shows `value`.
+	let typed = $state<string | null>(null);
+	// `+ 0` writes −0 (a rotation's angle can come out as one) as 0.
+	const text = $derived(typed ?? (mixed ? '' : formatter.format(value + 0)));
+
+	function change(details: NumberInputValueChangeDetails) {
+		// Ark writes the value again as the focus leaves, which changes nothing typed.
+		if (details.value === text) return;
+		typed = details.value;
+		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber);
+	}
+
+	function commit(details: NumberInputValueChangeDetails) {
+		const changed = typed !== null;
+		typed = null;
+		if (!changed || !Number.isFinite(details.valueAsNumber)) return;
+		// Ark brings a value back into its range as the focus leaves, not on Enter.
+		onValueCommit?.(Math.min(Math.max(details.valueAsNumber, min ?? -Infinity), max ?? Infinity));
+	}
+</script>
+
+<NumberInput.Root
+	value={text}
+	{step}
+	{min}
+	{max}
+	{formatOptions}
+	{disabled}
+	{readOnly}
+	allowMouseWheel={false}
+	ids={id ? { input: id } : undefined}
+	onValueChange={change}
+	onValueCommit={commit}
+	data-slot="number-field"
+	class={cn('min-w-0', className)}
+>
+	<NumberInput.Control
+		class={fieldVariants({ size: 'sm', frame: true, className: 'gap-0 overflow-hidden px-0' })}
+		data-field-frame
+		onpointerdown={focusInputOnFramePress}
+	>
+		{#if scrubber}
+			<NumberInput.Scrubber
+				aria-hidden="true"
+				data-slot="number-field-scrubber"
+				class={cn(
+					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 text-xs font-semibold',
+					scrubber.class,
+					(disabled || readOnly) && 'pointer-events-none'
+				)}
+			>
+				{scrubber.text}
+			</NumberInput.Scrubber>
+		{/if}
+		<NumberInput.Input
+			aria-label={label}
+			placeholder={mixed ? placeholder : undefined}
+			class={cn(
+				'h-full min-w-0 flex-1 bg-transparent font-mono text-xs tabular-nums outline-none placeholder:font-sans placeholder:text-muted disabled:cursor-not-allowed',
+				scrubber ? 'pr-1.5' : 'px-2',
+				unit && 'pr-0'
+			)}
+		/>
+		{#if unit}
+			<span class="shrink-0 pr-2 pl-1 text-xs text-muted">{unit}</span>
+		{/if}
+	</NumberInput.Control>
+</NumberInput.Root>

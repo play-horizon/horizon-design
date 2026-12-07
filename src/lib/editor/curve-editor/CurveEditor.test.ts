@@ -1,0 +1,149 @@
+/**
+ * Tests of `CurveEditor`: each point a named 2D slider announcing its place and value, moved by
+ * the arrows (and committed) within its neighbours and the range, the selected point following
+ * the focus, its place and value typed in, a point added on the curve in the widest gap and
+ * removed (by button or Delete), the bounds on the number of points, and a disabled editor.
+ * Expected values worked out by hand.
+ * @module
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
+import { fireEvent, render } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import CurveEditor from './CurveEditor.svelte';
+import type { CurvePoint } from './curve';
+
+const labels = {
+	curve: 'Size over life',
+	point: (index: number) => `Point ${index + 1}`,
+	pointValue: (at: number, value: number) => `${Math.round(at * 100)} percent, ${value}`,
+	pointRoleDescription: '2D slider',
+	at: 'Position',
+	value: 'Value',
+	add: 'Add a point',
+	remove: 'Remove the point'
+};
+
+const twoPoints: CurvePoint[] = [
+	{ at: 0.25, value: 2 },
+	{ at: 0.75, value: 4 }
+];
+
+function setup(
+	points: CurvePoint[],
+	props: { minPoints?: number; maxPoints?: number; disabled?: boolean } = {}
+) {
+	const onValueCommit = vi.fn();
+	let bound = points;
+	const result = render(CurveEditor, {
+		labels,
+		min: 0,
+		max: 10,
+		...props,
+		// An accessor pair is how Svelte passes `bind:value`.
+		get value() {
+			return bound;
+		},
+		set value(next: CurvePoint[]) {
+			bound = next;
+		},
+		onValueCommit
+	});
+	const point = (index: number) => result.getByRole('slider', { name: `Point ${index + 1}` });
+	return { ...result, point, onValueCommit, bound: () => bound };
+}
+
+describe('CurveEditor', () => {
+	it('names each point and announces its place and value', () => {
+		const { point, getByRole } = setup(twoPoints);
+		expect(getByRole('group', { name: 'Size over life' })).toBeTruthy();
+		expect(point(0).getAttribute('aria-roledescription')).toBe('2D slider');
+		expect(point(0).getAttribute('aria-valuetext')).toBe('25 percent, 2');
+		expect(point(1).getAttribute('aria-valuenow')).toBe('4');
+	});
+
+	it('moves a point with the arrows, and commits each move', async () => {
+		const { point, onValueCommit } = setup(twoPoints);
+		await fireEvent.keyDown(point(0), { key: 'ArrowRight' });
+		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.26, value: 2 }, twoPoints[1]]);
+		// A hundredth of the range from 0 to 10, ten of them with Shift.
+		await fireEvent.keyDown(point(0), { key: 'ArrowUp', shiftKey: true });
+		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.26, value: 3 }, twoPoints[1]]);
+	});
+
+	it('keeps a point short of its neighbour and inside the range', async () => {
+		const { point, onValueCommit } = setup([
+			{ at: 0.25, value: 9.5 },
+			{ at: 0.3, value: 4 }
+		]);
+		await fireEvent.keyDown(point(0), { key: 'ArrowRight', shiftKey: true });
+		await fireEvent.keyDown(point(0), { key: 'ArrowUp', shiftKey: true });
+		const [moved] = onValueCommit.mock.lastCall![0];
+		expect(moved.at).toBeCloseTo(0.29, 12);
+		expect(moved.value).toBe(10);
+	});
+
+	it("types the selected point's place and value", async () => {
+		const user = userEvent.setup();
+		const { point, getByRole, onValueCommit } = setup(twoPoints);
+		point(1).focus();
+		await tick();
+		const value = getByRole('spinbutton', { name: 'Value' }) as HTMLInputElement;
+		expect(value.value).toBe('4');
+		await user.clear(value);
+		await user.type(value, '7.5');
+		await user.keyboard('{Enter}');
+		expect(onValueCommit).toHaveBeenLastCalledWith([twoPoints[0], { at: 0.75, value: 7.5 }]);
+		const at = getByRole('spinbutton', { name: 'Position' });
+		await user.clear(at);
+		await user.type(at, '90%');
+		await user.keyboard('{Enter}');
+		expect(onValueCommit.mock.lastCall![0][1].at).toBeCloseTo(0.9, 12);
+	});
+
+	it('adds a point on the curve in the widest gap, and selects it', async () => {
+		const { getByRole, onValueCommit, point } = setup(twoPoints);
+		await fireEvent.click(getByRole('button', { name: 'Add a point' }));
+		// Halfway between 25 % (2) and 75 % (4).
+		expect(onValueCommit).toHaveBeenLastCalledWith([
+			twoPoints[0],
+			{ at: 0.5, value: 3 },
+			twoPoints[1]
+		]);
+		expect(point(1).hasAttribute('data-selected')).toBe(true);
+	});
+
+	it('removes the selected point by button or Delete, down to the fewest points', async () => {
+		const three = [...twoPoints, { at: 1, value: 0 }];
+		const { getByRole, point, onValueCommit, bound, rerender } = setup(three, { minPoints: 2 });
+		await fireEvent.keyDown(point(2), { key: 'Delete' });
+		expect(onValueCommit).toHaveBeenLastCalledWith(twoPoints);
+		// The app's value, given back.
+		await rerender({ value: bound() });
+		const remove = getByRole('button', { name: 'Remove the point' });
+		expect(remove.getAttribute('aria-disabled')).toBe('true');
+		await fireEvent.keyDown(point(0), { key: 'Delete' });
+		expect(bound()).toHaveLength(2);
+	});
+
+	it('adds no point past the most points', () => {
+		const { getByRole } = setup(twoPoints, { maxPoints: 2 });
+		expect(getByRole('button', { name: 'Add a point' }).getAttribute('aria-disabled')).toBe('true');
+	});
+
+	it('moves and removes nothing when disabled', async () => {
+		const { point, onValueCommit, getByRole } = setup(twoPoints, { disabled: true });
+		expect(point(0).getAttribute('aria-disabled')).toBe('true');
+		await fireEvent.keyDown(point(0), { key: 'ArrowRight' });
+		await fireEvent.keyDown(point(1), { key: 'Delete' });
+		expect(onValueCommit).not.toHaveBeenCalled();
+		expect((getByRole('spinbutton', { name: 'Value' }) as HTMLInputElement).disabled).toBe(true);
+	});
+
+	it('starts an empty curve with a point halfway along and halfway up the range', async () => {
+		const { getByRole, onValueCommit } = setup([], { minPoints: 0 });
+		await fireEvent.click(getByRole('button', { name: 'Add a point' }));
+		// The range is 0 to 10.
+		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.5, value: 5 }]);
+	});
+});
