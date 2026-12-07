@@ -8,10 +8,10 @@ slides to the chosen segment. `value` binds the chosen segment; without it, Ark'
 sets the first one. Name the group with an `aria-label`. Every segment has a `label`, with an
 `icon` before it if given; an `iconOnly` segment shows its icon alone, with `label` as its tooltip
 and its accessible name. The track is as high as a control of its `size` (26, 30 or 40 px); the
-`default` track is rounded as a `Button` of that size, and the raised segment inside it follows the
-same curve. A segment turned off (its own `disabled`, or the group's) is dimmed and can't be
-chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it. For several
-choices, use `ToggleGroup`.
+`default` track is rounded as a `Button` of that size, its segments sit 3 px inside its border
+(4 px at `lg`), and the raised segment follows the same curve. A segment turned off (its own
+`disabled`, or the group's) is dimmed and can't be chosen, but stays focusable, the arrow keys
+reaching it, so its tooltip still names it. For several choices, use `ToggleGroup`.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -25,30 +25,13 @@ choices, use `ToggleGroup`.
 	import type { SegmentItem } from './segment-item';
 
 	/**
-	 * Per size: the track's height, the segments' text and icons, then the `default` variant's
-	 * radii. The track's radius is `Button`'s at that size; the raised segment sits 3 px inside it
-	 * (the track's border and padding), so its radius is 3 px smaller and both curves stay
-	 * concentric.
+	 * Per size: the track's height, and the segments' text and icons. The `default` variant's
+	 * padding and radii are the segmented track's of the same size.
 	 */
 	const sizes = {
-		sm: {
-			track: 'h-control-sm',
-			segment: 'px-2 text-xs [&_svg]:size-3.5',
-			trackRadius: 'rounded-md',
-			segmentRadius: 'rounded-[calc(var(--radius-md)-3px)]'
-		},
-		md: {
-			track: 'h-control-md',
-			segment: 'px-3 text-sm [&_svg]:size-4',
-			trackRadius: 'rounded-lg',
-			segmentRadius: 'rounded-[calc(var(--radius-lg)-3px)]'
-		},
-		lg: {
-			track: 'h-control-lg',
-			segment: 'px-4 text-base [&_svg]:size-4.5',
-			trackRadius: 'rounded-lg',
-			segmentRadius: 'rounded-[calc(var(--radius-lg)-3px)]'
-		}
+		sm: { track: 'h-control-sm', segment: 'px-2 text-xs [&_svg]:size-3.5' },
+		md: { track: 'h-control-md', segment: 'px-3 text-sm [&_svg]:size-4' },
+		lg: { track: 'h-control-lg', segment: 'px-4 text-base [&_svg]:size-4.5' }
 	} as const;
 
 	let {
@@ -107,7 +90,7 @@ choices, use `ToggleGroup`.
 			'relative z-10 flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted transition-colors outline-none not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-[state=checked]:text-fg focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 			sizes[size].segment,
 			item.iconOnly && 'aspect-square px-0',
-			variant === 'default' ? sizes[size].segmentRadius : 'rounded-md'
+			variant === 'default' ? segmentedTrack.sizes[size].segment : 'rounded-md'
 		)}
 		data-slot="segment-group-item"
 	>
@@ -125,7 +108,7 @@ choices, use `ToggleGroup`.
 		'relative inline-flex items-stretch',
 		sizes[size].track,
 		variant === 'default'
-			? cn(segmentedTrack.track, sizes[size].trackRadius)
+			? cn(segmentedTrack.track, segmentedTrack.sizes[size].track)
 			: 'gap-1 border-b border-border',
 		className
 	)}
@@ -151,7 +134,7 @@ choices, use `ToggleGroup`.
 		class={cn(
 			'absolute [--transition-duration:200ms] [--transition-timing-function:var(--ease-standard)] motion-reduce:[--transition-duration:0ms]',
 			variant === 'default'
-				? cn(segmentedTrack.raised, sizes[size].segmentRadius)
+				? cn(segmentedTrack.raised, segmentedTrack.sizes[size].segment)
 				: '-bottom-px h-0.5 rounded-full bg-primary'
 		)}
 		style={variant === 'default'

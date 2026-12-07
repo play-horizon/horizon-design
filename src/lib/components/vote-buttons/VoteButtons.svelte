@@ -76,7 +76,7 @@ their tooltips still name them. A vote doesn't change the buttons' size.
 <div
 	role="group"
 	aria-label={labels.group}
-	class={cn('inline-flex rounded-lg', segmentedTrack.track, className)}
+	class={cn('inline-flex', segmentedTrack.track, segmentedTrack.sizes.md.track, className)}
 	data-slot="vote-buttons"
 >
 	{#each buttons as { choice, Icon } (choice)}
@@ -84,15 +84,15 @@ their tooltips still name them. A vote doesn't change the buttons' size.
 		{@const count = choice === 'up' ? upCount : downCount}
 		<Tooltip content={label}>
 			{#snippet trigger(props)}
-				<!-- The track's height less its border and padding (2 × 3 px), and its radius less the
-				     same. -->
+				<!-- An `md` control's height less the track's border and padding (2 × 4 px). -->
 				<!-- The press runs beside the tooltip's own click handler, which closes it. -->
 				<button
 					{...mergeProps(props, { onclick: () => press(choice) }, focusableDisabled(disabled))}
 					type="button"
 					aria-pressed={vote === choice}
 					class={cn(
-						'hit-area inline-flex h-6 items-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] px-2.5 text-sm text-muted tabular-nums transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 touch:min-w-12',
+						'hit-area inline-flex h-5.5 items-center gap-1.5 px-2.5 text-sm text-muted tabular-nums transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 touch:min-w-12',
+						segmentedTrack.sizes.md.segment,
 						focusRing.control,
 						vote === choice && ['font-semibold text-fg', segmentedTrack.raised]
 					)}

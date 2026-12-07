@@ -1,8 +1,9 @@
 /**
  * Browser tests of `ToggleGroup`, on its docs page: with icon or text items, the track is as high
  * as an `md` control, sunken, and a pressed item raised on it as a surface; an icon-only item is
- * square, and the keyboard draws the kit's control ring on it; the arrow keys reach an item that is
- * off, which shows its tooltip and refuses presses.
+ * square, 4 px inside the track and rounded concentrically with it, and the keyboard draws the
+ * kit's control ring on it; the arrow keys reach an item that is off, which shows its tooltip and
+ * refuses presses.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -39,12 +40,19 @@ test('a sunken track, pressed items raised as a surface', async ({ page }) => {
 	);
 });
 
-test('an icon-only item is a 24 px square with the control ring', async ({ page }) => {
+test('an icon-only item is a 22 px square with the control ring', async ({ page }) => {
 	await openDocsPage(page, 'toggle-group');
-	const bold = cardTitled(page, 'Icons').getByRole('button', { name: 'Bold' });
+	const track = cardTitled(page, 'Icons').locator('[data-slot=toggle-group]');
+	const bold = track.getByRole('button', { name: 'Bold' });
+	// The track's 30 px less its 1 px border and 3 px padding at both ends, its radius (10 px) less
+	// the same 4 px.
 	const box = await boxOf(bold);
-	expect(box.width).toBe(24);
-	expect(box.height).toBe(24);
+	const trackBox = await boxOf(track);
+	expect(box.width).toBe(22);
+	expect(box.height).toBe(22);
+	expect(box.x - trackBox.x).toBeCloseTo(4, 2);
+	expect(box.y - trackBox.y).toBeCloseTo(4, 2);
+	expect(await styleOf(bold, 'border-top-left-radius')).toBe('6px');
 	await bold.focus();
 	await page.keyboard.press('Shift+Tab');
 	await page.keyboard.press('Tab');

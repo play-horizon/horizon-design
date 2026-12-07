@@ -1,8 +1,9 @@
 /**
  * Browser tests of `ThemeSwitch`, on its docs page: at both sizes the track is as high as the
- * control scale says, the track, the thumb and the buttons are fully round, and the thumb sits on
- * the chosen button; the track is sunken and the thumb a surface, the look of every segmented
- * track, and a button the keyboard reaches draws the kit's control ring.
+ * control scale says, the buttons sit 4 px inside it, the track, the thumb and the buttons are
+ * fully round, and the thumb sits on the chosen button; the track is sunken and the thumb a
+ * surface, the look of every segmented track, and a button the keyboard reaches draws the kit's
+ * control ring.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -42,6 +43,8 @@ test('the track, the thumb and the buttons are round, on the control scale', asy
 		await expect(buttons).toHaveCount(3);
 		for (const button of await buttons.all()) {
 			const box = await boxOf(button);
+			// The track's height less its 1 px border and 3 px padding at both ends.
+			expect(box.height, `${size} button`).toBe(height - 8);
 			expect(box.width, `${size} button`).toBe(box.height);
 			await expectRound(button, `${size} button`);
 		}

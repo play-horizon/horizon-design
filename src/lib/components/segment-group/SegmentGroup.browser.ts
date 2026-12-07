@@ -1,10 +1,11 @@
 /**
  * Browser tests of `SegmentGroup`, on its docs page: at every size the track is as high as a
- * control (no fractional height), and the `default` track is rounded as a `Button` of its size,
- * with the raised segment's curve concentric inside it; the track is sunken and the raised segment
- * a surface, the look of every segmented track; an icon-only segment is square, its tooltip shown
- * on keyboard focus, which draws the kit's control ring; the arrow keys reach a segment that is
- * off, which names itself and isn't chosen, and through a group that is off.
+ * control (no fractional height), and the `default` track is rounded as a `Button` of its size, its
+ * segments inset by its border and padding, apart by the same padding, and the raised segment's
+ * curve concentric inside it (its radius the track's less the inset); the track is sunken and the
+ * raised segment a surface, the look of every segmented track; an icon-only segment is square, its
+ * tooltip shown on keyboard focus, which draws the kit's control ring; the arrow keys reach a
+ * segment that is off, which names itself and isn't chosen, and through a group that is off.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -20,13 +21,14 @@ import {
 } from '../../../test/browser.js';
 
 /**
- * Per size, in the cards' order: the control scale's height, and `Button`'s radius at that size
- * (`rounded-md` 6 px at sm, `rounded-lg` 10 px at md and lg), in pixels.
+ * Per size, in the cards' order: the control scale's height, `Button`'s radius at that size
+ * (`rounded-md` 6 px at sm, `rounded-lg` 10 px at md and lg), and the segments' inset, the
+ * track's 1 px border and its padding (3 px at sm and md, 4 px at lg), in pixels.
  */
 const sizes = [
-	{ size: 'sm', height: 26, radius: 6 },
-	{ size: 'md', height: 30, radius: 10 },
-	{ size: 'lg', height: 40, radius: 10 }
+	{ size: 'sm', height: 26, radius: 6, inset: 4 },
+	{ size: 'md', height: 30, radius: 10, inset: 4 },
+	{ size: 'lg', height: 40, radius: 10, inset: 5 }
 ];
 
 test('the default track is a control high and rounded as a Button', async ({ page }) => {
@@ -36,10 +38,29 @@ test('the default track is a control high and rounded as a Button', async ({ pag
 		const track = tracks.nth(index);
 		expect((await boxOf(track)).height, size).toBe(height);
 		expect(await styleOf(track, 'border-top-left-radius'), size).toBe(`${radius}px`);
-		// The segment sits inside the track's 1 px border and 2 px padding.
-		const indicator = track.locator('[data-slot=segment-group-indicator]');
-		expect((await boxOf(indicator)).height, size).toBe(height - 6);
-		expect(await styleOf(indicator, 'border-top-left-radius'), size).toBe(`${radius - 3}px`);
+	}
+});
+
+test('the segments sit inset in the track, the raised one concentric with it', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const tracks = cardTitled(page, 'Default').locator('[data-slot=segment-group]');
+	for (const [index, { size, height, radius, inset }] of sizes.entries()) {
+		const track = tracks.nth(index);
+		const trackBox = await boxOf(track);
+		const indicator = await boxOf(track.locator('[data-slot=segment-group-indicator]'));
+		const [first, second] = await Promise.all(
+			[0, 1].map((nth) => boxOf(track.locator('[data-slot=segment-group-item]').nth(nth)))
+		);
+		// The chosen segment, the first, is raised: inset from the track's top, left and bottom.
+		expect(indicator.x - trackBox.x, size).toBeCloseTo(inset, 2);
+		expect(indicator.y - trackBox.y, size).toBeCloseTo(inset, 2);
+		expect(indicator.height, size).toBe(height - 2 * inset);
+		expect(indicator.x, size).toBeCloseTo(first.x, 2);
+		expect(indicator.width, size).toBeCloseTo(first.width, 2);
+		// The next segment is as far from it as the segments are from the border: the padding.
+		expect(second.x - (first.x + first.width), size).toBeCloseTo(inset - 1, 2);
+		const raised = track.locator('[data-slot=segment-group-indicator]');
+		expect(await styleOf(raised, 'border-top-left-radius'), size).toBe(`${radius - inset}px`);
 	}
 });
 
@@ -65,8 +86,9 @@ test('a sunken track and a raised surface segment', async ({ page }) => {
 test('an icon-only segment is square, named in a tooltip on keyboard focus', async ({ page }) => {
 	await openDocsPage(page, 'segment-group');
 	const tracks = cardTitled(page, 'With icons').locator('[data-slot=segment-group]');
-	// The tracks of sm, md and lg, after the one with labels: a segment is 6 px less than the track.
-	for (const [index, side] of [20, 24, 34].entries()) {
+	// The tracks of sm, md and lg, after the one with labels: a segment is the track's height less
+	// twice its inset (4, 4 and 5 px).
+	for (const [index, side] of [18, 22, 30].entries()) {
 		const segment = tracks
 			.nth(index + 1)
 			.locator('[data-slot=segment-group-item]')

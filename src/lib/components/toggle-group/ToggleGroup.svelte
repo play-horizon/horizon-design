@@ -53,7 +53,7 @@ its tooltip still names it.
 </script>
 
 {#snippet toggle(item: ToggleGroupItem, tooltip: HTMLAttributes<HTMLElement>)}
-	<!-- The track's height less its border and padding (2 × 3 px), and its radius less the same. -->
+	<!-- The track's height less its border and padding (2 × 4 px). -->
 	<!-- Ark would disable an item natively, out of the Tab order and the arrow keys' reach; it isn't
 	     told, so the item stays focusable, its tooltip still naming it, and refuses its clicks. -->
 	<ToggleGroup.Item
@@ -61,7 +61,8 @@ its tooltip still names it.
 		value={item.value}
 		aria-label={item.iconOnly ? item.label : undefined}
 		class={cn(
-			'hit-area relative inline-flex h-6 items-center justify-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg touch:min-w-12 [&_svg]:size-4',
+			'hit-area relative inline-flex h-5.5 items-center justify-center gap-1.5 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg touch:min-w-12 [&_svg]:size-4',
+			segmentedTrack.sizes.md.segment,
 			segmentedTrack.raisedWhenOn,
 			focusRing.control,
 			item.iconOnly && 'aspect-square px-0'
@@ -74,7 +75,12 @@ its tooltip still names it.
 {/snippet}
 
 <ToggleGroup.Root
-	class={cn('inline-flex h-control-md items-stretch rounded-lg', segmentedTrack.track, className)}
+	class={cn(
+		'inline-flex h-control-md items-stretch',
+		segmentedTrack.track,
+		segmentedTrack.sizes.md.track,
+		className
+	)}
 	data-slot="toggle-group"
 	aria-disabled={disabled || undefined}
 	bind:value

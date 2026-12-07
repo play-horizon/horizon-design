@@ -1,7 +1,9 @@
 /**
  * Browser tests of `VoteButtons`, on its docs page: a vote doesn't change the buttons' size; the
- * track is sunken and the voted button raised on it as a surface, the look of every segmented
- * track; and the keyboard draws the kit's control ring on a button, with its tooltip.
+ * track is an `md` control high, its buttons inset by its border and padding and rounded
+ * concentrically with it; the track is sunken and the voted button raised on it as a surface, the
+ * look of every segmented track; and the keyboard draws the kit's control ring on a button, with
+ * its tooltip.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -41,6 +43,22 @@ test('the buttons keep their size whatever the vote', async ({ page }) => {
 		expect(voted.up.width, name).toBe(none.up.width);
 		expect(voted.down.width, name).toBe(none.down.width);
 	}
+});
+
+test('the track is an md control high, the buttons inset and concentric in it', async ({
+	page
+}) => {
+	await openDocsPage(page, 'vote-buttons');
+	const group = cardTitled(page, 'Votes').locator('[data-slot=vote-buttons]').first();
+	const trackBox = await boxOf(group);
+	expect(trackBox.height).toBe(30);
+	// Inside the track's 1 px border and 3 px padding, its 10 px radius less those 4 px.
+	const up = group.getByRole('button').first();
+	const box = await boxOf(up);
+	expect(box.x - trackBox.x).toBeCloseTo(4, 2);
+	expect(box.y - trackBox.y).toBeCloseTo(4, 2);
+	expect(box.height).toBe(22);
+	expect(await styleOf(up, 'border-top-left-radius')).toBe('6px');
 });
 
 test("the count's reserved width isn't read as part of the button's name", async ({ page }) => {
