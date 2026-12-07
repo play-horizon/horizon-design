@@ -115,6 +115,14 @@ export const colorTokenDocs = {
 	'avatar-3': 'Avatar fallback tone 3.',
 	'avatar-4': 'Avatar fallback tone 4.',
 	'avatar-5': 'Avatar fallback tone 5.',
+	'block-blue': "A block editor's blue category, under white text, in both themes.",
+	'block-violet': "A block editor's violet category, under white text, in both themes.",
+	'block-magenta': "A block editor's magenta category, under white text, in both themes.",
+	'block-red': "A block editor's red category, under white text, in both themes.",
+	'block-orange': "A block editor's orange category, under white text, in both themes.",
+	'block-gold': "A block editor's gold category, under white text, in both themes.",
+	'block-green': "A block editor's green category, under white text, in both themes.",
+	'block-teal': "A block editor's teal category, under white text, in both themes.",
 	'grid-line': 'Lines of background grids (graph, viewport).',
 	'code-line': 'The highlight of the current line in code.',
 	'code-keyword': 'Code: keywords.',
@@ -147,7 +155,15 @@ const shared = {
 	'avatar-2': 'oklch(0.54 0.12 160)',
 	'avatar-3': 'oklch(0.56 0.15 45)',
 	'avatar-4': 'oklch(0.58 0.18 330)',
-	'avatar-5': 'oklch(0.54 0.09 200)'
+	'avatar-5': 'oklch(0.54 0.09 200)',
+	'block-blue': 'oklch(0.57 0.2 262)',
+	'block-violet': 'oklch(0.58 0.22 300)',
+	'block-magenta': 'oklch(0.585 0.21 340)',
+	'block-red': 'oklch(0.58 0.2 25)',
+	'block-orange': 'oklch(0.57 0.14 50)',
+	'block-gold': 'oklch(0.555 0.105 85)',
+	'block-green': 'oklch(0.545 0.135 150)',
+	'block-teal': 'oklch(0.55 0.085 205)'
 } as const satisfies Partial<Record<ColorToken, ColorValue>>;
 
 /**

@@ -279,6 +279,18 @@ describe('contrast', () => {
 		}
 	});
 
+	it("keeps white text on every block editor's category colour at 4.5:1", () => {
+		const hues = ['blue', 'violet', 'magenta', 'red', 'orange', 'gold', 'green', 'teal'] as const;
+		for (const theme of themes) {
+			for (const hue of hues) {
+				expect(
+					contrast(value(theme, 'paper'), value(theme, `block-${hue}`)),
+					`${theme} block-${hue}`
+				).toBeGreaterThanOrEqual(4.5);
+			}
+		}
+	});
+
 	it('keeps text on the scrims over game art at 4.5:1, even over white art', () => {
 		for (const scrim of ['art-scrim', 'art-scrim-hover'] as const) {
 			expect(

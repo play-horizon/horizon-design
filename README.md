@@ -11,12 +11,13 @@ them.
 
 ## Entry points
 
-| Import                              | What it holds                                                                                                                                                                                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.              |
-| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
-| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                   |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                      |
+| Import                              | What it holds                                                                                                                                                                                                                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                                                    |
+| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`, `createBlocklyTheme` and `blockHues`. |
+| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                                                         |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                                                            |
+| `horizon-design/xyflow.css`         | The theme of xyflow's Svelte Flow, for a node graph (see [Code, graph and block editors](#code-graph-and-block-editors)).                                                                                                                                                          |
 
 ## Setup
 
@@ -90,15 +91,15 @@ One OKLCH palette (a navy ramp, a blue ramp and the status hues) is mapped, per 
 semantic tokens. Components use only the semantic tokens, so both themes stay consistent; apps do
 the same, and never write a colour literal.
 
-| Group                | Tokens (Tailwind: `bg-*`, `text-*`, `border-*`…)                                                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `hover`, `active`                                                          |
-| Lines                | `border`, `border-strong`                                                                                                                                                                         |
-| Text                 | `fg`, `fg-2`, `muted`, `faint`                                                                                                                                                                    |
-| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                        |
-| Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line` |
-| Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`                                      |
-| Overlays             | `scrim`                                                                                                                                                                                           |
+| Group                | Tokens (Tailwind: `bg-*`, `text-*`, `border-*`…)                                                                                                                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `hover`, `active`                                                                                                                                                                                                            |
+| Lines                | `border`, `border-strong`                                                                                                                                                                                                                                                                                                                           |
+| Text                 | `fg`, `fg-2`, `muted`, `faint`                                                                                                                                                                                                                                                                                                                      |
+| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                                                                                                                                                          |
+| Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line`                                                                                                                                                   |
+| Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`, and a block editor's category colours `block-red`, `block-orange`, `block-gold`, `block-green`, `block-teal`, `block-blue`, `block-violet` and `block-magenta`, each under white text |
+| Overlays             | `scrim`                                                                                                                                                                                                                                                                                                                                             |
 
 - **Theme:** dark is the default; `data-theme="light"` on `<html>` (or on any element, for a
   light island) switches to light. `color-scheme` follows.
@@ -603,6 +604,51 @@ it opens (else itself, never its close button), and a popup zooms in from what o
 | [`HierarchyView`](https://play-horizon.github.io/horizon-design/hierarchy-view)   | A game editor's hierarchy of a scene's objects, on `VirtualTree`: keyboard navigation, multiple selection, renaming, deletion, and drag and drop ([pragmatic-drag-and-drop](#drag-and-drop)) to reparent and reorder, which reports each change of `data` through `onDataChange`. `label`, `renameLabel` and `dragLabel` are required; `nodeWithName` writes a renamed node when `nodeToString` reads a field other than `name`, and `selectedValue` and `expandedValue` bind.                                                                                                                                                                                                |
 | [`HorizonLayout`](https://play-horizon.github.io/horizon-design/horizon-layout)   | A game editor's docking layout: horizon-layout 2.1.1 styled with horizon-design, taking every prop of its `HorizonLayout`, with docked panes that meet on a single line, floating panels raised over them, and a maximised view shown under a bar with its title and a button that restores the layout; `config` binds, `views` holds the views, horizon-layout's `translations`, required and complete, name the split handles, the tab lists and the floating panels, `formatRatio`, required, writes a split's ratio, and `restoreLabel`, required, names the restore button and is its tooltip; restoring shows the view in its tab group and gives that group the focus. |
 | [`InspectorPanel`](https://play-horizon.github.io/horizon-design/inspector-panel) | A game editor's inspector: a column of flat collapsible sections divided by hairlines (a component each, `cards` in the API), opened by their header rows, that can be reordered by drag ([pragmatic-drag-and-drop](#drag-and-drop)) or keyboard; `cards` and `expandedIds` bind, `handleLabel`, required, is the drag handles' tooltip, and `onRemove` with `removeLabel` adds a remove button (with its tooltip) to each card not marked `removable: false`, whose place stays empty on the others.                                                                                                                                                                         |
+
+## Code, graph and block editors
+
+A game editor's script editors are existing libraries, restyled to the kit by three themes built
+from its tokens. The kit depends on none of the three: each theme is plain data or CSS.
+
+- **Monaco** (code): `createMonacoTheme(theme)` gives Monaco's theme data for a theme of the kit,
+  in the tokens' hex values (Monaco takes no CSS variables), with the code colours (`code-*`).
+  Define one per theme and switch with `theme.resolved`:
+
+  ```ts
+  import { createMonacoTheme } from 'horizon-design/editor';
+
+  monaco.editor.defineTheme('horizon-dark', createMonacoTheme('dark'));
+  monaco.editor.defineTheme('horizon-light', createMonacoTheme('light'));
+  monaco.editor.setTheme(`horizon-${theme.resolved}`);
+  ```
+
+- **xyflow** (node graphs): `horizon-design/xyflow.css` sets every colour, border, radius and
+  shadow Svelte Flow reads (its `--xy-*` variables) from the tokens, so a graph follows the theme
+  by itself. Import it after Svelte Flow's own stylesheet:
+
+  ```ts
+  import '@xyflow/svelte/dist/style.css';
+  import 'horizon-design/xyflow.css';
+  ```
+
+- **Blockly** (blocks): `createBlocklyTheme(theme, { blocks, categories })` gives Blockly's theme
+  data: the workspace, toolbox, flyout and scroll bars in the theme's tokens, the blocks' text in
+  Horizon Sans, and each block style and toolbox category in one of the eight saturated category
+  colours (`BlockHue`, the `block-*` tokens, listed in `blockHues`), the same in both themes,
+  each under white text at 4.5:1. A style with `hat: true` draws its top blocks with a hat, for
+  event handlers. Blockly derives each block's secondary and tertiary colours from it.
+
+  ```ts
+  import { createBlocklyTheme } from 'horizon-design/editor';
+
+  const styles = {
+  	blocks: { control: { hue: 'orange' }, events: { hue: 'gold', hat: true } },
+  	categories: { control: 'orange', events: 'gold' }
+  } as const;
+  for (const mode of ['dark', 'light'] as const) {
+  	Blockly.Theme.defineTheme(`horizon-${mode}`, createBlocklyTheme(mode, styles));
+  }
+  ```
 
 ## Drag and drop
 
