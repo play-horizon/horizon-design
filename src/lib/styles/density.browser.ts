@@ -29,7 +29,7 @@ import {
  * panels; the hierarchy, file tree, inspector and docking layout are drawn for the pointer and the
  * keyboard only.
  */
-const editorPages = new Set(['gradient-editor', 'property-grid', 'vector3-input']);
+const editorPages = new Set(['curve-editor', 'gradient-editor', 'property-grid', 'vector3-input']);
 const sweptPages = navigationGroups.flatMap((group) =>
 	group.items.filter((item) => group.kit === 'general' || editorPages.has(item.id))
 );
