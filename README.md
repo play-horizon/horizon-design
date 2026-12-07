@@ -111,8 +111,8 @@ the same, and never write a colour literal.
   they are 32, 48, 48 and 56 px, and 48 px; under the tv density, their text's line height and a
   tight padding, at least those heights in px. `touch-target` (`--spacing-touch-target`) is the
   side of a touch target: 3 rem, 48 px under the tv density.
-- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
-  `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
+- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each (4 and 3 px under the
+  tv density), and the focus lift's `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
   edge on raised surfaces; each theme has its own.
 - **Motion:** `ease-standard`, `ease-emphasized`; `--duration-fast` (0.15 s), `--duration-base`
@@ -222,14 +222,19 @@ row it renders itself) draw exactly the kit's rings instead of copying them:
 The width and the offset are tokens, `--focus-ring-width` and `--focus-ring-offset`, 2 px each by
 default, used by every kind, by the rings the components draw themselves (a checkbox's, a
 segment's, a star's, a link box's, a highlighted option's) and by the browser's outline on any
-other focused element. They are in px, so a raised root font size leaves them as they are: an app
-raises them where it needs a ring seen from further away, in both themes alike:
+other focused element. They are in px, so a raised root font size leaves them as they are. The
+[tv density](#touch-densities) raises them itself, to a 4 px ring 3 px out: twice the width, still
+a ring rather than a fill around a small control, seen from three metres, with the offset grown by
+half so the band of the page between the box and the ring stays visible. An app sets its own
+values where it needs them, in both themes alike, on `:root` and on the elements that carry the
+tv density, after the stylesheet so they win:
 
 ```css
-@media (width >= 120rem) {
-	:root {
-		--focus-ring-width: 4px;
-		--focus-ring-offset: 3px;
+@media (width >= 160rem) {
+	:root,
+	[data-density='tv'] {
+		--focus-ring-width: 5px;
+		--focus-ring-offset: 4px;
 	}
 }
 ```
@@ -270,7 +275,7 @@ and game controllers. Without it, nothing changes.
   `NumberInput`'s frame, around the text, focuses the text, at any density.
 
 `data-density="tv"` is the touch density for a screen read from afar, whose app raises the root
-font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with two differences:
+font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with three differences:
 
 - Its targets are 48 CSS px whatever the root font size, where the touch density's 3 rem grow with
   it (96 px at a 32 px root font size).
@@ -279,6 +284,8 @@ font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with two 
   max(1.25 rem, 32 px), `sm` max(1.5 rem, 48 px), `md` max(1.625 rem, 48 px), `lg`
   max(2 rem, 56 px), a navigation entry max(1.75 rem, 48 px). At a 32 px root font size a `md`
   button is 52 px high for its 25 px text, where the touch density makes it 96 px.
+- Every focus ring is thicker: the [ring tokens](#focus-rings) are a 4 px ring 3 px out, where
+  they are 2 px and 2 px.
 
 The density is a CSS switch: set it once, from where the app learns the input in use and the
 screen, such as media queries:
@@ -331,7 +338,8 @@ Raising the root font size is the supported way to make the whole kit larger, su
 read from three metres: every size of the theme is in `rem`, so text, spacing, radii, control
 heights, icons drawn at a Tailwind size (`size-4`) and the touch density's targets follow it. With
 the [tv density](#touch-densities), the targets stay 48 px and each control is as high as its text
-needs, so a larger root font size doesn't leave empty space above and below a button's label.
+needs, so a larger root font size doesn't leave empty space above and below a button's label, and
+every focus ring is 4 px wide, 3 px out, where the remote's focus must be seen from the sofa.
 
 ```css
 @media (width >= 120rem) {
@@ -343,8 +351,9 @@ needs, so a larger root font size doesn't leave empty space above and below a bu
 
 What doesn't follow it, being in px:
 
-- Borders and hairlines (1 px), the focus rings' width and offset (raise the [ring
-  tokens](#focus-rings) yourself) and the elevation shadows.
+- Borders and hairlines (1 px), the focus rings' width and offset (the tv density raises them to
+  4 and 3 px; set the [ring tokens](#focus-rings) yourself for other values) and the elevation
+  shadows.
 - The rows of `VirtualList`, `VirtualTree` and `CommandPalette` (`itemHeight`, in px, as a
   virtual list places rows by it; under the touch density they are at least 3 rem, under the tv
   density 48 px), and
@@ -627,11 +636,11 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   same: Ark read it while the kit drew only a column (an accordion) or a row (steps).
 
 It also adds `ThemeSwitch`'s other attributes (such as a `data-density` of its own), the tv
-density (`data-density="tv"`, see [Touch densities](#touch-densities)), the `touch-target` spacing
-value, and `HoverCard`'s `asTrigger`, for an element of the app's own as its trigger. The
-components' touch layouts read `--spacing-touch-target` where they had `3rem`
-(`touch:min-h-touch-target` where they had `touch:min-h-12`), with the same value under the touch
-density. The README's "Touch density" section is now "Touch densities" (`#touch-densities`).
+density (`data-density="tv"`, see [Touch densities](#touch-densities)), whose focus rings are 4 px
+wide and 3 px out, the `touch-target` spacing value, and `HoverCard`'s `asTrigger`, for an element
+of the app's own as its trigger. The components' touch layouts read `--spacing-touch-target` where
+they had `3rem` (`touch:min-h-touch-target` where they had `touch:min-h-12`), with the same value
+under the touch density. The README's "Touch density" section is now "Touch densities" (`#touch-densities`).
 
 ## Upgrading from 3.0.1
 

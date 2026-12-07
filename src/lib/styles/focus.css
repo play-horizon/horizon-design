@@ -1,7 +1,12 @@
 /* The focus rings' tokens and the focus lift. Every ring (`focusRing`, the components' own rings,
    the browser's outline in base.css) is `--focus-ring-width` wide and `--focus-ring-offset` out
    from the box, in px so a raised root font size leaves them as they are: an app raises them
-   where a ring must be seen from further away, such as 4 px on a TV.
+   where a ring must be seen from further away. The tv density (`data-density="tv"`, density.css)
+   raises them itself, to a 4 px ring 3 px out: twice the default width, which still reads as a
+   ring rather than a fill around a small control, with the offset grown by half so the band of
+   the page between the box and the ring stays visible. An app's own values win when they are set
+   after the stylesheet on `:root` and on the elements that carry the density (a value set on an
+   element beats the one it inherits).
 
    The lift is off unless the app turns it on: `data-focus-lift` on `<html>`, or on any element
    for its subtree, makes a focused control or card take `--focus-lift-scale` as its CSS `scale`
@@ -14,4 +19,9 @@
 	--focus-ring-width: 2px;
 	--focus-ring-offset: 2px;
 	--focus-lift-scale: 1.05;
+}
+
+[data-density='tv'] {
+	--focus-ring-width: 4px;
+	--focus-ring-offset: 3px;
 }

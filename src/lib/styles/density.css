@@ -11,7 +11,7 @@
    `--spacing-touch-target` token), not 3 rem, so they don't grow with the root font size, and
    each control height is its text's line height and a tight padding, in rem, so it grows with its
    text, never below the touch density's height in px (32, 48, 48 and 56 px, 48 px for a
-   navigation entry).
+   navigation entry). Its focus rings are thicker too (focus.css).
 
    - `touch:` is the Tailwind variant of an element under either density, for the components' own
      touch layouts (`touch:min-h-touch-target`).
