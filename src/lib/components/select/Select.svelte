@@ -3,9 +3,9 @@
 A select field with a dropdown list of options (Ark Select), the field drawn as every field of the
 kit (`fieldVariants`) at its `size`; `value` binds the chosen values (without it, Ark's
 `defaultValue` sets the first ones) and `placeholder` shows while none is chosen. `label`,
-required, names the field. Ark's `invalid` turns the field's border danger. In the list, the chosen
-options are tinted primary beside their check, and the highlighted option (under the pointer or
-the keyboard) takes the hover fill.
+required, names the field; `hideLabel` keeps it for assistive technology only. Ark's `invalid`
+turns the field's border danger. In the list, the chosen options are tinted primary beside their
+check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
 A value or placeholder too long for the field is cut short with an ellipsis, without widening
 what holds the field; the list is at most 28rem wide (long options wrap), and scrolls when it is
 taller than the room the viewport leaves; it zooms in from the field.
@@ -36,6 +36,7 @@ with the keyboard, with one.
 		size = 'md',
 		items = [],
 		label,
+		hideLabel = false,
 		placeholder = '',
 		triggerClass = '',
 		contentClass = '',
@@ -52,6 +53,8 @@ with the keyboard, with one.
 		items?: Item[];
 		/** The field's visible label, which names it. */
 		label: string;
+		/** Keeps `label` for assistive technology only, without showing it. */
+		hideLabel?: boolean;
 		/** The text shown while nothing is selected. */
 		placeholder?: string;
 		/** Classes added to the field's button. */
@@ -93,7 +96,7 @@ with the keyboard, with one.
 	class={cn('flex min-w-0 flex-col gap-1.5', className)}
 	{...rest}
 >
-	<Select.Label class="text-sm font-medium" data-slot="select-label">
+	<Select.Label class={cn('text-sm font-medium', hideLabel && 'sr-only')} data-slot="select-label">
 		{label}
 	</Select.Label>
 	<Select.Control class="isolate">
