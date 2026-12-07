@@ -30,10 +30,12 @@ import {
  * keyboard only.
  */
 const editorPages = new Set([
+	'asset-preview',
 	'console-panel',
 	'curve-editor',
 	'gradient-editor',
 	'property-grid',
+	'timeline',
 	'vector3-input'
 ]);
 const sweptPages = navigationGroups.flatMap((group) =>
