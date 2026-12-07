@@ -4,7 +4,9 @@
  * switch's track edge is danger (and its checked track); a label that wraps keeps its line
  * height, with the track centred on its first line, in the regular weight; under the pointer, a
  * 2 px rim in the stronger border colour rings the track; a switch alone under the touch density
- * (on itself) is a 48 px target, its track and its focus ring unchanged.
+ * (on itself) is a 48 px target, its track and its focus ring unchanged; under the tv density its
+ * track, thumb and icons grow with the root font size, still 48 px targets, where the touch
+ * density keeps them in pixels.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -13,8 +15,10 @@ import {
 	cardTitled,
 	focusRingOf,
 	openDocsPage,
+	restingBoxOf,
 	styleOf,
-	undersizedTargets
+	undersizedTargets,
+	useDensity
 } from '../../../test/browser.js';
 import { tokenColour } from '../../../test/token.js';
 
@@ -125,4 +129,59 @@ test('a switch alone under the touch density is a 48 px target, its track and ri
 	await expect(card.getByRole('switch')).toBeFocused();
 	expect(await focusRingOf(track)).toBe('control');
 	expect(await styleOf(track, 'width')).toBe('30px');
+});
+
+/**
+ * Each size's track (width × height), thumb and icon at a 32 px root font size under the tv
+ * density, where a `--control-pixel` is a 16th of a rem, 2 px: twice the pixel sizes, a track of
+ * 24 × 14, 30 × 17, 36 × 20 and 52 × 28, its 2 px border, a thumb of its height less both borders
+ * (10, 13, 16 and 24) and an icon of 60 % of the thumb, rounded (6, 8, 10 and 14).
+ */
+const tvSizes = [
+	{ size: 'sm', track: [48, 28], thumb: 20, icon: 12 },
+	{ size: 'md', track: [60, 34], thumb: 26, icon: 16 },
+	{ size: 'lg', track: [72, 40], thumb: 32, icon: 20 },
+	{ size: 'xl', track: [104, 56], thumb: 48, icon: 28 }
+];
+
+test('under the tv density the switch grows with the root font size, a 48 px target', async ({
+	page
+}) => {
+	// A 1080p window, as a TV app lays itself out: at a 32 px root font size it is 60 rem wide, so
+	// the docs site keeps its wide layout (below its `md` breakpoint, 48 rem, it would lay the page
+	// out again under the measures).
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await openDocsPage(page, 'switch');
+	const card = cardTitled(page, 'Default');
+	await useDensity(page, 'tv', 32);
+	for (const [index, { size, track, thumb, icon }] of tvSizes.entries()) {
+		const on = switchNamed(card, 'Icons, on').nth(index);
+		// The thumb, on, slides to the new end of its travel first.
+		const thumbBox = await restingBoxOf(on.locator('[data-part=thumb]'));
+		const trackBox = await boxOf(on.locator('[data-part=control]'));
+		expect([trackBox.width, trackBox.height], size).toEqual(track);
+		expect([thumbBox.width, thumbBox.height], size).toEqual([thumb, thumb]);
+		const iconBox = await boxOf(on.locator('[data-part=thumb] svg').first());
+		expect([iconBox.width, iconBox.height], size).toEqual([icon, icon]);
+		// The thumb, on, keeps the border's 4 px gap to the track's end, as to its top.
+		expect(trackBox.x + trackBox.width - (thumbBox.x + thumbBox.width), size).toBeCloseTo(4, 1);
+		expect(thumbBox.y - trackBox.y, size).toBeCloseTo(4, 1);
+	}
+	expect(await undersizedTargets(card)).toEqual([]);
+
+	// The touch density keeps the pixel sizes: `lg`'s track is 36 × 20 px whatever the root font size.
+	await useDensity(page, 'touch', 32);
+	const lg = await boxOf(switchNamed(card, 'Icons, on').nth(2).locator('[data-part=control]'));
+	expect([lg.width, lg.height]).toEqual([36, 20]);
+});
+
+test('under the tv density at the browser root font size, the switch keeps its pixel sizes', async ({
+	page
+}) => {
+	await openDocsPage(page, 'switch');
+	const card = cardTitled(page, 'Default');
+	await useDensity(page, 'tv');
+	const track = await boxOf(switchNamed(card, 'Off').nth(2).locator('[data-part=control]'));
+	expect([track.width, track.height]).toEqual([36, 20]);
+	expect(await undersizedTargets(card)).toEqual([]);
 });

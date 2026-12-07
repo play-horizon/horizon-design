@@ -279,7 +279,7 @@ it, nothing changes.
   `NumberInput`'s frame, around the text, focuses the text, at any density.
 
 `data-density="tv"` is the touch density for a screen read from afar, whose app raises the root
-font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with three differences:
+font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with four differences:
 
 - Its targets are 48 CSS px whatever the root font size, where the touch density's 3 rem grow with
   it (96 px at a 32 px root font size).
@@ -290,6 +290,12 @@ font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with thre
   button is 52 px high for its 25 px text, where the touch density makes it 96 px.
 - Every focus ring is thicker: the [ring tokens](#focus-rings) are a 4 px ring 3 px out, where
   they are 2 px and 2 px.
+- The controls drawn to sizes in pixels grow with the root font size too: `Switch`'s track, thumb
+  and icons are in 16ths of a rem (the `--control-pixel` length, a CSS pixel at the other
+  densities), and `ThemeSwitch`'s buttons are as high as a control, `sm` max(1.5 rem, 48 px) and
+  `md` max(1.625 rem, 48 px), with their icons in rem. At a 32 px root font size a `lg` switch's
+  track is 72 × 40 px (36 × 20 px at the other densities), and a `md` theme switch's buttons are
+  52 px.
 
 The density is a CSS switch: set it once, from where the app learns the input in use and the
 screen, such as media queries:
@@ -364,8 +370,9 @@ What doesn't follow it, being in px:
   (`itemHeight`, in px, as a virtual list places rows by it; under the touch density they are at
   least 3 rem, under the tv density 48 px), and `VirtualTree`'s indent.
 - The lines `CurveEditor` draws on its canvas.
-- Sizes given as numbers of pixels: `Switch`'s track, thumb and icons, `Checkbox`'s check,
-  `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and thickness.
+- Sizes given as numbers of pixels: `Switch`'s track, thumb and icons (but under the tv density),
+  `Checkbox`'s check, `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and
+  thickness.
 - `ImageCropper`'s handles.
 
 ## Text
