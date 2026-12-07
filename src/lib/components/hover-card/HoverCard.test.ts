@@ -1,9 +1,10 @@
 /**
  * Tests of `HoverCard`: an icon trigger is named by its `triggerLabel` (required by the types),
- * shown as a tooltip, and keeps the id the card finds it by; the app's own trigger (`asTrigger`)
- * stays what it is, a link here, with no tooltip, and opens the card on hover after `openDelay`
- * and on keyboard focus after `focusOpenDelay`, never on a focus `:focus-visible` doesn't match;
- * the types keep `asTrigger` apart from the button's own props. Every delay runs on the fake clock.
+ * shown as a tooltip, and keeps the id the card and the tooltip find it by; the app's own trigger
+ * (`asTrigger`) stays what it is, a link here, with no tooltip and the id the app gives it, and
+ * opens the card on hover after `openDelay` and on keyboard focus after `focusOpenDelay`, never on
+ * a focus `:focus-visible` doesn't match; the types keep `asTrigger` apart from the button's own
+ * props. Every delay runs on the fake clock.
  * @module
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -33,6 +34,20 @@ describe('HoverCard', () => {
 		await expectTooltip(trigger, 'About the studio');
 	});
 
+	it("gives the kit's button its own id, shared with its tooltip, whatever ids.trigger says", async () => {
+		vi.useFakeTimers();
+		const { getByRole } = render(HoverCard, {
+			triggerIcon: icon,
+			triggerLabel: 'About the studio',
+			ids: { trigger: 'studio-trigger', content: 'studio-card' }
+		});
+		const trigger = getByRole('button', { name: 'About the studio' });
+		expect(trigger.id).not.toBe('studio-trigger');
+		await expectTooltip(trigger, 'About the studio');
+		await vi.advanceTimersByTimeAsync(600);
+		expect(document.getElementById('studio-card')?.dataset.state).toBe('open');
+	});
+
 	it('requires triggerLabel with an icon trigger, and only then', () => {
 		// @ts-expect-error An icon trigger needs `triggerLabel`, its name and tooltip.
 		const props: ComponentProps<typeof HoverCard> = { triggerIcon: icon };
@@ -54,6 +69,26 @@ describe('HoverCard', () => {
 		expect(link.hasAttribute('aria-describedby')).toBe(false);
 		expect(link.hasAttribute('type')).toBe(false);
 		expect(document.querySelectorAll('button')).toHaveLength(1);
+	});
+
+	it("gives the app's element the id of ids.trigger, over its own", () => {
+		const { getByRole } = render(Fixture, { linkId: 'own', ids: { trigger: 'row-1-title-1' } });
+		expect(getByRole('link', { name: 'Skyline Rush' }).id).toBe('row-1-title-1');
+	});
+
+	it("leaves the app's element its own id, or none, without ids.trigger", async () => {
+		vi.useFakeTimers();
+		const { getByRole, unmount } = render(Fixture, { linkId: 'row-1-title-1' });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		expect(link.id).toBe('row-1-title-1');
+		// Ark finds it all the same, as the card's only trigger.
+		await user.hover(link);
+		await vi.advanceTimersByTimeAsync(600);
+		expect(document.getElementById('preview')?.dataset.state).toBe('open');
+		unmount();
+		render(Fixture);
+		expect(getByRole('link', { name: 'Skyline Rush' }).hasAttribute('id')).toBe(false);
 	});
 
 	it('opens on keyboard focus after focusOpenDelay, and under the pointer after openDelay', async () => {
