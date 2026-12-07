@@ -95,7 +95,7 @@ first thumb without it.
 	{/if}
 	{@render children?.()}
 	<Slider.Control
-		class="relative flex w-full items-center data-[orientation=vertical]:min-h-40 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-1 data-[orientation=vertical]:flex-col"
+		class="relative flex w-full items-center data-[orientation=vertical]:min-h-40 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-1 data-[orientation=vertical]:flex-col touch:min-h-12 touch:min-w-12"
 	>
 		<Slider.Track
 			class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-border data-[orientation=vertical]:h-auto data-[orientation=vertical]:w-1.5"

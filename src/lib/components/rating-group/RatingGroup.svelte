@@ -86,14 +86,14 @@ star. Read-only stars show no pointer, and a disabled group dims its label and i
 	<RatingGroup.Context>
 		{#snippet render(api)}
 			<RatingGroup.Control
-				class="group/rating flex items-center gap-1 data-disabled:opacity-50"
+				class="group/rating flex items-center gap-1 data-disabled:opacity-50 touch:gap-7"
 				data-keyboard-modality={keyboardModality || undefined}
 			>
 				{#each api().items as item (item)}
 					<RatingGroup.Item
 						index={item}
 						aria-roledescription={roleDescription}
-						class="group/star relative rounded-sm text-muted transition-colors outline-none group-data-keyboard-modality/rating:focus-visible:ring-2 group-data-keyboard-modality/rating:focus-visible:ring-primary group-data-keyboard-modality/rating:focus-visible:ring-offset-2 group-data-keyboard-modality/rating:focus-visible:ring-offset-background data-highlighted:not-data-half:text-warning data-readonly:cursor-default"
+						class="group/star hit-area relative rounded-sm text-muted transition-colors outline-none group-data-keyboard-modality/rating:focus-visible:ring-[length:var(--focus-ring-width)] group-data-keyboard-modality/rating:focus-visible:ring-primary group-data-keyboard-modality/rating:focus-visible:ring-offset-[length:var(--focus-ring-offset)] group-data-keyboard-modality/rating:focus-visible:ring-offset-background data-highlighted:not-data-half:text-warning data-readonly:cursor-default focus-lift:group-data-keyboard-modality/rating:focus-visible:[scale:var(--focus-lift-scale)]"
 					>
 						<MingcuteStarFill class="size-5" aria-hidden="true" />
 						<MingcuteStarFill

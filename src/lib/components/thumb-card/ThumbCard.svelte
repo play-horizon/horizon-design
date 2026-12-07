@@ -37,7 +37,7 @@ rounded like the other cards (10 px), and the keyboard focus draws the control r
 	// The label's link or button stretches over the card, border included, so the whole card is
 	// the target and the focus ring is drawn around its border.
 	const stretched = cn(
-		'cursor-pointer text-left text-sm font-medium text-fg transition-colors group-hover:text-primary after:absolute after:-inset-px after:rounded-lg',
+		'cursor-pointer text-left text-sm font-medium text-fg transition-colors group-hover:text-primary focus-visible:text-primary after:absolute after:-inset-px after:rounded-lg',
 		focusRing.stretched
 	);
 </script>
@@ -47,7 +47,8 @@ rounded like the other cards (10 px), and the keyboard focus draws the control r
 <div
 	class={cn(
 		'group relative flex flex-col rounded-lg border border-border bg-surface transition-all',
-		interactive && 'hover:border-primary/40 hover:shadow-lg',
+		interactive &&
+			'hover:border-primary/40 hover:shadow-lg has-focus-visible:border-primary/40 has-focus-visible:shadow-lg focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
 		className
 	)}
 	data-slot="thumb-card"

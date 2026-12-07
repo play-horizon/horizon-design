@@ -62,7 +62,7 @@ the frame draws a primary ring just inside its border.
 				'cursor-move',
 				'data-[shape=circle]:rounded-full',
 				// Inside the border: the viewport clips what is outside, where the frame meets its edges.
-				'outline-none focus-visible:border-(--cropper-accent) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary focus-visible:outline-solid',
+				'outline-none focus-visible:border-(--cropper-accent) focus-visible:outline-[length:var(--focus-ring-width)] focus-visible:-outline-offset-[calc(var(--focus-ring-width)*2)] focus-visible:outline-primary focus-visible:outline-solid',
 				'data-disabled:cursor-default',
 				'data-dragging:cursor-grabbing data-dragging:border-on-art/84'
 			)}

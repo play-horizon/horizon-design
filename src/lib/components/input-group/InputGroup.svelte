@@ -44,7 +44,7 @@ round the whole group (danger when the input is invalid). A disabled input dims 
 		fieldSizes[size].radius,
 		'[&>*:not(:first-child)]:rounded-l-none [&>*:not(:last-child)]:rounded-r-none',
 		'hover:[&>*]:border-border-strong has-[input:disabled]:[&>*]:border-border',
-		'has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-primary/20 has-[input:focus-visible]:[&>*]:border-primary',
+		'has-[input:focus-visible]:ring-[length:calc(var(--focus-ring-width)*1.5)] has-[input:focus-visible]:ring-primary/20 has-[input:focus-visible]:[&>*]:border-primary',
 		'has-[input[aria-invalid=true]:focus-visible]:ring-danger/20 has-[input[aria-invalid=true]]:[&>*]:border-danger has-[input[aria-invalid=true]:focus-visible]:[&>*]:border-danger',
 		'has-[input:disabled]:[&>[data-slot=input-addon]]:opacity-50',
 		className

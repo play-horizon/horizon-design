@@ -1,8 +1,9 @@
 /**
  * `horizon-design`: Horizon's general kit, used by horizon, horizon-editor and the website. The
- * theme controller and page motion, the `cn` class helper, and every general component. The
- * Editor window's components are in `horizon-design/editor`, the token values as data in
- * `horizon-design/tokens`, and the styles in `horizon-design/horizon-design.css`.
+ * theme controller and page motion, the `cn` class helper, the focus rings (`focusRing`), and
+ * every general component. The Editor window's components are in `horizon-design/editor`, the
+ * token values as data in `horizon-design/tokens`, and the styles in
+ * `horizon-design/horizon-design.css`.
  * @module
  */
 export { cn } from './utils';
@@ -14,6 +15,7 @@ export {
 	type ThemeInitializeOptions
 } from './theme.svelte';
 export { slidePage, prefersReducedMotion, type SlideDirection } from './motion/page-transition';
+export { focusRing } from './focus/focus-ring';
 export type { Theme, ColorToken, TokenValue } from './generated/tokens';
 
 export * from './components/accordion';
@@ -68,6 +70,7 @@ export * from './components/link-overlay';
 export * from './components/listbox';
 export * from './components/marquee';
 export * from './components/menu';
+export * from './components/nav-link';
 export * from './components/native-select';
 export * from './components/notification-center';
 export * from './components/number-input';

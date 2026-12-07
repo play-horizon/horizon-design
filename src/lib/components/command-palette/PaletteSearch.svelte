@@ -10,7 +10,8 @@ once. A press on the list is cancelled, so a click runs a command without taking
 the field. A command is highlighted whenever one can be: the first enabled one when the search
 changes, or when the one chosen is filtered out. The line under the field turns primary, twice as
 thick, while the field has the focus: the field's focus indicator, as a text field keeps one. The
-rows are 30 px high, as menu items are. The component is mounted each time the palette opens (the
+rows are 30 px high, as menu items are (under the touch density, the rows and the field are
+48 px high). The component is mounted each time the palette opens (the
 dialog unmounts its content on close), so every opening starts with an empty search.
 -->
 <script lang="ts">
@@ -18,6 +19,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	import { useFilter } from '@ark-ui/svelte/locale';
 	import MingcuteSearchLine from '~icons/mingcute/search-line';
 	import VirtualList from '../virtual-list/VirtualList.svelte';
+	import { isUnderTouchDensity, touchTargetPixels } from '#lib/density.svelte.js';
 	import Kbd from '../kbd/Kbd.svelte';
 	import { createCommandSearch, type Command } from './filter';
 
@@ -48,6 +50,13 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	// changed), and then the first enabled command stands in for it.
 	let chosen = $state<string | null>(null);
 	let list = $state<VirtualList<Command>>();
+	let searchElement = $state<HTMLElement>();
+	// Under the touch density, a row is a touch target tall.
+	const rowHeight = $derived(
+		searchElement && isUnderTouchDensity(searchElement)
+			? Math.max(ROW_HEIGHT, touchTargetPixels())
+			: ROW_HEIGHT
+	);
 
 	const search = $derived(createCommandSearch(commands));
 	const results = $derived(search(query, filter()));
@@ -92,14 +101,19 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	}));
 </script>
 
-<div class="group/search">
-	<div class="flex h-9 items-center gap-2 px-2.5 text-muted [&_svg]:size-4">
+<div
+	class="group/search"
+	{@attach (element) => {
+		searchElement = element;
+	}}
+>
+	<div class="flex h-9 items-center gap-2 px-2.5 text-muted touch:h-12 [&_svg]:size-4">
 		<MingcuteSearchLine aria-hidden="true" />
 		<input
 			{...combobox().getInputProps()}
 			{placeholder}
 			aria-label={label}
-			class="min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-muted"
+			class="min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-muted touch:self-stretch"
 		/>
 	</div>
 	<!-- Scaled rather than resized, so the list below never moves. -->
@@ -118,14 +132,14 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	bind:this={list}
 	{...combobox().getContentProps()}
 	items={results}
-	itemHeight={ROW_HEIGHT}
+	itemHeight={rowHeight}
 	key={(command) => command.id}
 	keepIndex={collection.indexOf(highlighted)}
 	aria-labelledby={undefined}
 	aria-label={label}
 	onmousedown={(event) => event.preventDefault()}
 	class="max-h-105 outline-none"
-	style="height: {Math.min(results.length * ROW_HEIGHT, 420)}px"
+	style="height: {Math.min(results.length * rowHeight, 420)}px"
 >
 	{#snippet row(command, index)}
 		<div

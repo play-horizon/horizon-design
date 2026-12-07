@@ -92,7 +92,7 @@ their tooltips still name them. A vote doesn't change the buttons' size.
 					type="button"
 					aria-pressed={vote === choice}
 					class={cn(
-						'inline-flex h-6 items-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] px-2.5 text-sm text-muted tabular-nums transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+						'hit-area inline-flex h-6 items-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] px-2.5 text-sm text-muted tabular-nums transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 touch:min-w-12',
 						focusRing.control,
 						vote === choice && ['font-semibold text-fg', segmentedTrack.raised]
 					)}

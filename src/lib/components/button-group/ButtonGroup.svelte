@@ -2,7 +2,8 @@
 @component
 Groups buttons into one connected row or column. A column is as wide as its widest button, and
 gives every button that width. A focused button is raised above its neighbours, so its focus ring
-isn't painted over.
+isn't painted over. Under the touch density, every button is more than 48 px along the group (wide
+in a row, tall in a column), so no button's hit area reaches over its neighbour.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -25,14 +26,16 @@ isn't painted over.
 	} = $props();
 
 	// The next button paints over the previous one's ring, which extends past its box: a focused
-	// button is lifted above the others.
+	// button is lifted above the others. Under the touch density, a joined button, which lacks one
+	// border, is 3 rem and a pixel along the group: what lies inside its border is then 3 rem, so
+	// its hit area, centred there, stays inside its box and never covers its neighbour.
 	const base = 'flex [&>*]:relative [&>*:focus-visible]:z-10';
 
 	const orientations: Record<'horizontal' | 'vertical', string> = {
 		horizontal:
-			'flex-row items-center [&>button:not(:first-child)]:rounded-l-none [&>button:not(:last-child)]:rounded-r-none [&>button:not(:first-child)]:border-l-0',
+			'flex-row items-center touch:[&>button]:min-w-[calc(3rem+1px)] [&>button:not(:first-child)]:rounded-l-none [&>button:not(:last-child)]:rounded-r-none [&>button:not(:first-child)]:border-l-0',
 		vertical:
-			'w-fit flex-col items-stretch [&>button:not(:first-child)]:rounded-t-none [&>button:not(:last-child)]:rounded-b-none [&>button:not(:first-child)]:border-t-0'
+			'w-fit flex-col items-stretch touch:[&>button]:min-h-[calc(3rem+1px)] [&>button:not(:first-child)]:rounded-t-none [&>button:not(:last-child)]:rounded-b-none [&>button:not(:first-child)]:border-t-0'
 	};
 </script>
 

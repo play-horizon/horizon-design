@@ -5,14 +5,16 @@ end (`start`, `end`). The border turns stronger under the pointer, and primary w
 focus; an invalid value (`invalid`, or an invalid `Field` around it) turns it danger and sets
 `aria-invalid`. Inside a `Field`, it takes the field's label, description and error; inside an
 `InputGroup`, it takes the group's `size` unless it is given its own, and the group draws the
-focus ring round all its parts.
+focus ring round all its parts. A press on the frame, around the text, focuses the text.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import { Field } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
 	import { inputGroupContext } from '../input-group/context.js';
 	import { fieldVariants } from './field-variants.js';
+	import { focusInputOnFramePress } from './frame-press.js';
 	import type { FieldSize } from './sizes.js';
 
 	let {
@@ -56,7 +58,14 @@ focus ring round all its parts.
 	);
 </script>
 
-<div class={frame} data-slot="input">
+<!-- A pointer's convenience, attached rather than a handler attribute: the keyboard reaches the
+     input itself, so the frame takes no role. -->
+<div
+	class={frame}
+	data-slot="input"
+	data-field-frame
+	{@attach (element) => on(element, 'pointerdown', focusInputOnFramePress)}
+>
 	{#if start}{@render start()}{/if}
 	<Field.Input
 		class="min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed"

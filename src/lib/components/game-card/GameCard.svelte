@@ -1,10 +1,10 @@
 <!--
 @component
 A game in a list: its 16:9 thumbnail and its name. It is interactive only when given something to
-do: with `href`, the name is a link; with `onclick`, a button; either covers the whole card (hover
-lift, focus ring), while controls drawn on it (`action`, `corner`) stay their own buttons. With
-neither, it is a plain display: no hover, no focus. A long name truncates on one line; the card
-keeps the width its container gives it.
+do: with `href`, the name is a link; with `onclick`, a button; either covers the whole card (a lift
+under the pointer and under the keyboard's focus, the focus ring), while controls drawn on it
+(`action`, `corner`) stay their own buttons. With neither, it is a plain display: no hover, no
+focus. A long name truncates on one line; the card keeps the width its container gives it.
 
 - `default`: the art, then the name and a `meta` line (tags, status) under it; `overlay` draws
   at the art's top left (a `PlayerCount`), `corner` at its top right (an `AvatarStack`).
@@ -57,8 +57,20 @@ both themes.
 	} = $props();
 
 	const interactive = $derived(Boolean(href || onclick));
-	// The art (the whole card, for `feature`) lifts on hover only when the card leads somewhere.
-	const lift = $derived(interactive && 'group-hover:-translate-y-0.5 group-hover:shadow-md');
+	// Only when the card leads somewhere, the art (the whole card, for `feature`) lifts under the
+	// pointer and under the keyboard's focus alike, and, where the app turns the focus lift on,
+	// the card takes `--focus-lift-scale` while focused. The `feature` card is its own group, so it
+	// lifts by its own hover and focus.
+	const lift = $derived.by(() => {
+		if (!interactive) return '';
+		if (variant === 'feature') {
+			return 'hover:-translate-y-0.5 hover:shadow-md has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-md';
+		}
+		return 'group-hover:-translate-y-0.5 group-hover:shadow-md group-has-focus-visible:-translate-y-0.5 group-has-focus-visible:shadow-md';
+	});
+	const focusLift = $derived(
+		interactive && 'focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]'
+	);
 	// The link's ::after covers the card, so a click anywhere follows it; focus rings the card.
 	const stretched = cn(
 		'after:absolute after:inset-0 after:z-1 after:rounded-lg',
@@ -82,8 +94,9 @@ both themes.
 	     around it shows; the art inside clips itself. -->
 	<div
 		class={cn(
-			'group relative min-w-0 rounded-lg shadow-sm transition-[translate,box-shadow] duration-200 ease-standard',
+			'group relative min-w-0 rounded-lg shadow-sm transition-[translate,scale,box-shadow] duration-200 ease-standard',
 			lift,
+			focusLift,
 			className
 		)}
 		data-slot="game-card"
@@ -124,7 +137,11 @@ both themes.
 	</div>
 {:else}
 	<div
-		class={cn('group relative grid min-w-0 content-start gap-2', className)}
+		class={cn(
+			'group relative grid min-w-0 content-start gap-2 transition-[scale] duration-200 ease-standard',
+			focusLift,
+			className
+		)}
 		data-slot="game-card"
 		data-variant="default"
 		data-interactive={interactive || undefined}

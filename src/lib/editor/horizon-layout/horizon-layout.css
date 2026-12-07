@@ -22,6 +22,10 @@
  * - The split ratio label has the small radius, the strong border and the small elevation, and no
  *   backdrop blur: its fill is opaque, and horizon-design blurs nothing by default.
  * - A floating group's tab group has the strong border.
+ * - The focus rings (the active tab's when its tab list has the focus, a floating panel's) take
+ *   horizon-design's ring tokens, `--focus-ring-width` and `--focus-ring-offset`, as the kit's
+ *   rings do (2 px wide by default, inside the tab, 1 px outside the panel); a focused split
+ *   handle's line takes the ring's width too.
  */
 .horizon-layout {
 	--hl-background: var(--background);
@@ -173,6 +177,16 @@
 	background: var(--hl-ring);
 }
 
+.horizon-layout-split__resizer--horizontal
+	.horizon-layout-split__resizer-handle:focus-visible::before {
+	width: var(--focus-ring-width);
+}
+
+.horizon-layout-split__resizer--vertical
+	.horizon-layout-split__resizer-handle:focus-visible::before {
+	height: var(--focus-ring-width);
+}
+
 .horizon-layout-split__ratio {
 	position: absolute;
 	padding: 2px 7px;
@@ -289,8 +303,8 @@
 
 /* The tab list, out of sight, has the focus: its ring is drawn on the active tab. */
 .horizon-layout-tabgroup__tablist:focus-visible ~ .horizon-layout-tabgroup__tab--active {
-	outline: 2px solid var(--hl-ring);
-	outline-offset: -2px;
+	outline: var(--focus-ring-width) solid var(--hl-ring);
+	outline-offset: calc(-1 * var(--focus-ring-width));
 	background: var(--hl-accent);
 	color: var(--hl-foreground);
 }
@@ -493,8 +507,8 @@ body:has(> .horizon-layout__popout) {
 }
 
 .horizon-layout-floating:focus-visible {
-	outline: 2px solid var(--hl-ring);
-	outline-offset: 1px;
+	outline: var(--focus-ring-width) solid var(--hl-ring);
+	outline-offset: calc(var(--focus-ring-offset) - 1px);
 }
 
 .horizon-layout-floating .horizon-layout-tabgroup__tab-bar {

@@ -100,7 +100,7 @@ tooltip (Ark Tooltip, with several triggers), so a long navigation costs one, no
 	<aside
 		class={cn(
 			'group/sidebar flex h-full flex-col overflow-hidden border-r border-border bg-sunken transition-[width] duration-300',
-			collapsed ? 'w-14' : 'w-56',
+			collapsed ? 'w-14 touch:w-18' : 'w-56',
 			className
 		)}
 		data-slot="sidebar"

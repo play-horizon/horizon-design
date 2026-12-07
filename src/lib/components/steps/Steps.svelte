@@ -152,7 +152,7 @@ flow.
 									tabindex={item().current || (item().last && item().completed) ? 0 : -1}
 									aria-disabled={(linear && !item().current) || undefined}
 									class={cn(
-										'group flex items-center gap-2 rounded-full text-sm font-medium text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed data-complete:text-fg data-current:text-fg',
+										'group hit-area flex items-center gap-2 rounded-full text-sm font-medium text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed data-complete:text-fg data-current:text-fg',
 										focusRing.control
 									)}
 									data-slot="steps-trigger"

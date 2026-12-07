@@ -13,10 +13,10 @@ them.
 
 | Import                              | What it holds                                                                                                                                                                                                                    |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizon-design`                    | The general kit: every component below but the Editor's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                   |
+| `horizon-design`                    | The general kit: every component below but the Editor's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.      |
 | `horizon-design/editor`             | The Editor window's components: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
 | `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                       |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, page motion.                                                                                                                                               |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                            |
 
 ## Setup
 
@@ -107,7 +107,10 @@ the same, and never write a colour literal.
   [Fonts](#fonts)) and Lilex for code.
 - **Radius:** `rounded-xs` 2 px, `sm` 4 px, `md` 6 px, `lg` 10 px, `xl` 14 px.
 - **Control heights:** `h-control-xs` 22 px, `sm` 26 px, `md` 30 px, `lg` 40 px; a navigation
-  entry, which isn't a control, is `h-nav-item`, 34 px.
+  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-density)
+  they are 32, 48, 48 and 56 px, and 48 px.
+- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
+  `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
   edge on raised surfaces; each theme has its own.
 - **Motion:** `ease-standard`, `ease-emphasized`; `--duration-fast` (0.15 s), `--duration-base`
@@ -191,6 +194,136 @@ onNavigate((navigation) => {
 ```
 
 Switching documents or views inside one window is not a navigation: it switches at once.
+
+## Focus rings
+
+Every ring of the kit shows on keyboard focus only (`:focus-visible`; a text field, which matches
+it whenever it has the focus, keeps its ring). `focusRing` holds them as class strings, by kind of
+element, so an app's own focusable elements (a link around a logo, a poster card that is a link, a
+row it renders itself) draw exactly the kit's rings instead of copying them:
+
+```svelte
+<script lang="ts">
+	import { cn, focusRing } from 'horizon-design';
+</script>
+
+<a href="/" class={cn('rounded-lg', focusRing.control)}><Logo /></a>
+```
+
+| Kind        | For                                                         | Ring                                                                                       |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `control`   | Buttons, links and other controls                           | A primary ring of `--focus-ring-width`, `--focus-ring-offset` outside the box              |
+| `field`     | Text fields, and the frames that hold one                   | The primary border and a soft primary halo, one and a half times `--focus-ring-width` wide |
+| `stretched` | A link or button whose `::after` covers a card (its target) | The control ring, drawn around that `::after`                                              |
+| `row`       | Rows of lists, trees and menus                              | A primary ring of `--focus-ring-width` inside the row, so a scroller never clips it        |
+
+The width and the offset are tokens, `--focus-ring-width` and `--focus-ring-offset`, 2 px each by
+default, used by every kind, by the rings the components draw themselves (a checkbox's, a
+segment's, a star's, a link box's, a highlighted option's) and by the browser's outline on any
+other focused element. They are in px, so a raised root font size leaves them as they are: an app
+raises them where it needs a ring seen from further away, in both themes alike:
+
+```css
+@media (width >= 120rem) {
+	:root {
+		--focus-ring-width: 4px;
+		--focus-ring-offset: 3px;
+	}
+}
+```
+
+The focus lift is off unless the app turns it on, such as on a TV: with `data-focus-lift` on
+`<html>`, or on any element for its subtree, a focused control (`focusRing.control`, and the
+controls with their own ring) and a focused card (`GameCard`, `ThumbCard`, `AssetCard`, a
+`LinkBox`) take `--focus-lift-scale` (1.05 by default) as their CSS `scale`, and grow over their
+neighbours; `focus-lift:` is the Tailwind variant of an element under it. Without the attribute
+the kit sets no `scale` on focus, so a component's own (a swatch's zoom under the pointer) stays.
+
+A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
+colour) shows under the keyboard's focus too.
+
+## Touch density
+
+`data-density="touch"` on `<html>`, or on any element for its subtree, makes every interactive
+element of the general kit a target of at least 48 × 48 CSS px (3 rem), for fingers, TV remotes
+and game controllers. Without it, nothing changes.
+
+- The control heights grow (`sm` and `md` to 48 px, `lg` to 56 px, `xs` to 32 px), and so does
+  a navigation entry (48 px): buttons, fields, segmented controls and sidebar entries are drawn
+  taller.
+- A control that keeps a smaller look keeps it, and its **hit area** grows to 48 px instead: an
+  `xs` button, a checkbox, a radio, a switch, a star, a swatch, a tag, a calendar cell, a
+  carousel's arrow, a field's own button. Its label, when it has one, is part of its target, and a
+  checkbox, radio or switch row is 48 px tall.
+- Rows grow to 48 px: menu, select, combobox and listbox options, `Item`, `Collapsible`'s
+  trigger, and `VirtualTree`'s and `CommandPalette`'s rows (whatever `itemHeight` says).
+- Some components lay themselves out for touch: `NumberInput`'s buttons sit side by side, each
+  48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
+  along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
+  and `ColorPicker`'s swatches and sliders are spaced so their hit areas don't overlap;
+  `Calendar` and `DatePicker` cells are 48 px. A press on an `Input`'s or a `NumberInput`'s
+  frame, around the text, focuses the text, at any density.
+
+The density is a CSS switch: set it once, from where the app learns the input in use, such as
+media queries:
+
+```ts
+const coarse = matchMedia('(pointer: coarse), (width >= 120rem)');
+const apply = () => {
+	if (coarse.matches) document.documentElement.dataset.density = 'touch';
+	else delete document.documentElement.dataset.density;
+};
+apply();
+coarse.addEventListener('change', apply);
+```
+
+An app's own elements follow it with two tools of the stylesheet:
+
+- **`hit-area`**, a class: under the touch density it centres an empty `::before` of at least
+  3 rem each way on the element, which the pointer hits as the element, and makes the element
+  `relative` unless it is already positioned. It can't go on an element that clips its overflow
+  (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
+- **`touch:`**, a Tailwind variant for an element under the touch density
+  (`touch:min-h-12`).
+
+A hit area reaches past the element's box, up to 8 px each way for a 32 px control and 16 px for
+a 16 px one, and the later of two overlapping hit areas wins a press: give small controls that room
+from their neighbours.
+
+## Hover and focus
+
+On a TV there is no pointer, so the kit reveals nothing on hover alone: everything shown on hover
+also shows on keyboard focus (a toast's close button while the toast holds the focus, a split
+handle's line, a card's lift and its title's colour), a component whose only label is a tooltip
+(`IconButton`, `IconToggle`, a collapsed `Sidebar`'s entries, the icon-only triggers) opens it on
+keyboard focus, and `HoverCard` opens on focus too. A test checks every component's classes for a
+hover-only reveal.
+
+## Scaling for TV
+
+Raising the root font size is the supported way to make the whole kit larger, such as for a TV
+read from three metres: every size of the theme is in `rem`, so text, spacing, radii, control
+heights, icons drawn at a Tailwind size (`size-4`) and the touch targets follow it.
+
+```css
+@media (width >= 120rem) {
+	html {
+		font-size: 200%;
+	}
+}
+```
+
+What doesn't follow it, being in px:
+
+- Borders and hairlines (1 px), the focus rings' width and offset (raise the [ring
+  tokens](#focus-rings) yourself) and the elevation shadows.
+- The rows of `VirtualList`, `VirtualTree` and `CommandPalette` (`itemHeight`, in px, as a
+  virtual list places rows by it; under the touch density they are at least 3 rem), and
+  `VirtualTree`'s indent.
+- Sizes given as numbers of pixels: `Switch`'s track, thumb and icons, `Checkbox`'s check,
+  `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and thickness.
+- The rounding of the segments inside their tracks (`SegmentGroup`, `ToggleGroup`,
+  `VoteButtons`: the track's radius less 3 px) and `ImageCropper`'s handles.
 
 ## Text
 
@@ -388,6 +521,7 @@ variants).
 | [`Collapsible`](https://play-horizon.github.io/horizon-design/collapsible)            | Content that a trigger shows and hides (Ark Collapsible); the trigger shows `trigger`, its text, or `triggerIcon` named by `triggerLabel`, its tooltip; `open` binds whether it shows, and `disabled` turns the trigger off.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`CommandPalette`](https://play-horizon.github.io/horizon-design/command-palette)     | The command palette: a dialog at the top of the window with a search field and every command that matches what is typed (each word whole, ignoring case and accents, through Ark's `useFilter`), ranked by [fuzzysort](https://github.com/farzher/fuzzysort), label matches first, each with its shortcut. The field and the virtualised list are an Ark combobox: Up, Down, Home and End move through the commands that can run, Enter runs one, Escape closes. `open` binds, `onRun` runs the chosen command once the palette has finished closing, so the command can move the focus, and `label` and `emptyText` are required. The line under the focused field is primary; the scrim, the 30 px rows and the disabled commands (0.5) are the other overlays'. |
 | [`LinkOverlay`](https://play-horizon.github.io/horizon-design/link-overlay)           | The link of a `LinkBox`, stretched over the whole box so a click anywhere follows it, while the box's other links and controls stay usable; its text, required, names it, and the box draws its focus ring.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| [`NavLink`](https://play-horizon.github.io/horizon-design/nav-link)                   | A link of a header's navigation (a top bar), where `Sidebar` and `BottomNavigation` cover the side and bottom bars: `href`, already resolved, its text and an optional icon; `current` marks the current page's link (`aria-current="page"`), drawn in the primary tint, its weight unchanged so the bar never shifts. It takes the control focus ring and, under the touch density, a 48 px hit area. `navLinkVariants` gives its classes to a link the app renders itself, the current look following its `aria-current`.                                                                                                                                                                                                                                        |
 | [`Pagination`](https://play-horizon.github.io/horizon-design/pagination)              | Page links with previous and next for `count` items, required (Ark Pagination); `page` binds the current page, and Ark `translations` name its controls; the built-in arrows show their names as tooltips, and below `sm` the page links give way to `compactText`, such as "Page 3 of 12". `children` replaces the built-in controls with the parts `PaginationPreviousTrigger` and `PaginationNextTrigger` (icon buttons whose `label`, required, is their tooltip), `PaginationItem`, `PaginationEllipsis` and `PaginationContext`, which reads its state.                                                                                                                                                                                                      |
 | [`Sidebar`](https://play-horizon.github.io/horizon-design/sidebar)                    | An app's navigation sidebar: a sunken column with an optional header (the brand), then the navigation landmark (named by the required `label`), holding the navigation itself (`SidebarSection`, and `SidebarItem`s, each an `icon` and a `label` cut short when too long) and an optional footer (the account's entries); `collapsed` narrows it to its icons, and each item then shows its `label` as a tooltip.                                                                                                                                                                                                                                                                                                                                                 |
 | [`SkipNav`](https://play-horizon.github.io/horizon-design/skip-nav)                   | A link, shown on keyboard focus, that skips to the page's main content; its text, required, names it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -442,6 +576,24 @@ Confluence, and built on native HTML5 drag and drop, which Electron's Chromium s
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+## Upgrading from 3.0.1
+
+3.1.0 adds the touch density, the focus-ring tokens, the focus lift, `focusRing` and `NavLink`;
+nothing changes for an app that doesn't opt in, but for these, which an app's tests may see:
+
+- **`GameCard`'s `feature` variant** lifts under the pointer, as its docs said it does: it never
+  did. An interactive `GameCard` and `ThumbCard` also take their look under the pointer (the lift;
+  the border, shadow and title colour) while they hold the keyboard's focus.
+- **`ToastItem`'s close button** shows while the focus is anywhere in the toast, not only on the
+  button.
+- **`Breadcrumb`'s links** hold their name in a span (`[data-slot="breadcrumb-link-label"]`), which
+  is what is cut short with an ellipsis; the link itself keeps the 12 rem limit.
+- **`Carousel`'s dots** are drawn by the indicator's `::after`, no longer its `::before`.
+- **A press on an `Input`'s or a `NumberInput`'s frame**, around its text, focuses the text.
+- **The ring classes** of the components read the ring tokens
+  (`focus-visible:ring-[length:var(--focus-ring-width)]` where they had `focus-visible:ring-2`),
+  with the same 2 px values.
 
 ## Upgrading from 3.0.0
 

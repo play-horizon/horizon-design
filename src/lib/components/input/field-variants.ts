@@ -35,7 +35,7 @@ const self = cn(
 // look, drawn while the input has the focus. Ark marks a frame it renders (`NumberInput`'s
 // control) with `data-invalid` and `data-disabled`; a frame of the kit follows its input's state.
 const frame = cn(
-	'has-[input:focus-visible]:border-primary has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-primary/20',
+	'has-[input:focus-visible]:border-primary has-[input:focus-visible]:ring-[length:calc(var(--focus-ring-width)*1.5)] has-[input:focus-visible]:ring-primary/20',
 	'hover:border-border-strong has-[input:disabled]:border-border',
 	'has-[input[aria-invalid=true]]:border-danger has-[input[aria-invalid=true]:focus-visible]:border-danger has-[input[aria-invalid=true]:focus-visible]:ring-danger/20',
 	'data-invalid:border-danger data-invalid:has-[input:focus-visible]:border-danger data-invalid:has-[input:focus-visible]:ring-danger/20',

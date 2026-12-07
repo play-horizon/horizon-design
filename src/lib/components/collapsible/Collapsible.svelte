@@ -71,7 +71,7 @@ text starts at its left edge when it wraps, its icons keep their size, and its f
 		{disabled}
 		aria-label={triggerLabel}
 		class={cn(
-			'flex items-center gap-2 text-left text-sm font-medium focus-visible:rounded-sm disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0',
+			'flex items-center gap-2 text-left text-sm font-medium focus-visible:rounded-sm disabled:cursor-not-allowed disabled:opacity-50 touch:min-h-12 [&_svg]:shrink-0',
 			focusRing.control
 		)}
 		data-slot="collapsible-trigger"

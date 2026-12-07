@@ -6,6 +6,9 @@ the field; without it, Ark's `defaultValue` sets the first value. `translations`
 buttons (`incrementLabel`, `decrementLabel`), which show their names as tooltips too, and gives the
 field's announced role (`roleDescription`). Ark's `invalid` turns the border danger. A step button
 is dimmed while it can't step (the value is at its bound), like the whole field when disabled.
+Under the touch density, the buttons sit side by side at the field's end, each 48 px wide, and the
+field is at least 10 rem wide, which leaves the text box at least 48 px wide; at any density, a
+press on the field's frame focuses its text.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
@@ -18,6 +21,7 @@ is dimmed while it can't step (the value is at its bound), like the whole field 
 	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import { cn } from '#lib/utils.js';
 	import { fieldVariants } from '../input/field-variants.js';
+	import { focusInputOnFramePress } from '../input/frame-press.js';
 	import { fieldSizes, type FieldSize } from '../input/sizes.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
@@ -63,12 +67,19 @@ is dimmed while it can't step (the value is at its bound), like the whole field 
 	// Each step button is also its tooltip's trigger, so both must know it by the same id.
 	const id = $props.id();
 	const ids = { incrementTrigger: `${id}-increment`, decrementTrigger: `${id}-decrement` };
+	// Under the touch density the buttons sit side by side and the frame no longer clips them (so
+	// their hit areas reach its edges): the last one rounds its own outer corners.
+	const lastStepRadius: Record<FieldSize, string> = {
+		sm: 'touch:rounded-r-[calc(var(--radius-md)-1px)]',
+		md: 'touch:rounded-r-[calc(var(--radius-lg)-1px)]',
+		lg: 'touch:rounded-r-[calc(var(--radius-lg)-1px)]'
+	};
 </script>
 
 <NumberInput.Root
 	ids={{ ...appIds, ...ids }}
 	translations={arkTranslations}
-	class={cn('flex min-w-12 flex-col gap-1.5', className)}
+	class={cn('flex min-w-12 flex-col gap-1.5 touch:min-w-40', className)}
 	data-slot="number-input"
 	{value}
 	onValueChange={(details) => {
@@ -87,8 +98,10 @@ is dimmed while it can't step (the value is at its bound), like the whole field 
 		class={fieldVariants({
 			size,
 			frame: true,
-			className: 'group/control items-stretch gap-0 overflow-hidden px-0'
+			className: 'group/control items-stretch gap-0 overflow-hidden px-0 touch:overflow-visible'
 		})}
+		data-field-frame
+		onpointerdown={focusInputOnFramePress}
 	>
 		<NumberInput.Input
 			aria-roledescription={roleDescription}
@@ -98,7 +111,7 @@ is dimmed while it can't step (the value is at its bound), like the whole field 
 			)}
 		/>
 		<!-- A step button at its bound is dimmed, but not again inside a disabled field, which is. -->
-		<div class="flex shrink-0 flex-col border-l border-border">
+		<div class="flex shrink-0 flex-col border-l border-border touch:flex-row">
 			<Tooltip
 				content={translations.incrementLabel}
 				triggerId={ids.incrementTrigger}
@@ -107,7 +120,7 @@ is dimmed while it can't step (the value is at its bound), like the whole field 
 				{#snippet trigger(props)}
 					<NumberInput.IncrementTrigger
 						{...props}
-						class="flex flex-1 items-center justify-center px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50"
+						class="hit-area flex flex-1 items-center justify-center px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50 touch:w-12 touch:flex-none"
 					>
 						<MingcuteUpLine class="size-3" aria-hidden="true" />
 					</NumberInput.IncrementTrigger>
@@ -121,7 +134,13 @@ is dimmed while it can't step (the value is at its bound), like the whole field 
 				{#snippet trigger(props)}
 					<NumberInput.DecrementTrigger
 						{...props}
-						class="flex flex-1 items-center justify-center border-t border-border px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50"
+						class={cn(
+							'hit-area flex flex-1 items-center justify-center border-t border-border px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50',
+							// Its hit area stays inside its own box, past the border it gains: centred on what lies
+							// inside its borders, it would cover half a pixel of the other button.
+							'touch:w-12 touch:flex-none touch:border-t-0 touch:border-l touch:before:w-full',
+							lastStepRadius[size]
+						)}
 					>
 						<MingcuteDownLine class="size-3" aria-hidden="true" />
 					</NumberInput.DecrementTrigger>

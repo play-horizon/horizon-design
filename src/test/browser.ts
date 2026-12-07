@@ -2,8 +2,10 @@
  * Helpers of the browser tests (`*.browser.ts`, run by Playwright against the built docs site):
  * opening a component's docs page in a given theme, with motion reduced so every transition ends at
  * once, resizing the window and scrolling the page so that no later step meets a resize or a scroll
- * still on its way, reading an element's box, style and text contrast, and reading the colour
- * really painted at a point (to check a focus ring is drawn, not clipped).
+ * still on its way, reading an element's box, style and text contrast, reading the colour really
+ * painted at a point (to check a focus ring is drawn, not clipped), telling which focus ring an
+ * element draws at given ring tokens, and putting a page under the touch density to measure its
+ * targets.
  * @module
  */
 import type { Locator, Page } from '@playwright/test';
@@ -242,8 +244,8 @@ export function tokenRgb(page: Page, name: string): Promise<Rgb> {
 }
 
 /**
- * Whether the element draws the kit's control focus ring (`focusRing.control`): a 2 px ring 2 px
- * outside its box, the two box shadows of Tailwind's `ring-2` and `ring-offset-2`.
+ * Whether the element draws the kit's control focus ring (`focusRing.control`) at the default
+ * ring tokens: a 2 px ring 2 px outside its box, two box shadows spreading 2 px and 4 px.
  */
 export function hasControlRing(locator: Locator): Promise<boolean> {
 	return locator.evaluate((element) => {
@@ -278,45 +280,266 @@ export function isNear(colour: Rgb, expected: Rgb, tolerance = 6): boolean {
 /** One of the library's focus rings (`focusRing` in `src/lib/focus/focus-ring.ts`). */
 export type FocusRingKind = 'control' | 'field' | 'row';
 
+/** The focus-ring tokens a ring is measured at, in CSS pixels: the defaults are 2 and 2. */
+export interface RingTokens {
+	/** `--focus-ring-width`. */
+	width: number;
+	/** `--focus-ring-offset`. */
+	offset: number;
+}
+
 /**
  * Which of the library's focus rings the element draws once its transitions end (or its
- * `::after`, for a ring drawn around a stretched link), read from its computed `box-shadow`:
- * `control`, a 2 px band of the page background then a 2 px `--primary` ring outside the box;
- * `field`, a 3 px ring of `--primary` at 20% outside; `row`, a 2 px `--primary` ring inside.
- * `null` when it draws none of them. Each expected ring is serialised by the page itself, from a
- * probe, as it serialises the element's shadow.
+ * `::after`, for a ring drawn around a stretched link), read from its computed `box-shadow`, for
+ * the ring tokens `tokens` (2 px and 2 px by default): `control`, a band of the page background
+ * `offset` wide then a `--primary` ring `width` wide outside the box; `field`, a ring of
+ * `--primary` at 20%, one and a half times `width`, outside; `row`, a `--primary` ring `width`
+ * wide inside. `null` when it draws none of them. Each expected ring is serialised by the page
+ * itself, from a probe, as it serialises the element's shadow.
  */
 export function focusRingOf(
 	locator: Locator,
-	pseudo: '::after' | null = null
+	pseudo: '::after' | null = null,
+	tokens: RingTokens = { width: 2, offset: 2 }
 ): Promise<FocusRingKind | null> {
-	return locator.evaluate(async (element, pseudoElement) => {
-		// The ring is read once the transitions of the element and its pseudo-elements have ended
-		// (a cancelled one rejects: its value is then the end one).
-		const transitions = element
-			.getAnimations({ subtree: true })
-			.filter((animation) => animation instanceof CSSTransition);
-		await Promise.all(transitions.map((transition) => transition.finished.catch(() => {})));
-		// A new probe for each ring, without transitions: a probe whose shadow changed would read
-		// as the start of a transition from its previous one.
-		const serialised = (shadow: string) => {
-			const probe = document.createElement('div');
-			probe.style.transition = 'none';
-			probe.style.boxShadow = shadow;
-			document.body.append(probe);
-			const value = getComputedStyle(probe).boxShadow;
-			probe.remove();
-			return value;
+	return locator.evaluate(
+		async (element, { pseudoElement, width, offset }) => {
+			// The ring is read once the transitions of the element and its pseudo-elements have
+			// ended (a cancelled one rejects: its value is then the end one).
+			const transitions = element
+				.getAnimations({ subtree: true })
+				.filter((animation) => animation instanceof CSSTransition);
+			await Promise.all(transitions.map((transition) => transition.finished.catch(() => {})));
+			// A new probe for each ring, without transitions: a probe whose shadow changed would
+			// read as the start of a transition from its previous one.
+			const serialised = (shadow: string) => {
+				const probe = document.createElement('div');
+				probe.style.transition = 'none';
+				probe.style.boxShadow = shadow;
+				document.body.append(probe);
+				const value = getComputedStyle(probe).boxShadow;
+				probe.remove();
+				return value;
+			};
+			const rings = {
+				control: serialised(
+					`0 0 0 ${offset}px var(--background), 0 0 0 ${offset + width}px var(--primary)`
+				),
+				field: serialised(
+					`0 0 0 ${width * 1.5}px color-mix(in oklab, var(--primary) 20%, transparent)`
+				),
+				row: serialised(`inset 0 0 0 ${width}px var(--primary)`)
+			};
+			const shadow = getComputedStyle(element, pseudoElement).boxShadow;
+			const kinds = ['control', 'field', 'row'] as const;
+			return kinds.find((kind) => shadow.includes(rings[kind])) ?? null;
+		},
+		{ pseudoElement: pseudo, ...tokens }
+	);
+}
+
+/**
+ * Sets the focus-ring tokens on the page's root, as an app does at a TV breakpoint, and resolves
+ * once the page's style has them.
+ */
+export async function setRingTokens(page: Page, tokens: RingTokens): Promise<void> {
+	await page.evaluate(({ width, offset }) => {
+		const root = document.documentElement;
+		root.style.setProperty('--focus-ring-width', `${width}px`);
+		root.style.setProperty('--focus-ring-offset', `${offset}px`);
+		void getComputedStyle(root).getPropertyValue('--focus-ring-width');
+	}, tokens);
+}
+
+/**
+ * Puts the open page under the touch density (`data-density="touch"` on `<html>`), as an app does
+ * where the input in use is a finger or a remote, and resolves once the page is laid out under it
+ * and its transitions have ended.
+ */
+export async function useTouchDensity(page: Page): Promise<void> {
+	await page.evaluate(async () => {
+		document.documentElement.dataset.density = 'touch';
+		// A component that reads the density from script (`VirtualTree`'s rows) hears of it from a
+		// mutation observer and renders again in microtasks, all run before the next frame.
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		// A size that changes with a transition (a collapsed sidebar's width) ends it first, even
+		// under reduced motion: finite animations only, as a spinner's never ends.
+		const finite = document
+			.getAnimations()
+			.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+		await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
+	});
+}
+
+/** An interactive element whose target is under 48 × 48 CSS px, and where it misses. */
+export interface UndersizedTarget {
+	/** The element's tag, its `data-slot` (or Ark's `data-scope` and `data-part`) and its name. */
+	element: string;
+	/** The corners and edge midpoints of the centred 48 px square that don't hit it. */
+	misses: string[];
+}
+
+/**
+ * Every interactive element inside `scope` whose target doesn't hold the 48 × 48 CSS px square
+ * centred on it: at the square's centre, a corner or an edge's middle, a tap would land on
+ * something else. The target is what the browser's hit test returns as the topmost element there,
+ * so a neighbour's hit area laid over it, clipping and rounded corners all count. Each element is
+ * scrolled to the middle of the window first, so the square is on screen.
+ *
+ * Interactive means a native control or link, or an element with an interactive role. Some are
+ * measured by a larger part that takes their press: an Ark checkbox, radio or switch, whose input
+ * is hidden, by its root, the label any press on toggles it; an input inside a field's frame
+ * (`data-field-frame`) with that frame's border and padding, which pass it a press (a tap on a
+ * control inside the frame, such as a clear button, is a miss); a slider's thumb by the part a
+ * press anywhere on works the slider (a slider's control, a colour picker's channel slider or
+ * area). A link or button stretched over a card by its `::after` (an `::after` as
+ * wide as its containing block) is measured at that card's centre, and only a tap on the link (its
+ * `::after` included) counts. Not measured: an input hidden from sight, an element the pointer
+ * passes through (`pointer-events: none`, as a disabled button is), one whose centre is clipped out
+ * of sight by an ancestor (a carousel's other slides), and a link inside running text, which WCAG
+ * leaves at the text's size. Fails when `scope` holds no interactive element, which would mean the
+ * selector no longer matches.
+ */
+export async function undersizedTargets(scope: Locator): Promise<UndersizedTarget[]> {
+	const result = await scope.evaluate((root) => {
+		const interactive = [
+			'a[href]',
+			'button',
+			'input:not([type=hidden])',
+			'select',
+			'textarea',
+			'summary',
+			'[contenteditable=true]',
+			...[
+				'button',
+				'link',
+				'tab',
+				'menuitem',
+				'menuitemcheckbox',
+				'menuitemradio',
+				'option',
+				'slider',
+				'spinbutton',
+				'combobox',
+				'treeitem'
+			].map((role) => `[role=${role}]`),
+			'[data-scope=checkbox][data-part=root]',
+			'[data-scope=switch][data-part=root]',
+			'[data-scope=radio-group][data-part=item]'
+		].join(',');
+		const toggleInput =
+			'[data-scope=checkbox] input, [data-scope=switch] input, [data-scope=radio-group] input';
+		// The part a press moves a slider's thumb to, which is its target: a slider's control, a
+		// colour picker's channel slider or area.
+		const pressedForThumb =
+			'[data-scope=slider][data-part=control], [data-part=channel-slider], [data-part=area]';
+		// 1 px inside the square: the hit test snaps a point to the whole pixel, which a point
+		// half a pixel inside would put on the neighbour.
+		const reach = 24 - 1;
+		const nameOf = (element: Element) => {
+			const slot = element.getAttribute('data-slot');
+			const part = element.getAttribute('data-part');
+			const scopeName = element.getAttribute('data-scope');
+			const label =
+				element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30) ?? '';
+			const kind = slot ?? (scopeName && part ? `${scopeName}:${part}` : '');
+			return `<${element.tagName.toLowerCase()}${kind ? ` ${kind}` : ''}> "${label}"`;
 		};
-		const rings = {
-			control: serialised('0 0 0 2px var(--background), 0 0 0 4px var(--primary)'),
-			field: serialised('0 0 0 3px color-mix(in oklab, var(--primary) 20%, transparent)'),
-			row: serialised('inset 0 0 0 2px var(--primary)')
+		const isStretched = (element: Element) => {
+			if (!(element instanceof HTMLElement) || !element.offsetParent) return false;
+			const after = getComputedStyle(element, '::after');
+			const card = element.offsetParent.getBoundingClientRect();
+			return (
+				after.content !== 'none' &&
+				after.position === 'absolute' &&
+				Math.abs(parseFloat(after.width) - card.width) <= 2
+			);
 		};
-		const shadow = getComputedStyle(element, pseudoElement).boxShadow;
-		const kinds = ['control', 'field', 'row'] as const;
-		return kinds.find((kind) => shadow.includes(rings[kind])) ?? null;
-	}, pseudo);
+		// How an element is measured: the box its square is centred on, and which hits outside
+		// the element itself still reach it.
+		const measureOf = (element: Element) => {
+			const frame = element.matches('input') ? element.closest('[data-field-frame]') : null;
+			if (frame) {
+				// The frame passes on a press on itself only, not on a control inside it.
+				return { centred: element, reachesPart: (hit: Element) => hit === frame };
+			}
+			const slider = element.matches('[role=slider]') ? element.closest(pressedForThumb) : null;
+			if (slider) return { centred: slider, reachesPart: (hit: Element) => slider.contains(hit) };
+			if (isStretched(element) && element instanceof HTMLElement && element.offsetParent) {
+				return { centred: element.offsetParent, reachesPart: () => false };
+			}
+			return { centred: element, reachesPart: () => false };
+		};
+		// The part of the box no ancestor clips away, in the window. An ancestor clips the box
+		// only along its chain of containing blocks: an absolute box escapes the ancestors up to
+		// its positioned one, a fixed box all of them.
+		const visibleBox = (element: Element) => {
+			let { left, top, right, bottom } = element.getBoundingClientRect();
+			left = Math.max(left, 0);
+			top = Math.max(top, 0);
+			right = Math.min(right, innerWidth);
+			bottom = Math.min(bottom, innerHeight);
+			let position = getComputedStyle(element).position;
+			for (
+				let node = element.parentElement;
+				node && position !== 'fixed';
+				node = node.parentElement
+			) {
+				const style = getComputedStyle(node);
+				const contains =
+					position !== 'absolute' || style.position !== 'static' || style.transform !== 'none';
+				if (!contains) continue;
+				position = style.position;
+				if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+				const clip = node.getBoundingClientRect();
+				left = Math.max(left, clip.left);
+				top = Math.max(top, clip.top);
+				right = Math.min(right, clip.right);
+				bottom = Math.min(bottom, clip.bottom);
+			}
+			return { left, top, right, bottom };
+		};
+		const undersized: { element: string; misses: string[] }[] = [];
+		let measured = 0;
+		for (const element of root.querySelectorAll(interactive)) {
+			if (element.matches(toggleInput)) continue;
+			if (!element.checkVisibility({ visibilityProperty: true })) continue;
+			if (getComputedStyle(element).pointerEvents === 'none') continue;
+			if (element.tagName === 'A' && getComputedStyle(element).display === 'inline') continue;
+			const { centred, reachesPart } = measureOf(element);
+			const reaches = (pointX: number, pointY: number) => {
+				const hit = document.elementFromPoint(pointX, pointY);
+				return hit !== null && (element.contains(hit) || reachesPart(hit));
+			};
+			const box = centred.getBoundingClientRect();
+			if (box.width < 2 || box.height < 2) continue;
+			centred.scrollIntoView({ block: 'center', inline: 'center' });
+			const { left, top, width, height } = centred.getBoundingClientRect();
+			const x = left + width / 2;
+			const y = top + height / 2;
+			const shown = visibleBox(centred);
+			if (x < shown.left || x >= shown.right || y < shown.top || y >= shown.bottom) continue;
+			measured += 1;
+			const points = {
+				centre: [x, y],
+				'top left': [x - reach, y - reach],
+				top: [x, y - reach],
+				'top right': [x + reach, y - reach],
+				right: [x + reach, y],
+				'bottom right': [x + reach, y + reach],
+				bottom: [x, y + reach],
+				'bottom left': [x - reach, y + reach],
+				left: [x - reach, y]
+			} as const;
+			const misses = Object.entries(points)
+				.filter(([, [pointX, pointY]]) => !reaches(pointX, pointY))
+				.map(([where]) => where);
+			if (misses.length > 0) undersized.push({ element: nameOf(element), misses });
+		}
+		return { undersized, measured };
+	});
+	if (result.measured === 0) throw new Error(`${scope} holds no interactive element`);
+	return result.undersized;
 }
 
 /**

@@ -105,10 +105,11 @@ mode, both for assistive technology and in each button's tooltip; the app passes
 					aria-label={labels[mode.value]}
 					data-slot="theme-switch-button"
 					class={cn(
-						'relative grid place-items-center rounded-full text-muted transition-colors hover:text-fg',
+						'hit-area relative grid place-items-center rounded-full text-muted transition-colors hover:text-fg',
 						focusRing.control,
 						// The control's height less the track's border and padding (2 × 3 px).
 						size === 'sm' ? 'size-5 [&_svg]:size-3.5' : 'size-6 [&_svg]:size-4',
+						'touch:size-12',
 						chosen === mode.value && 'text-fg'
 					)}
 				>

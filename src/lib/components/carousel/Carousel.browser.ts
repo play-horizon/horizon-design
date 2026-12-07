@@ -34,7 +34,7 @@ test('each dot is a 24 px target around a 6 px dot, 16 px wide for the current o
 		expect(box.width, `dot ${index}`).toBe(24);
 		expect(box.height, `dot ${index}`).toBe(24);
 		const drawn = await dot.evaluate((element) => {
-			const style = getComputedStyle(element, '::before');
+			const style = getComputedStyle(element, '::after');
 			return [style.width, style.height];
 		});
 		expect(drawn, `dot ${index}`).toEqual([index === 0 ? '16px' : '6px', '6px']);
