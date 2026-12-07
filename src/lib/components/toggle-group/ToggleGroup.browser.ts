@@ -76,3 +76,38 @@ test('the arrow keys reach an item that is off, which names itself and stays unp
 	await expect(underline).toHaveAttribute('aria-pressed', 'false');
 	expect(await styleOf(underline, 'opacity')).toBe('0.5');
 });
+
+test('a group is a row, which Left and Right move along', async ({ page }) => {
+	await openDocsPage(page, 'toggle-group');
+	const track = cardTitled(page, 'Text items').locator('[data-slot=toggle-group]');
+	await expect(track).toHaveAttribute('data-orientation', 'horizontal');
+	const open = track.getByRole('button', { name: 'Open' });
+	const full = track.getByRole('button', { name: 'Full' });
+	expect((await boxOf(full)).y).toBe((await boxOf(open)).y);
+	await open.focus();
+	await page.keyboard.press('ArrowDown');
+	await expect(open).toBeFocused();
+	await page.keyboard.press('ArrowRight');
+	await expect(full).toBeFocused();
+	await page.keyboard.press('ArrowLeft');
+	await expect(open).toBeFocused();
+});
+
+test('a vertical group is a column, which Up and Down move along', async ({ page }) => {
+	await openDocsPage(page, 'toggle-group');
+	const track = cardTitled(page, 'Vertical').locator('[data-slot=toggle-group]');
+	await expect(track).toHaveAttribute('data-orientation', 'vertical');
+	const online = track.getByRole('button', { name: 'Online' });
+	const friends = track.getByRole('button', { name: 'Friends' });
+	const [onlineBox, friendsBox] = await Promise.all([boxOf(online), boxOf(friends)]);
+	// 22 px items, 3 px apart, one under the other.
+	expect(friendsBox.x).toBe(onlineBox.x);
+	expect(friendsBox.y - (onlineBox.y + onlineBox.height)).toBeCloseTo(3, 2);
+	await online.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(online).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(friends).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(online).toBeFocused();
+});

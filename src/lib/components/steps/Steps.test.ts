@@ -3,7 +3,8 @@
  * or the last once every step is done, the arrow keys, Home and End move between them), a linear
  * flow disables every trigger but the current one, back and next are turned off at the ends while
  * they keep the focus, and below the `sm` breakpoint, where only the current step shows its title,
- * the others show theirs as tooltips.
+ * the others show theirs as tooltips; the types refuse an orientation, as the steps are always a
+ * row, and one passed all the same doesn't reach Ark.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -169,5 +170,20 @@ describe('Steps', () => {
 			nextLabel: 'Next'
 		};
 		expect(props.steps).toHaveLength(1);
+	});
+
+	it('refuses an orientation: the steps are always a row', () => {
+		const props: ComponentProps<typeof Steps> = {
+			steps: [],
+			previousLabel: 'Back',
+			nextLabel: 'Next',
+			// @ts-expect-error The kit draws a row, which Left and Right move along.
+			orientation: 'vertical'
+		};
+		expect(props.orientation).toBe('vertical');
+		// One passed all the same, from untyped code, doesn't reach Ark.
+		const { container } = render(Steps, props);
+		const root = container.querySelector<HTMLElement>('[data-slot=steps]');
+		expect(root?.dataset.orientation).toBe('horizontal');
 	});
 });

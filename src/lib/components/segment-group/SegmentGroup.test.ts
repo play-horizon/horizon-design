@@ -4,7 +4,8 @@
  * a segment that is off, alone or with the whole group, can't be chosen but stays focusable, an
  * icon-only segment is named by its label, required, which its tooltip shows, and the value goes
  * with the form: not while the group is off (without unchecking another group of its name), but
- * for a single segment that is off and chosen through `value`.
+ * for a single segment that is off and chosen through `value`; the group says it is a row
+ * (`aria-orientation`) unless it is laid out as a column.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -66,7 +67,9 @@ describe('SegmentGroup', () => {
 		const indicator = container.querySelector('[data-slot="segment-group-indicator"]');
 		expect(indicator?.classList.contains('h-0.5')).toBe(true);
 		expect(indicator?.classList.contains('bg-primary')).toBe(true);
-		expect((indicator as HTMLElement).style.top).toBe('auto');
+		// Placed along the row only: its top is left to its bottom edge, on the border.
+		expect((indicator as HTMLElement).style.left).toBe('var(--left)');
+		expect((indicator as HTMLElement).style.top).toBe('');
 	});
 
 	it('never chooses a disabled segment', async () => {
@@ -230,5 +233,20 @@ describe('SegmentGroup', () => {
 		} finally {
 			form.remove();
 		}
+	});
+
+	it('says it is a row by default, and a column when vertical', () => {
+		const { getByRole } = render(SegmentGroup, { items, 'aria-label': 'Period' });
+		const row = getByRole('radiogroup', { name: 'Period' });
+		expect(row.getAttribute('aria-orientation')).toBe('horizontal');
+		expect(row.dataset.orientation).toBe('horizontal');
+		const { getByRole: getInColumn } = render(SegmentGroup, {
+			items,
+			orientation: 'vertical',
+			'aria-label': 'Period, vertical'
+		});
+		const column = getInColumn('radiogroup', { name: 'Period, vertical' });
+		expect(column.getAttribute('aria-orientation')).toBe('vertical');
+		expect(column.dataset.orientation).toBe('vertical');
 	});
 });

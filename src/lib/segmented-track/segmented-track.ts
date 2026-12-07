@@ -18,22 +18,27 @@ export const segmentedTrack = {
 	/**
 	 * Per size: the track's padding (3 px at `sm` and `md`, 4 px at `lg`), as wide as the gap
 	 * between its segments, and its radius (`Button`'s at that size); the segment's radius, the
-	 * track's less the padding and the border.
+	 * track's less the padding and the border; and the height of a segment in a track laid out as
+	 * a column, the height of a row track of that size (a control's) less the same inset at both
+	 * ends, as its segments are.
 	 */
 	sizes: {
 		sm: {
 			track: 'gap-0.75 rounded-md p-0.75',
-			segment: 'rounded-[calc(var(--radius-md)-0.1875rem-1px)]'
+			segment: 'rounded-[calc(var(--radius-md)-0.1875rem-1px)]',
+			segmentHeight: 'h-[calc(var(--spacing-control-sm)-0.375rem-2px)]'
 		},
 		md: {
 			track: 'gap-0.75 rounded-lg p-0.75',
-			segment: 'rounded-[calc(var(--radius-lg)-0.1875rem-1px)]'
+			segment: 'rounded-[calc(var(--radius-lg)-0.1875rem-1px)]',
+			segmentHeight: 'h-[calc(var(--spacing-control-md)-0.375rem-2px)]'
 		},
 		lg: {
 			track: 'gap-1 rounded-lg p-1',
-			segment: 'rounded-[calc(var(--radius-lg)-0.25rem-1px)]'
+			segment: 'rounded-[calc(var(--radius-lg)-0.25rem-1px)]',
+			segmentHeight: 'h-[calc(var(--spacing-control-lg)-0.5rem-2px)]'
 		}
-	} satisfies Record<SegmentedTrackSize, { track: string; segment: string }>,
+	} satisfies Record<SegmentedTrackSize, { track: string; segment: string; segmentHeight: string }>,
 	/** The raised segment: the sliding highlight of a single choice, or each pressed segment. */
 	raised: 'bg-surface shadow-sm inset-shadow-highlight',
 	/** `raised`, on an Ark segment while it is pressed (`data-state="on"`). */

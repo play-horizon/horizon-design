@@ -395,18 +395,18 @@ export interface UndersizedTarget {
  * scrolled to the middle of the window first, so the square is on screen.
  *
  * Interactive means a native control or link, or an element with an interactive role. Some are
- * measured by a larger part that takes their press: an Ark checkbox, radio or switch, whose input
- * is hidden, by its root, the label any press on toggles it; an input inside a field's frame
- * (`data-field-frame`) with that frame's border and padding, which pass it a press (a tap on a
- * control inside the frame, such as a clear button, is a miss); a slider's thumb by the part a
- * press anywhere on works the slider (a slider's control, a colour picker's channel slider or
- * area). A link or button stretched over a card by its `::after` (an `::after` as
- * wide as its containing block) is measured at that card's centre, and only a tap on the link (its
- * `::after` included) counts. Not measured: an input hidden from sight, an element the pointer
- * passes through (`pointer-events: none`, as a disabled button is), one whose centre is clipped out
- * of sight by an ancestor (a carousel's other slides), and a link inside running text, which WCAG
- * leaves at the text's size. Fails when `scope` holds no interactive element, which would mean the
- * selector no longer matches.
+ * measured by a larger part that takes their press: an Ark checkbox, radio, switch or segment,
+ * whose input is hidden, by its root or item, the label any press on toggles it; an input inside a
+ * field's frame (`data-field-frame`) with that frame's border and padding, which pass it a press (a
+ * tap on a control inside the frame, such as a clear button, is a miss); a slider's thumb by the
+ * part a press anywhere on works the slider (a slider's control, a colour picker's channel slider
+ * or area). A link or button stretched over a card by its `::after` (an `::after` as wide as its
+ * containing block) is measured at that card's centre, and only a tap on the link (its `::after`
+ * included) counts. Not measured: an input hidden from sight, an element the pointer passes through
+ * (`pointer-events: none`, as a disabled button is), one whose centre is clipped out of sight by an
+ * ancestor (a carousel's other slides), and a link inside running text, which WCAG leaves at the
+ * text's size. Fails when `scope` holds no interactive element, which would mean the selector no
+ * longer matches.
  */
 export async function undersizedTargets(scope: Locator): Promise<UndersizedTarget[]> {
 	const result = await scope.evaluate((root) => {
@@ -433,10 +433,15 @@ export async function undersizedTargets(scope: Locator): Promise<UndersizedTarge
 			].map((role) => `[role=${role}]`),
 			'[data-scope=checkbox][data-part=root]',
 			'[data-scope=switch][data-part=root]',
-			'[data-scope=radio-group][data-part=item]'
+			'[data-scope=radio-group][data-part=item]',
+			'[data-scope=segment-group][data-part=item]'
 		].join(',');
-		const toggleInput =
-			'[data-scope=checkbox] input, [data-scope=switch] input, [data-scope=radio-group] input';
+		const toggleInput = [
+			'[data-scope=checkbox] input',
+			'[data-scope=switch] input',
+			'[data-scope=radio-group] input',
+			'[data-scope=segment-group] input'
+		].join(',');
 		// The part a press moves a slider's thumb to, which is its target: a slider's control, a
 		// colour picker's channel slider or area.
 		const pressedForThumb =

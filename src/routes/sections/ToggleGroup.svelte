@@ -1,8 +1,8 @@
 <!--
 @component
-Docs: ToggleGroup. A playground over every prop, then icon items named by their tooltips, items
-with an icon and a label, text items, and an item off. Each pressed item is raised in place; for
-one choice, use SegmentGroup.
+Docs: ToggleGroup. A playground over every prop, then icon items named by their tooltips, items with
+an icon and a label, text items, a column, and an item off. Each pressed item is raised in place;
+for one choice, use SegmentGroup.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -34,6 +34,7 @@ one choice, use SegmentGroup.
 			icons: choice(['alone', 'before the label', 'none'] as const),
 			disabledItem: boolean(),
 			disabled: boolean(),
+			orientation: choice(['horizontal', 'vertical'] as const),
 			loopFocus: boolean(true)
 		}}
 	>
@@ -41,6 +42,7 @@ one choice, use SegmentGroup.
 			<ToggleGroup
 				aria-label="Text style"
 				disabled={values.disabled}
+				orientation={values.orientation}
 				loopFocus={values.loopFocus}
 				value={['bold']}
 				items={styles.map((style) => ({
@@ -80,6 +82,21 @@ one choice, use SegmentGroup.
 					{ value: 'open', label: 'Open' },
 					{ value: 'full', label: 'Full' },
 					{ value: 'private', label: 'Private' }
+				]}
+			/>
+		</Card>
+		<Card
+			title="Vertical"
+			description="orientation vertical makes a column, which Up and Down move along."
+		>
+			<ToggleGroup
+				aria-label="Filters"
+				orientation="vertical"
+				value={['online']}
+				items={[
+					{ value: 'online', label: 'Online' },
+					{ value: 'friends', label: 'Friends' },
+					{ value: 'favourites', label: 'Favourites' }
 				]}
 			/>
 		</Card>

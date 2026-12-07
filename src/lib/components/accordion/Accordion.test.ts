@@ -1,13 +1,15 @@
 /**
  * Tests of `Accordion`: a trigger that shows only an icon is named by `triggerLabel`, its
  * tooltip, and stays one of the triggers the arrow keys move between; the types refuse an
- * icon-only trigger without its label, and a section without a trigger.
+ * icon-only trigger without its label, a section without a trigger, and an orientation, as the
+ * sections are always a column, and one passed all the same doesn't reach Ark.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
+import Accordion from './Accordion.svelte';
 import AccordionItem from './AccordionItem.svelte';
 import AccordionFixture from './Accordion.test.svelte';
 import { expectTooltip } from '../../../test/tooltip';
@@ -34,5 +36,15 @@ describe('Accordion', () => {
 		// @ts-expect-error A section needs a trigger: its text, or an icon with its label.
 		const none: ComponentProps<typeof AccordionItem> = { value: 'b' };
 		expect([iconOnly.triggerLabel, none.trigger]).toEqual([undefined, undefined]);
+	});
+
+	it('refuses an orientation: the sections are always a column', () => {
+		// @ts-expect-error The kit draws a column, which Up and Down move along.
+		const props: ComponentProps<typeof Accordion> = { orientation: 'horizontal' };
+		expect(props.orientation).toBe('horizontal');
+		// One passed all the same, from untyped code, doesn't reach Ark.
+		const { container } = render(Accordion, props);
+		const root = container.querySelector<HTMLElement>('[data-slot=accordion]');
+		expect(root?.dataset.orientation).toBe('vertical');
 	});
 });

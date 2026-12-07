@@ -36,6 +36,11 @@ trigger. `value` binds the open items.
 		onValueChange?: (details: AccordionValueChangeDetails) => void;
 		/** Ark's `ids`, merged with the triggers' ids the kit gives, which win. */
 		ids?: ComponentProps<typeof Accordion.Root>['ids'];
+		/**
+		 * Not taken: the sections are always a column, which Up and Down move along (Ark's
+		 * horizontal accordion would move along a row the kit doesn't draw).
+		 */
+		orientation?: never;
 		/** Other props of Ark's `Accordion.Root`, such as `multiple`. */
 		[key: string]: unknown;
 	} = $props();
@@ -59,6 +64,7 @@ trigger. `value` binds the open items.
 	class={cn('flex flex-col', className)}
 	data-slot="accordion"
 	{...rest}
+	orientation="vertical"
 >
 	{@render children?.()}
 </Accordion.Root>

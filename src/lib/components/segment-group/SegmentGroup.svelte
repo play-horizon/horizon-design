@@ -3,15 +3,19 @@
 A segmented control (Ark SegmentGroup) for one choice among a few, such as a view switch: with the
 `default` variant, a sunken track whose chosen segment is raised (the look of every segmented track
 of the kit); with `underline`, a row of labels with a bar under the chosen one, for switching
-between the views of a page (render the view of `value` below it). The raised segment or the bar
-slides to the chosen segment. `value` binds the chosen segment; without it, Ark's `defaultValue`
-sets the first one. Name the group with an `aria-label`. Every segment has a `label`, with an
-`icon` before it if given; an `iconOnly` segment shows its icon alone, with `label` as its tooltip
-and its accessible name. The track is as high as a control of its `size` (26, 30 or 40 px); the
-`default` track is rounded as a `Button` of that size, its segments sit 3 px inside its border
-(4 px at `lg`), and the raised segment follows the same curve. A segment turned off (its own
-`disabled`, or the group's) is dimmed and can't be chosen, but stays focusable, the arrow keys
-reaching it, so its tooltip still names it. For several choices, use `ToggleGroup`.
+between the views of a page (render the view of `value` below it). It is a row;
+`orientation="vertical"` makes it a column, with the bar of `underline` on its left edge, and
+`aria-orientation` says which, as drawn (the arrow keys move between its radios either way). The
+raised segment or the bar slides to the chosen segment. `value` binds the chosen segment; without
+it, Ark's `defaultValue` sets the first one. Name the group with an `aria-label`. Every segment has
+a `label`, with an `icon` before it if given; an `iconOnly` segment shows its icon alone, with
+`label` as its tooltip and its accessible name. A row is as high as a control of its `size` (26, 30
+or 40 px), and so is each segment of a column, less the track's inset, outside the touch densities;
+the `default` track is rounded as a `Button` of that size, its segments sit 3 px inside its border
+(4 px at `lg`), and the raised segment follows the same curve. Under the touch densities, every
+segment is a touch target. A segment turned off (its own `disabled`, or the group's) is dimmed and
+can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it. For
+several choices, use `ToggleGroup`.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -25,13 +29,13 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 	import type { SegmentItem } from './segment-item';
 
 	/**
-	 * Per size: the track's height, and the segments' text and icons. The `default` variant's
-	 * padding and radii are the segmented track's of the same size.
+	 * Per size: a row's height (a control's), and the segments' text and icons. The `default`
+	 * variant's padding, radii and segment heights are the segmented track's of the same size.
 	 */
 	const sizes = {
-		sm: { track: 'h-control-sm', segment: 'px-2 text-xs [&_svg]:size-3.5' },
-		md: { track: 'h-control-md', segment: 'px-3 text-sm [&_svg]:size-4' },
-		lg: { track: 'h-control-lg', segment: 'px-4 text-base [&_svg]:size-4.5' }
+		sm: { height: 'h-control-sm', segment: 'px-2 text-xs [&_svg]:size-3.5' },
+		md: { height: 'h-control-md', segment: 'px-3 text-sm [&_svg]:size-4' },
+		lg: { height: 'h-control-lg', segment: 'px-4 text-base [&_svg]:size-4.5' }
 	} as const;
 
 	let {
@@ -39,6 +43,7 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 		class: className = '',
 		size = 'md',
 		variant = 'default',
+		orientation = 'horizontal',
 		value = $bindable(),
 		onValueChange,
 		disabled = false,
@@ -49,10 +54,15 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 		items?: SegmentItem[];
 		/** Classes added to the track. */
 		class?: string;
-		/** The track's height (a control's: 26, 30 or 40 px) and the segments' text size. */
+		/**
+		 * A row's height (a control's: 26, 30 or 40 px), or a column segment's, and the segments'
+		 * text size.
+		 */
 		size?: 'sm' | 'md' | 'lg';
 		/** A raised segment on a sunken track, or a bar under the chosen label. */
 		variant?: 'default' | 'underline';
+		/** A row (`horizontal`) or a column (`vertical`), which `aria-orientation` says too. */
+		orientation?: 'horizontal' | 'vertical';
 		/** The chosen segment's value; `null` when none is. */
 		value?: string | null;
 		/** Called on every change of the value, after `value` is updated. */
@@ -69,6 +79,21 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 	// which both find them by id.
 	const componentId = $props.id();
 	const itemId = (value: string) => `${componentId}-item-${value}`;
+	const vertical = $derived(orientation === 'vertical');
+
+	/**
+	 * The indicator's place, from the chosen segment's box that Ark sets (--left, --top, --width,
+	 * --height): the whole box for the raised segment; for the underline's bar, the box's extent
+	 * along the group (Ark sets that start edge too), on the border the bar sits on, the bottom of a
+	 * row or the left of a column (its classes).
+	 */
+	const indicatorStyle = $derived(
+		variant === 'default'
+			? 'left: var(--left); top: var(--top); width: var(--width); height: var(--height);'
+			: vertical
+				? 'top: var(--top); height: var(--height);'
+				: 'left: var(--left); width: var(--width);'
+	);
 </script>
 
 <!-- A segment's radio is a hidden input inside it: the tooltip's handlers listen on the segment
@@ -87,8 +112,12 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 		{...mergeProps(tooltip, focusableDisabled(off))}
 		value={item.value}
 		class={cn(
-			'relative z-10 flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted transition-colors outline-none not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-[state=checked]:text-fg focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
+			'hit-area relative z-10 flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted transition-colors outline-none not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-[state=checked]:text-fg focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)] touch:min-w-touch-target',
 			sizes[size].segment,
+			vertical &&
+				(variant === 'default' ? segmentedTrack.sizes[size].segmentHeight : sizes[size].height),
+			vertical && 'touch:min-h-touch-target',
+			vertical && variant === 'underline' && 'justify-start',
 			item.iconOnly && 'aspect-square px-0',
 			variant === 'default' ? segmentedTrack.sizes[size].segment : 'rounded-md'
 		)}
@@ -106,10 +135,10 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 <SegmentGroup.Root
 	class={cn(
 		'relative inline-flex items-stretch',
-		sizes[size].track,
+		vertical ? 'flex-col' : sizes[size].height,
 		variant === 'default'
 			? cn(segmentedTrack.track, segmentedTrack.sizes[size].track)
-			: 'gap-1 border-b border-border',
+			: ['gap-1 border-border', vertical ? 'border-l' : 'border-b'],
 		className
 	)}
 	data-slot="segment-group"
@@ -122,24 +151,21 @@ reaching it, so its tooltip still names it. For several choices, use `ToggleGrou
 		onValueChange?.(details);
 	}}
 	{...rest}
+	{orientation}
 	name={disabled ? `${componentId}-off` : (rest.name as string | undefined)}
 	form={disabled ? `${componentId}-off` : (rest.form as string | undefined)}
 >
-	<!-- Ark sets the chosen segment's box as --left, --top, --width and --height, and moves the
-	     indicator there as the value changes, with its own inline transition, which reads the duration
-	     and the easing from the variables set here (none under reduced motion). The underline's bar
-	     takes only the box's left and width, and sits on the bottom border (Ark sets `top`
-	     itself, which `top: auto` undoes). -->
+	<!-- Ark moves the indicator to the chosen segment as the value changes, with its own inline
+	     transition, which reads the duration and the easing from the variables set here (none under
+	     reduced motion). -->
 	<SegmentGroup.Indicator
 		class={cn(
 			'absolute [--transition-duration:200ms] [--transition-timing-function:var(--ease-standard)] motion-reduce:[--transition-duration:0ms]',
 			variant === 'default'
 				? cn(segmentedTrack.raised, segmentedTrack.sizes[size].segment)
-				: '-bottom-px h-0.5 rounded-full bg-primary'
+				: ['rounded-full bg-primary', vertical ? '-left-px w-0.5' : '-bottom-px h-0.5']
 		)}
-		style={variant === 'default'
-			? 'left: var(--left); top: var(--top); width: var(--width); height: var(--height);'
-			: 'left: var(--left); width: var(--width); top: auto;'}
+		style={indicatorStyle}
 		data-slot="segment-group-indicator"
 	/>
 	{#each items as item (item.value)}

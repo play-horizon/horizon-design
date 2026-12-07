@@ -5,7 +5,10 @@
  * curve concentric inside it (its radius the track's less the inset); the track is sunken and the
  * raised segment a surface, the look of every segmented track; an icon-only segment is square, its
  * tooltip shown on keyboard focus, which draws the kit's control ring; the arrow keys reach a
- * segment that is off, which names itself and isn't chosen, and through a group that is off.
+ * segment that is off, which names itself and isn't chosen, and through a group that is off; a
+ * group is a row by default, which it says (`aria-orientation`) and Left and Right move along, and
+ * a column when vertical, which Up and Down move along, its segments as high as a row's, and the
+ * underline's bar on its left edge.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -144,4 +147,68 @@ test('the arrow keys move through a disabled group', async ({ page }) => {
 	await expect(focused).toHaveCount(1);
 	expect(await focused.getAttribute('value')).not.toBe(first);
 	expect(await radios.count()).toBeGreaterThan(1);
+});
+
+test('a group is a row by default, which Left and Right move along', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const track = cardTitled(page, 'Default').locator('[data-slot=segment-group]').nth(1);
+	await expect(track).toHaveAttribute('aria-orientation', 'horizontal');
+	const day = track.getByRole('radio', { name: 'Day' });
+	const week = track.getByRole('radio', { name: 'Week' });
+	const [dayBox, weekBox] = await Promise.all(
+		[0, 1].map((nth) => boxOf(track.locator('[data-slot=segment-group-item]').nth(nth)))
+	);
+	expect(weekBox.y).toBe(dayBox.y);
+	expect(weekBox.x).toBeGreaterThan(dayBox.x + dayBox.width);
+	await day.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(week).toBeFocused();
+	await expect(week).toBeChecked();
+	await page.keyboard.press('ArrowLeft');
+	await expect(day).toBeFocused();
+	await expect(day).toBeChecked();
+});
+
+test('a vertical group is a column, which Up and Down move along', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const card = cardTitled(page, 'Vertical');
+	const track = card.locator('[data-slot=segment-group]').first();
+	await expect(track).toHaveAttribute('aria-orientation', 'vertical');
+	const trackBox = await boxOf(track);
+	const segments = track.locator('[data-slot=segment-group-item]');
+	const [dayBox, weekBox] = await Promise.all([0, 1].map((nth) => boxOf(segments.nth(nth))));
+	// An `md` segment, as in a row: 30 px less the 4 px inset at both ends, inset from the track's
+	// edge, and 3 px (the padding) above the next one.
+	expect(dayBox.height).toBe(22);
+	expect(dayBox.x - trackBox.x).toBeCloseTo(4, 2);
+	expect(dayBox.y - trackBox.y).toBeCloseTo(4, 2);
+	expect(weekBox.x).toBe(dayBox.x);
+	expect(weekBox.y - (dayBox.y + dayBox.height)).toBeCloseTo(3, 2);
+	const raised = await boxOf(track.locator('[data-slot=segment-group-indicator]'));
+	expect([raised.x, raised.y, raised.width, raised.height]).toEqual([
+		dayBox.x,
+		dayBox.y,
+		dayBox.width,
+		dayBox.height
+	]);
+	const day = track.getByRole('radio', { name: 'Day' });
+	const week = track.getByRole('radio', { name: 'Week' });
+	await day.focus();
+	await page.keyboard.press('ArrowDown');
+	await expect(week).toBeFocused();
+	await expect(week).toBeChecked();
+	await page.keyboard.press('ArrowUp');
+	await expect(day).toBeFocused();
+	await expect(day).toBeChecked();
+
+	// The underline's bar runs along the column's left border, beside the chosen label.
+	const views = card.locator('[data-slot=segment-group]').nth(1);
+	await expect(views).toHaveAttribute('aria-orientation', 'vertical');
+	const viewsBox = await boxOf(views);
+	const chosen = await boxOf(views.locator('[data-slot=segment-group-item]').first());
+	const bar = await boxOf(views.locator('[data-slot=segment-group-indicator]'));
+	expect(bar.x).toBeCloseTo(viewsBox.x, 2);
+	expect(bar.width).toBe(2);
+	expect(bar.y).toBeCloseTo(chosen.y, 2);
+	expect(bar.height).toBeCloseTo(chosen.height, 2);
 });
