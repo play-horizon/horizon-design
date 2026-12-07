@@ -1,0 +1,116 @@
+<!--
+@component
+Edits a 3D vector, `{ x, y, z }`: three number fields side by side (Ark NumberInput), each drawn as
+a small field of the kit (`fieldVariants`) that starts with its axis's letter, in the axis colour
+(X danger red, Y success green, Z info blue). Dragging the letter sideways scrubs the value by
+`step` (the pointer is locked while it drags); in a field, the up and down arrows step it, ten
+steps with Shift and a tenth with Alt, and the text is formatted in the app's locale with
+`formatOptions` once the field loses the focus.
+
+`value` binds; `onValueChange` reports every change of an axis as it happens (while typing, an
+arrow press, a scrub), with the axis, so a viewport can follow, and `onValueCommit` reports the
+change once, when the field loses the focus or on Enter, for an edit that goes into a history. An
+axis whose text isn't a number yet ("-", "") changes nothing. `labels` names each field and its
+letter (`x`, `y`, `z`), and `label`, when given, names the group. An axis in `mixed` (several
+objects with different values) shows no value and `mixedText` as its placeholder, until it is
+typed in. Under the touch densities, each field is 48 px high.
+-->
+<script module lang="ts">
+	/** A 3D vector. */
+	export interface Vector3 {
+		x: number;
+		y: number;
+		z: number;
+	}
+
+	/** One of a vector's axes. */
+	export type Axis = keyof Vector3;
+</script>
+
+<script lang="ts">
+	import { cn } from '#lib/utils.js';
+	import NumberField from '../number-field/NumberField.svelte';
+
+	let {
+		class: className = '',
+		value = $bindable({ x: 0, y: 0, z: 0 }),
+		labels,
+		label,
+		step = 0.1,
+		min,
+		max,
+		formatOptions = { maximumFractionDigits: 3, useGrouping: false },
+		disabled = false,
+		readOnly = false,
+		mixed = {},
+		mixedText = '',
+		onValueChange,
+		onValueCommit
+	}: {
+		/** Classes merged onto the group. */
+		class?: string;
+		/** The vector (bindable). */
+		value?: Vector3;
+		/** Each axis's field's accessible name and the letter it starts with, translated: "X". */
+		labels: Record<Axis, string>;
+		/** The group's accessible name, such as "Position". */
+		label?: string;
+		/** How much an arrow press or a pixel of scrubbing changes a value. */
+		step?: number;
+		/** The lowest value of every axis; a lower one is raised to it once committed. */
+		min?: number;
+		/** The highest value of every axis; a higher one is lowered to it once committed. */
+		max?: number;
+		/** How the values are written, as `Intl.NumberFormat`'s options. */
+		formatOptions?: Intl.NumberFormatOptions;
+		/** Turns every field off. */
+		disabled?: boolean;
+		/** Shows the values without letting them change. */
+		readOnly?: boolean;
+		/** The axes whose value differs between the objects edited together, shown empty. */
+		mixed?: Partial<Record<Axis, boolean>>;
+		/** The placeholder of a mixed axis, such as "Mixed". */
+		mixedText?: string;
+		/** Called with the vector and the axis on every change, after `value` is updated. */
+		onValueChange?: (value: Vector3, axis: Axis) => void;
+		/** Called with the vector and the axis once a change is committed (focus leaves, or Enter). */
+		onValueCommit?: (value: Vector3, axis: Axis) => void;
+	} = $props();
+
+	const axes: Axis[] = ['x', 'y', 'z'];
+	const axisColour: Record<Axis, string> = {
+		x: 'text-danger',
+		y: 'text-success',
+		z: 'text-info'
+	};
+
+	function update(axis: Axis, next: number, report?: (value: Vector3, axis: Axis) => void) {
+		value = { ...value, [axis]: next };
+		report?.(value, axis);
+	}
+</script>
+
+<div
+	role="group"
+	aria-label={label}
+	data-slot="vector3-input"
+	class={cn('grid min-w-0 grid-cols-3 gap-1', className)}
+>
+	{#each axes as axis (axis)}
+		<NumberField
+			value={value[axis]}
+			label={labels[axis]}
+			scrubber={{ text: labels[axis], class: axisColour[axis] }}
+			{step}
+			{min}
+			{max}
+			{formatOptions}
+			{disabled}
+			{readOnly}
+			mixed={mixed[axis] ?? false}
+			placeholder={mixedText}
+			onValueChange={(next) => update(axis, next, onValueChange)}
+			onValueCommit={(next) => update(axis, next, onValueCommit)}
+		/>
+	{/each}
+</div>
