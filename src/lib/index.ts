@@ -1,9 +1,8 @@
 /**
- * `horizon-design`: Horizon's general kit, used by horizon, horizon-editor and the website. The
- * theme controller and page motion, the `cn` class helper, the focus rings (`focusRing`), and
- * every general component. The Editor window's components are in `horizon-design/editor`, the
- * token values as data in `horizon-design/tokens`, and the styles in
- * `horizon-design/horizon-design.css`.
+ * `horizon-design`: the general kit. The theme controller and page motion, the `cn` class helper,
+ * the focus rings (`focusRing`), and every general component. The editor kit, for a game editor's
+ * window, is in `horizon-design/editor`, the token values as data in `horizon-design/tokens`, and
+ * the styles in `horizon-design/horizon-design.css`.
  * @module
  */
 export { cn } from './utils';

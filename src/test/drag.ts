@@ -1,7 +1,8 @@
 /**
  * Native drag and drop in component tests. jsdom has no `DragEvent` and no `DataTransfer`, which
- * pragmatic-drag-and-drop (the Editor's drag and drop) listens to: this module adds a `DragEvent`
- * and fires the events a browser fires while the user drags from one element to another.
+ * pragmatic-drag-and-drop (the editor kit's drag and drop) listens to: this module adds a
+ * `DragEvent` and fires the events a browser fires while the user drags from one element to
+ * another.
  * @module
  */
 import { fireEvent } from '@testing-library/svelte';

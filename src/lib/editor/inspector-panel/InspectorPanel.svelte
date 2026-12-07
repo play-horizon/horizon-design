@@ -1,7 +1,7 @@
 <!--
 @component
-The Editor's inspector: a column of flat collapsible sections divided by hairlines, a component each
-(`cards` in the API). A section opens and closes by its header row, and the sections can be
+A game editor's inspector: a column of flat collapsible sections divided by hairlines, a component
+each (`cards` in the API). A section opens and closes by its header row, and the sections can be
 reordered by drag or keyboard.
 
 Every header is the same height, with or without a subtitle. The subtitle takes at most half the

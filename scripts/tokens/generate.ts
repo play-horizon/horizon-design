@@ -124,7 +124,7 @@ export function tokensModule(): string {
  * \`hex\`, the same colour in sRGB (\`#rrggbb\`, or \`#rrggbbaa\` for translucent tokens),
  * converted when the library is built. Every token lies inside sRGB, so both forms are the same
  * colour. For colours needed before any CSS loads, such as Electron's \`backgroundColor\`
- * (\`tokenValues.dark.background.hex\`) and the website's \`<meta name="theme-color">\`.
+ * (\`tokenValues.dark.background.hex\`) and a website's \`<meta name="theme-color">\`.
  * @module
  */
 

@@ -1,5 +1,5 @@
 /**
- * The drag preview of the Editor's drag and drop (`HierarchyView`'s objects, `InspectorPanel`'s
+ * The drag preview of the editor kit's drag and drop (`HierarchyView`'s objects, `InspectorPanel`'s
  * cards): a label, such as the dragged object's name, drawn beside the pointer as the browser's
  * native drag image, through pragmatic-drag-and-drop.
  * @module

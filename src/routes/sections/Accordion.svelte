@@ -18,7 +18,7 @@ their tooltips.
 			value: 'what',
 			question: 'What is horizon-design?',
 			answer:
-				"Horizon's design system and Svelte 5 component library, used by horizon, horizon-editor and the website."
+				'A design system and Svelte 5 component library: one OKLCH palette, its tokens and its components.'
 		},
 		{
 			value: 'built-on',
