@@ -3,11 +3,19 @@
  * from the track's edges on, off, top and bottom, and an icon on it is centred; an invalid
  * switch's track edge is danger (and its checked track); a label that wraps keeps its line
  * height, with the track centred on its first line, in the regular weight; under the pointer, a
- * 2 px rim in the stronger border colour rings the track.
+ * 2 px rim in the stronger border colour rings the track; a switch alone under the touch density
+ * (on itself) is a 48 px target, its track and its focus ring unchanged.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	focusRingOf,
+	openDocsPage,
+	styleOf,
+	undersizedTargets
+} from '../../../test/browser.js';
 import { tokenColour } from '../../../test/token.js';
 
 const sizes = ['sm', 'md', 'lg', 'xl'];
@@ -96,4 +104,25 @@ test('the label is in the regular weight of an option', async ({ page }) => {
 	await openDocsPage(page, 'switch');
 	const label = cardTitled(page, 'Default').locator('[data-part=label]').first();
 	expect(await styleOf(label, 'font-weight')).toBe('400');
+});
+
+test('a switch alone under the touch density is a 48 px target, its track and ring unchanged', async ({
+	page
+}) => {
+	await openDocsPage(page, 'switch');
+	const alone = cardTitled(page, 'Alone');
+	const card = cardTitled(page, 'A 48 px target');
+	// Without the density, the same switch alone is smaller than 48 px.
+	expect(await undersizedTargets(alone)).not.toEqual([]);
+	expect(await undersizedTargets(card)).toEqual([]);
+	// The track keeps its `md` size, 30 × 17 px, and the keyboard's ring is drawn around it, not
+	// around the 48 px hit area.
+	const track = card.locator('[data-part=control]');
+	const box = await boxOf(track);
+	expect([box.width, box.height]).toEqual([30, 17]);
+	await alone.getByRole('switch').focus();
+	await page.keyboard.press('Tab');
+	await expect(card.getByRole('switch')).toBeFocused();
+	expect(await focusRingOf(track)).toBe('control');
+	expect(await styleOf(track, 'width')).toBe('30px');
 });

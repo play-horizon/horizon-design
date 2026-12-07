@@ -73,7 +73,7 @@ box is centred on the label's first line, so a label that wraps keeps it at its 
 
 <Checkbox.Root
 	class={cn(
-		'flex cursor-pointer items-start gap-2 data-disabled:pointer-events-none data-disabled:opacity-50 touch:min-h-12 touch:min-w-12 touch:items-center',
+		'flex cursor-pointer items-start gap-2 data-disabled:pointer-events-none data-disabled:opacity-50 touch:min-h-touch-target touch:min-w-touch-target touch:items-center',
 		sizing.label,
 		className
 	)}

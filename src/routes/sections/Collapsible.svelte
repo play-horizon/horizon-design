@@ -15,7 +15,7 @@ named by its tooltip.
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, text } from '../playground/controls';
 
-	const repositories = ['horizon', 'horizon-design', 'horizon-layout', 'binaryen-sys'];
+	const repositories = ['design-system', 'docs-site', 'game-server', 'level-editor'];
 	let open = $state(false);
 </script>
 

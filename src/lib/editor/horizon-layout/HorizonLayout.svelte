@@ -1,6 +1,6 @@
 <!--
 @component
-The Editor window's docking layout: horizon-layout styled with horizon-design. A maximised view
+A game editor's docking layout: horizon-layout styled with horizon-design. A maximised view
 shows under a slim bar, as high as a tab bar, holding the view's title and a button that restores
 the layout (`restoreLabel`, its accessible name and tooltip), shows the restored view in its tab
 group and gives that group the focus (horizon-layout's `focusView`); the bar takes its height from

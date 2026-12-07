@@ -225,7 +225,7 @@ describe('contrast', () => {
 					`${text} on its tint`
 				);
 			}
-			// The Editor's mode badges: the mode's colour on itself at 12% (`bg-server/12`).
+			// A game editor's mode badges: the mode's colour on itself at 12% (`bg-server/12`).
 			for (const mode of ['server', 'local'] as const) {
 				const color = value(theme, mode);
 				expectReadable(theme, color, color.replace(/\)$/, ' / 0.12)'), `${mode} on its badge`);

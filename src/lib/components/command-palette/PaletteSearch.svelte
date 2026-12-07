@@ -19,7 +19,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	import { useFilter } from '@ark-ui/svelte/locale';
 	import MingcuteSearchLine from '~icons/mingcute/search-line';
 	import VirtualList from '../virtual-list/VirtualList.svelte';
-	import { isUnderTouchDensity, touchTargetPixels } from '#lib/density.svelte.js';
+	import { touchTargetPixels } from '#lib/density.svelte.js';
 	import Kbd from '../kbd/Kbd.svelte';
 	import { createCommandSearch, type Command } from './filter';
 
@@ -51,11 +51,9 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	let chosen = $state<string | null>(null);
 	let list = $state<VirtualList<Command>>();
 	let searchElement = $state<HTMLElement>();
-	// Under the touch density, a row is a touch target tall.
+	// Under a density, a row is at least a touch target tall.
 	const rowHeight = $derived(
-		searchElement && isUnderTouchDensity(searchElement)
-			? Math.max(ROW_HEIGHT, touchTargetPixels())
-			: ROW_HEIGHT
+		Math.max(ROW_HEIGHT, (searchElement && touchTargetPixels(searchElement)) ?? 0)
 	);
 
 	const search = $derived(createCommandSearch(commands));
@@ -107,7 +105,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 		searchElement = element;
 	}}
 >
-	<div class="flex h-9 items-center gap-2 px-2.5 text-muted touch:h-12 [&_svg]:size-4">
+	<div class="flex h-9 items-center gap-2 px-2.5 text-muted touch:h-touch-target [&_svg]:size-4">
 		<MingcuteSearchLine aria-hidden="true" />
 		<input
 			{...combobox().getInputProps()}

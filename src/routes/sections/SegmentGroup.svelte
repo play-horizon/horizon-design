@@ -1,8 +1,8 @@
 <!--
 @component
 Docs: SegmentGroup. A playground over every prop, both variants at every size, segments with an
-icon before their label or an icon alone (named by a tooltip), a segment off, and the underline
-variant switching the views of a page.
+icon before their label or an icon alone (named by a tooltip), both variants as columns, a segment
+off, and the underline variant switching the views of a page.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -53,6 +53,7 @@ variant switching the views of a page.
 		controls={{
 			variant: choice(variants),
 			size: choice(sizes, 'md'),
+			orientation: choice(['horizontal', 'vertical'] as const),
 			icons: choice(['none', 'before the label', 'alone'] as const),
 			disabledItem: boolean(),
 			disabled: boolean()
@@ -62,6 +63,7 @@ variant switching the views of a page.
 			<SegmentGroup
 				variant={values.variant}
 				size={values.size}
+				orientation={values.orientation}
 				disabled={values.disabled}
 				defaultValue="list"
 				aria-label="Layout"
@@ -105,6 +107,26 @@ variant switching the views of a page.
 					items={layouts.map((layout) => ({ ...layout, iconOnly: true }))}
 				/>
 			{/each}
+		</div>
+	</Card>
+	<Card
+		title="Vertical"
+		description="orientation vertical makes a column, which aria-orientation says."
+	>
+		<div class="flex flex-wrap items-start gap-6">
+			<SegmentGroup
+				orientation="vertical"
+				defaultValue="day"
+				aria-label="Period (vertical)"
+				items={periods}
+			/>
+			<SegmentGroup
+				orientation="vertical"
+				variant="underline"
+				defaultValue="overview"
+				aria-label="Game page (vertical)"
+				items={views}
+			/>
 		</div>
 	</Card>
 	<Card

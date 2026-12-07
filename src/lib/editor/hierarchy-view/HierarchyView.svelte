@@ -1,6 +1,6 @@
 <!--
 @component
-The Editor's hierarchy of a scene's objects: a `VirtualTree` (only the rows in view are rendered)
+A game editor's hierarchy of a scene's objects: a `VirtualTree` (only the rows in view are rendered)
 with multiple selection, renaming, deletion, and drag and drop to reparent and reorder.
 
 The tree works on its own copy of `data`, which follows the prop: every change the user makes

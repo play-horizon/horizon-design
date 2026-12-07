@@ -4,8 +4,7 @@
  * once, resizing the window and scrolling the page so that no later step meets a resize or a scroll
  * still on its way, reading an element's box, style and text contrast, reading the colour really
  * painted at a point (to check a focus ring is drawn, not clipped), telling which focus ring an
- * element draws at given ring tokens, and putting a page under the touch density to measure its
- * targets.
+ * element draws at given ring tokens, and putting a page under a density to measure its targets.
  * @module
  */
 import type { Locator, Page } from '@playwright/test';
@@ -351,24 +350,33 @@ export async function setRingTokens(page: Page, tokens: RingTokens): Promise<voi
 	}, tokens);
 }
 
+/** A density of the kit (`density.css`). */
+export type Density = 'touch' | 'tv';
+
 /**
- * Puts the open page under the touch density (`data-density="touch"` on `<html>`), as an app does
- * where the input in use is a finger or a remote, and resolves once the page is laid out under it
- * and its transitions have ended.
+ * Puts the open page under `density` (`data-density` on `<html>`), as an app does where the input
+ * in use is a finger or a remote, or the screen a TV, with the root font size at `rootFontSize`
+ * pixels, as an app sets it to scale the kit (16 by default, the browser's), and resolves once the
+ * page is laid out under them and its transitions have ended.
  */
-export async function useTouchDensity(page: Page): Promise<void> {
-	await page.evaluate(async () => {
-		document.documentElement.dataset.density = 'touch';
-		// A component that reads the density from script (`VirtualTree`'s rows) hears of it from a
-		// mutation observer and renders again in microtasks, all run before the next frame.
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		// A size that changes with a transition (a collapsed sidebar's width) ends it first, even
-		// under reduced motion: finite animations only, as a spinner's never ends.
-		const finite = document
-			.getAnimations()
-			.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
-		await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
-	});
+export async function useDensity(page: Page, density: Density, rootFontSize = 16): Promise<void> {
+	await page.evaluate(
+		async ({ name, fontSize }) => {
+			document.documentElement.dataset.density = name;
+			document.documentElement.style.fontSize = `${fontSize}px`;
+			// A component that reads the density from script (`VirtualTree`'s rows) hears of it from
+			// a mutation observer and renders again in microtasks, all run before the next frame (of
+			// a root font size, it hears later, from a resize observer: a test waits for that).
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			// A size that changes with a transition (a collapsed sidebar's width) ends it first, even
+			// under reduced motion: finite animations only, as a spinner's never ends.
+			const finite = document
+				.getAnimations()
+				.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+			await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
+		},
+		{ name: density, fontSize: rootFontSize }
+	);
 }
 
 /** An interactive element whose target is under 48 × 48 CSS px, and where it misses. */
@@ -387,18 +395,18 @@ export interface UndersizedTarget {
  * scrolled to the middle of the window first, so the square is on screen.
  *
  * Interactive means a native control or link, or an element with an interactive role. Some are
- * measured by a larger part that takes their press: an Ark checkbox, radio or switch, whose input
- * is hidden, by its root, the label any press on toggles it; an input inside a field's frame
- * (`data-field-frame`) with that frame's border and padding, which pass it a press (a tap on a
- * control inside the frame, such as a clear button, is a miss); a slider's thumb by the part a
- * press anywhere on works the slider (a slider's control, a colour picker's channel slider or
- * area). A link or button stretched over a card by its `::after` (an `::after` as
- * wide as its containing block) is measured at that card's centre, and only a tap on the link (its
- * `::after` included) counts. Not measured: an input hidden from sight, an element the pointer
- * passes through (`pointer-events: none`, as a disabled button is), one whose centre is clipped out
- * of sight by an ancestor (a carousel's other slides), and a link inside running text, which WCAG
- * leaves at the text's size. Fails when `scope` holds no interactive element, which would mean the
- * selector no longer matches.
+ * measured by a larger part that takes their press: an Ark checkbox, radio, switch or segment,
+ * whose input is hidden, by its root or item, the label any press on toggles it; an input inside a
+ * field's frame (`data-field-frame`) with that frame's border and padding, which pass it a press (a
+ * tap on a control inside the frame, such as a clear button, is a miss); a slider's thumb by the
+ * part a press anywhere on works the slider (a slider's control, a colour picker's channel slider
+ * or area). A link or button stretched over a card by its `::after` (an `::after` as wide as its
+ * containing block) is measured at that card's centre, and only a tap on the link (its `::after`
+ * included) counts. Not measured: an input hidden from sight, an element the pointer passes through
+ * (`pointer-events: none`, as a disabled button is), one whose centre is clipped out of sight by an
+ * ancestor (a carousel's other slides), and a link inside running text, which WCAG leaves at the
+ * text's size. Fails when `scope` holds no interactive element, which would mean the selector no
+ * longer matches.
  */
 export async function undersizedTargets(scope: Locator): Promise<UndersizedTarget[]> {
 	const result = await scope.evaluate((root) => {
@@ -425,10 +433,15 @@ export async function undersizedTargets(scope: Locator): Promise<UndersizedTarge
 			].map((role) => `[role=${role}]`),
 			'[data-scope=checkbox][data-part=root]',
 			'[data-scope=switch][data-part=root]',
-			'[data-scope=radio-group][data-part=item]'
+			'[data-scope=radio-group][data-part=item]',
+			'[data-scope=segment-group][data-part=item]'
 		].join(',');
-		const toggleInput =
-			'[data-scope=checkbox] input, [data-scope=switch] input, [data-scope=radio-group] input';
+		const toggleInput = [
+			'[data-scope=checkbox] input',
+			'[data-scope=switch] input',
+			'[data-scope=radio-group] input',
+			'[data-scope=segment-group] input'
+		].join(',');
 		// The part a press moves a slider's thumb to, which is its target: a slider's control, a
 		// colour picker's channel slider or area.
 		const pressedForThumb =

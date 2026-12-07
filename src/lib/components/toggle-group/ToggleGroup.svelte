@@ -3,12 +3,15 @@
 A row of toggles of which several can be pressed at once (Ark ToggleGroup), such as a text's bold,
 italic and underline; `value` binds the pressed items' values. Each pressed item is raised on a
 sunken track, the look of every segmented track of the kit; for one choice among a few, use
-`SegmentGroup`. Name the group with an `aria-label`. Every item has a `label`, with an `icon`
-before it if given; an `iconOnly` item shows its icon alone, with `label` as its tooltip and its
-accessible name. The track is as high as an `md` control (30 px), rounded as a `Button` of that
-size, and a raised item inside it follows the same curve. An item turned off (its own `disabled`,
-or the group's) is dimmed and refuses presses but stays focusable, the arrow keys reaching it, so
-its tooltip still names it.
+`SegmentGroup`. Name the group with an `aria-label`. Every item has a `label`, with an `icon` before
+it if given; an `iconOnly` item shows its icon alone, with `label` as its tooltip and its accessible
+name. A row is as high as an `md` control (30 px), rounded as a `Button` of that size, and a raised
+item inside it follows the same curve; a column's items are as high as a row's outside the touch
+densities. An item turned off (its own `disabled`, or the group's) is dimmed and refuses presses but
+stays focusable, the arrow keys reaching it, so its tooltip still names it. The arrow keys Left and
+Right move along the row; `orientation="vertical"` stacks the items in a column, which Up and Down
+move along (under the touch densities, each item is then a touch target high, so their targets don't
+overlap).
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -26,6 +29,7 @@ its tooltip still names it.
 		items = [],
 		class: className = '',
 		value = $bindable([]),
+		orientation = 'horizontal',
 		disabled = false,
 		ids: appIds,
 		...rest
@@ -38,6 +42,8 @@ its tooltip still names it.
 		class?: string;
 		/** The pressed items' values (bindable). */
 		value?: string[];
+		/** A row (`horizontal`, its arrow keys Left and Right) or a column (`vertical`, Up and Down). */
+		orientation?: 'horizontal' | 'vertical';
 		/** Ark's `ids`, merged with the ids the kit gives the items it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof ToggleGroup.Root>['ids'];
 		/** Not taken: several items can always be pressed; for one choice, use `SegmentGroup`. */
@@ -53,7 +59,7 @@ its tooltip still names it.
 </script>
 
 {#snippet toggle(item: ToggleGroupItem, tooltip: HTMLAttributes<HTMLElement>)}
-	<!-- The track's height less its border and padding (2 × 3 px), and its radius less the same. -->
+	<!-- The track's height less its border and padding (2 × 4 px). -->
 	<!-- Ark would disable an item natively, out of the Tab order and the arrow keys' reach; it isn't
 	     told, so the item stays focusable, its tooltip still naming it, and refuses its clicks. -->
 	<ToggleGroup.Item
@@ -61,9 +67,11 @@ its tooltip still names it.
 		value={item.value}
 		aria-label={item.iconOnly ? item.label : undefined}
 		class={cn(
-			'hit-area relative inline-flex h-6 items-center justify-center gap-1.5 rounded-[calc(var(--radius-lg)-3px)] px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg touch:min-w-12 [&_svg]:size-4',
+			'hit-area relative inline-flex h-5.5 items-center justify-center gap-1.5 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-[state=on]:text-fg touch:min-w-touch-target [&_svg]:size-4',
+			segmentedTrack.sizes.md.segment,
 			segmentedTrack.raisedWhenOn,
 			focusRing.control,
+			orientation === 'vertical' && 'touch:min-h-touch-target',
 			item.iconOnly && 'aspect-square px-0'
 		)}
 		data-slot="toggle-group-item"
@@ -74,12 +82,19 @@ its tooltip still names it.
 {/snippet}
 
 <ToggleGroup.Root
-	class={cn('inline-flex h-control-md items-stretch rounded-lg', segmentedTrack.track, className)}
+	class={cn(
+		'inline-flex items-stretch',
+		orientation === 'vertical' ? 'flex-col' : 'h-control-md',
+		segmentedTrack.track,
+		segmentedTrack.sizes.md.track,
+		className
+	)}
 	data-slot="toggle-group"
 	aria-disabled={disabled || undefined}
 	bind:value
 	ids={{ ...appIds, item: itemId }}
 	{...rest}
+	{orientation}
 	multiple
 >
 	{#each items as item (item.value)}

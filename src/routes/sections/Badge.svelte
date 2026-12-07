@@ -47,7 +47,7 @@ variant at both sizes, badges with an icon, and a long text cut short in a narro
 			</Badge>
 		{/snippet}
 	</Playground>
-	<Card title="Variants" description="server and local are the Editor's two object modes.">
+	<Card title="Variants" description="server and local are a game editor's two object modes.">
 		<div class="grid gap-3">
 			{#each sizes as size (size)}
 				<div class="flex flex-wrap items-center gap-2">

@@ -120,7 +120,7 @@ press on the field's frame focuses its text.
 				{#snippet trigger(props)}
 					<NumberInput.IncrementTrigger
 						{...props}
-						class="hit-area flex flex-1 items-center justify-center px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50 touch:w-12 touch:flex-none"
+						class="hit-area flex flex-1 items-center justify-center px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50 touch:w-touch-target touch:flex-none"
 					>
 						<MingcuteUpLine class="size-3" aria-hidden="true" />
 					</NumberInput.IncrementTrigger>
@@ -138,7 +138,7 @@ press on the field's frame focuses its text.
 							'hit-area flex flex-1 items-center justify-center border-t border-border px-1.5 text-muted transition-colors outline-none hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:not-group-data-disabled/control:opacity-50',
 							// Its hit area stays inside its own box, past the border it gains: centred on what lies
 							// inside its borders, it would cover half a pixel of the other button.
-							'touch:w-12 touch:flex-none touch:border-t-0 touch:border-l touch:before:w-full',
+							'touch:w-touch-target touch:flex-none touch:border-t-0 touch:border-l touch:before:w-full',
 							lastStepRadius[size]
 						)}
 					>

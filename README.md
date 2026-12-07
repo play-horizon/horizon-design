@@ -1,7 +1,7 @@
 # horizon-design
 
 Horizon's design system and Svelte 5 component library: one OKLCH palette and its tokens, the
-theme and page-motion helpers, and the components of horizon, horizon-editor and the website,
+theme and page-motion helpers, and the components of apps, websites and a game editor's window,
 built on [Ark UI](https://ark-ui.com) for behaviour and accessibility and
 [Tailwind CSS 4](https://tailwindcss.com) for styling.
 
@@ -11,12 +11,12 @@ them.
 
 ## Entry points
 
-| Import                              | What it holds                                                                                                                                                                                                                    |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizon-design`                    | The general kit: every component below but the Editor's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.      |
-| `horizon-design/editor`             | The Editor window's components: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
-| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                       |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                            |
+| Import                              | What it holds                                                                                                                                                                                                                                |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.              |
+| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`. |
+| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                   |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                      |
 
 ## Setup
 
@@ -28,7 +28,7 @@ The components import their icons from [Mingcute](https://www.mingcute.com) thro
 [unplugin-icons](https://github.com/unplugin/unplugin-icons), which compiles each icon into a
 Svelte component when the app is built, so the app sets up the same (see [Icons](#icons)).
 
-An app that server-renders or prerenders the Editor's components bundles the drag-and-drop
+An app that server-renders or prerenders the editor kit's components bundles the drag-and-drop
 library into its server build, since its packages have no `exports` map that Node's ESM loader
 would accept (`vite.config.ts`):
 
@@ -107,10 +107,12 @@ the same, and never write a colour literal.
   [Fonts](#fonts)) and Lilex for code.
 - **Radius:** `rounded-xs` 2 px, `sm` 4 px, `md` 6 px, `lg` 10 px, `xl` 14 px.
 - **Control heights:** `h-control-xs` 22 px, `sm` 26 px, `md` 30 px, `lg` 40 px; a navigation
-  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-density)
-  they are 32, 48, 48 and 56 px, and 48 px.
-- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
-  `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
+  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-densities)
+  they are 32, 48, 48 and 56 px, and 48 px; under the tv density, their text's line height and a
+  tight padding, at least those heights in px. `touch-target` (`--spacing-touch-target`) is the
+  side of a touch target: 3 rem, 48 px under the tv density.
+- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each (4 and 3 px under the
+  tv density), and the focus lift's `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
   edge on raised surfaces; each theme has its own.
 - **Motion:** `ease-standard`, `ease-emphasized`; `--duration-fast` (0.15 s), `--duration-base`
@@ -220,14 +222,19 @@ row it renders itself) draw exactly the kit's rings instead of copying them:
 The width and the offset are tokens, `--focus-ring-width` and `--focus-ring-offset`, 2 px each by
 default, used by every kind, by the rings the components draw themselves (a checkbox's, a
 segment's, a star's, a link box's, a highlighted option's) and by the browser's outline on any
-other focused element. They are in px, so a raised root font size leaves them as they are: an app
-raises them where it needs a ring seen from further away, in both themes alike:
+other focused element. They are in px, so a raised root font size leaves them as they are. The
+[tv density](#touch-densities) raises them itself, to a 4 px ring 3 px out: twice the width, still
+a ring rather than a fill around a small control, seen from three metres, with the offset grown by
+half so the band of the page between the box and the ring stays visible. An app sets its own
+values where it needs them, in both themes alike, on `:root` and on the elements that carry the
+tv density, after the stylesheet so they win:
 
 ```css
-@media (width >= 120rem) {
-	:root {
-		--focus-ring-width: 4px;
-		--focus-ring-offset: 3px;
+@media (width >= 160rem) {
+	:root,
+	[data-density='tv'] {
+		--focus-ring-width: 5px;
+		--focus-ring-offset: 4px;
 	}
 }
 ```
@@ -242,7 +249,7 @@ the kit sets no `scale` on focus, so a component's own (a swatch's zoom under th
 A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
 colour) shows under the keyboard's focus too.
 
-## Touch density
+## Touch densities
 
 `data-density="touch"` on `<html>`, or on any element for its subtree, makes every interactive
 element of the general kit a target of at least 48 × 48 CSS px (3 rem), for fingers, TV remotes
@@ -254,37 +261,63 @@ and game controllers. Without it, nothing changes.
 - A control that keeps a smaller look keeps it, and its **hit area** grows to 48 px instead: an
   `xs` button, a checkbox, a radio, a switch, a star, a swatch, a tag, a calendar cell, a
   carousel's arrow, a field's own button. Its label, when it has one, is part of its target, and a
-  checkbox, radio or switch row is 48 px tall.
+  checkbox, radio or switch row is 48 px tall. Its focus ring stays around what is drawn, not
+  around the hit area.
 - Rows grow to 48 px: menu, select, combobox and listbox options, `Item`, `Collapsible`'s
   trigger, and `VirtualTree`'s and `CommandPalette`'s rows (whatever `itemHeight` says).
 - Some components lay themselves out for touch: `NumberInput`'s buttons sit side by side, each
   48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
   along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
   and `ColorPicker`'s swatches and sliders are spaced so their hit areas don't overlap;
-  `Calendar` and `DatePicker` cells are 48 px. A press on an `Input`'s or a `NumberInput`'s
-  frame, around the text, focuses the text, at any density.
+  `Calendar` and `DatePicker` cells are 48 px; a `SegmentGroup`'s segments and a `ToggleGroup`'s
+  items are at least 48 px wide, and 48 px high in a column; `ThemeSwitch`'s buttons are 48 px
+  (three 48 px targets side by side can't fit in its usual width). A press on an `Input`'s or a
+  `NumberInput`'s frame, around the text, focuses the text, at any density.
 
-The density is a CSS switch: set it once, from where the app learns the input in use, such as
-media queries:
+`data-density="tv"` is the touch density for a screen read from afar, whose app raises the root
+font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with three differences:
+
+- Its targets are 48 CSS px whatever the root font size, where the touch density's 3 rem grow with
+  it (96 px at a 32 px root font size).
+- A control's height is the line height of the text it holds and a tight padding, in rem, so it
+  grows with its text, but never below the touch density's height in px: `xs`
+  max(1.25 rem, 32 px), `sm` max(1.5 rem, 48 px), `md` max(1.625 rem, 48 px), `lg`
+  max(2 rem, 56 px), a navigation entry max(1.75 rem, 48 px). At a 32 px root font size a `md`
+  button is 52 px high for its 25 px text, where the touch density makes it 96 px.
+- Every focus ring is thicker: the [ring tokens](#focus-rings) are a 4 px ring 3 px out, where
+  they are 2 px and 2 px.
+
+The density is a CSS switch: set it once, from where the app learns the input in use and the
+screen, such as media queries:
 
 ```ts
-const coarse = matchMedia('(pointer: coarse), (width >= 120rem)');
+const tv = matchMedia('(width >= 120rem)');
+const coarse = matchMedia('(pointer: coarse)');
 const apply = () => {
-	if (coarse.matches) document.documentElement.dataset.density = 'touch';
+	const density = tv.matches ? 'tv' : coarse.matches ? 'touch' : null;
+	if (density) document.documentElement.dataset.density = density;
 	else delete document.documentElement.dataset.density;
 };
 apply();
+tv.addEventListener('change', apply);
 coarse.addEventListener('change', apply);
 ```
 
-An app's own elements follow it with two tools of the stylesheet:
+A density on one element applies to that element too, so a single control can take it, such as a
+`Switch` shown alone where the rest of the page keeps the default density:
+`<Switch data-density="touch" aria-label="Sound" />`. Every component that passes its other
+attributes to its root takes it this way (`Switch`, `Checkbox`, `RadioGroup`, `ThemeSwitch`,
+`Button`, `IconButton`…).
 
-- **`hit-area`**, a class: under the touch density it centres an empty `::before` of at least
-  3 rem each way on the element, which the pointer hits as the element, and makes the element
-  `relative` unless it is already positioned. It can't go on an element that clips its overflow
-  (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
-- **`touch:`**, a Tailwind variant for an element under the touch density
-  (`touch:min-h-12`).
+An app's own elements follow it with three tools of the stylesheet:
+
+- **`hit-area`**, a class: under either density it centres an empty `::before` of at least a
+  touch target each way on the element, which the pointer hits as the element, and makes the
+  element `relative` unless it is already positioned. It can't go on an element that clips its
+  overflow (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
+- **`touch:`**, a Tailwind variant for an element under either density.
+- **`touch-target`**, the side of a touch target as a spacing value (`--spacing-touch-target`:
+  3 rem, 48 px under the tv density): `touch:min-h-touch-target`.
 
 A hit area reaches past the element's box, up to 8 px each way for a 32 px control and 16 px for
 a 16 px one, and the later of two overlapping hit areas wins a press: give small controls that room
@@ -303,7 +336,10 @@ hover-only reveal.
 
 Raising the root font size is the supported way to make the whole kit larger, such as for a TV
 read from three metres: every size of the theme is in `rem`, so text, spacing, radii, control
-heights, icons drawn at a Tailwind size (`size-4`) and the touch targets follow it.
+heights, icons drawn at a Tailwind size (`size-4`) and the touch density's targets follow it. With
+the [tv density](#touch-densities), the targets stay 48 px and each control is as high as its text
+needs, so a larger root font size doesn't leave empty space above and below a button's label, and
+every focus ring is 4 px wide, 3 px out, where the remote's focus must be seen from the sofa.
 
 ```css
 @media (width >= 120rem) {
@@ -315,15 +351,16 @@ heights, icons drawn at a Tailwind size (`size-4`) and the touch targets follow 
 
 What doesn't follow it, being in px:
 
-- Borders and hairlines (1 px), the focus rings' width and offset (raise the [ring
-  tokens](#focus-rings) yourself) and the elevation shadows.
+- Borders and hairlines (1 px), the focus rings' width and offset (the tv density raises them to
+  4 and 3 px; set the [ring tokens](#focus-rings) yourself for other values) and the elevation
+  shadows.
 - The rows of `VirtualList`, `VirtualTree` and `CommandPalette` (`itemHeight`, in px, as a
-  virtual list places rows by it; under the touch density they are at least 3 rem), and
+  virtual list places rows by it; under the touch density they are at least 3 rem, under the tv
+  density 48 px), and
   `VirtualTree`'s indent.
 - Sizes given as numbers of pixels: `Switch`'s track, thumb and icons, `Checkbox`'s check,
   `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and thickness.
-- The rounding of the segments inside their tracks (`SegmentGroup`, `ToggleGroup`,
-  `VoteButtons`: the track's radius less 3 px) and `ImageCropper`'s handles.
+- `ImageCropper`'s handles.
 
 ## Text
 
@@ -423,19 +460,19 @@ variants).
 
 ### Actions
 
-| Component                                                                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`ActionBar`](https://play-horizon.github.io/horizon-design/action-bar)       | A floating bar of actions at the bottom of the window, for the current selection, inside the window's width and above its safe area: a `toolbar` named by `label`, required. `ActionBarSeparator` divides its groups; a selection text in a `min-w-0 truncate` span is cut short when room runs out. It is one stop of the Tab order, and the arrow keys, Home and End move between its actions.                                                                                                                                                                                                                             |
-| [`Button`](https://play-horizon.github.io/horizon-design/button)              | A button: `variant` sets its look (`art` for an action over game art, such as a game page's Back) and `size` its height, xs to lg; it shows text, with optional icons (an icon-only button is an `IconButton`), never wider than its container, which cuts a long text short; `loading` shows a spinner over its hidden content, at the same width, and disables it. `buttonVariants` gives its classes to other elements, such as an overlay's trigger.                                                                                                                                                                     |
-| [`ButtonGroup`](https://play-horizon.github.io/horizon-design/button-group)   | Groups buttons into one connected row or column (`orientation`); a column's buttons all take the widest one's width.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| [`Clipboard`](https://play-horizon.github.io/horizon-design/clipboard)        | Copies `value` to the clipboard, showing it in a read-only text field (a long value scrolls) named by `label`, required (`hideLabel` keeps it for assistive technology only), with a copy button that confirms the copy (Ark Clipboard); Ark `translations` (`triggerLabel`), required, name the button, as its accessible name and its tooltip.                                                                                                                                                                                                                                                                             |
-| [`IconButton`](https://play-horizon.github.io/horizon-design/icon-button)     | An icon-only button with a tooltip that names it: `label`, required, is both the tooltip's text and the button's accessible name; `variant` as `Button`'s, `size` its square size; `disabled` turns it off while it stays focusable (`aria-disabled`), so its tooltip still names it. Every icon-only button should be one; an icon-only trigger an overlay renders itself takes its classes, `iconButtonVariants`, and carries a `Tooltip` with the same name. As another component's part (its `asChild`), it keeps the `id` and `data-slot` it receives.                                                                  |
-| [`IconToggle`](https://play-horizon.github.io/horizon-design/icon-toggle)     | An icon-only toggle, such as a toolbar's Bold (Ark Toggle), with a tooltip that names it: `label`, required, is both the tooltip's text and the toggle's accessible name, and `pressed` binds its state. `variant` and `size` are `Toggle`'s, on a square, as is its pressed look; `side` places the tooltip, and `disabled` turns it off while it stays focusable (`aria-disabled`), so its tooltip still names it.                                                                                                                                                                                                         |
-| [`SegmentGroup`](https://play-horizon.github.io/horizon-design/segment-group) | A segmented control (Ark SegmentGroup): the `default` variant raises the chosen segment on a sunken track, such as a view switch; `underline` draws a bar under the chosen label, for the views of a page (the app renders the view of `value`). The segment or bar slides to the choice; `size` sets the track's height (a control's, 26 to 40 px); `value` binds it, and an `aria-label` names the group. Each item has a `label`, required, an `icon` before it, and can be `disabled`; an `iconOnly` item shows its icon alone, with `label` as its tooltip and accessible name. For several choices, use `ToggleGroup`. |
-| [`Swap`](https://play-horizon.github.io/horizon-design/swap)                  | Swaps between two contents with an animation, such as a play and a pause icon (Ark Swap): `on` while `swap` is true, `off` while it is false.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| [`Toggle`](https://play-horizon.github.io/horizon-design/toggle)              | A button with text that stays pressed or not (Ark Toggle), such as a filter; `pressed` binds its state. `variant` (`default`, `ghost`, `art`) and `size` (xs to lg) are `Button`'s; pressed, it takes `Button`'s `tint` (the primary tint and text), its border in the full colour under the pointer. An icon-only toggle is an `IconToggle`.                                                                                                                                                                                                                                                                                |
-| [`ToggleGroup`](https://play-horizon.github.io/horizon-design/toggle-group)   | A row of toggles of which several can be pressed at once (Ark ToggleGroup), such as a text's bold, italic and underline, each pressed item raised on a sunken track; for one choice, use `SegmentGroup`. `value` binds the pressed items and an `aria-label` names the group. Each item has a `label`, required, an `icon` before it, and can be `disabled`; an `iconOnly` item shows its icon alone, with `label` as its tooltip and accessible name.                                                                                                                                                                       |
-| [`VoteButtons`](https://play-horizon.github.io/horizon-design/vote-buttons)   | Up and down votes, side by side on a segmented track, each with its count (`upCount`, `downCount`, formatted); `vote` binds the account's vote, and `labels` names the group and the buttons, each also in its tooltip. The track is sunken and the vote raised on it, as on every segmented track.                                                                                                                                                                                                                                                                                                                          |
+| Component                                                                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`ActionBar`](https://play-horizon.github.io/horizon-design/action-bar)       | A floating bar of actions at the bottom of the window, for the current selection, inside the window's width and above its safe area: a `toolbar` named by `label`, required. `ActionBarSeparator` divides its groups; a selection text in a `min-w-0 truncate` span is cut short when room runs out. It is one stop of the Tab order, and the arrow keys, Home and End move between its actions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| [`Button`](https://play-horizon.github.io/horizon-design/button)              | A button: `variant` sets its look (`art` for an action over game art, such as a game page's Back) and `size` its height, xs to lg; it shows text, with optional icons (an icon-only button is an `IconButton`), never wider than its container, which cuts a long text short; `loading` shows a spinner over its hidden content, at the same width, and disables it. `buttonVariants` gives its classes to other elements, such as an overlay's trigger.                                                                                                                                                                                                                                                                                                                                                                                                        |
+| [`ButtonGroup`](https://play-horizon.github.io/horizon-design/button-group)   | Groups buttons into one connected row or column (`orientation`); a column's buttons all take the widest one's width.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [`Clipboard`](https://play-horizon.github.io/horizon-design/clipboard)        | Copies `value` to the clipboard, showing it in a read-only text field (a long value scrolls) named by `label`, required (`hideLabel` keeps it for assistive technology only), with a copy button that confirms the copy (Ark Clipboard); Ark `translations` (`triggerLabel`), required, name the button, as its accessible name and its tooltip.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| [`IconButton`](https://play-horizon.github.io/horizon-design/icon-button)     | An icon-only button with a tooltip that names it: `label`, required, is both the tooltip's text and the button's accessible name; `variant` as `Button`'s, `size` its square size; `disabled` turns it off while it stays focusable (`aria-disabled`), so its tooltip still names it. Every icon-only button should be one; an icon-only trigger an overlay renders itself takes its classes, `iconButtonVariants`, and carries a `Tooltip` with the same name. As another component's part (its `asChild`), it keeps the `id` and `data-slot` it receives.                                                                                                                                                                                                                                                                                                     |
+| [`IconToggle`](https://play-horizon.github.io/horizon-design/icon-toggle)     | An icon-only toggle, such as a toolbar's Bold (Ark Toggle), with a tooltip that names it: `label`, required, is both the tooltip's text and the toggle's accessible name, and `pressed` binds its state. `variant` and `size` are `Toggle`'s, on a square, as is its pressed look; `side` places the tooltip, and `disabled` turns it off while it stays focusable (`aria-disabled`), so its tooltip still names it.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [`SegmentGroup`](https://play-horizon.github.io/horizon-design/segment-group) | A segmented control (Ark SegmentGroup): the `default` variant raises the chosen segment on a sunken track, such as a view switch; `underline` draws a bar under the chosen label, for the views of a page (the app renders the view of `value`). The segment or bar slides to the choice; `size` sets a row's height (a control's, 26 to 40 px), or a column segment's (less the track's inset), with the segments 3 px inside its border (4 px at `lg`) and their corners concentric with its own; it is a row, or with `orientation="vertical"` a column, as `aria-orientation` says; `value` binds it, and an `aria-label` names the group. Each item has a `label`, required, an `icon` before it, and can be `disabled`; an `iconOnly` item shows its icon alone, with `label` as its tooltip and accessible name. For several choices, use `ToggleGroup`. |
+| [`Swap`](https://play-horizon.github.io/horizon-design/swap)                  | Swaps between two contents with an animation, such as a play and a pause icon (Ark Swap): `on` while `swap` is true, `off` while it is false.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [`Toggle`](https://play-horizon.github.io/horizon-design/toggle)              | A button with text that stays pressed or not (Ark Toggle), such as a filter; `pressed` binds its state. `variant` (`default`, `ghost`, `art`) and `size` (xs to lg) are `Button`'s; pressed, it takes `Button`'s `tint` (the primary tint and text), its border in the full colour under the pointer. An icon-only toggle is an `IconToggle`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [`ToggleGroup`](https://play-horizon.github.io/horizon-design/toggle-group)   | A row of toggles of which several can be pressed at once (Ark ToggleGroup), such as a text's bold, italic and underline, each pressed item raised on a sunken track; for one choice, use `SegmentGroup`. `value` binds the pressed items and an `aria-label` names the group; it is a row, which Left and Right move along, or with `orientation="vertical"` a column, which Up and Down move along. Each item has a `label`, required, an `icon` before it, and can be `disabled`; an `iconOnly` item shows its icon alone, with `label` as its tooltip and accessible name.                                                                                                                                                                                                                                                                                   |
+| [`VoteButtons`](https://play-horizon.github.io/horizon-design/vote-buttons)   | Up and down votes, side by side on a segmented track, each with its count (`upCount`, `downCount`, formatted); `vote` binds the account's vote, and `labels` names the group and the buttons, each also in its tooltip. The track is sunken and the vote raised on it, as on every segmented track.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ### Forms
 
@@ -542,7 +579,7 @@ it opens (else itself, never its close button), and a popup zooms in from what o
 | [`Dialog`](https://play-horizon.github.io/horizon-design/dialog)                | A modal dialog (Ark Dialog): a title, a description, the content and a footer band, on the raised surface over a scrim; `closeLabel`, required while shown, names its close button (a 26 px `IconButton`) and is its tooltip, `open` binds, and `DialogClose` closes it from inside (its visible content, or without children a close icon whose `label`, required, is its name and tooltip); `frosted` for a translucent surface. Its trigger is `trigger`, or an icon, `triggerIcon`, named by its required `triggerLabel`. Opened, it focuses its first field, else itself. Without a `title`, `label` names it; the footer's buttons wrap when they don't fit.                                                                                                                                                          |
 | [`Drawer`](https://play-horizon.github.io/horizon-design/drawer)                | The touch panel: it slides in from the window's end edge and swiped back toward it to dismiss it (Ark Drawer), rounded on its inner edge as `Sheet` is (the panel for other sides, and for a pointer); a title, content and a footer band; `title`, required, names it, `closeLabel`, required while shown, names its close button (a 26 px `IconButton`) and is its tooltip, its trigger is `trigger` or an icon, `triggerIcon`, named by its required `triggerLabel`, `open` binds, and `DrawerClose` closes it from inside (its visible content, or without children a close icon whose `label`, required, is its name and tooltip). Opened, it focuses its first field, else itself.                                                                                                                                    |
 | [`FloatingPanel`](https://play-horizon.github.io/horizon-design/floating-panel) | A panel that floats over the window, dragged by its header and resized by its edges and corners (Ark FloatingPanel); `title`, required, names it, `closeLabel`, required, names its close button (a 26 px `IconButton`) and is its tooltip, its trigger is `trigger` or an icon, `triggerIcon`, named by its required `triggerLabel`, and `open` binds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| [`HoverCard`](https://play-horizon.github.io/horizon-design/hover-card)         | A card that shows on hover or focus of its trigger (Ark HoverCard), such as the docs card of a function, zooming in from it; the trigger is `trigger`, or an icon, `triggerIcon`, named by its required `triggerLabel` (its accessible name and tooltip); `frosted` for a translucent surface.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| [`HoverCard`](https://play-horizon.github.io/horizon-design/hover-card)         | A card that shows on hover or focus of its trigger (Ark HoverCard), such as the docs card of a function, zooming in from it; the trigger is `trigger`, or an icon, `triggerIcon`, named by its required `triggerLabel` (its accessible name and tooltip), or the app's own focusable element, `asTrigger`, which spreads the props it receives and keeps its role and name, with no tooltip (a poster card that stays a link); `frosted` for a translucent surface.                                                                                                                                                                                                                                                                                                                                                         |
 | [`Menu`](https://play-horizon.github.io/horizon-design/menu)                    | A dropdown menu opened by its trigger (Ark Menu), zooming in from it: `MenuItem`s (each a `value`, which Ark's `onSelect` reports, and its visible content, or an `icon` alone named by its required `label`, its tooltip too), `MenuGroup`s named by a `MenuGroupLabel`, and `MenuSeparator`s; `open` binds, the trigger is `trigger` or an icon, `triggerIcon`, named by its required `triggerLabel` (its accessible name and tooltip), and `frosted` gives a translucent surface. It stays inside the window: a long label wraps, and items that don't fit scroll.                                                                                                                                                                                                                                                       |
 | [`Popover`](https://play-horizon.github.io/horizon-design/popover)              | A non-modal panel anchored to its trigger (Ark Popover), zooming in from it, with a title, content and a footer band; without a `title`, `label` names it, `open` binds, its trigger is `trigger` or an icon, `triggerIcon`, named by its required `triggerLabel` (its accessible name and tooltip), `closeLabel` adds a close button at the top right (a 26 px `IconButton`, named and tooltipped by it), and `PopoverClose` closes it from inside (its visible content, or without children a close icon whose `label`, required, is its name and tooltip); `frosted` for a translucent surface. Opened, it focuses its first field, else itself.                                                                                                                                                                         |
 | [`Sheet`](https://play-horizon.github.io/horizon-design/sheet)                  | A modal panel that slides in from one `side` of the window (Ark Dialog), rounded on its inner edge; `closeLabel`, required while shown, names its close button (a 26 px `IconButton`) and is its tooltip; its trigger is `trigger`, or an icon, `triggerIcon`, named by its required `triggerLabel` (its accessible name and tooltip); without a `title`, `label` names it; the footer is a band on the surface colour; opened, it focuses its first field, else itself; and `open` binds; `frosted` for a translucent surface. `Drawer` is the panel swiped away.                                                                                                                                                                                                                                                          |
@@ -560,22 +597,50 @@ it opens (else itself, never its close button), and a popup zooms in from what o
 
 ### Editor
 
-| Component                                                                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`FileTree`](https://play-horizon.github.io/horizon-design/file-tree)             | A tree of files and folders on `VirtualTree` (only the rows in view are rendered) from a `collection`, with expandable folders and custom icons; only files are selected. `label`, required, names it, and `selectedValue`, `expandedValue` and `focusedValue` bind.                                                                                                                                                                                                                                                                                                                                                                                                              |
-| [`HierarchyView`](https://play-horizon.github.io/horizon-design/hierarchy-view)   | The Editor's hierarchy of a scene's objects, on `VirtualTree`: keyboard navigation, multiple selection, renaming, deletion, and drag and drop ([pragmatic-drag-and-drop](#drag-and-drop)) to reparent and reorder, which reports each change of `data` through `onDataChange`. `label`, `renameLabel` and `dragLabel` are required; `nodeWithName` writes a renamed node when `nodeToString` reads a field other than `name`, and `selectedValue` and `expandedValue` bind.                                                                                                                                                                                                       |
-| [`HorizonLayout`](https://play-horizon.github.io/horizon-design/horizon-layout)   | The Editor window's docking layout: horizon-layout 2.1.1 styled with horizon-design, taking every prop of its `HorizonLayout`, with docked panes that meet on a single line, floating panels raised over them, and a maximised view shown under a bar with its title and a button that restores the layout; `config` binds, `views` holds the views, horizon-layout's `translations`, required and complete, name the split handles, the tab lists and the floating panels, `formatRatio`, required, writes a split's ratio, and `restoreLabel`, required, names the restore button and is its tooltip; restoring shows the view in its tab group and gives that group the focus. |
-| [`InspectorPanel`](https://play-horizon.github.io/horizon-design/inspector-panel) | The Editor's inspector: a column of flat collapsible sections divided by hairlines (a component each, `cards` in the API), opened by their header rows, that can be reordered by drag ([pragmatic-drag-and-drop](#drag-and-drop)) or keyboard; `cards` and `expandedIds` bind, `handleLabel`, required, is the drag handles' tooltip, and `onRemove` with `removeLabel` adds a remove button (with its tooltip) to each card not marked `removable: false`, whose place stays empty on the others.                                                                                                                                                                                |
+| Component                                                                         | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`FileTree`](https://play-horizon.github.io/horizon-design/file-tree)             | A tree of files and folders on `VirtualTree` (only the rows in view are rendered) from a `collection`, with expandable folders and custom icons; only files are selected. `label`, required, names it, and `selectedValue`, `expandedValue` and `focusedValue` bind.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| [`HierarchyView`](https://play-horizon.github.io/horizon-design/hierarchy-view)   | A game editor's hierarchy of a scene's objects, on `VirtualTree`: keyboard navigation, multiple selection, renaming, deletion, and drag and drop ([pragmatic-drag-and-drop](#drag-and-drop)) to reparent and reorder, which reports each change of `data` through `onDataChange`. `label`, `renameLabel` and `dragLabel` are required; `nodeWithName` writes a renamed node when `nodeToString` reads a field other than `name`, and `selectedValue` and `expandedValue` bind.                                                                                                                                                                                                |
+| [`HorizonLayout`](https://play-horizon.github.io/horizon-design/horizon-layout)   | A game editor's docking layout: horizon-layout 2.1.1 styled with horizon-design, taking every prop of its `HorizonLayout`, with docked panes that meet on a single line, floating panels raised over them, and a maximised view shown under a bar with its title and a button that restores the layout; `config` binds, `views` holds the views, horizon-layout's `translations`, required and complete, name the split handles, the tab lists and the floating panels, `formatRatio`, required, writes a split's ratio, and `restoreLabel`, required, names the restore button and is its tooltip; restoring shows the view in its tab group and gives that group the focus. |
+| [`InspectorPanel`](https://play-horizon.github.io/horizon-design/inspector-panel) | A game editor's inspector: a column of flat collapsible sections divided by hairlines (a component each, `cards` in the API), opened by their header rows, that can be reordered by drag ([pragmatic-drag-and-drop](#drag-and-drop)) or keyboard; `cards` and `expandedIds` bind, `handleLabel`, required, is the drag handles' tooltip, and `onRemove` with `removeLabel` adds a remove button (with its tooltip) to each card not marked `removable: false`, whose place stays empty on the others.                                                                                                                                                                         |
 
 ## Drag and drop
 
-The Editor's drag and drop (`HierarchyView`, `InspectorPanel`) uses Atlassian's
+The editor kit's drag and drop (`HierarchyView`, `InspectorPanel`) uses Atlassian's
 [pragmatic-drag-and-drop](https://atlassian.design/components/pragmatic-drag-and-drop) (Apache-2.0).
 It is framework-agnostic with a small core, maintained by Atlassian for Jira, Trello and
 Confluence, and built on native HTML5 drag and drop, which Electron's Chromium supports. Its hitbox
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+## Upgrading from 3.1.0
+
+3.2.0 changes what an app may see or test:
+
+- **Every segmented track** (`SegmentGroup`'s `default` variant, `ToggleGroup`, `VoteButtons`,
+  `ThemeSwitch`) sets its segments further inside it: its padding, and the gap between its
+  segments, are 3 px at `sm` and `md` and 4 px at `lg` (2 px before), and a segment's radius is
+  the track's less that padding and the 1 px border. The tracks keep their heights, so the
+  segments are 2 px lower at `sm` and `md` and 4 px at `lg` (`SegmentGroup`'s segments 18, 22 and
+  30 px, `ToggleGroup`'s and `VoteButtons`' items 22 px, `ThemeSwitch`'s buttons 22 px at `md` and
+  18 px at `sm`), and their tracks a few pixels wider.
+- **`SegmentGroup`** says it is a row (`aria-orientation="horizontal"`), as it is drawn, where it
+  said vertical (Ark's default): a fix, since nothing else of it was vertical. Its
+  `orientation="vertical"`, which only changed that attribute, now lays it out as a column. Under
+  the touch densities its segments are touch targets: a hit area, at least 48 px wide, and 48 px
+  high in a column.
+- **`ToggleGroup`'s `orientation="vertical"`**, which moved the arrow keys to Up and Down along a
+  row, now lays the items out as a column.
+- **`Accordion` and `Steps`** refuse `orientation` by their types, and ignore one passed all the
+  same: Ark read it while the kit drew only a column (an accordion) or a row (steps).
+
+It also adds `ThemeSwitch`'s other attributes (such as a `data-density` of its own), the tv
+density (`data-density="tv"`, see [Touch densities](#touch-densities)), whose focus rings are 4 px
+wide and 3 px out, the `touch-target` spacing value, and `HoverCard`'s `asTrigger`, for an element
+of the app's own as its trigger. The components' touch layouts read `--spacing-touch-target` where
+they had `3rem` (`touch:min-h-touch-target` where they had `touch:min-h-12`), with the same value
+under the touch density. The README's "Touch density" section is now "Touch densities" (`#touch-densities`).
 
 ## Upgrading from 3.0.1
 
@@ -1128,7 +1193,7 @@ The browser tests need Playwright's Chromium once: `pnpm exec playwright install
   tests (`*.test.ts` in jsdom, `*.browser.ts` in Chromium for what needs layout: sizes,
   positions, radii, focus rings) and any helper module. `src/test/` holds the tests' shared
   setup and helpers.
-- `src/lib/editor/`: the Editor's components, exported as `horizon-design/editor`.
+- `src/lib/editor/`: the editor kit's components, exported as `horizon-design/editor`.
 - `src/lib/styles/`: the stylesheet's parts (fonts, scale, base, motion, frosted), imported by
   `src/lib/horizon-design.css`; `src/lib/generated/` holds the generated token files (gitignored).
 - `src/lib/theme.svelte.ts` and `src/lib/motion/`: the theme controller and page motion.

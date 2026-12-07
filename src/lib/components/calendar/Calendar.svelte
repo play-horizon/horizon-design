@@ -57,7 +57,10 @@ its size, so the calendar never changes size as the user moves between them. Its
 </script>
 
 <DatePicker.Root
-	class={cn('w-fit [--cell-size:--spacing(9)] touch:[--cell-size:--spacing(12)]', className)}
+	class={cn(
+		'w-fit [--cell-size:--spacing(9)] touch:[--cell-size:var(--spacing-touch-target)]',
+		className
+	)}
 	data-slot="calendar"
 	inline
 	fixedWeeks

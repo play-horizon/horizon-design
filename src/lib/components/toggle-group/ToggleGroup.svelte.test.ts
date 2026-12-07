@@ -3,7 +3,8 @@
  * callback, several items stay pressed, an icon-only item is named by its label, required, which
  * its tooltip shows, an item with a tooltip keeps its own part attributes and id, and an item that
  * is off, alone or with the whole group, stays focusable while it refuses presses; several items
- * stay pressed even when `multiple` says otherwise, which the types refuse.
+ * stay pressed even when `multiple` says otherwise, which the types refuse; the group is a row
+ * unless it is laid out as a column, as Ark's arrow keys read it (`data-orientation`).
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -128,5 +129,18 @@ describe('ToggleGroup', () => {
 		// @ts-expect-error `icon` is required by `iconOnly`.
 		const iconless: ToggleGroupItem = { value: 'bold', label: 'Bold', iconOnly: true };
 		expect([unnamed.value, iconless.value]).toEqual(['bold', 'bold']);
+	});
+
+	it('is a row by default, and a column when vertical', () => {
+		const { getByRole } = render(ToggleGroup, { items, 'aria-label': 'Text style' });
+		expect(getByRole('group', { name: 'Text style' }).dataset.orientation).toBe('horizontal');
+		const { getByRole: getInColumn } = render(ToggleGroup, {
+			items,
+			orientation: 'vertical',
+			'aria-label': 'Text style, vertical'
+		});
+		expect(getInColumn('group', { name: 'Text style, vertical' }).dataset.orientation).toBe(
+			'vertical'
+		);
 	});
 });

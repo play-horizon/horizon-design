@@ -111,8 +111,8 @@ the page motion (theme crossfade, navigation slide).
 <p class="mt-2 max-w-2xl text-fg-2" data-testid="library-summary">
 	horizon-design {packageJson.version}: {count('general')} components in <code>horizon-design</code>
 	and
-	{count('editor')} for the Editor in <code>horizon-design/editor</code>, each with a playground of
-	its props and every variant on its page.
+	{count('editor')} for a game editor in <code>horizon-design/editor</code>, each with a playground
+	of its props and every variant on its page.
 </p>
 <p class="mt-2 max-w-2xl text-fg-2">
 	One OKLCH palette, mapped onto semantic tokens per theme. Components use only these tokens, so

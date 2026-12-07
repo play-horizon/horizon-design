@@ -61,6 +61,11 @@ flow.
 		class?: string;
 		/** Ark's `ids`, merged with the triggers' ids the kit gives, which win. */
 		ids?: ComponentProps<typeof Steps.Root>['ids'];
+		/**
+		 * Not taken: the steps are always a row, which Left and Right move along (Ark's vertical
+		 * steps would say they are a column the kit doesn't draw).
+		 */
+		orientation?: never;
 		/** Other props of Ark's `Steps.Root`. */
 		[key: string]: unknown;
 	} = $props();
@@ -128,6 +133,7 @@ flow.
 	class={cn('flex flex-col gap-4', className)}
 	data-slot="steps"
 	{...rest}
+	orientation="horizontal"
 >
 	<Steps.List class="flex w-full items-center gap-2" data-slot="steps-list" onkeydown={moveFocus}>
 		{#each steps as s, i (s.id)}

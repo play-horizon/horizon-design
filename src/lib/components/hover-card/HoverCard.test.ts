@@ -1,12 +1,16 @@
 /**
  * Tests of `HoverCard`: an icon trigger is named by its `triggerLabel` (required by the types),
- * shown as a tooltip, and keeps the id the card finds it by.
+ * shown as a tooltip, and keeps the id the card finds it by; the app's own trigger (`asTrigger`)
+ * stays what it is, a link here, with no tooltip, and opens the card on hover and on keyboard
+ * focus; the types keep `asTrigger` apart from the button's own props.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import { render } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import HoverCard from './HoverCard.svelte';
+import Fixture from './HoverCard.test.svelte';
 import { expectTooltip } from '../../../test/tooltip';
 
 const icon = createRawSnippet(() => ({ render: () => '<span aria-hidden="true">i</span>' }));
@@ -34,5 +38,59 @@ describe('HoverCard', () => {
 			triggerLabel: 'Settings'
 		};
 		expect(labelled.triggerLabel).toBe('Settings');
+	});
+
+	it("keeps the app's link as the trigger, with no tooltip", () => {
+		const { getByRole } = render(Fixture);
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		expect(link.getAttribute('href')).toBe('/titles/27205');
+		expect(link.dataset.scope).toBe('hover-card');
+		expect(link.dataset.slot).toBe('hover-card-trigger');
+		expect(link.hasAttribute('aria-describedby')).toBe(false);
+		expect(link.hasAttribute('type')).toBe(false);
+		expect(document.querySelectorAll('button')).toHaveLength(1);
+	});
+
+	it('opens the card on keyboard focus of the link, after its delay, and closes it on blur', async () => {
+		vi.useFakeTimers();
+		const { getByRole } = render(Fixture);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		await user.tab();
+		expect(document.activeElement).toBe(link);
+		// Ark's default open delay is 600 ms: shut just before it, open at it.
+		await vi.advanceTimersByTimeAsync(599);
+		expect(link.dataset.state).toBe('closed');
+		await vi.advanceTimersByTimeAsync(1);
+		expect(link.dataset.state).toBe('open');
+		expect(document.getElementById('preview')?.dataset.state).toBe('open');
+		expect(document.querySelector('[role=tooltip]')).toBeNull();
+		await user.tab();
+		// Ark's default close delay is 300 ms.
+		await vi.advanceTimersByTimeAsync(300);
+		expect(link.dataset.state).toBe('closed');
+	});
+
+	it('opens the card while the pointer rests on the link', async () => {
+		vi.useFakeTimers();
+		const { getByRole } = render(Fixture);
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		await user.hover(link);
+		await vi.advanceTimersByTimeAsync(600);
+		expect(link.dataset.state).toBe('open');
+		expect(document.getElementById('preview')?.dataset.state).toBe('open');
+	});
+
+	it('takes asTrigger alone, without the button trigger props', () => {
+		const link = createRawSnippet(() => ({ render: () => '<a href="/">Home</a>' }));
+		const props: ComponentProps<typeof HoverCard> = { asTrigger: link };
+		expect(props.asTrigger).toBe(link);
+		// @ts-expect-error The app's element is the trigger: no button content beside it.
+		const withContent: ComponentProps<typeof HoverCard> = { asTrigger: link, trigger: icon };
+		expect(withContent.trigger).toBe(icon);
+		// @ts-expect-error The app's element takes its own classes: no trigger button to style.
+		const styled: ComponentProps<typeof HoverCard> = { asTrigger: link, triggerClass: 'p-2' };
+		expect(styled.triggerClass).toBe('p-2');
 	});
 });

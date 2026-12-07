@@ -40,7 +40,7 @@ touch density, each link's hit area is 48 px each way.
 	<ol class="flex flex-wrap items-center gap-1.5 text-sm text-muted" data-slot="breadcrumb-list">
 		{#each items as item, i (`${item.label}:${item.href ?? ''}`)}
 			<li
-				class="inline-flex min-w-0 items-center gap-1.5 touch:min-h-12"
+				class="inline-flex min-w-0 items-center gap-1.5 touch:min-h-touch-target"
 				data-slot="breadcrumb-item"
 			>
 				{#if item.href}

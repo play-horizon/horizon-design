@@ -93,7 +93,7 @@ danger. Each circle is centred on its label's first line, so a label that wraps 
 					value={item.value}
 					disabled={item.disabled}
 					class={cn(
-						'flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 touch:min-h-12 touch:min-w-12 touch:items-center',
+						'flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 touch:min-h-touch-target touch:min-w-touch-target touch:items-center',
 						sizeClasses.label
 					)}
 					data-slot="radio-group-item"

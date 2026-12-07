@@ -2,7 +2,8 @@
  * Browser tests of the focus-ring tokens (`--focus-ring-width`, `--focus-ring-offset`) and the
  * focus lift (`--focus-lift-scale`), in both themes: with the tokens raised on the root, as an app
  * does on a TV, every kind of ring (`focusRing`'s control, field, stretched and row rings, the
- * rings the components draw themselves, and the browser's outline) takes the new width and offset;
+ * rings the components draw themselves, and the browser's outline) takes the new width and offset,
+ * and under the tv density each takes that density's own, a 4 px ring 3 px out;
  * a focused control or card takes the lift's scale once the app turns the lift on
  * (`data-focus-lift`), and no scale of its own otherwise.
  * @module
@@ -13,13 +14,17 @@ import {
 	openDocsPage,
 	setRingTokens,
 	styleOf,
+	useDensity,
 	type FocusRingKind,
 	type RingTokens,
 	type Theme
 } from '../../test/browser.js';
 
 /** The tokens an app might set on a TV: thicker and further out than the 2 px defaults. */
-const raised: RingTokens = { width: 4, offset: 3 };
+const raised: RingTokens = { width: 5, offset: 4 };
+
+/** The tokens of the tv density (`focus.css`): a 4 px ring, 3 px out. */
+const tv: RingTokens = { width: 4, offset: 3 };
 
 /**
  * Moves the keyboard's focus into `target` (onto it, or onto an element inside it, such as a
@@ -154,6 +159,13 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 			await setRingTokens(page, raised);
 			expect(await focusRingOf(ring(page), pseudo ?? null, raised)).toBe(kind);
 		});
+
+		test(`${name} draws the tv density's thicker ring (${theme})`, async ({ page }) => {
+			await openDocsPage(page, id, theme);
+			await useDensity(page, 'tv');
+			await focus(page);
+			expect(await focusRingOf(ring(page), pseudo ?? null, tv)).toBe(kind);
+		});
 	}
 
 	test(`the browser's outline follows the ring tokens (${theme})`, async ({ page }) => {
@@ -172,6 +184,24 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 			['2px', '2px']
 		);
 		await setRingTokens(page, raised);
+		expect([await styleOf(plain, 'outline-width'), await styleOf(plain, 'outline-offset')]).toEqual(
+			['5px', '4px']
+		);
+	});
+
+	test(`the browser's outline is the tv density's 4 px, 3 px out (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'button', theme);
+		await useDensity(page, 'tv');
+		await page.evaluate(() => {
+			const plain = document.createElement('div');
+			plain.tabIndex = 0;
+			plain.dataset.probe = '';
+			document.querySelector('main')?.append(plain);
+		});
+		const plain = page.locator('[data-probe]');
+		await page.keyboard.press('Shift');
+		await plain.focus();
+		expect(await plain.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
 		expect([await styleOf(plain, 'outline-width'), await styleOf(plain, 'outline-offset')]).toEqual(
 			['4px', '3px']
 		);
