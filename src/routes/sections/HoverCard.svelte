@@ -39,6 +39,7 @@ frosted card over game art, and a preview on a poster card that is a link of the
 			frosted: boolean(),
 			placement: choice(placements),
 			openDelay: number(600, { min: 0, max: 2000, step: 100 }),
+			focusOpenDelay: number(600, { min: 0, max: 2000, step: 100 }),
 			closeDelay: number(300, { min: 0, max: 2000, step: 100 }),
 			disabled: boolean()
 		}}
@@ -48,6 +49,7 @@ frosted card over game art, and a preview on a poster card that is a link of the
 				frosted={values.frosted}
 				positioning={{ placement: values.placement }}
 				openDelay={values.openDelay}
+				focusOpenDelay={values.focusOpenDelay}
 				closeDelay={values.closeDelay}
 				disabled={values.disabled}
 				triggerClass={buttonVariants({ variant: 'default' })}

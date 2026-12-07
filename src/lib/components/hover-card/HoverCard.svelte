@@ -1,21 +1,24 @@
 <!--
 @component
 A card that shows on hover or focus of its trigger (Ark HoverCard), such as the docs card of a
-function, zooming in from that trigger; `frosted` for a translucent surface. The trigger is a
-button showing `trigger`, or an icon alone (`triggerIcon`) named by `triggerLabel`, its accessible
-name and its tooltip. To make an element of the app's own the trigger, such as a link that must
-stay one (a poster card that leads to its page), the app passes `asTrigger` instead and spreads the
-props it receives onto that element: it may be any focusable element, which keeps its own role and
-name, and gets no tooltip.
+function, zooming in from that trigger; `frosted` for a translucent surface. It opens after
+`openDelay` under the pointer, and after `focusOpenDelay` on focus. The trigger is a button showing
+`trigger`, or an icon alone (`triggerIcon`) named by `triggerLabel`, its accessible name and its
+tooltip. To make an element of the app's own the trigger, such as a link that must stay one (a
+poster card that leads to its page), the app passes `asTrigger` instead and spreads the props it
+receives onto that element: it may be any focusable element, which keeps its own role and name,
+and gets no tooltip.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { HoverCard } from '@ark-ui/svelte';
+	import { HoverCard } from '@ark-ui/svelte/hover-card';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import HoverCardButton from './HoverCardButton.svelte';
+	import { HoverCardOpening, setHoverCardOpening } from './opening.svelte.js';
 
 	/**
 	 * The trigger: the kit's button, with its content and classes, or the app's own element.
@@ -50,6 +53,8 @@ name, and gets no tooltip.
 		children,
 		contentClass = '',
 		frosted = false,
+		openDelay,
+		focusOpenDelay,
 		ids: appIds,
 		...rest
 	}: Trigger & {
@@ -59,26 +64,38 @@ name, and gets no tooltip.
 		contentClass?: string;
 		/** A translucent, blurred surface: for overlays above busy content only. */
 		frosted?: boolean;
+		/** How long the pointer rests on the trigger before the card opens, in milliseconds (600). */
+		openDelay?: number;
+		/**
+		 * How long the focus rests on the trigger before the card opens, in milliseconds:
+		 * `openDelay` unless set.
+		 */
+		focusOpenDelay?: number;
 		/** Ark's `ids`, merged with the id the kit gives the trigger, which wins. */
 		ids?: ComponentProps<typeof HoverCard.Root>['ids'];
-		/** Other props of Ark's `HoverCard.Root`, such as `openDelay` or `positioning`. */
+		/** Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. */
 		[key: string]: unknown;
 	} = $props();
 
 	// The tooltip and the card share the trigger, so both must know it by the same id.
 	const triggerId = $props.id();
+	const opening = new HoverCardOpening(() => ({ pointer: openDelay, focus: focusOpenDelay }));
+	setHoverCardOpening(opening);
 </script>
 
-<HoverCard.Root ids={{ ...appIds, trigger: triggerId }} {...rest}>
+<HoverCard.Root ids={{ ...appIds, trigger: triggerId }} openDelay={opening.openDelay} {...rest}>
 	{#if asTrigger}
-		<HoverCard.Trigger data-slot="hover-card-trigger">
-			{#snippet asChild(getProps)}
-				{@render asTrigger(getProps())}
+		<HoverCard.Context>
+			{#snippet render(hoverCard)}
+				{@render asTrigger({
+					...opening.triggerProps(hoverCard().getTriggerProps()),
+					'data-slot': 'hover-card-trigger'
+				})}
 			{/snippet}
-		</HoverCard.Trigger>
+		</HoverCard.Context>
 	{:else}
 		<OverlayTrigger
-			part={HoverCard.Trigger}
+			part={HoverCardButton}
 			{triggerId}
 			class={triggerClass}
 			dataSlot="hover-card-trigger"

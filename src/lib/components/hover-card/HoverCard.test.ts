@@ -1,8 +1,9 @@
 /**
  * Tests of `HoverCard`: an icon trigger is named by its `triggerLabel` (required by the types),
  * shown as a tooltip, and keeps the id the card finds it by; the app's own trigger (`asTrigger`)
- * stays what it is, a link here, with no tooltip, and opens the card on hover and on keyboard
- * focus; the types keep `asTrigger` apart from the button's own props.
+ * stays what it is, a link here, with no tooltip, and opens the card on hover after `openDelay`
+ * and on keyboard focus after `focusOpenDelay`; the types keep `asTrigger` apart from the
+ * button's own props. Every delay runs on the fake clock.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -51,6 +52,40 @@ describe('HoverCard', () => {
 		expect(document.querySelectorAll('button')).toHaveLength(1);
 	});
 
+	it('opens on keyboard focus after focusOpenDelay, and under the pointer after openDelay', async () => {
+		vi.useFakeTimers();
+		const { getByRole } = render(Fixture, { openDelay: 700, focusOpenDelay: 1200 });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		await user.tab();
+		expect(document.activeElement).toBe(link);
+		await vi.advanceTimersByTimeAsync(1199);
+		expect(link.dataset.state).toBe('closed');
+		await vi.advanceTimersByTimeAsync(1);
+		expect(link.dataset.state).toBe('open');
+		// The keyboard's focus leaving the link closes the card at once.
+		await user.tab();
+		expect(link.dataset.state).toBe('closed');
+
+		await user.hover(link);
+		await vi.advanceTimersByTimeAsync(699);
+		expect(link.dataset.state).toBe('closed');
+		await vi.advanceTimersByTimeAsync(1);
+		expect(link.dataset.state).toBe('open');
+	});
+
+	it('opens on keyboard focus after openDelay when focusOpenDelay is unset', async () => {
+		vi.useFakeTimers();
+		const { getByRole } = render(Fixture, { openDelay: 700 });
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		const link = getByRole('link', { name: 'Skyline Rush' });
+		await user.tab();
+		await vi.advanceTimersByTimeAsync(699);
+		expect(link.dataset.state).toBe('closed');
+		await vi.advanceTimersByTimeAsync(1);
+		expect(link.dataset.state).toBe('open');
+	});
+
 	it('opens the card on keyboard focus of the link, after its delay, and closes it on blur', async () => {
 		vi.useFakeTimers();
 		const { getByRole } = render(Fixture);
@@ -65,9 +100,8 @@ describe('HoverCard', () => {
 		expect(link.dataset.state).toBe('open');
 		expect(document.getElementById('preview')?.dataset.state).toBe('open');
 		expect(document.querySelector('[role=tooltip]')).toBeNull();
+		// Leaving it closes the card at once: Ark's close delay is the pointer's.
 		await user.tab();
-		// Ark's default close delay is 300 ms.
-		await vi.advanceTimersByTimeAsync(300);
 		expect(link.dataset.state).toBe('closed');
 	});
 

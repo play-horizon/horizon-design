@@ -1,0 +1,78 @@
+/**
+ * How a trigger opens `HoverCard`: on hover, after `openDelay`, and on focus, after
+ * `focusOpenDelay`. The card shares a `HoverCardOpening` with its trigger through a context, and
+ * the trigger takes its props from `triggerPropsOf`, which reads Ark's card from the trigger's
+ * place inside it.
+ * @module
+ */
+import { createContext } from 'svelte';
+import type { HTMLAttributes } from 'svelte/elements';
+import { useHoverCardContext } from '@ark-ui/svelte/hover-card';
+
+/** A card's open delays, in milliseconds; unset, Ark's (600 ms). */
+export interface OpenDelays {
+	/** How long the pointer rests on a trigger before the card opens. */
+	pointer: number | undefined;
+	/** How long the focus rests on a trigger before the card opens; unset, `pointer`. */
+	focus: number | undefined;
+}
+
+/**
+ * Which way a card opens, by the pointer or by the focus, and the delay that way waits.
+ * Ark keeps one open delay, which it reads as the card starts opening: the trigger's handlers
+ * record which way opens it before Ark's run, so `openDelay` is that way's as Ark reads it.
+ */
+export class HoverCardOpening {
+	#byFocus = $state(false);
+	readonly #delays: () => OpenDelays;
+
+	/** `delays` returns the card's delays when read, so they follow the card's props. */
+	constructor(delays: () => OpenDelays) {
+		this.#delays = delays;
+	}
+
+	/** The delay of the way the card is opening, or last opened: Ark's `openDelay`. */
+	get openDelay(): number | undefined {
+		const { pointer, focus } = this.#delays();
+		return this.#byFocus ? (focus ?? pointer) : pointer;
+	}
+
+	/**
+	 * Ark's props of a trigger (`getTriggerProps`), whose focus and pointer handlers first record
+	 * which way opens the card. Ark doesn't open the card on a touch's pointer, so a touch records
+	 * nothing.
+	 */
+	triggerProps(props: HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
+		const { onfocusin, onpointerenter, ...others } = props;
+		return {
+			...others,
+			onfocusin: (event) => {
+				this.#byFocus = true;
+				onfocusin?.(event);
+			},
+			onpointerenter: (event) => {
+				if (event.pointerType !== 'touch') this.#byFocus = false;
+				onpointerenter?.(event);
+			}
+		};
+	}
+}
+
+const [getOpening, setOpening] = createContext<HoverCardOpening>();
+
+/** Gives the triggers inside the calling card its `opening`. */
+export function setHoverCardOpening(opening: HoverCardOpening): void {
+	setOpening(opening);
+}
+
+/**
+ * The props of a trigger of the card around the calling component, as a function of the
+ * trigger's value (Ark's `value`: unset for a card's only trigger): Ark's trigger props, through
+ * the card's `HoverCardOpening`. Called as the component initialises, inside Ark's
+ * `HoverCard.Root`.
+ */
+export function triggerPropsOf(): (value?: string) => HTMLAttributes<HTMLElement> {
+	const hoverCard = useHoverCardContext();
+	const opening = getOpening();
+	return (value) => opening.triggerProps(hoverCard().getTriggerProps({ value }));
+}
