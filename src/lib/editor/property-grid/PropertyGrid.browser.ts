@@ -1,0 +1,103 @@
+/**
+ * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
+ * control high (26 px), 48 px under the touch density; the labels and the values share two
+ * columns, a nested field's label indented by 0.75 rem; the labels keep 4.5:1; a field's tooltip
+ * shows its description under the pointer, and while its editor holds the keyboard's focus, which
+ * draws the field ring; and a committed change reaches the app with its path.
+ * @module
+ */
+import { expect, test, type Page } from '@playwright/test';
+import {
+	boxOf,
+	contrastOf,
+	focusRingOf,
+	openDocsPage,
+	pointTo,
+	useDensity,
+	type Theme
+} from '../../../test/browser.js';
+
+/** The line (the label and the editor) of the field labelled `label`, in `component`'s grid. */
+function line(page: Page, component: string, label: string) {
+	return page
+		.locator('section', { has: page.getByRole('heading', { name: component, exact: true }) })
+		.locator('[data-slot=property-line]', {
+			has: page.locator('[data-slot=property-label]', { hasText: new RegExp(`^${label}$`) })
+		});
+}
+
+/** The tooltip on screen. */
+function openTooltip(page: Page) {
+	return page.locator('[data-slot=tooltip-content][data-state=open]');
+}
+
+for (const theme of ['dark', 'light'] as Theme[]) {
+	test(`every line is a control high, 48 px under the touch density (${theme})`, async ({
+		page
+	}) => {
+		await openDocsPage(page, 'property-grid', theme);
+		const lines = page.locator('[data-slot=property-line]');
+		const count = await lines.count();
+		expect(count).toBeGreaterThan(20);
+		for (const line of await lines.all()) {
+			expect((await boxOf(line)).height).toBeGreaterThanOrEqual(26);
+		}
+		await useDensity(page, 'touch');
+		for (const line of await lines.all()) {
+			expect((await boxOf(line)).height).toBeGreaterThanOrEqual(48);
+		}
+	});
+
+	test(`the labels keep 4.5:1 (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'property-grid', theme);
+		for (const label of await page.locator('[data-slot=property-label]').all()) {
+			expect(await contrastOf(label)).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+}
+
+test('labels and values share two columns, a nested label indented one step', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const shape = await boxOf(line(page, 'Body', 'Shape').locator('[data-slot=property-label]'));
+	const halfExtents = await boxOf(
+		line(page, 'Body', 'Half extents').locator('[data-slot=property-label]')
+	);
+	// 0.75 rem, at the default 16 px root font size.
+	expect(halfExtents.x - shape.x).toBe(12);
+	const mass = await boxOf(line(page, 'Body', 'Mass').locator('[data-field-frame]'));
+	const motion = await boxOf(line(page, 'Body', 'Motion').getByRole('combobox'));
+	expect(mass.x).toBe(motion.x);
+	expect(mass.width).toBe(motion.width);
+});
+
+test("a field's tooltip shows its description under the pointer", async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	await pointTo(line(page, 'Lamp', 'Intensity').locator('[data-slot=property-label]'));
+	const tooltip = openTooltip(page);
+	await expect(tooltip).toBeVisible();
+	await expect(tooltip).toHaveText('How bright the lamp is. Scripts can change it.');
+});
+
+test("the keyboard's focus on an editor shows the tooltip and the field ring", async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const name = line(page, 'Spawner', 'Name').getByRole('textbox', { name: 'Name' });
+	const most = line(page, 'Spawner', 'Most copies').getByRole('spinbutton');
+	await most.focus();
+	await page.keyboard.press('Shift+Tab');
+	await expect(name).toBeFocused();
+	await expect(openTooltip(page)).toHaveText(
+		'The name shown in the hierarchy. Scripts can change it.'
+	);
+	const frame = line(page, 'Spawner', 'Name').locator('[data-field-frame]');
+	await expect.poll(() => focusRingOf(frame)).toBe('field');
+});
+
+test('a committed change reaches the app with its path', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const mass = line(page, 'Body', 'Mass').getByRole('spinbutton');
+	await mass.fill('4');
+	await mass.press('Enter');
+	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.mass = 4');
+	await line(page, 'Body', 'Layers').getByRole('button', { name: 'Layer 2', exact: true }).click();
+	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.layers = 7');
+});

@@ -1,0 +1,117 @@
+<!--
+@component
+A game editor's property grid: the fields of a component (or of any struct), each on a row of two
+columns, its label and its editor, generated from the schema metadata (`fields`, and `types` for
+the structs and enums they name; see `metadata.ts` for the shape and the value of each type). The
+grid holds no value of its own: it shows `value` and reports each change the user commits through
+`onChange`, with the path of what changed, for the app to apply (and to put into its history).
+
+Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
+`count` (whole, from the field's `min`, 0 by default) and a `float` (in its range, its unit after
+it), which commits as the focus leaves or on Enter; a text field for a `string` or a `label`,
+committed the same way; a `Vector3Input` for a `vec3`, each axis committed on its own (the path
+ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
+then roll about Z), the whole rotation committed (a mixed rotation shows no angle, and an angle
+typed in commits a whole rotation, its other angles taken from `value`); a `ColorPicker` for a `color`, committed when a
+drag ends; 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
+fields under it; a struct's fields under its label, indented; a checkbox that sets or empties an
+optional, the inner type's editor beside it or under it; a list's elements under its label, each
+with a remove button, and an add button on the list's row. The app's own kinds (an object, an
+asset, a document, an image, a text, a type, an encoded value), and optionals of them, are drawn by
+the `custom` snippet, with what it needs to edit the value; without it, their rows show their
+label only. A new value (an optional set, a list's element, an enum's variant) starts from its
+type's default; an optional, a list's element or a variant whose fields have no default (they hold
+an object, an asset…) can't be set, added or chosen here (its checkbox is off, the list has no add
+button, the variant is off in the select): the app adds them through its own controls.
+
+Labels, descriptions and variants come from the metadata in the schema's language, shown through
+`translate`. A field's tooltip, on its label, holds its description, whether scripts can change it
+or only read it, and whether it is editor only; it shows under the pointer, and while the field
+holds the keyboard's focus. Each row is a group named by its label and described by that text.
+`mixed` says which values differ between the objects edited together: a number, a text and a
+select show `labels.mixed` as their placeholder, a checkbox a dash, and other editors show the
+first object's value with `labels.mixed` beside the label; a mixed list hides its elements, and
+the fields of a mixed enum's or optional's value aren't shown. Under the touch densities, every
+control is a 48 px target and every row at least 48 px high.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { cn } from '#lib/utils.js';
+	import { setPropertyGridContext, type CustomEditor, type PropertyGridLabels } from './context';
+	import type { FieldMetadata, NamedTypes, PropertyPath } from './metadata';
+	import PropertyRow from './PropertyRow.svelte';
+
+	let {
+		class: className = '',
+		fields,
+		types,
+		value,
+		labels,
+		translate = (text) => text,
+		mixed = () => false,
+		disabled = false,
+		custom,
+		onChange
+	}: {
+		/** Classes merged onto the grid. */
+		class?: string;
+		/** The fields shown, in order: a component's or a struct's. */
+		fields: readonly FieldMetadata[];
+		/** The structs and enums the fields name, by name. */
+		types: NamedTypes;
+		/**
+		 * The value whose fields are shown: each field's value under its `name`. Any object, so a
+		 * value typed by an interface (a generated component's type) is passed as it is.
+		 */
+		value: object;
+		/** The grid's texts, translated. */
+		labels: PropertyGridLabels;
+		/** Translates a label, a description or a variant's label of the metadata. */
+		translate?: (text: string) => string;
+		/** Whether the objects edited together hold different values at `path`. */
+		mixed?: (path: PropertyPath) => boolean;
+		/** Shows every value without letting it change. */
+		disabled?: boolean;
+		/** The editor of the app's own kinds (objects, assets, documents…). */
+		custom?: Snippet<[CustomEditor]>;
+		/** Called with the path and the new value of each change the user commits. */
+		onChange?: (path: PropertyPath, value: unknown) => void;
+	} = $props();
+
+	setPropertyGridContext({
+		get types() {
+			return types;
+		},
+		get labels() {
+			return labels;
+		},
+		get disabled() {
+			return disabled;
+		},
+		get custom() {
+			return custom;
+		},
+		translate: (text) => translate(text),
+		isMixed: (path) => mixed(path),
+		change: (path, next) => onChange?.(path, next)
+	});
+</script>
+
+<div
+	data-slot="property-grid"
+	class={cn(
+		'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-y-1 text-xs touch:gap-y-0',
+		className
+	)}
+>
+	{#each fields as field (field.name)}
+		<PropertyRow
+			{field}
+			type={field.type}
+			path={[field.name]}
+			value={(value as Readonly<Record<string, unknown>>)[field.name]}
+			label={translate(field.label)}
+			depth={0}
+		/>
+	{/each}
+</div>

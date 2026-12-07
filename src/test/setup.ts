@@ -1,7 +1,8 @@
 /**
  * Test setup for jsdom: the browser APIs the components use and jsdom lacks. `matchMedia`
  * answers from `mediaState` (tests flip `prefers-color-scheme` and `prefers-reduced-motion` with
- * `setMedia`), `ResizeObserver` and `IntersectionObserver` do nothing (jsdom has no layout), and
+ * `setMedia`), `ResizeObserver` and `IntersectionObserver` do nothing, nor does an element's `scrollTo`
+ * (jsdom has no layout), and
  * `checkVisibility` reads the computed `display` and `visibility`. Components are unmounted after
  * each test by the testing library's own setup (`svelteTesting` in vite.config.ts), and a test that
  * ran on the fake clock (`vi.useFakeTimers()`) leaves the real one to the next.
@@ -57,6 +58,9 @@ globalThis.IntersectionObserver = class {
 		return [];
 	}
 };
+
+// jsdom has no layout, so nothing scrolls: Ark scrolls a select's opening list to its top.
+Element.prototype.scrollTo = () => {};
 
 /**
  * Whether the element is rendered: neither it nor an ancestor is `display: none` (and, with

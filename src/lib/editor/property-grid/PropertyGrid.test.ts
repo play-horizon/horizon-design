@@ -1,0 +1,429 @@
+/**
+ * Tests of `PropertyGrid` against the example schema (`src/routes/property-schema.ts`), a
+ * hand-written module of the shape a schema generator writes, passed as it is: each type's editor
+ * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
+ * worked out by hand), optionals set and emptied, enums of both shapes and their variants' fields,
+ * layers, lists, the app's own kinds handed to `custom`, mixed values, a disabled grid, the
+ * translated texts, and the field's tooltip.
+ * @module
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, within } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { createRawSnippet } from 'svelte';
+import { components, types, values } from '../../../routes/property-schema';
+import PropertyGrid from './PropertyGrid.svelte';
+import type { CustomEditor, PropertyGridLabels } from './context';
+import type { PropertyPath } from './metadata';
+
+const labels: PropertyGridLabels = {
+	mixed: 'Mixed',
+	scriptWritable: 'Scripts can change it.',
+	scriptReadOnly: 'Scripts can only read it.',
+	editorOnly: 'Editor only.',
+	unit: (unit) => ({ metres: 'm', lumens: 'lm' })[unit] ?? unit,
+	axes: { x: 'X', y: 'Y', z: 'Z' },
+	layer: (layer) => `Layer ${layer}`,
+	set: (label) => `Use ${label}`,
+	add: (label) => `Add to ${label}`,
+	element: (index) => `${index + 1}`,
+	remove: (list, element) => `Remove ${element} from ${list}`,
+	color: {
+		trigger: 'Choose a colour',
+		area: 'Saturation and brightness',
+		areaRoleDescription: '2D slider',
+		areaValue: (saturation, brightness) => `${saturation}, ${brightness}`,
+		hue: 'Hue',
+		hueValue: (hue) => `${hue}`,
+		alpha: 'Opacity',
+		alphaValue: (alpha) => `${alpha}`,
+		hex: 'Hex',
+		swatch: (color) => color,
+		formats: 'Values',
+		format: (format) => format,
+		copy: (value) => value
+	}
+};
+
+function componentNamed(name: string) {
+	const component = components.find((c) => c.name === name);
+	if (!component) throw new Error(`no component ${name}`);
+	return component;
+}
+
+function setup(
+	name: string,
+	props: Partial<{
+		value: object;
+		mixed: (path: PropertyPath) => boolean;
+		disabled: boolean;
+		translate: (text: string) => string;
+		custom: import('svelte').Snippet<[CustomEditor]>;
+	}> = {}
+) {
+	const onChange = vi.fn();
+	const component = componentNamed(name);
+	const result = render(PropertyGrid, {
+		// The generated shape, passed as it is.
+		fields: component.fields,
+		types,
+		value: values[name],
+		labels,
+		onChange,
+		...props
+	});
+	/** The row group of the field labelled `label` (not a group inside its editor). */
+	const row = (label: string) => within(rowElement(label));
+	const rowElement = (label: string) => {
+		const rows = result
+			.getAllByRole('group', { name: label })
+			.filter((group) => group.dataset.slot === 'property-row');
+		if (rows.length !== 1) throw new Error(`${rows.length} rows labelled ${label}`);
+		return rows[0];
+	};
+	return { ...result, onChange, row, rowElement };
+}
+
+describe('PropertyGrid', () => {
+	it('labels each field, through translate', () => {
+		const { container } = setup('Lamp', { translate: (text) => text.toUpperCase() });
+		const names = [...container.querySelectorAll<HTMLElement>('[data-slot=property-row]')]
+			.map((group) => group.getAttribute('aria-labelledby'))
+			.map((id) => document.getElementById(id!)?.textContent?.trim());
+		expect(names).toEqual(['ENABLED', 'COLOUR', 'INTENSITY', 'RANGE', 'SHADOWS']);
+	});
+
+	it("describes each field with its description and what scripts may do, and the editor's own", () => {
+		const { rowElement } = setup('Spawner');
+		const description = (label: string) => {
+			const id = rowElement(label).getAttribute('aria-describedby');
+			return document.getElementById(id!)?.textContent?.replace(/\s+/g, ' ').trim();
+		};
+		expect(description('Most copies')).toBe(
+			'The most copies alive at once. Scripts can change it.'
+		);
+		expect(description('Note')).toBe(
+			'A note for the people editing the game. Scripts can only read it. Editor only.'
+		);
+	});
+
+	it('commits a vector one axis at a time', async () => {
+		const user = userEvent.setup();
+		const { row, onChange } = setup('Placement');
+		const y = row('Position').getByRole('spinbutton', { name: 'Y' });
+		await user.clear(y);
+		await user.type(y, '4');
+		expect(onChange).not.toHaveBeenCalled();
+		await user.keyboard('{Enter}');
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['position', 'y'], 4);
+	});
+
+	it('edits a rotation as Euler angles in degrees, and commits the whole rotation', async () => {
+		const user = userEvent.setup();
+		const { row, onChange } = setup('Placement');
+		const rotation = row('Rotation');
+		// (0, √½, 0, √½) is a quarter turn about Y.
+		expect((rotation.getByRole('spinbutton', { name: 'Y' }) as HTMLInputElement).value).toBe('90');
+		const x = rotation.getByRole('spinbutton', { name: 'X' });
+		await user.clear(x);
+		await user.type(x, '90');
+		await user.keyboard('{Enter}');
+		// Yaw 90° then pitch 90°: (0, √½, 0, √½) · (√½, 0, 0, √½) = (½, ½, −½, ½).
+		const [path, rotated] = onChange.mock.lastCall!;
+		expect(path).toEqual(['rotation']);
+		for (const [axis, expected] of Object.entries({ x: 0.5, y: 0.5, z: -0.5, w: 0.5 })) {
+			expect(rotated[axis]).toBeCloseTo(expected, 12);
+		}
+	});
+
+	it('toggles a checkbox', async () => {
+		const { row, onChange } = setup('Lamp');
+		await fireEvent.click(row('Enabled').getByRole('checkbox', { name: 'Enabled' }));
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['enabled'], false);
+	});
+
+	it('writes a number with its unit, and keeps it in its range', async () => {
+		const user = userEvent.setup();
+		const { row, onChange } = setup('Lamp');
+		const intensity = row('Intensity');
+		expect(intensity.getByText('lm')).toBeTruthy();
+		const field = intensity.getByRole('spinbutton', { name: 'Intensity' });
+		await user.clear(field);
+		await user.type(field, '-5');
+		await user.tab();
+		expect(onChange).toHaveBeenLastCalledWith(['intensity'], 0);
+	});
+
+	it('commits a whole count in its range', async () => {
+		const user = userEvent.setup();
+		const { row, onChange } = setup('Spawner');
+		const field = row('Most copies').getByRole('spinbutton', { name: 'Most copies' });
+		expect((field as HTMLInputElement).value).toBe('20');
+		await user.clear(field);
+		await user.type(field, '1000');
+		await user.keyboard('{Enter}');
+		expect(onChange).toHaveBeenLastCalledWith(['most_copies'], 500);
+	});
+
+	it('commits a text as the focus leaves it', async () => {
+		const user = userEvent.setup();
+		const { row, onChange } = setup('Spawner');
+		const name = row('Name').getByRole('textbox', { name: 'Name' });
+		await user.clear(name);
+		await user.type(name, 'Gem spawner');
+		expect(onChange).not.toHaveBeenCalled();
+		await user.tab();
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['name'], 'Gem spawner');
+	});
+
+	it('sets an optional from its default, and empties it', async () => {
+		const { row, onChange, rerender } = setup('Lamp');
+		const range = row('Range');
+		expect(range.queryByRole('spinbutton')).toBeNull();
+		await fireEvent.click(range.getByRole('checkbox', { name: 'Use Range' }));
+		// 0, inside the field's range (from 0).
+		expect(onChange).toHaveBeenLastCalledWith(['range'], 0);
+
+		await rerender({ value: { ...values.Lamp, range: 25 } });
+		const set = row('Range');
+		expect((set.getByRole('spinbutton', { name: 'Range' }) as HTMLInputElement).value).toBe('25');
+		await fireEvent.click(set.getByRole('checkbox', { name: 'Use Range' }));
+		expect(onChange).toHaveBeenLastCalledWith(['range'], null);
+	});
+
+	it("shows an optional struct's fields under it", async () => {
+		const { row, onChange } = setup('Body');
+		const lock = row('Turn lock');
+		await fireEvent.click(lock.getByRole('checkbox', { name: 'X' }));
+		expect(onChange).toHaveBeenLastCalledWith(['turn_lock', 'x'], false);
+		await fireEvent.click(lock.getByRole('checkbox', { name: 'Use Turn lock' }));
+		expect(onChange).toHaveBeenLastCalledWith(['turn_lock'], null);
+	});
+
+	it("picks an enum's variant by name", async () => {
+		const user = userEvent.setup();
+		const { row, onChange, getByRole } = setup('Body');
+		const motion = row('Motion').getByRole('combobox', { name: 'Motion' });
+		expect(motion.textContent).toContain('Dynamic');
+		await user.click(motion);
+		await user.click(getByRole('option', { name: 'Kinematic' }));
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['motion'], 'Kinematic');
+	});
+
+	it("shows a variant's fields, and makes a new variant from its defaults", async () => {
+		const user = userEvent.setup();
+		const { row, onChange, getByRole } = setup('Body');
+		const shape = row('Shape');
+		const halfExtents = within(
+			shape
+				.getAllByRole('group', { name: 'Half extents' })
+				.find((group) => group.dataset.slot === 'property-row')!
+		);
+		expect((halfExtents.getByRole('spinbutton', { name: 'Y' }) as HTMLInputElement).value).toBe(
+			'1'
+		);
+		await user.clear(halfExtents.getByRole('spinbutton', { name: 'Y' }));
+		await user.type(halfExtents.getByRole('spinbutton', { name: 'Y' }), '2');
+		await user.keyboard('{Enter}');
+		expect(onChange).toHaveBeenLastCalledWith(['shape', 'half_extents', 'y'], 2);
+
+		await user.click(shape.getByRole('combobox', { name: 'Shape' }));
+		// A mesh can't be made from nothing: the variant can't be chosen here.
+		expect(getByRole('option', { name: 'Mesh' }).dataset.disabled).toBe('');
+		await user.click(getByRole('option', { name: 'Sphere' }));
+		expect(onChange).toHaveBeenLastCalledWith(['shape'], { kind: 'Sphere', radius: 0 });
+	});
+
+	it('toggles layers, layer 1 being bit 0', async () => {
+		const { row, onChange } = setup('Body');
+		const layers = row('Layers');
+		// 0b101: layers 1 and 3.
+		const pressed = layers
+			.getAllByRole('button')
+			.filter((button) => button.getAttribute('aria-pressed') === 'true')
+			.map((button) => button.textContent?.trim());
+		expect(pressed).toEqual(['1', '3']);
+		await fireEvent.click(layers.getByRole('button', { name: 'Layer 2' }));
+		expect(onChange).toHaveBeenLastCalledWith(['layers'], 0b111);
+		await fireEvent.click(layers.getByRole('button', { name: 'Layer 32' }));
+		expect(onChange).toHaveBeenLastCalledWith(['layers'], 2 ** 31 + 0b101);
+	});
+
+	it("edits a list's elements, removes one and adds one", async () => {
+		const user = userEvent.setup();
+		const { row, onChange } = setup('Spawner');
+		const tags = row('Tags');
+		const second = tags.getByRole('textbox', { name: '2' }) as HTMLInputElement;
+		expect(second.value).toBe('level-1');
+		await user.clear(second);
+		await user.type(second, 'level-2');
+		await user.tab();
+		expect(onChange).toHaveBeenLastCalledWith(['tags', 1], 'level-2');
+		await fireEvent.click(tags.getByRole('button', { name: 'Remove 1 from Tags' }));
+		expect(onChange).toHaveBeenLastCalledWith(['tags'], ['level-1']);
+		await fireEvent.click(tags.getByRole('button', { name: 'Add to Tags' }));
+		expect(onChange).toHaveBeenLastCalledWith(['tags'], ['coins', 'level-1', '']);
+	});
+
+	it("hands the app's own kinds to custom, with what it needs", async () => {
+		const editors: CustomEditor[] = [];
+		const custom = createRawSnippet<[CustomEditor]>((editor) => {
+			editors.push(editor());
+			return { render: () => `<button>${editor().label}</button>` };
+		});
+		const { onChange } = setup('Spawner', { custom });
+		expect(editors).toHaveLength(1);
+		const [prefab] = editors;
+		expect(prefab.path).toEqual(['prefab']);
+		expect(prefab.type).toEqual({
+			kind: 'optional',
+			inner: { kind: 'document', document: 'prefab' }
+		});
+		expect(prefab.value).toBeNull();
+		expect(prefab.label).toBe('Prefab');
+		expect(prefab.mixed).toBe(false);
+		prefab.change('coin');
+		expect(onChange).toHaveBeenLastCalledWith(['prefab'], 'coin');
+	});
+
+	it("shows a row's label only when the app gives no custom editor", () => {
+		const { row } = setup('Spawner');
+		expect(row('Prefab').queryByRole('button')).toBeNull();
+		expect(row('Prefab').queryByRole('checkbox')).toBeNull();
+	});
+
+	it('shows mixed values empty, with the placeholder or a dash, and hides a mixed list', () => {
+		const mixed = new Set(['intensity', 'enabled', 'colour', 'position.y']);
+		const lamp = setup('Lamp', { mixed: (path) => mixed.has(path.join('.')) });
+		expect((lamp.row('Intensity').getByRole('spinbutton') as HTMLInputElement).placeholder).toBe(
+			'Mixed'
+		);
+		expect(lamp.row('Intensity').getByRole('spinbutton')).toHaveProperty('value', '');
+		const box = lamp.row('Enabled').getByRole('checkbox', { name: 'Enabled' });
+		expect(box.closest('[data-part=root]')?.getAttribute('data-state')).toBe('indeterminate');
+		// A colour has no placeholder: the mark is beside the label.
+		expect(lamp.row('Colour').getByText('Mixed')).toBeTruthy();
+		lamp.unmount();
+
+		const placement = setup('Placement', { mixed: (path) => mixed.has(path.join('.')) });
+		const position = placement.row('Position');
+		expect(position.getByRole('spinbutton', { name: 'Y' })).toHaveProperty('placeholder', 'Mixed');
+		expect(position.getByRole('spinbutton', { name: 'X' })).toHaveProperty('value', '12.5');
+		placement.unmount();
+
+		const spawner = setup('Spawner', { mixed: (path) => path.join('.') === 'tags' });
+		expect(spawner.row('Tags').queryAllByRole('textbox')).toHaveLength(0);
+		expect(spawner.row('Tags').queryByRole('button', { name: 'Add to Tags' })).toBeNull();
+		expect(spawner.row('Tags').getByText('Mixed')).toBeTruthy();
+	});
+
+	it('turns every editor off when disabled, with no add or remove button', () => {
+		const { row, container } = setup('Spawner', { disabled: true });
+		for (const input of container.querySelectorAll('input')) expect(input.disabled).toBe(true);
+		expect(row('Tags').queryAllByRole('button')).toHaveLength(0);
+	});
+
+	it("opens a field's tooltip while its editor holds the keyboard's focus", async () => {
+		const user = userEvent.setup();
+		const { getByRole, rowElement } = setup('Spawner');
+		const label = rowElement('Name').querySelector('[data-slot=property-label]') as HTMLElement;
+		const tooltip = () => {
+			const id = label.getAttribute('aria-describedby');
+			return id ? document.getElementById(id) : null;
+		};
+		await user.tab();
+		expect(document.activeElement).toBe(getByRole('textbox', { name: 'Name' }));
+		expect(tooltip()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'The name shown in the hierarchy. Scripts can change it.'
+		);
+		expect(tooltip()?.closest('[data-state]')?.getAttribute('data-state')).toBe('open');
+	});
+
+	it('opens no tooltip when a press focuses the editor', async () => {
+		const user = userEvent.setup();
+		const { getByRole, rowElement } = setup('Spawner');
+		await user.click(getByRole('textbox', { name: 'Name' }));
+		const label = rowElement('Name').querySelector('[data-slot=property-label]');
+		const id = label?.getAttribute('aria-describedby');
+		const content = id ? document.getElementById(id)?.closest('[data-state]') : null;
+		expect(content?.getAttribute('data-state') ?? 'closed').toBe('closed');
+	});
+
+	it("takes a value typed by an interface, as a generated component's type is", () => {
+		interface PlacementValue {
+			readonly position: { readonly x: number; readonly y: number; readonly z: number };
+			readonly rotation: {
+				readonly x: number;
+				readonly y: number;
+				readonly z: number;
+				readonly w: number;
+			};
+			readonly scale: { readonly x: number; readonly y: number; readonly z: number };
+		}
+		const placement: PlacementValue = {
+			position: { x: 1, y: 2, z: 3 },
+			rotation: { x: 0, y: 0, z: 0, w: 1 },
+			scale: { x: 1, y: 1, z: 1 }
+		};
+		const { row } = setup('Placement', { value: placement });
+		expect(row('Position').getByRole('spinbutton', { name: 'Z' })).toHaveProperty('value', '3');
+	});
+
+	it('turns off the checkbox of an optional that has no default, until the app sets it', async () => {
+		const fields = [
+			{
+				name: 'effect',
+				label: 'Effect',
+				description: '',
+				type: { kind: 'optional', inner: { kind: 'named', name: 'Effect' } },
+				access: 'writable',
+				editorOnly: false,
+				replicated: true,
+				unit: null,
+				min: null,
+				max: null
+			}
+		] as const;
+		const effectTypes = {
+			Effect: {
+				kind: 'struct',
+				description: '',
+				fields: [
+					{
+						name: 'preset',
+						label: 'Preset',
+						description: '',
+						type: { kind: 'document', document: 'particlePreset' },
+						access: 'writable',
+						editorOnly: false,
+						replicated: true,
+						unit: null,
+						min: null,
+						max: null
+					}
+				]
+			}
+		} as const;
+		const onChange = vi.fn();
+		const unset = render(PropertyGrid, {
+			fields,
+			types: effectTypes,
+			value: { effect: null },
+			labels,
+			onChange
+		});
+		const box = unset.getByRole('checkbox', { name: 'Use Effect' });
+		expect(box.closest('[data-part=root]')?.hasAttribute('data-disabled')).toBe(true);
+		unset.unmount();
+		// Set by the app, it can still be emptied.
+		const set = render(PropertyGrid, {
+			fields,
+			types: effectTypes,
+			value: { effect: { preset: 'sparks' } },
+			labels,
+			onChange
+		});
+		await fireEvent.click(set.getByRole('checkbox', { name: 'Use Effect' }));
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['effect'], null);
+	});
+});
