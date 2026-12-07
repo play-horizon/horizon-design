@@ -162,6 +162,7 @@ export const navigationGroups: NavigationGroup[] = [
 		kit: 'editor',
 		items: [
 			{ id: 'file-tree', label: 'File Tree' },
+			{ id: 'gradient-editor', label: 'Gradient Editor' },
 			{ id: 'hierarchy-view', label: 'Hierarchy View' },
 			{ id: 'horizon-layout', label: 'Horizon Layout' },
 			{ id: 'inspector-panel', label: 'Inspector Panel' },

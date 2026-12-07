@@ -1,6 +1,7 @@
 /**
  * The editor kit's colours: a colour as the kit's editors read and write it, sRGB channels and
- * alpha from 0 to 1 (`RgbaColor`), converted to and from Ark's `Color` for `ColorPicker`.
+ * alpha from 0 to 1 (`RgbaColor`), converted to and from Ark's `Color` for `ColorPicker`, written
+ * as CSS to show it (the colour is the user's content, not the kit's), and mixed.
  * @module
  */
 import { parseColor, type ColorPickerColor } from '@ark-ui/svelte/color-picker';
@@ -27,4 +28,15 @@ export function fromPickerColor(color: ColorPickerColor): RgbaColor {
 		b: rgba.getChannelValue('blue') / 255,
 		a: rgba.getChannelValue('alpha')
 	};
+}
+
+/** The colour as CSS, to show it: `rgb(255 128 0 / 0.5)`. */
+export function cssColor({ r, g, b, a }: RgbaColor): string {
+	return `rgb(${r * 255} ${g * 255} ${b * 255} / ${a})`;
+}
+
+/** The colour `amount` of the way from `from` to `to` (0 gives `from`, 1 `to`), by channel. */
+export function mixColors(from: RgbaColor, to: RgbaColor, amount: number): RgbaColor {
+	const mix = (start: number, end: number) => start + (end - start) * amount;
+	return { r: mix(from.r, to.r), g: mix(from.g, to.g), b: mix(from.b, to.b), a: mix(from.a, to.a) };
 }
