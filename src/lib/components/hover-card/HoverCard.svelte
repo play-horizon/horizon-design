@@ -8,17 +8,16 @@ or an icon alone (`triggerIcon`) named by `triggerLabel`, its accessible name an
 make an element of the app's own the trigger, such as a link that must stay one (a poster card that
 leads to its page), the app passes `asTrigger` instead and spreads the props it receives onto that
 element: it may be any focusable element, which keeps its own role, name and id, and gets no
-tooltip.
+tooltip. Many triggers that show the same kind of card share one with `HoverCardGroup`.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { HoverCard } from '@ark-ui/svelte/hover-card';
-	import { Portal } from '@ark-ui/svelte/portal';
-	import { cn } from '#lib/utils.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
 	import HoverCardButton from './HoverCardButton.svelte';
+	import HoverCardPanel from './HoverCardPanel.svelte';
 	import { HoverCardOpening, setHoverCardOpening } from './opening.svelte.js';
 
 	/**
@@ -87,11 +86,11 @@ tooltip.
 	setHoverCardOpening(opening);
 
 	/**
-	 * The props of the app's element: Ark's (`props`), through `opening`, with the id only when the app gives
-	 * one. Without it, the element keeps its own, or has none, and Ark finds it as the card's only
-	 * trigger (by `data-ownedby`).
+	 * The props of the app's element: Ark's (`props`), through `opening`, with the id only when the
+	 * app gives one. Without it, the element keeps its own, or has none, and Ark finds it as the
+	 * card's only trigger (by `data-ownedby`).
 	 */
-	function appTriggerProps(props: HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
+	function appTriggerProps(props: () => HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
 		const { id, ...others } = opening.triggerProps(props);
 		return {
 			...others,
@@ -109,7 +108,7 @@ tooltip.
 	{#if asTrigger}
 		<HoverCard.Context>
 			{#snippet render(hoverCard)}
-				{@render asTrigger(appTriggerProps(hoverCard().getTriggerProps()))}
+				{@render asTrigger(appTriggerProps(() => hoverCard().getTriggerProps()))}
 			{/snippet}
 		</HoverCard.Context>
 	{:else}
@@ -123,18 +122,7 @@ tooltip.
 			{triggerLabel}
 		/>
 	{/if}
-	<Portal>
-		<HoverCard.Positioner>
-			<HoverCard.Content
-				class={cn(
-					'z-50 w-72 origin-(--transform-origin) rounded-lg border border-border-strong px-3 py-2.5 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
-					frosted ? 'frosted' : 'bg-raised',
-					contentClass
-				)}
-				data-slot="hover-card-content"
-			>
-				{@render children?.()}
-			</HoverCard.Content>
-		</HoverCard.Positioner>
-	</Portal>
+	<HoverCardPanel {frosted} class={contentClass}>
+		{@render children?.()}
+	</HoverCardPanel>
 </HoverCard.Root>

@@ -1,8 +1,9 @@
 /**
- * How a trigger opens `HoverCard`: on hover, after `openDelay`, and on keyboard focus (the focus
- * `:focus-visible` matches), after `focusOpenDelay`, never on the focus a click or a tap gives. The card shares a `HoverCardOpening` with its trigger through a context, and
- * the trigger takes its props from `triggerPropsOf`, which reads Ark's card from the trigger's
- * place inside it.
+ * How a trigger opens the kit's hover cards, `HoverCard`'s and `HoverCardGroup`'s: on hover, after
+ * `openDelay`, and on keyboard focus (the focus `:focus-visible` matches), after `focusOpenDelay`,
+ * never on the focus a click or a tap gives. Each card shares a `HoverCardOpening` with its
+ * triggers through a context, and each trigger takes its props from `triggerPropsOf`, which reads
+ * Ark's card from the trigger's place inside it.
  * @module
  */
 import { createContext } from 'svelte';
@@ -38,22 +39,26 @@ export class HoverCardOpening {
 	}
 
 	/**
-	 * Ark's props of a trigger (`getTriggerProps`), whose focus handler runs only for a focus
-	 * `:focus-visible` matches, and whose focus and pointer handlers first record which way opens
-	 * the card. Ark doesn't open the card on a touch's pointer, so a touch records nothing.
+	 * Ark's props of a trigger, from `props` (its `getTriggerProps`), whose focus handler runs only
+	 * for a focus `:focus-visible` matches, and whose focus and pointer handlers first record which
+	 * way opens the card. Ark doesn't open the card on a touch's pointer, so a touch records nothing.
+	 *
+	 * Ark's focus and pointer handlers pick their event from whether the card is open, as their
+	 * props say: the props of the last render, which a focus moving from one trigger to the next
+	 * makes stale (the first trigger's blur closes the card, then the next one's focus would only
+	 * move it, closed). So both handlers are read from `props` as the event comes.
 	 */
-	triggerProps(props: HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
-		const { onfocusin, onpointerenter, ...others } = props;
+	triggerProps(props: () => HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
 		return {
-			...others,
+			...props(),
 			onfocusin: (event) => {
 				if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
 				this.#byFocus = true;
-				onfocusin?.(event);
+				props().onfocusin?.(event);
 			},
 			onpointerenter: (event) => {
 				if (event.pointerType !== 'touch') this.#byFocus = false;
-				onpointerenter?.(event);
+				props().onpointerenter?.(event);
 			}
 		};
 	}
@@ -75,5 +80,5 @@ export function setHoverCardOpening(opening: HoverCardOpening): void {
 export function triggerPropsOf(): (value?: string) => HTMLAttributes<HTMLElement> {
 	const hoverCard = useHoverCardContext();
 	const opening = getOpening();
-	return (value) => opening.triggerProps(hoverCard().getTriggerProps({ value }));
+	return (value) => opening.triggerProps(() => hoverCard().getTriggerProps({ value }));
 }
