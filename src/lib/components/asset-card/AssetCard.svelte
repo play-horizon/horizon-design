@@ -1,9 +1,8 @@
 <!--
 @component
-An asset in a list (a store listing, an entry of My assets or of a game's assets): its square
+An asset in a list (a store's listing, an entry of a user's or a game's assets): its square
 thumbnail, its name, then its kind and a `meta` line in muted text (votes, the rig profile; a long
-kind truncates before the meta does), and
-`actions` (Add to my assets). Without a thumbnail, `placeholder` (an icon of the kind) is drawn on a
+kind truncates before the meta does), and `actions` (an Add button). Without a thumbnail, `placeholder` (an icon of the kind) is drawn on a
 neutral fill.
 
 It is interactive only when given something to do: with `href`, its name is a link; with `onclick`,
