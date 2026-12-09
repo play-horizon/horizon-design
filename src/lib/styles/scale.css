@@ -14,8 +14,13 @@
 	--drop-shadow-*: initial;
 	--text-shadow-*: initial;
 
-	--font-sans: 'Horizon Sans', system-ui, sans-serif;
-	--font-mono: 'Lilex', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	/* Each font's size-matched fallbacks (font-fallbacks.css) come right after it. */
+	--font-sans:
+		'Horizon Sans', 'Horizon Sans Fallback Arial', 'Horizon Sans Fallback Roboto',
+		'Horizon Sans Fallback DejaVu Sans', system-ui, sans-serif;
+	--font-mono:
+		'Lilex', 'Lilex Fallback Menlo', 'Lilex Fallback Courier New', ui-monospace, 'SFMono-Regular',
+		Menlo, Consolas, monospace;
 
 	/* App scale: dense interface text, 13px body. */
 	--text-2xs: 0.65625rem;

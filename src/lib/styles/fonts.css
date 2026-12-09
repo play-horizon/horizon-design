@@ -3,7 +3,8 @@
    the browser only downloads the subsets whose unicode-range matches characters on the page.
    Horizon Sans is Encode Sans, subset and renamed as its licence requires: the SIL Open Font
    License reserves the name "Encode Sans" for the unmodified font (fonts/OFL-EncodeSans.txt). Lilex
-   reserves no name (fonts/OFL-Lilex.txt). */
+   reserves no name (fonts/OFL-Lilex.txt). Until a file arrives, text is drawn in the fonts'
+   size-matched fallbacks (font-fallbacks.css), so nothing moves when it swaps in. */
 
 @font-face {
 	font-family: 'Horizon Sans';
