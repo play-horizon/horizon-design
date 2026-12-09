@@ -1,10 +1,9 @@
 <!--
 @component
-Chooses tags from a fixed list (the platform's tag lists are never free text): every tag is a
-toggle chip, the chosen ones shown by their colour only (tinted primary). With `max`, the other
-chips are disabled once that many are chosen (games take up to 3 tags, store listings up to 5). The
-app passes the list with its labels translated; `value` holds the chosen tags' ids, in the order
-they were chosen.
+Chooses tags from a fixed list, never free text: every tag is a toggle chip, the chosen ones shown
+by their colour only (tinted primary). With `max`, the other chips are disabled once that many are
+chosen. The app passes the list with its labels translated; `value` holds the chosen tags' ids, in
+the order they were chosen.
 -->
 <script lang="ts" module>
 	/** One tag of a fixed list. */

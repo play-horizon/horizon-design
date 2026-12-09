@@ -8,15 +8,19 @@
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, cardTitled, openDocsPage, restingBoxOf, styleOf } from '../../../test/browser.js';
 import { expectCloseOnTitle } from '../../../test/overlay.js';
 
-/** Starts the "Dialogs" card's tour and waits for its first step. */
+/**
+ * Starts the "Dialogs" card's tour and waits for its first step to rest: shown, its zoom-in ended,
+ * so its boxes are measured at their size, not scaled down mid-way.
+ */
 async function startDialogs(page: Page): Promise<Locator> {
 	await openDocsPage(page, 'tour');
 	await cardTitled(page, 'Dialogs').getByRole('button', { name: 'Start the tour' }).click();
 	const step = page.locator('[data-slot=tour-content]');
 	await expect(step).toBeVisible();
+	await restingBoxOf(step);
 	return step;
 }
 

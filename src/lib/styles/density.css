@@ -11,7 +11,9 @@
    `--spacing-touch-target` token), not 3 rem, so they don't grow with the root font size, and
    each control height is its text's line height and a tight padding, in rem, so it grows with its
    text, never below the touch density's height in px (32, 48, 48 and 56 px, 48 px for a
-   navigation entry). Its focus rings are thicker too (focus.css).
+   navigation entry). Its focus rings are thicker too (focus.css). A control the kit draws to sizes
+   in pixels (`Switch`'s track and thumb) measures them in `--control-pixel`s: a CSS pixel, and a
+   16th of a rem under the tv density, so it grows with the root font size there too.
 
    - `touch:` is the Tailwind variant of an element under either density, for the components' own
      touch layouts (`touch:min-h-touch-target`).
@@ -31,7 +33,12 @@
 }
 
 @layer base {
+	:root {
+		--control-pixel: 1px;
+	}
+
 	[data-density='touch'] {
+		--control-pixel: 1px;
 		--spacing-touch-target: 3rem;
 		--spacing-control-xs: 2rem;
 		--spacing-control-sm: 3rem;
@@ -45,6 +52,7 @@
 	   0.125, 0.1875, 0.25 and 0.375 rem each way, rounded to the 16th of a rem; a navigation entry,
 	   with `text-base` (1.178 rem), 1.75 rem, about 0.286 rem each way. */
 	[data-density='tv'] {
+		--control-pixel: 0.0625rem;
 		--spacing-touch-target: 48px;
 		--spacing-control-xs: max(1.25rem, 32px);
 		--spacing-control-sm: max(1.5rem, 48px);

@@ -13,6 +13,15 @@ import { boxOf, cardTitled, openDocsPage, styleOf, restingBoxOf } from '../../..
 import { expectFieldRecipe } from '../../../test/field.js';
 import { tokenColour } from '../../../test/token.js';
 
+/**
+ * Waits for the open `list` to show and rest: Ark moves the focus into it, and listens for a press
+ * outside it, a frame or a timer after it shows, so a key or a click sent at once could miss it.
+ */
+async function expectListShown(list: Locator): Promise<void> {
+	await expect(list).toBeVisible();
+	await restingBoxOf(list);
+}
+
 test('the field recipe, at every size', async ({ page }) => {
 	await openDocsPage(page, 'select');
 	const triggers = cardTitled(page, 'Sizes').locator('[data-slot=select-trigger]');
@@ -141,11 +150,11 @@ test('an option picked with the mouse leaves no ring on the field', async ({ pag
 	const list = page.getByRole('listbox');
 	// Closed with Escape first, the field has the focus with its ring when the mouse opens it.
 	await field(page).click();
-	await expect(list).toBeVisible();
+	await expectListShown(list);
 	await page.keyboard.press('Escape');
 	await expect(list).toBeHidden();
 	await field(page).click();
-	await expect(list).toBeVisible();
+	await expectListShown(list);
 	await list.getByRole('option', { name: 'Racing' }).click();
 	await expect(list).toBeHidden();
 	await expect.poll(() => focusOf(field(page))).toEqual({ focused: true, ring: false });
@@ -155,7 +164,7 @@ test('an option picked with the keyboard leaves the ring on the field', async ({
 	await openDocsPage(page, 'select');
 	await field(page).click();
 	const list = page.getByRole('listbox');
-	await expect(list).toBeVisible();
+	await expectListShown(list);
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');
 	await expect(list).toBeHidden();

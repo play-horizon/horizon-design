@@ -1,7 +1,7 @@
 /**
  * Sample data the docs site's live examples share: game art (SVG files in `static/examples`), a
- * sound (a 3-second 440 Hz tone, Ogg Opus, generated with ffmpeg's `sine` source), people and the
- * game tag list.
+ * sound (a 3-second 440 Hz tone, Ogg Opus, generated with ffmpeg's `sine` source), people and
+ * game tags.
  * @module
  */
 import { asset } from '$app/paths';
@@ -28,7 +28,7 @@ export const people: StackPerson[] = [
 	{ id: 'ada-brun', name: 'Ada Brun', initials: 'AB' }
 ];
 
-/** The game tag list the platform seeds (games.md), each labelled in sentence case. */
+/** Sample game tags, each labelled in sentence case. */
 export const gameTags: { id: string; label: string }[] = [
 	'adventure',
 	'action',

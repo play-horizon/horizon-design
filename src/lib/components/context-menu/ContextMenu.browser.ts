@@ -9,11 +9,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage, styleOf, restingBoxOf } from '../../../test/browser.js';
 
-/** Right-clicks the area of the card titled `title` and waits for its menu. */
+/**
+ * Right-clicks the area of the card titled `title` and waits for its menu to show and rest: Ark
+ * moves the focus into it, and listens for a press outside it, a frame or a timer after it shows,
+ * so a key or a click sent at once could miss it.
+ */
 async function openIn(page: Page, title: string): Promise<Locator> {
 	await cardTitled(page, title).getByText('Right-click here').click({ button: 'right' });
 	const menu = page.getByRole('menu');
 	await expect(menu).toBeVisible();
+	await restingBoxOf(menu);
 	return menu;
 }
 
@@ -111,6 +116,7 @@ test('Shift+F10 in a field inside the area gives the focus back to the field', a
 	await page.keyboard.press('Shift+F10');
 	const menu = page.getByRole('menu');
 	await expect(menu).toBeVisible();
+	await restingBoxOf(menu);
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await expect(field).toBeFocused();
