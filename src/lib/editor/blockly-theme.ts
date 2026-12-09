@@ -109,8 +109,13 @@ export function createBlocklyTheme(
 			selectedGlowColour: tokens.primary.hex,
 			selectedGlowOpacity: 1
 		},
-		// The interface font of `--font-sans`, which the blocks' text is drawn in.
-		fontStyle: { family: "'Horizon Sans', system-ui, sans-serif", weight: '600', size: 12 },
+		// `--font-sans`, the interface font and its fallbacks, which the blocks' text is drawn in.
+		fontStyle: {
+			family:
+				"'Horizon Sans', 'Horizon Sans Fallback Arial', 'Horizon Sans Fallback Roboto', 'Horizon Sans Fallback DejaVu Sans', system-ui, sans-serif",
+			weight: '600',
+			size: 12
+		},
 		startHats: false
 	};
 }

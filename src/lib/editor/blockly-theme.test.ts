@@ -2,9 +2,11 @@
  * Tests of `createBlocklyTheme`: the block and category styles in the `block-*` hex values, the
  * hat only on the styles that ask for it, and the workspace's colours from each theme's tokens.
  * The expected values are the tokens' hex values in `src/lib/generated/tokens.ts`, written out by
- * hand.
+ * hand. The blocks' font is `--font-sans` as scale.css sets it.
  * @module
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createBlocklyTheme } from './blockly-theme';
 
@@ -62,9 +64,16 @@ describe('createBlocklyTheme', () => {
 		});
 	});
 
+	it('sets the blocks in --font-sans, as scale.css sets it', () => {
+		const scale = readFileSync(resolve(import.meta.dirname, '../styles/scale.css'), 'utf8');
+		const fontSans = /--font-sans:([^;]+);/.exec(scale)?.[1].replaceAll(/\s+/g, ' ').trim();
+		expect(createBlocklyTheme('dark', styles).fontStyle?.family).toBe(fontSans);
+	});
+
 	it('sets the blocks in the interface font', () => {
 		expect(createBlocklyTheme('dark', styles).fontStyle).toEqual({
-			family: "'Horizon Sans', system-ui, sans-serif",
+			family:
+				"'Horizon Sans', 'Horizon Sans Fallback Arial', 'Horizon Sans Fallback Roboto', 'Horizon Sans Fallback DejaVu Sans', system-ui, sans-serif",
 			weight: '600',
 			size: 12
 		});

@@ -10,7 +10,6 @@ its entries, and its accessible name.
 <script lang="ts">
 	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Tooltip } from '@ark-ui/svelte/tooltip';
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
@@ -67,8 +66,9 @@ its entries, and its accessible name.
 	const focusAttributes = sidebar?.triggerAttributes(triggerValue) ?? {};
 
 	/**
-	 * Ark's trigger props for this entry, but the part attributes and, while the tooltip is on
-	 * another entry, the `aria-describedby` Ark gives every trigger of an open tooltip.
+	 * The sidebar's tooltip trigger props for this entry, but the part attributes and, while the
+	 * tooltip is on another entry, the `aria-describedby` Ark gives every trigger of an open
+	 * tooltip.
 	 */
 	function triggerProps(props: HTMLAttributes<HTMLElement>): HTMLAttributes<HTMLElement> {
 		const { 'aria-describedby': describedBy, ...others } = withoutPartAttributes(
@@ -128,11 +128,7 @@ its entries, and its accessible name.
 <!-- Inside a sidebar, the entry is a trigger of the sidebar's tooltip from the start, so collapsing
      the sidebar never remounts it (and never takes its focus away). -->
 {#if sidebar}
-	<Tooltip.Trigger value={triggerValue}>
-		{#snippet asChild(getProps)}
-			{@render entry(triggerProps(getProps()))}
-		{/snippet}
-	</Tooltip.Trigger>
+	{@render entry(triggerProps(sidebar.triggerProps(triggerValue)))}
 {:else}
 	{@render entry({})}
 {/if}

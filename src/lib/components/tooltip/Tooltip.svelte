@@ -14,13 +14,17 @@ press and on Escape. It also closes when the page scrolls, unless its trigger ho
 focus (`:focus-visible`, not a click's) as it opens, however it opened: the scroll that brings a
 focused trigger into view would close it. `positioning` merges over the kit's options (above the
 trigger, hidden out of sight), so the app's `placement` wins.
+
+The trigger renders without the tooltip's code (Ark's tooltip machine and the positioning), which
+loads the first time the pointer rests on a trigger or the keyboard focuses one, in one import
+shared by every tooltip of the page (`TooltipOnDemand`), or as soon as `open` or `defaultOpen` is
+true. A touch never loads it, since a tooltip never opens on one. The tooltip then opens if the
+pointer or the focus is still there, as it would have: the open delay usually hides the load.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { Tooltip } from '@ark-ui/svelte/tooltip';
 	import { mergeProps } from '@ark-ui/svelte/utils';
-	import TooltipContent from './TooltipContent.svelte';
 	import {
 		TriggerFocus,
 		tooltipCloseDelay,
@@ -29,6 +33,7 @@ trigger, hidden out of sight), so the app's `placement` wins.
 		withoutPartAttributes,
 		type TooltipPositioning
 	} from './tooltip-behaviour.svelte.js';
+	import { TooltipOnDemand, tooltipMachine } from './tooltip-on-demand.svelte.js';
 
 	let {
 		children,
@@ -70,33 +75,62 @@ trigger, hidden out of sight), so the app's `placement` wins.
 		[key: string]: unknown;
 	} = $props();
 
+	const generatedId = $props.id();
+	const id = $derived(typeof rest.id === 'string' ? rest.id : generatedId);
+	const ids = $derived((rest.ids ?? {}) as { trigger?: string | ((value?: string) => string) });
+	// The trigger's id: `triggerId`, else the one Ark's `ids` give it, else Ark's own.
+	const triggerElementId = $derived(
+		triggerId ??
+			(typeof ids.trigger === 'function' ? ids.trigger(undefined) : ids.trigger) ??
+			`tooltip:${id}:trigger`
+	);
+
 	const triggerFocus = new TriggerFocus();
 	const focusAttributes = triggerFocus.attributes('trigger');
+	const closeOnScroll = $derived(
+		typeof rest.closeOnScroll === 'boolean' ? rest.closeOnScroll : triggerFocus.current === null
+	);
+	const onDemand = new TooltipOnDemand(() => ({
+		id,
+		triggerId: () => triggerElementId,
+		openDelay,
+		disabled: rest.disabled === true,
+		closeOnPointerDown: (rest.closeOnPointerDown ?? rest.closeOnClick) !== false,
+		closeOnClick: rest.closeOnClick !== false,
+		closeOnEscape: rest.closeOnEscape !== false,
+		closeOnScroll
+	}));
+
+	const root = $derived({
+		...rest,
+		closeOnScroll,
+		id,
+		ids: { ...ids, trigger: triggerElementId },
+		openDelay: onDemand.openDelay(openDelay),
+		closeDelay,
+		positioning: tooltipPositioning('top', positioning)
+	});
+	const triggerProps = $derived(
+		mergeProps(focusAttributes, onDemand.triggerProps(), { 'data-slot': 'tooltip-trigger' })
+	);
 </script>
 
-<Tooltip.Root
-	{openDelay}
-	{closeDelay}
-	positioning={tooltipPositioning('top', positioning)}
-	closeOnScroll={triggerFocus.current === null}
-	ids={triggerId ? { trigger: triggerId } : undefined}
-	{...rest}
->
-	{#if trigger}
-		<Tooltip.Trigger data-slot="tooltip-trigger">
-			{#snippet asChild(getProps)}
-				{@render trigger(withoutPartAttributes(mergeProps(focusAttributes, getProps())))}
-			{/snippet}
-		</Tooltip.Trigger>
-	{:else}
-		<Tooltip.Trigger
-			type="button"
-			class={triggerClass}
-			data-slot="tooltip-trigger"
-			{...focusAttributes}
-		>
-			{@render children?.()}
-		</Tooltip.Trigger>
-	{/if}
-	<TooltipContent {content} class={contentClass} />
-</Tooltip.Root>
+{#if trigger}
+	{@render trigger(withoutPartAttributes(triggerProps))}
+{:else}
+	<button type="button" class={triggerClass} {...triggerProps}>
+		{@render children?.()}
+	</button>
+{/if}
+{#if onDemand.needed(rest.open === true || rest.defaultOpen === true)}
+	{#await tooltipMachine() then TooltipMachine}
+		<TooltipMachine
+			{root}
+			{content}
+			{contentClass}
+			onstart={(machine) => onDemand.start(machine)}
+		/>
+	{:catch}
+		<!-- The tooltip's code failed to load (the network dropped): it stays closed. -->
+	{/await}
+{/if}

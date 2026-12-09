@@ -3,11 +3,14 @@
  * toward it as it hides rather than vanishing; shown on keyboard focus, it stays as the focus
  * scrolls its trigger into view, and hides while its trigger is out of sight; shown under the
  * pointer, it closes when the page scrolls, a trigger focused by a click too, but not on a trigger
- * the keyboard focused. Animations are frozen at their start (Chrome DevTools Protocol),
+ * the keyboard focused. Its code (Ark's tooltip machine and the positioning) loads only once the
+ * pointer rests on a trigger, in one import for every tooltip of the page, and never on a tap; a
+ * trigger a hover transform grows while that code loads opens its tooltip once it has.
+ * Animations are frozen at their start (Chrome DevTools Protocol),
  * so the one a tooltip plays is read however long the test takes.
  * @module
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Response } from '@playwright/test';
 import {
 	boxOf,
 	cardTitled,
@@ -181,4 +184,85 @@ test('a tooltip the pointer opens on a trigger the keyboard focused stays when t
 	await expect(tooltip).toBeVisible();
 	await scrollPageALittle(page);
 	await expect(tooltip).toHaveAttribute('data-state', 'open');
+});
+
+/**
+ * Records which of the scripts `page` loads hold the tooltip's machine and its positioning, read
+ * by strings only their code holds (zag's tooltip machine, Floating UI's `hide` middleware).
+ */
+function recordTooltipCode(page: Page) {
+	const bodies: Promise<string>[] = [];
+	page.on('response', (response: Response) => {
+		if (response.request().resourceType() === 'script') bodies.push(response.text());
+	});
+	return async () => {
+		const scripts = await Promise.all(bodies);
+		return {
+			machine: scripts.filter((script) => script.includes('hasPointerMoveOpened')).length,
+			positioning: scripts.filter((script) => script.includes('referenceHidden')).length
+		};
+	};
+}
+
+test("a tooltip's code loads once the pointer rests on a trigger, once for every tooltip", async ({
+	page
+}) => {
+	const loaded = recordTooltipCode(page);
+	await openDocsPage(page, 'tooltip');
+	expect(await loaded()).toEqual({ machine: 0, positioning: 0 });
+
+	const { trigger, tooltip } = await cloudSavesInView(page);
+	await trigger.hover();
+	await expect(tooltip).toBeVisible();
+	expect(await loaded()).toEqual({ machine: 1, positioning: 1 });
+
+	// The pointer leaves, so no later scroll brings a trigger under it.
+	await page.mouse.move(0, 0);
+	await expect(tooltip).toBeHidden();
+	const { before } = searchAndBefore(page);
+	await scrollIntoView(before);
+	await before.hover();
+	await expect(page.getByRole('tooltip', { name: 'Move left' })).toBeVisible();
+	expect(await loaded()).toEqual({ machine: 1, positioning: 1 });
+});
+
+test("a tap loads no tooltip's code", async ({ browser }) => {
+	const context = await browser.newContext({
+		hasTouch: true,
+		viewport: { width: 1280, height: 900 }
+	});
+	const page = await context.newPage();
+	const loaded = recordTooltipCode(page);
+	await openDocsPage(page, 'tooltip');
+	const trigger = cardTitled(page, 'Its own trigger').getByRole('button', { name: 'Cloud saves' });
+	await trigger.tap();
+	await expect(trigger).toBeFocused();
+	expect(await loaded()).toEqual({ machine: 0, positioning: 0 });
+	await expect(page.getByRole('tooltip')).toHaveCount(0);
+	await context.close();
+});
+
+test('a trigger that grows under the pointer while the tooltip loads opens its tooltip', async ({
+	page
+}) => {
+	// The tooltip's code arrives only once the trigger has grown, as on a slow network.
+	let release = () => {};
+	const grown = new Promise<void>((resolve) => (release = resolve));
+	await page.route(/\.js$/, async (route) => {
+		const response = await route.fetch();
+		const body = await response.text();
+		if (body.includes('hasPointerMoveOpened')) await grown;
+		await route.fulfill({ response, body });
+	});
+	const { trigger, tooltip } = await cloudSavesInView(page);
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.addStyleTag({
+		content: 'button:hover { transform: scale(1.1); transition: transform 150ms; }'
+	});
+	await trigger.hover();
+	await trigger.evaluate((element) =>
+		Promise.all(element.getAnimations().map((animation) => animation.finished))
+	);
+	release();
+	await expect(tooltip).toBeVisible();
 });

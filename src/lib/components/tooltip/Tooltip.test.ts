@@ -3,13 +3,15 @@
  * but the tooltip's `data-scope`, `data-part` and `data-state`, so its element keeps its own, and
  * `triggerId` sets the trigger's id; `content` is required; Escape closes a tooltip the keyboard
  * opened; the app's `positioning` merges over the kit's (its `placement` wins, the tooltip still
- * hides while its trigger is out of sight).
+ * hides while its trigger is out of sight). The tooltip itself mounts only once the pointer (not a
+ * touch) rests on the trigger, which opens it once the open delay from the pointer's entry has
+ * passed, or once `open` is set, and stays once `open` no longer is.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, type ComponentProps } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
-import { render } from '@testing-library/svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Tooltip from './Tooltip.svelte';
 import { tooltipPositioning } from './tooltip-behaviour.svelte.js';
@@ -41,6 +43,64 @@ describe('Tooltip', () => {
 		for (const name of ['data-scope', 'data-part', 'data-state'])
 			expect(name in received).toBe(false);
 		expect(received.id).toBe('toolbar-bold');
+	});
+
+	it('mounts the tooltip once the pointer rests on its trigger, not on a touch', async () => {
+		vi.useFakeTimers();
+		const children = createRawSnippet(() => ({ render: () => '<span>Help</span>' }));
+		const { getByRole } = render(Tooltip, { content: 'More about this', children });
+		const trigger = getByRole('button', { name: 'Help' });
+		const content = () => document.querySelector('[data-scope=tooltip][data-part=content]');
+		await fireEvent.pointerEnter(trigger, { pointerType: 'touch' });
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(content()).toBeNull();
+
+		await fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+		await vi.advanceTimersByTimeAsync(199);
+		expect(content()?.getAttribute('data-state')).toBe('closed');
+		expect(trigger.hasAttribute('aria-describedby')).toBe(false);
+		// The open delay counts from the pointer's entry, not from the tooltip's mounting.
+		await vi.advanceTimersByTimeAsync(1);
+		expect(content()?.getAttribute('data-state')).toBe('open');
+		expect(trigger.getAttribute('aria-describedby')).toBe(content()?.id);
+	});
+
+	it('shows at once a tooltip open from the start', async () => {
+		vi.useFakeTimers();
+		const children = createRawSnippet(() => ({ render: () => '<span>Help</span>' }));
+		const { getByRole } = render(Tooltip, { content: 'More about this', children, open: true });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(getByRole('tooltip').textContent?.trim()).toBe('More about this');
+	});
+
+	it('keeps the tooltip `open` has shown once it no longer shows it, the pointer opening it again', async () => {
+		vi.useFakeTimers();
+		const children = createRawSnippet(() => ({ render: () => '<span>Help</span>' }));
+		const { getByRole, rerender } = render(Tooltip, {
+			content: 'More about this',
+			children,
+			open: true
+		});
+		await vi.advanceTimersByTimeAsync(0);
+		await rerender({ content: 'More about this', children, open: undefined });
+		await vi.runAllTimersAsync();
+		expect(getByRole('tooltip', { hidden: true }).dataset.state).toBe('closed');
+		await fireEvent.pointerMove(getByRole('button', { name: 'Help' }), { pointerType: 'mouse' });
+		await vi.advanceTimersByTimeAsync(200);
+		expect(getByRole('tooltip').dataset.state).toBe('open');
+	});
+
+	it("takes the trigger's id from Ark's ids, as a string or a function", () => {
+		for (const trigger of ['help-button', () => 'help-button']) {
+			const children = createRawSnippet(() => ({ render: () => '<span>Help</span>' }));
+			const { getByRole, unmount } = render(Tooltip, {
+				content: 'More about this',
+				children,
+				ids: { trigger }
+			});
+			expect(getByRole('button', { name: 'Help' }).id).toBe('help-button');
+			unmount();
+		}
 	});
 
 	it('requires its content', () => {
