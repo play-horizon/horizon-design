@@ -407,9 +407,13 @@ export interface UndersizedTarget {
  * ancestor (a carousel's other slides), and a link inside running text, which WCAG leaves at the
  * text's size. Fails when `scope` holds no interactive element, which would mean the selector no
  * longer matches.
+ *
+ * The page settles first (fonts, animations, and its targets' boxes still across two frames). An
+ * edge's middle is sampled 1 px inside the square, and a corner 2 px inside, where no sub-pixel
+ * position of a 48 px box can put it on the other side.
  */
 export async function undersizedTargets(scope: Locator): Promise<UndersizedTarget[]> {
-	const result = await scope.evaluate((root) => {
+	const result = await scope.evaluate(async (root) => {
 		const interactive = [
 			'a[href]',
 			'button',
@@ -446,9 +450,13 @@ export async function undersizedTargets(scope: Locator): Promise<UndersizedTarge
 		// colour picker's channel slider or area.
 		const pressedForThumb =
 			'[data-scope=slider][data-part=control], [data-part=channel-slider], [data-part=area]';
-		// 1 px inside the square: the hit test snaps a point to the whole pixel, which a point
-		// half a pixel inside would put on the neighbour.
+		// An edge's middle 1 px inside the square: the hit test snaps a point to the whole pixel,
+		// which a point half a pixel inside would put on the neighbour. A corner lies on two edges
+		// at once, whose positions are rarely whole pixels: 1 px inside, it falls on either side of
+		// a box whose edge is 48 px from the opposite one, depending on where the layout puts it;
+		// 2 px inside, it never does.
 		const reach = 24 - 1;
+		const cornerReach = 24 - 2;
 		const nameOf = (element: Element) => {
 			const slot = element.getAttribute('data-slot');
 			const part = element.getAttribute('data-part');
@@ -512,6 +520,33 @@ export async function undersizedTargets(scope: Locator): Promise<UndersizedTarge
 			}
 			return { left, top, right, bottom };
 		};
+		// The page settles before any point is sampled: its fonts loaded, its finite animations
+		// ended (a spinner's never does), and the boxes of its targets unchanged across two
+		// frames. A component that lays itself out again from a resize observer, such as a scroll
+		// area showing its scrollbar once its content overflows, does so a frame after a change.
+		const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+		const layoutText = () =>
+			JSON.stringify([
+				document.documentElement.scrollWidth,
+				document.documentElement.scrollHeight,
+				...[...root.querySelectorAll(interactive)].map((element) => {
+					const { left, top, width, height } = element.getBoundingClientRect();
+					return [left + scrollX, top + scrollY, width, height];
+				})
+			]);
+		await document.fonts.ready;
+		// A page whose targets never stop moving fails here, rather than being sampled mid-way.
+		for (let attempt = 0; ; attempt++) {
+			if (attempt === 30) throw new Error('the targets keep moving: the page never settles');
+			const finite = document
+				.getAnimations()
+				.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+			await Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
+			const before = layoutText();
+			await frame();
+			await frame();
+			if (layoutText() === before) break;
+		}
 		const undersized: { element: string; misses: string[] }[] = [];
 		let measured = 0;
 		for (const element of root.querySelectorAll(interactive)) {
@@ -535,13 +570,13 @@ export async function undersizedTargets(scope: Locator): Promise<UndersizedTarge
 			measured += 1;
 			const points = {
 				centre: [x, y],
-				'top left': [x - reach, y - reach],
+				'top left': [x - cornerReach, y - cornerReach],
 				top: [x, y - reach],
-				'top right': [x + reach, y - reach],
+				'top right': [x + cornerReach, y - cornerReach],
 				right: [x + reach, y],
-				'bottom right': [x + reach, y + reach],
+				'bottom right': [x + cornerReach, y + cornerReach],
 				bottom: [x, y + reach],
-				'bottom left': [x - reach, y + reach],
+				'bottom left': [x - cornerReach, y + cornerReach],
 				left: [x - reach, y]
 			} as const;
 			const misses = Object.entries(points)

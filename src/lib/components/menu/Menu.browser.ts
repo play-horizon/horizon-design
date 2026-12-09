@@ -29,11 +29,16 @@ function focusOf(locator: Locator): Promise<{ focused: boolean; ring: boolean }>
 	}));
 }
 
-/** Opens the "Account" menu with a click and waits for it. */
+/**
+ * Opens the "Account" menu with a click and waits for it to rest: its zoom-in ended and two frames
+ * past it. Ark listens for a press outside the menu only from a timer it sets once the menu is
+ * shown, so a click sent as soon as the menu is visible could come before it listens.
+ */
 async function openWithClick(page: Page): Promise<Locator> {
 	await accountTrigger(page).click();
 	const menu = page.getByRole('menu');
 	await expect(menu).toBeVisible();
+	await restingBoxOf(menu);
 	return menu;
 }
 
