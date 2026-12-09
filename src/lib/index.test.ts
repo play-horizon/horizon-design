@@ -26,4 +26,8 @@ describe('horizon-design', () => {
 		expect(kit.NavLink).toBeTypeOf('function');
 		expect(kit.navLinkVariants).toBeTypeOf('function');
 	});
+
+	it('exports loadTooltipMachine, which a test on a fake clock awaits before rendering', async () => {
+		await expect(kit.loadTooltipMachine()).resolves.toBeUndefined();
+	});
 });

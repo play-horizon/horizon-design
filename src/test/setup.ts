@@ -3,12 +3,16 @@
  * answers from `mediaState` (tests flip `prefers-color-scheme` and `prefers-reduced-motion` with
  * `setMedia`), `ResizeObserver` and `IntersectionObserver` do nothing, nor does an element's
  * `scrollTo` (jsdom has no layout), a canvas has no context (jsdom draws nothing), and
- * `checkVisibility` reads the computed `display` and `visibility`. Components are unmounted after
- * each test by the testing library's own setup (`svelteTesting` in vite.config.ts), and a test that
- * ran on the fake clock (`vi.useFakeTimers()`) leaves the real one to the next.
+ * `checkVisibility` reads the computed `display` and `visibility`. The tooltips' code, which loads
+ * on demand, is loaded once before the tests: its first import takes real time, which the fake
+ * clock would not wait for, while a later one is a resolved promise it flushes. Components are
+ * unmounted after each test by the testing library's own setup (`svelteTesting` in
+ * vite.config.ts), and a test that ran on the fake clock (`vi.useFakeTimers()`) leaves the real
+ * one to the next.
  * @module
  */
 import { afterEach, vi } from 'vitest';
+import { loadTooltipMachine } from '#lib/components/tooltip/index.js';
 
 type Listener = (event: MediaQueryListEvent) => void;
 
@@ -83,3 +87,5 @@ afterEach(() => {
 	mediaState.clear();
 	vi.useRealTimers();
 });
+
+await loadTooltipMachine();

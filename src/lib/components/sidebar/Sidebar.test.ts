@@ -3,7 +3,8 @@
  * `label`, holding the footer's entries too and not the header, the section named by its label,
  * links and buttons with `aria-current`, and the collapsed sidebar keeping its names and showing
  * each item's text as its tooltip, one tooltip moving from item to item, finding an item by the id
- * the app gives it, and closing when the item it is on goes.
+ * the app gives it, and closing when the item it is on goes. The tooltip mounts only once the
+ * pointer rests on an item of the collapsed sidebar, never while it is expanded.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -67,6 +68,26 @@ describe('Sidebar', () => {
 		// Ark opens a tooltip on focus at once: the expanded item's stays closed.
 		expect(home.hasAttribute('aria-describedby')).toBe(false);
 		expect(expanded.queryByRole('tooltip', { hidden: true })).toBeNull();
+	});
+
+	it('mounts its tooltip once the pointer rests on an item, only while collapsed', async () => {
+		vi.useFakeTimers();
+		const content = () => document.querySelector('[data-scope=tooltip][data-part=content]');
+		const expanded = render(SidebarFixture);
+		await fireEvent.pointerEnter(expanded.getByRole('link', { name: 'Home 12' }), {
+			pointerType: 'mouse'
+		});
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		expect(content()).toBeNull();
+		expanded.unmount();
+
+		const collapsed = render(SidebarFixture, { collapsed: true });
+		await fireEvent.pointerEnter(collapsed.getByRole('link', { name: 'Home' }), {
+			pointerType: 'mouse'
+		});
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		expect(content()?.textContent?.trim()).toBe('Home');
+		expect(content()?.getAttribute('data-state')).toBe('open');
 	});
 
 	it('moves its one tooltip from item to item as the focus does, describing that one alone', async () => {

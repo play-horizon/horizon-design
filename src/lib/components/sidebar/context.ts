@@ -27,10 +27,17 @@ export interface SidebarContext {
 	 */
 	addItem(value: string, item: SidebarItemEntry): () => void;
 	/**
-	 * The props the element of the item whose trigger value is `value` takes, besides Ark's
-	 * trigger props, for the tooltip: they tell it which item holds the keyboard's focus.
+	 * The props the element of the item whose trigger value is `value` takes, besides the
+	 * tooltip's trigger props (`triggerProps`), for the tooltip: they tell it which item holds the
+	 * keyboard's focus.
 	 */
 	triggerAttributes(value: string): HTMLAttributes<HTMLElement>;
+	/**
+	 * The trigger props of the sidebar's tooltip for the element of the item whose trigger value
+	 * is `value` (reactive): its id, and the listeners that load the tooltip's code until it has
+	 * loaded, then Ark's trigger props.
+	 */
+	triggerProps(value: string): HTMLAttributes<HTMLElement>;
 }
 
 const [getContext, setContext, hasContext] = createContext<SidebarContext>();

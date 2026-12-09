@@ -12,6 +12,7 @@ import { createRawSnippet } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import type { Id, LayoutConfig, LayoutTranslations, View } from 'horizon-layout';
+import { expectTooltip } from '../../../test/tooltip';
 import HorizonLayout from './HorizonLayout.svelte';
 
 /** A view whose body is its title, for `views`. */
@@ -104,11 +105,9 @@ describe('HorizonLayout', () => {
 	});
 
 	it('shows the restore label as the restore button tooltip', async () => {
+		vi.useFakeTimers();
 		const { getByRole } = setup({ root: split, maximizedView: 'scene' });
-		await fireEvent.focus(getByRole('button', { name: 'Restore view' }));
-		await waitFor(() =>
-			expect(getByRole('tooltip', { hidden: true }).textContent?.trim()).toBe('Restore view')
-		);
+		await expectTooltip(getByRole('button', { name: 'Restore view' }), 'Restore view');
 	});
 
 	it('renders restoreButton instead, with the maximised view', () => {
