@@ -766,6 +766,24 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.4.0
+
+3.5.0 changes what an app may see or test:
+
+- **A tooltip's code loads on demand.** `Tooltip` and `Sidebar` render their triggers without
+  Ark's tooltip machine or the positioning code, which load the first time the pointer rests on a
+  trigger or the keyboard focuses one (or once `open` or `defaultOpen` is true), in one import for
+  every tooltip of the page; a tap never loads them. The tooltip's element exists only from then
+  on: a test that looked for a hidden tooltip before any hover or focus, or that dispatched a
+  `focus` event on a trigger (the trigger listens to `focusin`, as Ark's does), hovers it or tabs
+  to it instead. A test that runs on a fake clock awaits `loadTooltipMachine()` once before
+  rendering (in its setup file): the first load of that code takes real time, which a fake clock
+  doesn't wait for. The tooltip still opens once the open delay has passed since the pointer
+  entered, or at once on the keyboard's focus.
+- **`--font-sans` and `--font-mono` name size-matched fallback faces** right after Horizon Sans
+  and Lilex ([Fallback faces](#fallback-faces)), so text no longer moves when the fonts swap in. An
+  app that held its first render until a font had loaded, to avoid that move, no longer needs to.
+
 ## Upgrading from 3.3.0
 
 3.4.0 changes what an app may see or test:
