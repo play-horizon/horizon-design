@@ -2,14 +2,16 @@
  * Browser tests of `Combobox`, on its docs page: the field is drawn with the field recipe, 26, 30
  * and 40 px high at `sm`, `md` and `lg`; typed text stops before the open button, the invalid state
  * turns the border danger, the disabled one is dimmed, the list stays within a short viewport,
- * scrolls and grows from the field, a chosen option is tinted beside its check, and the label sits
- * 6 px above the field.
+ * scrolls and grows from the field, a chosen option is tinted beside its check, the label sits
+ * 6 px above the field, and text typed before the page hydrates survives hydration and filters the
+ * options.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage, styleOf, restingBoxOf } from '../../../test/browser.js';
 import { expectFieldRecipe } from '../../../test/field.js';
 import { tokenColour } from '../../../test/token.js';
+import { openDocsPageBeforeHydration } from '../../../test/hydration.js';
 
 test('the field recipe, at every size', async ({ page }) => {
 	await openDocsPage(page, 'combobox');
@@ -115,4 +117,16 @@ test('the list grows from the field', async ({ page }) => {
 	expect(originX).toBeCloseTo(fieldBox.x + fieldBox.width / 2 - box.x, 0);
 	const above = (await content.getAttribute('data-placement'))?.startsWith('top');
 	expect(originY).toBeCloseTo((above ? fieldBox.y : fieldBox.y + fieldBox.height) - box.y, 0);
+});
+
+test('text typed before hydration survives it and filters the options', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'combobox');
+	const field = page.getByRole('combobox', { name: 'One framework' });
+	await field.pressSequentially('sve');
+	await hydrate();
+	await expect(field).toHaveValue('sve');
+	await page.locator('[data-slot=combobox]', { has: field }).getByRole('button').click();
+	await expect(
+		page.locator('[data-slot=combobox-content][data-state=open]').getByRole('option')
+	).toHaveText(['Svelte']);
 });

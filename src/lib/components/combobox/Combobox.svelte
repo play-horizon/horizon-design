@@ -15,7 +15,7 @@ leaves, and zooms in from the field. In the list, the chosen options are tinted 
 check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
 -->
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import { untrack, type ComponentProps } from 'svelte';
 	import {
 		Combobox,
 		createListCollection,
@@ -29,6 +29,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	import MingcuteCheckLine from '~icons/mingcute/check-line';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
+	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
 	import { optionStateClasses } from '../listbox/option-classes.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
@@ -54,6 +55,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 		translations,
 		class: className = '',
 		ids: appIds,
+		defaultInputValue,
 		...rest
 	}: {
 		/** The field's height, radius, padding and text size. */
@@ -87,6 +89,8 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 		class?: string;
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof Combobox.Root>['ids'];
+		/** The field's first text (Ark's), unless the user typed before the page hydrated. */
+		defaultInputValue?: string;
 		/** Other props of Ark's `Combobox.Root`, such as `value`, `onValueChange` and `multiple`. */
 		[key: string]: unknown;
 	} = $props();
@@ -106,8 +110,16 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	const componentId = $props.id();
 	const triggerId = `${componentId}-trigger`;
 
+	// The text typed into the field before hydration is read once, as the component starts, and
+	// kept: the machine starts from it, and it filters the options. A field whose text the app
+	// controls (`inputValue`) shows the app's text instead, as a controlled field does.
+	const hydrationKey = `${componentId}-input`;
+	const typed = untrack(() =>
+		rest.inputValue === undefined ? textsTypedBeforeHydration([hydrationKey])?.[0] : undefined
+	);
+
 	const filters = useFilter({ sensitivity: 'base' });
-	let query = $state('');
+	let query = $state(typed ?? '');
 	const matches = $derived(items.filter((item) => filters().contains(item.label, query)));
 	const collection = $derived(createListCollection({ items: matches }));
 
@@ -128,6 +140,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="combobox"
 	{...rest}
+	defaultInputValue={typed ?? defaultInputValue}
 >
 	<Combobox.Label class="block text-sm font-medium text-fg" data-slot="combobox-label">
 		{label}
@@ -137,6 +150,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 			{placeholder}
 			class={fieldVariants({ size, className: 'pr-8' })}
 			data-slot="combobox-input"
+			data-hydration-key={hydrationKey}
 		/>
 		<Tooltip content={translations.triggerLabel} {triggerId}>
 			{#snippet trigger(props)}

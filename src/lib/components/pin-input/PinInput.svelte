@@ -7,7 +7,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 `invalid` turns the fields' borders danger.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import {
 		PinInput,
 		type PinInputRootProps,
@@ -15,6 +15,15 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	} from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
 	import { fieldVariants } from '../input/field-variants.js';
+	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
+
+	type Type = NonNullable<PinInputRootProps['type']>;
+	// The characters Ark takes for each `type`, when no `pattern` is given.
+	const characterPattern: Record<Type, RegExp> = {
+		numeric: /^[0-9]$/,
+		alphabetic: /^[A-Za-z]$/,
+		alphanumeric: /^[a-zA-Z0-9]$/
+	};
 
 	let {
 		class: className = '',
@@ -34,7 +43,10 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 		children?: Snippet;
 		/** How many characters the code has: one field each. */
 		count?: number;
-		/** The characters, one per field (`""` for an empty one). */
+		/**
+		 * The characters, one per field (`""` for an empty one), characters typed before the page
+		 * hydrates included.
+		 */
 		value?: string[];
 		/** Called on every change of the value, after `value` is updated. */
 		onValueChange?: (details: PinInputValueChangeDetails) => void;
@@ -46,6 +58,28 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	} = $props();
 
 	const indexes = $derived(Array.from({ length: count }, (_, index) => index));
+	// The characters typed into the fields before hydration are read once, as the component starts,
+	// and kept: the machine starts from them.
+	const id = $props.id();
+	const hydrationKey = (index: number) => `${id}-input-${index}`;
+	const typed = untrack(codeTypedBeforeHydration);
+	if (typed) value = typed;
+
+	/**
+	 * The code typed before hydration, one character per field. Without the script, the whole code
+	 * lands in the first field: it is spread over the fields, as if typed into each in turn, keeping
+	 * the characters a field takes (by the code's `pattern`, or its `type`).
+	 */
+	function codeTypedBeforeHydration(): string[] | undefined {
+		const texts = textsTypedBeforeHydration(indexes.map(hydrationKey));
+		if (!texts) return undefined;
+		const takes =
+			typeof rest.pattern === 'string'
+				? new RegExp(rest.pattern)
+				: characterPattern[(rest.type as Type | undefined) ?? 'numeric'];
+		const characters = Array.from(texts.join('')).filter((character) => takes.test(character));
+		return indexes.map((index) => characters[index] ?? '');
+	}
 </script>
 
 <PinInput.Root
@@ -69,6 +103,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 		{#each indexes as index (index)}
 			<PinInput.Input
 				{index}
+				data-hydration-key={hydrationKey(index)}
 				class={fieldVariants({
 					size: 'lg',
 					className: 'w-control-lg justify-center px-0 text-center font-medium'

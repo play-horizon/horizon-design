@@ -30,6 +30,7 @@ the thumbs and the swatches.
 	import { formatColor, parseHex, round, type ColorFormat } from './formats';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
+	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
 	import Clipboard from '../clipboard/Clipboard.svelte';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
@@ -122,9 +123,21 @@ the thumbs and the swatches.
 	const labelId = `${componentId}-label`;
 	const hexId = `${componentId}-hex`;
 
+	// The text typed into the hex field before hydration is read once, as the component starts. A
+	// field the user has left would have committed it (its change
+	// event): it is committed now, when it reads as a colour. A field still focused keeps it as typed,
+	// until its change event or Enter commits it, or the colour changes otherwise.
+	let typedHex = $state<string>();
+	const typedBeforeHydration = textsTypedBeforeHydration([hexId])?.[0];
+	if (typedBeforeHydration !== undefined) {
+		if (document.activeElement?.id === hexId) typedHex = typedBeforeHydration;
+		else value = parseHex(typedBeforeHydration) ?? value;
+	}
+
 	/** Takes the typed hex when it reads as a colour; otherwise puts the current one back. */
 	function commitHex(input: HTMLInputElement, current: Color, setValue: (color: Color) => void) {
 		const typed = parseHex(input.value);
+		typedHex = undefined;
 		if (typed) setValue(typed);
 		input.value = formatColor(typed ?? current, 'hexa');
 	}
@@ -144,7 +157,8 @@ the thumbs and the swatches.
 				maxlength={9}
 				class={fieldVariants({ size, className: 'font-mono' })}
 				data-slot="color-picker-hex"
-				value={formatColor(api().value, 'hexa')}
+				data-hydration-key={id}
+				value={(id === hexId ? typedHex : undefined) ?? formatColor(api().value, 'hexa')}
 				{disabled}
 				readonly={readOnly}
 				onchange={(event) => commitHex(event.currentTarget, api().value, api().setValue)}
@@ -165,6 +179,7 @@ the thumbs and the swatches.
 	ids={{ ...appIds, trigger: triggerId, label: labelId }}
 	onValueChange={(details) => {
 		value = details.value;
+		typedHex = undefined;
 		onValueChange?.(details);
 	}}
 	{...rest}

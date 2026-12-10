@@ -4,11 +4,14 @@
  * values and their copy buttons fit the popover, a disabled picker dims its label, its field and
  * its trigger by half, the hex field and the trigger are medium controls and the popover's fields
  * small ones, and the keyboard draws the field ring on the hex fields and the control ring on the
- * trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's.
+ * trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's. A
+ * hex typed before the page hydrates is committed by hydration when the field was left, and kept as
+ * typed while the field still has the focus.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { boxOf, cardTitled, focusRingOf, openDocsPage, styleOf } from '../../../test/browser.js';
+import { openDocsPageBeforeHydration } from '../../../test/hydration.js';
 
 /** Opens the picker `picker` and resolves with its popover, once its opening animation has ended. */
 async function openPicker(page: Page, picker: Locator): Promise<Locator> {
@@ -130,4 +133,20 @@ test('the keyboard draws the field ring on the hex fields, the control ring else
 	expect(await focusRingOf(chosen)).toBeNull();
 	await chosen.focus();
 	await expect.poll(() => focusRingOf(chosen)).toBe('control');
+});
+
+test('a hex typed before hydration is committed if left, kept as typed if focused', async ({
+	page
+}) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'color-picker');
+	const left = page.getByRole('textbox', { name: 'All formats and presets Hex' });
+	const focused = page.getByRole('textbox', { name: 'Hex and RGBA, no presets Hex' });
+	await left.fill('#123456');
+	await focused.fill('#abc');
+	await hydrate();
+	await expect(left).toHaveValue('#123456FF');
+	await expect(focused).toHaveValue('#abc');
+	await expect(focused).toBeFocused();
+	await focused.press('Enter');
+	await expect(focused).toHaveValue('#AABBCCFF');
 });
