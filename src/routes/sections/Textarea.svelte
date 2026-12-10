@@ -2,7 +2,8 @@
 @component
 Docs: Textarea. A playground over the textarea and the `Field` around it (label, help and error
 texts, placeholder, rows, autoresize, disabled, read-only, invalid, required), then a bound
-message with its length, and the disabled, read-only and invalid states side by side.
+message that starts empty and a bound note that starts unset, with their lengths, and the
+disabled, read-only and invalid states side by side.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -12,6 +13,7 @@ message with its length, and the disabled, read-only and invalid states side by 
 	import { boolean, number, text } from '../playground/controls';
 
 	let message = $state('');
+	let note: string | undefined = $state();
 </script>
 
 <div class="grid gap-4">
@@ -49,10 +51,15 @@ message with its length, and the disabled, read-only and invalid states side by 
 			</Field>
 		{/snippet}
 	</Playground>
-	<Card title="Bound value" description="value binds the text.">
-		<Field label="Bio" helperText="{message.length} characters">
-			<Textarea bind:value={message} placeholder="Tell players about yourself" />
-		</Field>
+	<Card title="Bound value" description="value binds the text, which can start empty or unset.">
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Field label="Bio" helperText="{message.length} characters">
+				<Textarea bind:value={message} placeholder="Tell players about yourself" />
+			</Field>
+			<Field label="Note" helperText={note === undefined ? 'Not set' : `${note.length} characters`}>
+				<Textarea bind:value={note} placeholder="A note for your team" />
+			</Field>
+		</div>
 	</Card>
 	<Card title="States">
 		<div class="grid gap-4 sm:grid-cols-3">

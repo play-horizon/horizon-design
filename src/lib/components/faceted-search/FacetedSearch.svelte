@@ -107,12 +107,6 @@ while any option is chosen. Every text is passed in, translated.
 		onChange?.({ query, selected, sort });
 	}
 
-	// Read the field itself: the binding may update `query` after this listener has run.
-	function onQueryInput(event: Event & { currentTarget: HTMLInputElement }) {
-		query = event.currentTarget.value;
-		changed();
-	}
-
 	function toggle(facetId: string, optionId: string, on: boolean) {
 		const current = selected[facetId] ?? [];
 		const next = on ? [...current, optionId] : current.filter((id) => id !== optionId);
@@ -169,7 +163,7 @@ while any option is chosen. Every text is passed in, translated.
 					bind:value={query}
 					{placeholder}
 					aria-label={searchLabel}
-					oninput={onQueryInput}
+					oninput={changed}
 					class="min-w-0 flex-[1_1_6rem]"
 				>
 					{#snippet start()}<MingcuteSearchLine aria-hidden="true" />{/snippet}

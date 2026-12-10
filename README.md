@@ -766,6 +766,24 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.5.0
+
+3.5.1 changes what an app may see or test:
+
+- **`Input` and `Textarea` keep the text typed before the page hydrates**, and their bound
+  `value` takes it, as a plain `<input bind:value>` does: hydration no longer erases it (a value
+  bound to `''`), or leaves the bound value `undefined` while the field shows text. A number typed
+  then into an `Input` of `type` `number` binds in its shortest form (`1.50` binds `'1.5'`).
+- **`NumberInput`, `PinInput`, `Combobox` and `ColorPicker`'s hex field keep the text typed
+  before the page hydrates** too: their machine starts from it, and `value` takes it. A code typed
+  into `PinInput`'s first field is spread over its fields, as if typed into each in turn. A hex
+  typed into `ColorPicker`'s field is committed if the user has left the field, and stays as typed
+  while it still has the focus. A `Combobox` whose `inputValue` the app controls shows the app's
+  text instead. These fields carry a `data-hydration-key`, by which the kit finds them.
+- **An `oninput` given to `Input` or `Textarea` runs once the bound `value` has taken the new
+  text**, as on a plain `<input bind:value>`; it ran before, while `value` still held the previous
+  text.
+
 ## Upgrading from 3.4.0
 
 3.5.0 changes what an app may see or test:

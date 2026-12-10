@@ -2,12 +2,14 @@
  * Browser tests of `NumberInput`, on its docs page: a step button at its bound is dimmed, once
  * (a disabled field is dimmed as a whole, its buttons not again); the label keeps its line height
  * and sits 6 px above the field; the field is drawn with the field recipe, 26, 30 and 40 px high at
- * `sm`, `md` and `lg`; a hint sits under the field, and the two fields with a hint line up.
+ * `sm`, `md` and `lg`; a hint sits under the field, the two fields with a hint line up, and text typed before the page
+ * hydrates survives hydration and reaches the bound value.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
 import { expectFieldRecipe } from '../../../test/field.js';
+import { openDocsPageBeforeHydration } from '../../../test/hydration.js';
 
 test('a step button at its bound is dimmed, and not again in a disabled field', async ({
 	page
@@ -57,4 +59,13 @@ test('a hint sits under the field', async ({ page }) => {
 	const control = await boxOf(field.locator('[data-part=control]'));
 	const hint = await boxOf(field.getByText('From 1 to 50 players.'));
 	expect(hint.y).toBeCloseTo(control.y + control.height + 6, 1);
+});
+
+test('text typed before hydration survives it and reaches the bound value', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'number-input');
+	const field = page.getByRole('spinbutton', { name: 'Players' });
+	await field.fill('12');
+	await hydrate();
+	await expect(field).toHaveValue('12');
+	await expect(page.getByText('Value: 12', { exact: true })).toBeVisible();
 });

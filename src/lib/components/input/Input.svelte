@@ -16,6 +16,7 @@ focus ring round all its parts. A press on the frame, around the text, focuses t
 	import { fieldVariants } from './field-variants.js';
 	import { focusInputOnFramePress } from './frame-press.js';
 	import type { FieldSize } from './sizes.js';
+	import { withoutValue } from './without-value.js';
 
 	let {
 		class: className = '',
@@ -30,7 +31,10 @@ focus ring round all its parts. A press on the frame, around the text, focuses t
 		class?: string;
 		/** The field's height and text size: `md`, or its `InputGroup`'s size inside one. */
 		size?: FieldSize;
-		/** The text (bindable), updated as the user types. */
+		/**
+		 * The text (bindable), updated as the user types, text typed before the page hydrates
+		 * included (a number typed then into a `number` input binds in its shortest form).
+		 */
 		value?: string;
 		/** Marks the value as invalid: a danger border and `aria-invalid`. */
 		invalid?: boolean;
@@ -43,6 +47,23 @@ focus ring round all its parts. A press on the frame, around the text, focuses t
 	} = $props();
 
 	const group = inputGroupContext();
+	// Svelte binds a number or range input's value as a number, `null` when it holds none, while
+	// `value` is the field's text as typed (`1.50` stays `1.50`). So the setter reads the text from
+	// the element, and the getter gives `null` for no text (an empty string would make Svelte clear
+	// a number being typed, such as `1e`) and an empty string while unset (Svelte would otherwise
+	// bind a range's middle position on mount).
+	const numeric = $derived(['number', 'range'].includes(String(rest.type).toLowerCase()));
+	let element: HTMLInputElement | undefined;
+	function boundValue(): string | null | undefined {
+		if (!numeric) return value;
+		if (value === undefined) return '';
+		return value === '' ? null : value;
+	}
+	// The element is known from the first effect on: Svelte reads text typed before hydration
+	// earlier, and gives it as a number, whose shortest form (`1.5`) is bound then.
+	function setBoundValue(next: string | number | null | undefined): void {
+		value = element?.value ?? (next == null ? '' : String(next));
+	}
 	// The danger state follows the input's `aria-invalid`, which an invalid `Field` sets too. In a
 	// group, the group draws the ring round all its parts.
 	const frame = $derived(
@@ -67,11 +88,22 @@ focus ring round all its parts. A press on the frame, around the text, focuses t
 	{@attach (element) => on(element, 'pointerdown', focusInputOnFramePress)}
 >
 	{#if start}{@render start()}{/if}
+	<!-- The element binds its own text, so Svelte keeps what the user typed before hydration (Ark's
+	     part would spread its value instead, which erases it). -->
 	<Field.Input
 		class="min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed"
 		aria-invalid={invalid || undefined}
-		bind:value
 		{...rest}
-	/>
+	>
+		{#snippet asChild(props)}
+			<input
+				{...withoutValue(props())}
+				bind:value={boundValue, setBoundValue}
+				{@attach (node) => {
+					element = node;
+				}}
+			/>
+		{/snippet}
+	</Field.Input>
 	{#if end}{@render end()}{/if}
 </div>

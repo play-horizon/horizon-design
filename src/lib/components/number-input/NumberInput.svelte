@@ -23,6 +23,7 @@ press on the field's frame focuses its text.
 	import { fieldVariants } from '../input/field-variants.js';
 	import { focusInputOnFramePress } from '../input/frame-press.js';
 	import { fieldSizes, type FieldSize } from '../input/sizes.js';
+	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
 	let {
@@ -44,7 +45,7 @@ press on the field's frame focuses its text.
 		label?: string;
 		/** Content under the field, such as a hint. */
 		children?: Snippet;
-		/** The field's text, such as `"5"`. */
+		/** The field's text, such as `"5"`, text typed before the page hydrates included. */
 		value?: string;
 		/** Called on every change of the value, after `value` is updated. */
 		onValueChange?: (details: NumberInputValueChangeDetails) => void;
@@ -67,6 +68,11 @@ press on the field's frame focuses its text.
 	// Each step button is also its tooltip's trigger, so both must know it by the same id.
 	const id = $props.id();
 	const ids = { incrementTrigger: `${id}-increment`, decrementTrigger: `${id}-decrement` };
+	// The text typed into the input before hydration is read once, as the component starts, and
+	// kept: the machine starts from it.
+	const hydrationKey = `${id}-input`;
+	const typed = textsTypedBeforeHydration([hydrationKey]);
+	if (typed) value = typed[0];
 	// Under the touch density the buttons sit side by side and the frame no longer clips them (so
 	// their hit areas reach its edges): the last one rounds its own outer corners.
 	const lastStepRadius: Record<FieldSize, string> = {
@@ -104,6 +110,7 @@ press on the field's frame focuses its text.
 		onpointerdown={focusInputOnFramePress}
 	>
 		<NumberInput.Input
+			data-hydration-key={hydrationKey}
 			aria-roledescription={roleDescription}
 			class={cn(
 				'min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed',
