@@ -766,6 +766,17 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.5.1
+
+3.5.2 changes what an app may see or test:
+
+- **The editor kit's number fields (in `Vector3Input`, `PropertyGrid`, `CurveEditor` and
+  `GradientEditor`) keep the number typed before the page hydrates**, like `NumberInput` since
+  3.5.1: the field writes it with `formatOptions`, as leaving it does, `onValueChange` reports
+  it as the page hydrates, and `onValueCommit` too when the user had already left the field. A
+  field the user focused before the page hydrated keeps reporting what is typed in it next, and
+  commits it when it loses the focus or on Enter.
+
 ## Upgrading from 3.5.0
 
 3.5.1 changes what an app may see or test:

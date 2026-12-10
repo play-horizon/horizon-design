@@ -12,14 +12,22 @@ The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) 
 stays as typed ("1.", "-"); `onValueChange` reports each change that is a number, and
 `onValueCommit` the value once, when the focus leaves or on Enter, only if it changed: a field the
 focus only passes through commits nothing, even when it shows its value rounded. A `mixed` field
-shows no value and `placeholder`, until it is typed in.
+shows no value and `placeholder`, until it is typed in. A number typed before the page hydrates is
+kept, written with `formatOptions` as leaving the field writes it: reported through
+`onValueChange`, and committed too when the focus had already left the field.
 -->
 <script lang="ts">
-	import { NumberInput, type NumberInputValueChangeDetails } from '@ark-ui/svelte/number-input';
+	import {
+		NumberInput,
+		useNumberInput,
+		type NumberInputValueChangeDetails
+	} from '@ark-ui/svelte/number-input';
 	import { useLocaleContext } from '@ark-ui/svelte/locale';
+	import { onMount } from 'svelte';
 	import { cn } from '#lib/utils.js';
 	import { fieldVariants } from '../../components/input/field-variants.js';
 	import { focusInputOnFramePress } from '../../components/input/frame-press.js';
+	import { textsTypedBeforeHydration } from '../../components/input/typed-before-hydration.js';
 
 	let {
 		class: className = '',
@@ -98,20 +106,52 @@ shows no value and `placeholder`, until it is typed in.
 		// Ark brings a value back into its range as the focus leaves, not on Enter.
 		onValueCommit?.(Math.min(Math.max(details.valueAsNumber, min ?? -Infinity), max ?? Infinity));
 	}
+
+	const componentId = $props.id();
+	const hydrationKey = `${componentId}-input`;
+	/** The server-rendered input, when it holds the focus (the user focused it before hydration). */
+	const focusedInput = () => document.querySelector(`[data-hydration-key="${hydrationKey}"]:focus`);
+	const numberInput = useNumberInput(() => ({
+		id: componentId,
+		value: text,
+		step,
+		min,
+		max,
+		formatOptions,
+		disabled,
+		readOnly,
+		allowMouseWheel: false,
+		ids: id ? { input: id } : undefined,
+		onValueChange: change,
+		onValueCommit: commit
+	}));
+
+	/**
+	 * Starts the machine from `text`, typed into the input before hydration, and reports it as
+	 * typing does. Ark writes it back formatted as the page hydrates (a fraction rounded away in a
+	 * field of whole numbers), as leaving the field does: that text is the one reported, and, in a
+	 * field the focus had already left, which would have committed it then, committed now.
+	 */
+	function keepTypedBeforeHydration(text: string) {
+		typed = text;
+		typed = numberInput().value;
+		const details = { value: typed, valueAsNumber: numberInput().valueAsNumber };
+		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber);
+		if (!focusedInput()) commit(details);
+	}
+
+	// Read once, as the component starts.
+	const typedBeforeHydration = textsTypedBeforeHydration([hydrationKey])?.[0];
+	if (typedBeforeHydration !== undefined) keepTypedBeforeHydration(typedBeforeHydration);
+
+	// The machine only steps, reports and commits in a field it saw focused (it listens for
+	// `focusin`), and it starts in its own `onMount`, registered (so run) before this one: an input
+	// the user focused before the page hydrated is handed to it once it has started.
+	onMount(() => focusedInput()?.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
 </script>
 
-<NumberInput.Root
-	value={text}
-	{step}
-	{min}
-	{max}
-	{formatOptions}
-	{disabled}
-	{readOnly}
-	allowMouseWheel={false}
-	ids={id ? { input: id } : undefined}
-	onValueChange={change}
-	onValueCommit={commit}
+<NumberInput.RootProvider
+	value={numberInput}
 	data-slot="number-field"
 	class={cn('min-w-0', className)}
 >
@@ -134,6 +174,7 @@ shows no value and `placeholder`, until it is typed in.
 			</NumberInput.Scrubber>
 		{/if}
 		<NumberInput.Input
+			data-hydration-key={hydrationKey}
 			aria-label={label}
 			placeholder={mixed ? placeholder : undefined}
 			class={cn(
@@ -146,4 +187,4 @@ shows no value and `placeholder`, until it is typed in.
 			<span class="shrink-0 pr-2 pl-1 text-xs text-muted">{unit}</span>
 		{/if}
 	</NumberInput.Control>
-</NumberInput.Root>
+</NumberInput.RootProvider>

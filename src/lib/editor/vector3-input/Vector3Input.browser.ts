@@ -2,7 +2,8 @@
  * Browser tests of `Vector3Input`, on its docs page, in both themes: the three fields share the
  * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
  * field ring on the field holding it; dragging an axis letter sideways scrubs its value and
- * commits it; and the axis letters keep 4.5:1 on the field.
+ * commits it; the axis letters keep 4.5:1 on the field; and a number typed before the page hydrates
+ * survives hydration and reaches the value, and is committed when the field was left before it.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -14,6 +15,7 @@ import {
 	useDensity,
 	type Theme
 } from '../../../test/browser.js';
+import { openDocsPageBeforeHydration } from '../../../test/hydration.js';
 
 for (const theme of ['dark', 'light'] as Theme[]) {
 	test(`the fields share the row, 26 px high, 48 px under the touch density (${theme})`, async ({
@@ -84,4 +86,39 @@ test('dragging an axis letter sideways scrubs its value, then commits it', async
 	await expect(group.getByRole('spinbutton', { name: 'X' })).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(page.locator('[data-slot=vector3-input-committed]')).toHaveText('Committed x: 12.9');
+});
+
+test('a number typed before hydration survives it and reaches the value', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'vector3-input');
+	const x = page
+		.getByRole('group', { name: 'Position' })
+		.first()
+		.getByRole('spinbutton', { name: 'X' });
+	await x.fill('7.5');
+	await hydrate();
+	await expect(x).toHaveValue('7.5');
+	await expect(page.locator('[data-slot=vector3-input-value]')).toHaveText('7.5, 0, -3.25');
+	// The field still holds the focus: what is typed next is reported, and leaving it commits.
+	await expect(x).toBeFocused();
+	await page.keyboard.type('5');
+	await expect(page.locator('[data-slot=vector3-input-value]')).toHaveText('7.55, 0, -3.25');
+	await page.keyboard.press('Tab');
+	await expect(page.locator('[data-slot=vector3-input-committed]')).toHaveText('Committed x: 7.55');
+});
+
+test('a number typed before hydration in a field left since is committed', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'vector3-input');
+	const x = page
+		.getByRole('group', { name: 'Position' })
+		.first()
+		.getByRole('spinbutton', { name: 'X' });
+	await x.fill('7.12345');
+	await page.keyboard.press('Tab');
+	await hydrate();
+	// Formatted with at most 3 fraction digits, as leaving the field after hydration does.
+	await expect(x).toHaveValue('7.123');
+	await expect(page.locator('[data-slot=vector3-input-value]')).toHaveText('7.123, 0, -3.25');
+	await expect(page.locator('[data-slot=vector3-input-committed]')).toHaveText(
+		'Committed x: 7.123'
+	);
 });
