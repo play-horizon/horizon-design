@@ -117,7 +117,7 @@ with the keyboard, with one.
 		<Select.Positioner>
 			<Select.Content
 				class={cn(
-					'z-50 max-h-(--available-height) max-w-[min(var(--available-width),28rem)] min-w-(--reference-width) origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+					'z-80 max-h-(--available-height) max-w-[min(var(--available-width),28rem)] min-w-(--reference-width) origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					contentClass
 				)}
 				data-slot="select-content"

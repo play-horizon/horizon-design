@@ -119,7 +119,7 @@ else its content (never the close button). `open` binds whether it is open; with
 		<Popover.Positioner>
 			<Popover.Content
 				class={cn(
-					'relative z-50 w-72 origin-(--transform-origin) overflow-hidden rounded-lg border border-border-strong text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+					'relative z-80 w-72 origin-(--transform-origin) overflow-hidden rounded-lg border border-border-strong text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					frosted ? 'frosted' : 'bg-raised',
 					contentClass
 				)}
