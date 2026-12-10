@@ -172,7 +172,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	<Portal>
 		<Combobox.Positioner>
 			<Combobox.Content
-				class="z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
+				class="z-80 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
 				data-slot="combobox-content"
 			>
 				<Combobox.Empty class="px-2.5 py-4 text-center text-sm text-muted">

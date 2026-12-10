@@ -225,7 +225,7 @@ the thumbs and the swatches.
 		<ColorPicker.Positioner>
 			<ColorPicker.Content
 				aria-label={labels.trigger}
-				class="z-50 flex w-64 flex-col gap-3 rounded-xl border border-border bg-raised p-4 shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:gap-4.5"
+				class="z-80 flex w-64 flex-col gap-3 rounded-xl border border-border bg-raised p-4 shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:gap-4.5"
 				data-slot="color-picker-content"
 			>
 				<ColorPicker.Context>

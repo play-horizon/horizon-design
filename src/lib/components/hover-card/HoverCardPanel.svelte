@@ -28,7 +28,7 @@ translucent surface.
 	<HoverCard.Positioner>
 		<HoverCard.Content
 			class={cn(
-				'z-50 w-72 origin-(--transform-origin) rounded-lg border border-border-strong px-3 py-2.5 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+				'z-80 w-72 origin-(--transform-origin) rounded-lg border border-border-strong px-3 py-2.5 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 				frosted ? 'frosted' : 'bg-raised',
 				className
 			)}

@@ -766,6 +766,14 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.5.2
+
+3.5.3 changes one stacking layer: the floating content of `Select`, `Combobox`, `Popover`,
+`ColorPicker`, `DatePicker` and `HoverCardPanel` stacks at z-index 80, above the panels of
+`Sheet`, `Dialog`, `AlertDialog`, `Drawer` and `CommandPalette` (60 and 70) and below `Tour`
+(90), so it shows above a panel it is opened from (it stacked at 50, under them). An app that
+placed its own layer between 50 and 80 to sit above these floating elements moves it above 80.
+
 ## Upgrading from 3.5.1
 
 3.5.2 changes what an app may see or test:
