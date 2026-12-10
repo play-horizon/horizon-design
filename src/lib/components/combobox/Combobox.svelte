@@ -15,7 +15,7 @@ leaves, and zooms in from the field. In the list, the chosen options are tinted 
 check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
 -->
 <script lang="ts">
-	import { untrack, type ComponentProps } from 'svelte';
+	import { onMount, untrack, type ComponentProps } from 'svelte';
 	import {
 		Combobox,
 		createListCollection,
@@ -29,6 +29,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	import MingcuteCheckLine from '~icons/mingcute/check-line';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
+	import { handFocusToMachine } from '../input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
 	import { optionStateClasses } from '../listbox/option-classes.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
@@ -117,6 +118,8 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	const typed = untrack(() =>
 		rest.inputValue === undefined ? textsTypedBeforeHydration([hydrationKey])?.[0] : undefined
 	);
+	// A field the user focused before hydration is handed to the machine once it has started.
+	onMount(() => handFocusToMachine([hydrationKey]));
 
 	const filters = useFilter({ sensitivity: 'base' });
 	let query = $state(typed ?? '');

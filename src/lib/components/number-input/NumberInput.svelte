@@ -11,7 +11,7 @@ field is at least 10 rem wide, which leaves the text box at least 48 px wide; at
 press on the field's frame focuses its text.
 -->
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import { onMount, type ComponentProps, type Snippet } from 'svelte';
 	import {
 		NumberInput,
 		type NumberInputRootProps,
@@ -23,6 +23,7 @@ press on the field's frame focuses its text.
 	import { fieldVariants } from '../input/field-variants.js';
 	import { focusInputOnFramePress } from '../input/frame-press.js';
 	import { fieldSizes, type FieldSize } from '../input/sizes.js';
+	import { handFocusToMachine } from '../input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
@@ -73,6 +74,8 @@ press on the field's frame focuses its text.
 	const hydrationKey = `${id}-input`;
 	const typed = textsTypedBeforeHydration([hydrationKey]);
 	if (typed) value = typed[0];
+	// A field the user focused before hydration is handed to the machine once it has started.
+	onMount(() => handFocusToMachine([hydrationKey]));
 	// Under the touch density the buttons sit side by side and the frame no longer clips them (so
 	// their hit areas reach its edges): the last one rounds its own outer corners.
 	const lastStepRadius: Record<FieldSize, string> = {

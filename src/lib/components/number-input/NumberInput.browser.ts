@@ -69,3 +69,13 @@ test('text typed before hydration survives it and reaches the bound value', asyn
 	await expect(field).toHaveValue('12');
 	await expect(page.getByText('Value: 12', { exact: true })).toBeVisible();
 });
+
+test('a field focused before hydration takes what is typed after it', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'number-input');
+	const field = page.getByRole('spinbutton', { name: 'Players' });
+	await field.focus();
+	await hydrate();
+	await page.keyboard.press('ControlOrMeta+A');
+	await page.keyboard.type('12');
+	await expect(page.getByText('Value: 12', { exact: true })).toBeVisible();
+});

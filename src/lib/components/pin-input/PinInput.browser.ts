@@ -50,3 +50,25 @@ test('a code typed before hydration is spread over the fields and bound', async 
 	}
 	await expect(page.getByText('Value: 1234', { exact: true })).toBeVisible();
 });
+
+test('a field focused before hydration takes what is typed after it', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'pin-input');
+	const digit = (index: number) => page.getByRole('textbox', { name: `Digit ${index} of 6` });
+	await digit(1).focus();
+	await hydrate();
+	await page.keyboard.type('1234');
+	for (const [index, character] of ['1', '2', '3', '4', '', ''].entries()) {
+		await expect(digit(index + 1)).toHaveValue(character);
+	}
+	await expect(page.getByText('Value: 1234', { exact: true })).toBeVisible();
+});
+
+test('a code typed before hydration goes on after it', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'pin-input');
+	const digit = (index: number) => page.getByRole('textbox', { name: `Digit ${index} of 6` });
+	await digit(1).pressSequentially('12');
+	await hydrate();
+	await expect(digit(3)).toBeFocused();
+	await page.keyboard.type('34');
+	await expect(page.getByText('Value: 1234', { exact: true })).toBeVisible();
+});

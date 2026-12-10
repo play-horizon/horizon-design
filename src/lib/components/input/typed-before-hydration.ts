@@ -1,6 +1,7 @@
 /**
  * `textsTypedBeforeHydration`, used by the kit's fields whose text an Ark machine owns
- * (`NumberInput`, `PinInput`, `Combobox`, `ColorPicker`'s hex field). On a server-rendered page, the
+ * (`NumberInput`, `PinInput`, `Combobox`, `ColorPicker`'s hex field, the editor kit's number
+ * field). On a server-rendered page, the
  * user can type into a field before the page's scripts have hydrated it; hydration then writes the
  * machine's value into the field, which erases the text. While a component's script starts during
  * hydration, its server-rendered fields are already in the document, so it reads what was typed
