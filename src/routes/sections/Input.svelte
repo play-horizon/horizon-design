@@ -2,7 +2,8 @@
 @component
 Docs: Input. A playground over its text, type, size and states and what sits at its start and
 end, then every size, the disabled, read-only and invalid states, start and end content (an icon,
-a key, a clear button), and inside a `Field`.
+a key, a clear button), inside a `Field`, and a bound value that starts empty and one that
+starts unset.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -20,6 +21,8 @@ a key, a clear button), and inside a `Field`.
 
 	let search = $state('Neon');
 	let filter = $state('tree');
+	let displayName = $state('');
+	let status: string | undefined = $state();
 </script>
 
 {#snippet searchIcon()}<MingcuteSearchLine aria-hidden="true" />{/snippet}
@@ -98,6 +101,19 @@ a key, a clear button), and inside a `Field`.
 				</Field>
 				<Field invalid label="Email" errorText="Enter a valid email address.">
 					<Input type="email" value="nova@" />
+				</Field>
+			</div>
+		</Card>
+		<Card title="Bound value" description="value binds the text, which can start empty or unset.">
+			<div class="grid gap-3">
+				<Field label="Display name" helperText="{displayName.length} characters">
+					<Input bind:value={displayName} placeholder="nova_7" />
+				</Field>
+				<Field
+					label="Status"
+					helperText={status === undefined ? 'Not set' : `${status.length} characters`}
+				>
+					<Input bind:value={status} placeholder="Building a racing game" />
 				</Field>
 			</div>
 		</Card>
