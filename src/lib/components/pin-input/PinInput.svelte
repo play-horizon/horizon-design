@@ -7,7 +7,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 `invalid` turns the fields' borders danger.
 -->
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import {
 		PinInput,
 		type PinInputRootProps,
@@ -15,6 +15,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	} from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
 	import { fieldVariants } from '../input/field-variants.js';
+	import { handFocusToMachine } from '../input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
 
 	type Type = NonNullable<PinInputRootProps['type']>;
@@ -64,6 +65,15 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	const hydrationKey = (index: number) => `${id}-input-${index}`;
 	const typed = untrack(codeTypedBeforeHydration);
 	if (typed) value = typed;
+	// A field the user focused before hydration is handed to the machine once it has started. A code
+	// typed then went into the first field, which keeps the focus: the focus moves on to the field
+	// after the code, where typing goes on.
+	onMount(() => {
+		// Counted as Ark counts the filled fields, which bound the field it takes a focus on.
+		const filled = typed?.filter((character) => character.trim() !== '').length;
+		const next = filled === undefined ? undefined : hydrationKey(Math.min(filled, count - 1));
+		handFocusToMachine(indexes.map(hydrationKey), next);
+	});
 
 	/**
 	 * The code typed before hydration, one character per field. Without the script, the whole code

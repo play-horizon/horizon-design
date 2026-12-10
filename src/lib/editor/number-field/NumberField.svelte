@@ -27,6 +27,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	import { cn } from '#lib/utils.js';
 	import { fieldVariants } from '../../components/input/field-variants.js';
 	import { focusInputOnFramePress } from '../../components/input/frame-press.js';
+	import { handFocusToMachine } from '../../components/input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../../components/input/typed-before-hydration.js';
 
 	let {
@@ -144,10 +145,9 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	const typedBeforeHydration = textsTypedBeforeHydration([hydrationKey])?.[0];
 	if (typedBeforeHydration !== undefined) keepTypedBeforeHydration(typedBeforeHydration);
 
-	// The machine only steps, reports and commits in a field it saw focused (it listens for
-	// `focusin`), and it starts in its own `onMount`, registered (so run) before this one: an input
-	// the user focused before the page hydrated is handed to it once it has started.
-	onMount(() => focusedInput()?.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+	// A field the user focused before hydration is handed to the machine once it has started (in
+	// `useNumberInput`'s own `onMount`, registered first).
+	onMount(() => handFocusToMachine([hydrationKey]));
 </script>
 
 <NumberInput.RootProvider

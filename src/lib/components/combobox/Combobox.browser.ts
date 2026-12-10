@@ -130,3 +130,14 @@ test('text typed before hydration survives it and filters the options', async ({
 		page.locator('[data-slot=combobox-content][data-state=open]').getByRole('option')
 	).toHaveText(['Svelte']);
 });
+
+test('a field focused before hydration filters the options as it is typed in', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'combobox');
+	const field = page.getByRole('combobox', { name: 'One framework' });
+	await field.focus();
+	await hydrate();
+	await page.keyboard.type('sve');
+	await expect(
+		page.locator('[data-slot=combobox-content][data-state=open]').getByRole('option')
+	).toHaveText(['Svelte']);
+});

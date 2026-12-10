@@ -776,6 +776,11 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   it as the page hydrates, and `onValueCommit` too when the user had already left the field. A
   field the user focused before the page hydrated keeps reporting what is typed in it next, and
   commits it when it loses the focus or on Enter.
+- **`NumberInput`, `PinInput` and `Combobox` take what is typed into a field the user focused
+  before the page hydrated**: `value` follows it, a `PinInput` moves on to its next field (after
+  a code typed before the page hydrated, the focus moves on to the field after it), and a
+  `Combobox` filters and opens its options. Their machine ignored it until the field was focused
+  again.
 
 ## Upgrading from 3.5.0
 
