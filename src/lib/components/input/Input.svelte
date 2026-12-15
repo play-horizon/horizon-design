@@ -91,7 +91,7 @@ focus ring round all its parts. A press on the frame, around the text, focuses t
 	<!-- The element binds its own text, so Svelte keeps what the user typed before hydration (Ark's
 	     part would spread its value instead, which erases it). -->
 	<Field.Input
-		class="min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed"
+		class="min-w-0 flex-1 self-stretch bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:cursor-pointer disabled:[&::-webkit-search-cancel-button]:cursor-not-allowed"
 		aria-invalid={invalid || undefined}
 		{...rest}
 	>
