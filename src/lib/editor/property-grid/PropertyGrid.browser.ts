@@ -13,7 +13,7 @@ import {
 	focusRingOf,
 	openDocsPage,
 	pointTo,
-	useDensity,
+	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
 
@@ -42,7 +42,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		for (const line of await lines.all()) {
 			expect((await boxOf(line)).height).toBeGreaterThanOrEqual(26);
 		}
-		await useDensity(page, 'touch');
+		await useTouchDensity(page);
 		for (const line of await lines.all()) {
 			expect((await boxOf(line)).height).toBeGreaterThanOrEqual(48);
 		}

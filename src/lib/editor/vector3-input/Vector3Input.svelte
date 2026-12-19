@@ -13,7 +13,7 @@ change once, when the field loses the focus or on Enter, for an edit that goes i
 axis whose text isn't a number yet ("-", "") changes nothing. `labels` names each field and its
 letter (`x`, `y`, `z`), and `label`, when given, names the group. An axis in `mixed` (several
 objects with different values) shows no value and `mixedText` as its placeholder, until it is
-typed in. Under the touch densities, each field is 48 px high.
+typed in. Under the touch density, each field is 48 px high.
 -->
 <script module lang="ts">
 	/** A 3D vector. */

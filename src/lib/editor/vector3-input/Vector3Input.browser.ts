@@ -12,7 +12,7 @@ import {
 	contrastOf,
 	focusRingOf,
 	openDocsPage,
-	useDensity,
+	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
 import { openDocsPageBeforeHydration } from '../../../test/hydration.js';
@@ -34,7 +34,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		// Side by side, 4 px apart, filling the row.
 		expect(boxes[1].x - (boxes[0].x + boxes[0].width)).toBe(4);
 		expect(boxes[2].x + boxes[2].width).toBeCloseTo(row.x + row.width, 0);
-		await useDensity(page, 'touch');
+		await useTouchDensity(page);
 		for (const frame of await frames.all()) expect((await boxOf(frame)).height).toBe(48);
 	});
 

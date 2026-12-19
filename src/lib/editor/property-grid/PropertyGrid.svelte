@@ -31,7 +31,7 @@ holds the keyboard's focus. Each row is a group named by its label and described
 `mixed` says which values differ between the objects edited together: a number, a text and a
 select show `labels.mixed` as their placeholder, a checkbox a dash, and other editors show the
 first object's value with `labels.mixed` beside the label; a mixed list hides its elements, and
-the fields of a mixed enum's or optional's value aren't shown. Under the touch densities, every
+the fields of a mixed enum's or optional's value aren't shown. Under the touch density, every
 control is a 48 px target and every row at least 48 px high.
 -->
 <script lang="ts">

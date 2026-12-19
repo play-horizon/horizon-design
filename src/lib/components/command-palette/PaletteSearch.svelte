@@ -51,7 +51,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	let chosen = $state<string | null>(null);
 	let list = $state<VirtualList<Command>>();
 	let searchElement = $state<HTMLElement>();
-	// Under a density, a row is at least a touch target tall.
+	// Under the touch density, a row is at least a touch target tall.
 	const rowHeight = $derived(
 		Math.max(ROW_HEIGHT, (searchElement && touchTargetPixels(searchElement)) ?? 0)
 	);

@@ -17,7 +17,7 @@ ended, a stop added or removed, a point typed in), for an edit that goes into a 
 or a key that moves nothing, and a colour change that ends where it started, commit nothing.
 Disabled, nothing changes the gradient. `minStops` (1) and `maxStops` bound how many stops there
 are. `labels` names the gradient, each stop, the
-point field and the buttons, and holds the colour picker's names. Under the touch densities, each
+point field and the buttons, and holds the colour picker's names. Under the touch density, each
 stop and button is a 48 px target.
 -->
 <script lang="ts">

@@ -7,10 +7,10 @@ sunken track, the look of every segmented track of the kit; for one choice among
 it if given; an `iconOnly` item shows its icon alone, with `label` as its tooltip and its accessible
 name. A row is as high as an `md` control (30 px), rounded as a `Button` of that size, and a raised
 item inside it follows the same curve; a column's items are as high as a row's outside the touch
-densities. An item turned off (its own `disabled`, or the group's) is dimmed and refuses presses but
+density. An item turned off (its own `disabled`, or the group's) is dimmed and refuses presses but
 stays focusable, the arrow keys reaching it, so its tooltip still names it. The arrow keys Left and
 Right move along the row; `orientation="vertical"` stacks the items in a column, which Up and Down
-move along (under the touch densities, each item is then a touch target high, so their targets don't
+move along (under the touch density, each item is then a touch target high, so their targets don't
 overlap).
 -->
 <script lang="ts">

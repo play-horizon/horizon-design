@@ -16,7 +16,7 @@ them.
 | `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                                                                                                                                                                                                                       |
 | `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `PropertyGrid` (with its metadata types), `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `Vector3Input`, `GradientEditor`, `CurveEditor`, `ConsolePanel`, `Timeline`, `AssetPreview` (with its renderer's types), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`, `createBlocklyTheme` and `blockHues`. |
 | `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                                                                                                                                                                                                                            |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch densities, page motion.                                                                                                                                                                                                                                                                                                                                               |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                                                                                                                                                                                                                                                 |
 | `horizon-design/xyflow.css`         | The theme of xyflow's Svelte Flow, for a node graph (see [Code, graph and block editors](#code-graph-and-block-editors)).                                                                                                                                                                                                                                                                                                                             |
 
 ## Setup
@@ -108,12 +108,11 @@ the same, and never write a colour literal.
   [Fonts](#fonts)) and Lilex for code.
 - **Radius:** `rounded-xs` 2 px, `sm` 4 px, `md` 6 px, `lg` 10 px, `xl` 14 px.
 - **Control heights:** `h-control-xs` 22 px, `sm` 26 px, `md` 30 px, `lg` 40 px; a navigation
-  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-densities)
-  they are 32, 48, 48 and 56 px, and 48 px; under the tv density, their text's line height and a
-  tight padding, at least those heights in px. `touch-target` (`--spacing-touch-target`) is the
-  side of a touch target: 3 rem, 48 px under the tv density.
-- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each (4 and 3 px under the
-  tv density), and the focus lift's `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
+  entry, which isn't a control, is `h-nav-item`, 34 px. Under the [touch density](#touch-density)
+  they are 32, 48, 48 and 56 px, and 48 px. `touch-target` (`--spacing-touch-target`) is the side
+  of a touch target: 3 rem.
+- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
+  `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
   edge on raised surfaces; each theme has its own.
 - **Motion:** `ease-standard`, `ease-emphasized`; `--duration-fast` (0.15 s), `--duration-base`
@@ -223,19 +222,14 @@ row it renders itself) draw exactly the kit's rings instead of copying them:
 The width and the offset are tokens, `--focus-ring-width` and `--focus-ring-offset`, 2 px each by
 default, used by every kind, by the rings the components draw themselves (a checkbox's, a
 segment's, a star's, a link box's, a highlighted option's) and by the browser's outline on any
-other focused element. They are in px, so a raised root font size leaves them as they are. The
-[tv density](#touch-densities) raises them itself, to a 4 px ring 3 px out: twice the width, still
-a ring rather than a fill around a small control, seen from three metres, with the offset grown by
-half so the band of the page between the box and the ring stays visible. An app sets its own
-values where it needs them, in both themes alike, on `:root` and on the elements that carry the
-tv density, after the stylesheet so they win:
+other focused element. They are in px, so a raised root font size leaves them as they are: an app
+raises them where it needs a ring seen from further away, in both themes alike:
 
 ```css
-@media (width >= 160rem) {
-	:root,
-	[data-density='tv'] {
-		--focus-ring-width: 5px;
-		--focus-ring-offset: 4px;
+@media (width >= 120rem) {
+	:root {
+		--focus-ring-width: 4px;
+		--focus-ring-offset: 3px;
 	}
 }
 ```
@@ -250,7 +244,7 @@ the kit sets no `scale` on focus, so a component's own (a swatch's zoom under th
 A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
 colour) shows under the keyboard's focus too.
 
-## Touch densities
+## Touch density
 
 `data-density="touch"` on `<html>`, or on any element for its subtree, makes every interactive
 element of the general kit, and of the editor kit's fields and panels (`AssetPreview`,
@@ -278,42 +272,20 @@ it, nothing changes.
   (three 48 px targets side by side can't fit in its usual width). A press on an `Input`'s or a
   `NumberInput`'s frame, around the text, focuses the text, at any density.
 
-`data-density="tv"` is the touch density for a screen read from afar, whose app raises the root
-font size ([Scaling for TV](#scaling-for-tv)). Everything above holds, with four differences:
-
-- Its targets are 48 CSS px whatever the root font size, where the touch density's 3 rem grow with
-  it (96 px at a 32 px root font size).
-- A control's height is the line height of the text it holds and a tight padding, in rem, so it
-  grows with its text, but never below the touch density's height in px: `xs`
-  max(1.25 rem, 32 px), `sm` max(1.5 rem, 48 px), `md` max(1.625 rem, 48 px), `lg`
-  max(2 rem, 56 px), a navigation entry max(1.75 rem, 48 px). At a 32 px root font size a `md`
-  button is 52 px high for its 25 px text, where the touch density makes it 96 px.
-- Every focus ring is thicker: the [ring tokens](#focus-rings) are a 4 px ring 3 px out, where
-  they are 2 px and 2 px.
-- The controls drawn to sizes in pixels grow with the root font size too: `Switch`'s track, thumb
-  and icons are in 16ths of a rem (the `--control-pixel` length, a CSS pixel at the other
-  densities), and `ThemeSwitch`'s buttons are as high as a control, `sm` max(1.5 rem, 48 px) and
-  `md` max(1.625 rem, 48 px), with their icons in rem. At a 32 px root font size a `lg` switch's
-  track is 72 × 40 px (36 × 20 px at the other densities), and a `md` theme switch's buttons are
-  52 px.
-
-The density is a CSS switch: set it once, from where the app learns the input in use and the
-screen, such as media queries:
+The density is a CSS switch: set it once, from where the app learns the input in use, such as
+media queries:
 
 ```ts
-const tv = matchMedia('(width >= 120rem)');
-const coarse = matchMedia('(pointer: coarse)');
+const coarse = matchMedia('(pointer: coarse), (width >= 120rem)');
 const apply = () => {
-	const density = tv.matches ? 'tv' : coarse.matches ? 'touch' : null;
-	if (density) document.documentElement.dataset.density = density;
+	if (coarse.matches) document.documentElement.dataset.density = 'touch';
 	else delete document.documentElement.dataset.density;
 };
 apply();
-tv.addEventListener('change', apply);
 coarse.addEventListener('change', apply);
 ```
 
-A density on one element applies to that element too, so a single control can take it, such as a
+The density on one element applies to that element too, so a single control can take it, such as a
 `Switch` shown alone where the rest of the page keeps the default density:
 `<Switch data-density="touch" aria-label="Sound" />`. Every component that passes its other
 attributes to its root takes it this way (`Switch`, `Checkbox`, `RadioGroup`, `ThemeSwitch`,
@@ -321,13 +293,13 @@ attributes to its root takes it this way (`Switch`, `Checkbox`, `RadioGroup`, `T
 
 An app's own elements follow it with three tools of the stylesheet:
 
-- **`hit-area`**, a class: under either density it centres an empty `::before` of at least a
+- **`hit-area`**, a class: under the touch density it centres an empty `::before` of at least a
   touch target each way on the element, which the pointer hits as the element, and makes the
   element `relative` unless it is already positioned. It can't go on an element that clips its
   overflow (`overflow-hidden`, `truncate`; put those on a child) or uses its own `::before`.
-- **`touch:`**, a Tailwind variant for an element under either density.
+- **`touch:`**, a Tailwind variant for an element under the touch density.
 - **`touch-target`**, the side of a touch target as a spacing value (`--spacing-touch-target`:
-  3 rem, 48 px under the tv density): `touch:min-h-touch-target`.
+  3 rem): `touch:min-h-touch-target`.
 
 A hit area reaches past the element's box, up to 8 px each way for a 32 px control and 16 px for
 a 16 px one, and the later of two overlapping hit areas wins a press: give small controls that room
@@ -348,10 +320,7 @@ every component's classes for a hover-only reveal.
 
 Raising the root font size is the supported way to make the whole kit larger, such as for a TV
 read from three metres: every size of the theme is in `rem`, so text, spacing, radii, control
-heights, icons drawn at a Tailwind size (`size-4`) and the touch density's targets follow it. With
-the [tv density](#touch-densities), the targets stay 48 px and each control is as high as its text
-needs, so a larger root font size doesn't leave empty space above and below a button's label, and
-every focus ring is 4 px wide, 3 px out, where the remote's focus must be seen from the sofa.
+heights, icons drawn at a Tailwind size (`size-4`) and the touch density's targets follow it.
 
 ```css
 @media (width >= 120rem) {
@@ -363,14 +332,13 @@ every focus ring is 4 px wide, 3 px out, where the remote's focus must be seen f
 
 What doesn't follow it, being in px:
 
-- Borders and hairlines (1 px), the focus rings' width and offset (the tv density raises them to
-  4 and 3 px; set the [ring tokens](#focus-rings) yourself for other values) and the elevation
-  shadows.
+- Borders and hairlines (1 px), the focus rings' width and offset (raise the [ring
+  tokens](#focus-rings) yourself) and the elevation shadows.
 - The rows of `VirtualList`, `VirtualTree`, `CommandPalette`, `ConsolePanel` and `Timeline`
   (`itemHeight`, in px, as a virtual list places rows by it; under the touch density they are at
-  least 3 rem, under the tv density 48 px), and `VirtualTree`'s indent.
+  least 3 rem), and `VirtualTree`'s indent.
 - The lines `CurveEditor` draws on its canvas.
-- Sizes given as numbers of pixels: `Switch`'s track, thumb and icons (but under the tv density),
+- Sizes given as numbers of pixels: `Switch`'s track, thumb and icons,
   `Checkbox`'s check, `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and
   thickness.
 - `ImageCropper`'s handles.
@@ -838,7 +806,7 @@ placed its own layer between 50 and 80 to sit above these floating elements move
   which the element then gets: the element keeps its own id, or has none, where it got one of the
   kit's whatever `ids.trigger` said.
 - **Under the tv density**, `Switch`'s track, thumb and icons, and `ThemeSwitch`'s buttons, grow
-  with the root font size ([Touch densities](#touch-densities)). At the browser's 16 px root font
+  with the root font size ([Touch densities](#touch-density)). At the browser's 16 px root font
   size they keep their sizes.
 
 It also adds `HoverCard`'s `focusOpenDelay`, `HoverCardGroup` with its `HoverCardTrigger`s (one
@@ -880,7 +848,7 @@ the tv density).
   same: Ark read it while the kit drew only a column (an accordion) or a row (steps).
 
 It also adds `ThemeSwitch`'s other attributes (such as a `data-density` of its own), the tv
-density (`data-density="tv"`, see [Touch densities](#touch-densities)), whose focus rings are 4 px
+density (`data-density="tv"`, see [Touch densities](#touch-density)), whose focus rings are 4 px
 wide and 3 px out, the `touch-target` spacing value, and `HoverCard`'s `asTrigger`, for an element
 of the app's own as its trigger. The components' touch layouts read `--spacing-touch-target` where
 they had `3rem` (`touch:min-h-touch-target` where they had `touch:min-h-12`), with the same value

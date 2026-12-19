@@ -63,13 +63,12 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
   with its required `triggerLabel`) and renders it with `OverlayTrigger`; its close button is an
   `IconButton` of size `sm` given to the Ark part through `asChild`, and one that `showClose` can
   hide takes `OverlayClose` (`closeLabel`, required unless `showClose={false}`).
-- Under the touch densities (`data-density="touch"` and `"tv"`), every interactive part is a
-  target of at least 48 × 48 px: take the control heights (`h-control-*`), give a smaller part the
-  `hit-area` class (and room from its neighbours), or a touch layout with the `touch:` variant,
-  sized by the `touch-target` spacing value (`touch:min-h-touch-target`), never `3rem`, which the
-  tv density doesn't use; `src/lib/styles/density.browser.ts` measures every docs page and
-  overlay of the general kit, and the pages of the editor kit's fields and panels it lists, under
-  both. A ring of the component's own reads the ring tokens
+- Under the touch density (`data-density="touch"`), every interactive part is a target of at least
+  48 × 48 px: take the control heights (`h-control-*`), give a smaller part the `hit-area` class
+  (and room from its neighbours), or a touch layout with the `touch:` variant, sized by the
+  `touch-target` spacing value (`touch:min-h-touch-target`); `src/lib/styles/density.browser.ts`
+  measures every docs page and overlay of the general kit, and the pages of the editor kit's
+  fields and panels it lists. A ring of the component's own reads the ring tokens
   (`--focus-ring-width`, `--focus-ring-offset`) as `focusRing`'s do, and nothing shows on hover
   alone: what a hover reveals, keyboard focus reveals too (`src/lib/focus/hover-only.test.ts`
   checks the classes).

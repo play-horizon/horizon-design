@@ -20,7 +20,7 @@ typed in), for an edit that goes into a history; a press that moves nothing comm
 Disabled, nothing changes the curve. `minPoints` (1) and `maxPoints` bound how many points there
 are. Each handle is a 2D slider, named by `labels.point`, announced by `labels.pointValue` with
 `labels.pointRoleDescription` as its role. The plot is a canvas, drawn in the theme's tokens and
-drawn again when the theme changes. Under the touch densities, each handle and button is a 48 px
+drawn again when the theme changes. Under the touch density, each handle and button is a 48 px
 target.
 -->
 <script lang="ts">
@@ -281,7 +281,7 @@ target.
 		class="relative h-32 rounded-md border border-border bg-sunken"
 		data-slot="curve-editor-plot"
 	>
-		<!-- The plot's inner area, inset so the handles at its edges, and under the touch densities
+		<!-- The plot's inner area, inset so the handles at its edges, and under the touch density
 		     their hit areas, stay inside the frame. -->
 		<div class="absolute inset-2 touch:inset-6" {@attach plotArea}>
 			<canvas

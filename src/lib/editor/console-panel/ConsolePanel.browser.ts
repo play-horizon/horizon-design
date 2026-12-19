@@ -12,7 +12,7 @@ import {
 	contrastOf,
 	focusRingOf,
 	openDocsPage,
-	useDensity,
+	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
 
@@ -34,7 +34,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		await openDocsPage(page, 'console-panel', theme);
 		const row = list(page).getByRole('option').last();
 		expect((await boxOf(row)).height).toBe(24);
-		await useDensity(page, 'touch');
+		await useTouchDensity(page);
 		await expect
 			.poll(async () => (await boxOf(list(page).getByRole('option').last())).height)
 			.toBe(48);
