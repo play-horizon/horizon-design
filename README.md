@@ -1,5 +1,14 @@
 # horizon-design
 
+<div align="center">
+	<a href="https://www.npmjs.com/package/horizon-design">
+		<img src="https://img.shields.io/npm/v/horizon-design.svg" alt="npm version" />
+	</a>
+	<a href="https://www.npmjs.com/package/horizon-design">
+		<img src="https://img.shields.io/npm/l/horizon-design.svg" alt="npm license" />
+	</a>
+</div>
+
 Horizon's design system and Svelte 5 component library: one OKLCH palette and its tokens, the
 theme and page-motion helpers, and the components of apps, websites and a game editor's window,
 built on [Ark UI](https://ark-ui.com) for behaviour and accessibility and
