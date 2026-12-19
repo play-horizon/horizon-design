@@ -15,7 +15,7 @@ Previews an asset in a framed box (16:9 unless `class` sizes it otherwise), by `
 
 A skeleton shows while a picture or a model loads, and `labels.failed` if the asset can't be
 shown. A new `source` starts over.
-Under the touch densities, the buttons are 48 px targets.
+Under the touch density, the buttons are 48 px targets.
 -->
 <script module lang="ts">
 	import type { TurntableRenderer } from './turntable';

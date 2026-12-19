@@ -12,7 +12,7 @@ import {
 	contrastOf,
 	focusRingOf,
 	openDocsPage,
-	useDensity,
+	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
 
@@ -24,7 +24,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 	test(`rows are 44 px, 48 px under the touch density (${theme})`, async ({ page }) => {
 		await openDocsPage(page, 'timeline', theme);
 		expect((await boxOf(list(page).getByRole('option').first())).height).toBe(44);
-		await useDensity(page, 'touch');
+		await useTouchDensity(page);
 		await expect
 			.poll(async () => (await boxOf(list(page).getByRole('option').first())).height)
 			.toBe(48);

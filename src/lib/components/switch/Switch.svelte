@@ -5,15 +5,14 @@ An on/off switch with its label (Ark Switch); `checked` binds its state. Its nam
 shown alone. Under the pointer, a 2 px rim in the stronger border colour (`border-strong`) rings
 the track.
 Ark's `invalid` turns the track's edge danger (and the checked track). The track is centred on the
-label's first line, so a label that wraps keeps it at its top. Its lengths are in CSS pixels, and
-in 16ths of a rem under the tv density (`--control-pixel`), where it grows with the root font size.
+label's first line, so a label that wraps keeps it at its top.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Switch } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
 
-	/** A size's track, in pixels (`--control-pixel`s), and its label's text size. */
+	/** A size's track, in pixels, and its label's text size. */
 	type SizeConfig = { width: number; height: number; label: string };
 
 	const sizes: Record<'sm' | 'md' | 'lg' | 'xl', SizeConfig> = {
@@ -25,11 +24,6 @@ in 16ths of a rem under the tv density (`--control-pixel`), where it grows with 
 
 	/** The track's border, in pixels: the gap around the thumb. */
 	const inset = 2;
-
-	/** `pixels` CSS pixels, or 16ths of a rem under the tv density: the density's `--control-pixel`. */
-	function length(pixels: number): string {
-		return `calc(${pixels} * var(--control-pixel))`;
-	}
 
 	/** The switch's name: its visible label, or an `aria-label` for a switch shown alone. */
 	type Name =
@@ -91,16 +85,6 @@ in 16ths of a rem under the tv density (`--control-pixel`), where it grows with 
 	const thumb = $derived(sizing.height - 2 * inset);
 	const travel = $derived(sizing.width - sizing.height);
 	const icon = $derived(Math.round(thumb * 0.6));
-	const trackStyle = $derived(
-		[
-			`width: ${length(sizing.width)}`,
-			`height: ${length(sizing.height)}`,
-			`border-width: ${length(inset)}`,
-			`margin-top: calc((1lh - ${length(sizing.height)}) / 2)`,
-			`--switch-travel: ${length(travel)}`,
-			`--switch-icon: ${length(icon)}`
-		].join('; ')
-	);
 </script>
 
 <Switch.Root
@@ -115,7 +99,7 @@ in 16ths of a rem under the tv density (`--control-pixel`), where it grows with 
 >
 	<Switch.Control
 		class={cn(
-			'hit-area inline-flex shrink-0 items-center rounded-full border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
+			'hit-area inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 			// Under the pointer, a 2 px rim in the stronger border colour, as a field's border turns
 			// stronger: a lighter or darker track would take its thumb's contrast under 3:1 in one theme.
 			'data-hover:not-data-focus-visible:ring-2 data-hover:not-data-focus-visible:ring-border-strong',
@@ -125,7 +109,7 @@ in 16ths of a rem under the tv density (`--control-pixel`), where it grows with 
 			},
 			'data-invalid:border-danger data-invalid:data-[state=checked]:bg-danger'
 		)}
-		style={trackStyle}
+		style="width: {sizing.width}px; height: {sizing.height}px; margin-top: calc((1lh - {sizing.height}px) / 2); --switch-travel: {travel}px; --switch-icon: {icon}px;"
 	>
 		<Switch.Thumb
 			class={cn(
@@ -137,7 +121,7 @@ in 16ths of a rem under the tv density (`--control-pixel`), where it grows with 
 				variant === 'secondary' && 'data-[state=checked]:bg-background',
 				'data-[state=checked]:translate-x-(--switch-travel)'
 			)}
-			style="width: {length(thumb)}; height: {length(thumb)};"
+			style="width: {thumb}px; height: {thumb}px;"
 		>
 			{#if checkedContent}
 				<span

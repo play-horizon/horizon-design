@@ -17,7 +17,7 @@ press. Under the list, the chosen line shows whole: its message, its details (a 
 the code font, both selectable, and with `onOpenLocation`, a button that opens its location; Enter
 on a line, or a double click, opens it too. While the list is scrolled to its end, it stays there
 as lines arrive, so the newest line shows; scrolled up, it stays where it is. `labels` holds every
-text. Under the touch densities, every row is at least a touch target high.
+text. Under the touch density, every row is at least a touch target high.
 -->
 <script module lang="ts">
 	/** The levels of a console line, from the plainest. */
@@ -96,7 +96,7 @@ text. Under the touch densities, every row is at least a touch target high.
 		query?: string;
 		/** The levels shown (bindable). */
 		levels?: ConsoleLevel[];
-		/** The height of every row, in pixels; under the touch densities, at least a touch target. */
+		/** The height of every row, in pixels; under the touch density, at least a touch target. */
 		itemHeight?: number;
 		/** Called when the clear button is pressed; without it, there is no clear button. */
 		onClear?: () => void;

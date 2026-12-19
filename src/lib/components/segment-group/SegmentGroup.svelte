@@ -10,9 +10,9 @@ raised segment or the bar slides to the chosen segment. `value` binds the chosen
 it, Ark's `defaultValue` sets the first one. Name the group with an `aria-label`. Every segment has
 a `label`, with an `icon` before it if given; an `iconOnly` segment shows its icon alone, with
 `label` as its tooltip and its accessible name. A row is as high as a control of its `size` (26, 30
-or 40 px), and so is each segment of a column, less the track's inset, outside the touch densities;
+or 40 px), and so is each segment of a column, less the track's inset, outside the touch density;
 the `default` track is rounded as a `Button` of that size, its segments sit 3 px inside its border
-(4 px at `lg`), and the raised segment follows the same curve. Under the touch densities, every
+(4 px at `lg`), and the raised segment follows the same curve. Under the touch density, every
 segment is a touch target. A segment turned off (its own `disabled`, or the group's) is dimmed and
 can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it. For
 several choices, use `ToggleGroup`.

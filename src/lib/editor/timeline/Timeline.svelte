@@ -10,7 +10,7 @@ a press; `selectedId` binds the chosen entry, and `onSelect` reports each choice
 preview the document as it was there. The chosen entry is filled with the hover tint, its dot in the
 primary colour; with `actions`, the chosen entry's title and its actions (such as a Restore button)
 show in a bar under the list. `label` names the list, and `emptyText` shows while there is no
-entry. Under the touch densities, every row is at least a touch target high.
+entry. Under the touch density, every row is at least a touch target high.
 -->
 <script module lang="ts">
 	/** An entry of the timeline. */
@@ -52,7 +52,7 @@ entry. Under the touch densities, every row is at least a touch target high.
 		emptyText: string;
 		/** The chosen entry's id (bindable), or `null`. */
 		selectedId?: string | null;
-		/** The height of every row, in pixels; under the touch densities, at least a touch target. */
+		/** The height of every row, in pixels; under the touch density, at least a touch target. */
 		itemHeight?: number;
 		/** Drawn on the line at an entry, in a 20 px circle, in place of the dot. */
 		marker?: Snippet<[TimelineEntry]>;

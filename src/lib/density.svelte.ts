@@ -1,18 +1,15 @@
 /**
- * The densities as script sees them, for the components whose sizes CSS can't set: a virtual
- * list's rows are placed at multiples of a height given in pixels, so `VirtualTree` and
- * `CommandPalette` read here how tall a touch target is where they are (`styles/density.css`):
- * 3 rem under `data-density="touch"`, 48 px under `data-density="tv"`, none without a density.
- * Both the attribute and the root font size are followed as they change.
+ * The touch density as script sees it, for the components whose sizes CSS can't set: a virtual
+ * list's rows are placed at multiples of a height given in pixels, so `VirtualTree`,
+ * `CommandPalette`, `ConsolePanel` and `Timeline` read here how tall a touch target is where they
+ * are (`styles/density.css`): 3 rem under `data-density="touch"`, none without it. Both the
+ * attribute and the root font size are followed as they change.
  * @module
  */
 import { createSubscriber } from 'svelte/reactivity';
 
-/** The side of a touch target under the touch density, in rem: `density.css`'s token. */
+/** The side of a touch target, in rem: `density.css`'s token. */
 const touchTargetRem = 3;
-
-/** The side of a touch target under the tv density, in CSS pixels: `density.css`'s token. */
-const tvTargetPixels = 48;
 
 // One observer for the whole document, while anything reads the density: the attribute may be
 // set or removed on any element, at any time (an app flips it with media queries).
@@ -43,19 +40,14 @@ const subscribeToRootFontSize = createSubscriber((update) => {
 });
 
 /**
- * The side of a touch target, in CSS pixels, where `element` is: under the nearest
- * `data-density` of it or its ancestors, 3 rem at the root font size for `touch` (48 px unless
- * the app raised it), 48 px for `tv`; `null` without either density. Read in a reactive context
- * (a `$derived`, a template), it updates when any `data-density` of the document, or the root
- * font size, changes.
+ * The side of a touch target, in CSS pixels, where `element` is: under the touch density (it, or
+ * an ancestor, has `data-density="touch"`), 3 rem at the root font size (48 px unless the app
+ * raised it); `null` without it. Read in a reactive context (a `$derived`, a template), it updates
+ * when any `data-density` of the document, or the root font size, changes.
  */
 export function touchTargetPixels(element: Element): number | null {
 	subscribeToDensity();
-	const density = element
-		.closest('[data-density="touch"], [data-density="tv"]')
-		?.getAttribute('data-density');
-	if (density === 'tv') return tvTargetPixels;
-	if (density !== 'touch') return null;
+	if (element.closest('[data-density="touch"]') === null) return null;
 	subscribeToRootFontSize();
 	return touchTargetRem * parseFloat(getComputedStyle(document.documentElement).fontSize);
 }

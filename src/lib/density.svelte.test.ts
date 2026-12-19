@@ -1,8 +1,7 @@
 /**
- * Tests of the densities as script sees them: a touch target is 3 rem at the root font size under
- * `data-density="touch"`, 48 px under `data-density="tv"`, whatever the root font size, and none
- * without a density; the nearest density of an element or its ancestors counts; a reactive reader
- * follows the attribute as it is set and removed.
+ * Tests of the touch density as script sees it: a touch target is 3 rem at the root font size
+ * under `data-density="touch"`, on an element or any of its ancestors, and none without it; a
+ * reactive reader follows the attribute as it is set and removed.
  * @module
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -19,30 +18,26 @@ afterEach(() => {
 const observed = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 describe('touchTargetPixels', () => {
-	it('is none without a density, then follows the nearest one, the element itself included', () => {
+	it('is none without the density, then follows it on the element or an ancestor', () => {
 		const section = document.createElement('section');
 		const button = document.createElement('button');
 		section.append(button);
 		document.body.append(section);
-		// At 32 px, the touch density's 3 rem (96 px) and the tv density's 48 px differ.
-		document.documentElement.style.fontSize = '32px';
+		document.documentElement.style.fontSize = '16px';
 		expect(touchTargetPixels(button)).toBeNull();
 		section.dataset.density = 'touch';
-		expect(touchTargetPixels(button)).toBe(96);
-		expect(touchTargetPixels(section)).toBe(96);
-		document.documentElement.dataset.density = 'tv';
-		expect(touchTargetPixels(button)).toBe(96);
-		button.dataset.density = 'tv';
+		expect(touchTargetPixels(button)).toBe(48);
+		expect(touchTargetPixels(section)).toBe(48);
+		section.dataset.density = 'compact';
+		expect(touchTargetPixels(button)).toBeNull();
+		button.dataset.density = 'touch';
 		expect(touchTargetPixels(button)).toBe(48);
 		// A value that names no density is skipped, as the stylesheet skips it.
 		button.dataset.density = 'compact';
-		section.dataset.density = 'compact';
-		expect(touchTargetPixels(button)).toBe(48);
-		delete document.documentElement.dataset.density;
 		expect(touchTargetPixels(button)).toBeNull();
 	});
 
-	it('is 3 rem at the root font size under the touch density, 48 px under the tv density', () => {
+	it('is 3 rem at the root font size under the touch density', () => {
 		const button = document.createElement('button');
 		document.body.append(button);
 		document.documentElement.dataset.density = 'touch';
@@ -50,8 +45,6 @@ describe('touchTargetPixels', () => {
 		expect(touchTargetPixels(button)).toBe(48);
 		document.documentElement.style.fontSize = '32px';
 		expect(touchTargetPixels(button)).toBe(96);
-		document.documentElement.dataset.density = 'tv';
-		expect(touchTargetPixels(button)).toBe(48);
 	});
 
 	it('updates a reactive reader as the attribute is set and removed', async () => {

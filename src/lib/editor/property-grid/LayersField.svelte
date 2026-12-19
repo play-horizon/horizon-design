@@ -1,7 +1,7 @@
 <!--
 @component
 A 32-bit layer mask as 32 toggles, numbered 1 to 32 in rows of eight (four under the touch
-densities, where each toggle is a 48 px target): a toggle is pressed (`aria-pressed`, in the
+density, where each toggle is a 48 px target): a toggle is pressed (`aria-pressed`, in the
 primary tint) while its layer's bit is set, and a press commits the mask with that bit flipped.
 Layer 1 is bit 0. Each toggle shows its number and is named by `layerLabel`.
 -->

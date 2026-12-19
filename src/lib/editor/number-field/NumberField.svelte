@@ -1,7 +1,7 @@
 <!--
 @component
 The editor kit's compact number field (Ark NumberInput): a small field of the kit
-(`fieldVariants`, 26 px, 48 px under the touch densities) with no step buttons, the number in
+(`fieldVariants`, 26 px, 48 px under the touch density) with no step buttons, the number in
 the code font, an optional scrubber at its start (a short text, such as an axis letter, that
 scrubs the value by `step` when dragged sideways) and an optional unit at its end. The arrows step
 the value (ten steps with Shift, a tenth with Alt). `Vector3Input` and `PropertyGrid`

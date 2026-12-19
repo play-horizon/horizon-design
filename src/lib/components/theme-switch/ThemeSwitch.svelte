@@ -2,12 +2,10 @@
 @component
 The theme switch: three round icon buttons (system, dark, light) on a sunken pill track, with a
 raised round thumb that slides to the chosen one: the look of every segmented track of the kit. Its
-heights are the control scale's (sm 26 px, md 30 px). Under the touch densities each button is as
-high as a control: 48 px under the touch density, and under the tv density its height in rem, never
-below 48 px, so it grows with the root font size, as its icons do at every density. Once it has
-slid, choosing calls `theme.set`, which saves the mode and crossfades the page (at once under
-reduced motion). The labels name each mode, both for assistive technology and in each button's
-tooltip; the app passes them translated.
+heights are the control scale's (sm 26 px, md 30 px). Under the touch density each button is
+48 px, a target of its own. Once it has slid, choosing calls `theme.set`, which saves the mode and
+crossfades the page (at once under reduced motion). The labels name each mode, both for assistive
+technology and in each button's tooltip; the app passes them translated.
 -->
 <script lang="ts" module>
 	/** The switch's accessible texts. */
@@ -124,11 +122,9 @@ tooltip; the app passes them translated.
 						'hit-area relative grid place-items-center rounded-full text-muted transition-colors hover:text-fg',
 						focusRing.control,
 						// The control's height less the track's border and padding (2 × 4 px); under the
-						// touch densities, the control's height itself (3 rem, and under the tv density
-						// its rem height, never below 48 px), each button a target of its own.
-						size === 'sm'
-							? 'size-4.5 touch:size-control-sm [&_svg]:size-3.5'
-							: 'size-5.5 touch:size-control-md [&_svg]:size-4',
+						// touch density, a touch target, each button a target of its own.
+						size === 'sm' ? 'size-4.5 [&_svg]:size-3.5' : 'size-5.5 [&_svg]:size-4',
+						'touch:size-touch-target',
 						chosen === mode.value && 'text-fg'
 					)}
 				>
