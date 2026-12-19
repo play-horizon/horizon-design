@@ -734,6 +734,27 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 3.5.4
+
+4.0.0 removes the tv density; the touch density and the default one are unchanged:
+
+- **`data-density="tv"` is gone**: an element carrying it now gets the default density. Use
+  `data-density="touch"` instead, whose targets are 3 rem (48 px at the browser's 16 px root font
+  size, growing with a raised one) and whose control heights are 32, 48, 48 and 56 px (48 px for a
+  navigation entry), where the tv density's targets stayed 48 px and its controls grew with their
+  text. An app that picked the density from the screen's width sets `touch` there too.
+- **The focus rings are 2 px wide and 2 px out under every density**: the tv density raised the
+  [ring tokens](#focus-rings) to a 4 px ring 3 px out. An app that wants that ring sets
+  `--focus-ring-width: 4px` and `--focus-ring-offset: 3px` on `:root` itself, after the stylesheet.
+  A rule that set the tokens on `[data-density='tv']` no longer matches anything.
+- **`--control-pixel` is removed**: it was a CSS pixel outside the tv density. Code that read it
+  uses `1px`. `Switch`'s track, thumb and icons, and `ThemeSwitch`'s buttons, keep their pixel
+  sizes whatever the root font size (`ThemeSwitch`'s buttons are a touch target, 3 rem, under the
+  touch density).
+- **The README's "Touch densities" section is now "Touch density"** (`#touch-density`).
+
+No component, prop or script export is removed.
+
 ## Upgrading from 3.5.2
 
 3.5.3 changes one stacking layer: the floating content of `Select`, `Combobox`, `Popover`,
