@@ -1,8 +1,9 @@
 <!--
 @component
 A row of one-character fields for a code, such as the sign-up code (Ark PinInput), each a 40 px
-square drawn as every field of the kit (`fieldVariants` at `lg`, its text included), with
-`children` (a hint) under the row. `value` binds the characters; without it, Ark's `defaultValue`
+square drawn as every field of the kit (`fieldVariants` at `lg`, its text included), narrower
+where the row has less room, with `children` (a hint) under the row. `groupSize` parts the fields
+into groups with a short line between them, for a code written `K7M2-9QXA`. `value` binds the characters; without it, Ark's `defaultValue`
 sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 of 6"), and its
 `invalid` turns the fields' borders danger.
 -->
@@ -31,6 +32,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 		label,
 		children,
 		count = 4,
+		groupSize,
 		value = $bindable(),
 		onValueChange,
 		translations,
@@ -45,6 +47,12 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 		/** How many characters the code has: one field each. */
 		count?: number;
 		/**
+		 * How many fields a group has, a short line parting the groups; one group when unset. A code
+		 * pasted into groups may hold spaces and hyphens, which are dropped (Ark's `sanitizeValue`
+		 * replaces this).
+		 */
+		groupSize?: number;
+		/**
 		 * The characters, one per field (`""` for an empty one), characters typed before the page
 		 * hydrates included.
 		 */
@@ -57,6 +65,11 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 		/** Other props of Ark's `PinInput.Root`. */
 		[key: string]: unknown;
 	} = $props();
+
+	/** `pasted` without the spaces and hyphens a code written in groups is copied with. */
+	function withoutSeparators(pasted: string): string {
+		return pasted.replaceAll(/[\s-]/g, '');
+	}
 
 	const indexes = $derived(Array.from({ length: count }, (_, index) => index));
 	// The characters typed into the fields before hydration are read once, as the component starts,
@@ -98,6 +111,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	data-slot="pin-input"
 	{count}
 	{value}
+	sanitizeValue={groupSize === undefined ? undefined : withoutSeparators}
 	onValueChange={(details) => {
 		value = details.value;
 		onValueChange?.(details);
@@ -111,6 +125,13 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	{/if}
 	<PinInput.Control class="flex items-center gap-2">
 		{#each indexes as index (index)}
+			{#if groupSize !== undefined && index > 0 && index % groupSize === 0}
+				<span
+					class="h-0.5 w-2 shrink-0 rounded-full bg-border-strong"
+					aria-hidden="true"
+					data-slot="pin-input-separator"
+				></span>
+			{/if}
 			<PinInput.Input
 				{index}
 				data-hydration-key={hydrationKey(index)}
