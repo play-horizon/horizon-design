@@ -1,7 +1,8 @@
 /**
  * Tests of `NumberInput`: Ark's `defaultValue` sets the first value, an `onValueChange` of the
  * app runs without breaking the bound `value`, every string announced comes from the app, the
- * step buttons show their names as tooltips, and a press on the frame around the text focuses it.
+ * step buttons show their names as tooltips, a press on the frame around the text focuses it, and
+ * a step is committed as the finger that made it is lifted, or as the focus leaves after a mouse's.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -65,6 +66,49 @@ describe('NumberInput', () => {
 		await fireEvent.pointerDown(getByRole('button', { name: 'Increase' }), { button: 0 });
 		expect(onValueChange).toHaveBeenLastCalledWith(expect.objectContaining({ value: '6' }));
 		expect(bound).toBe('6');
+	});
+
+	it('commits a step by touch as the finger is lifted, once', async () => {
+		const onValueCommit = vi.fn();
+		const { getByRole } = render(NumberInput, {
+			label: 'Quantity',
+			defaultValue: '5',
+			max: 6,
+			onValueCommit,
+			translations
+		});
+		const touch = { button: 0, pointerType: 'touch' };
+		const increase = getByRole('button', { name: 'Increase' });
+		await fireEvent.pointerDown(increase, touch);
+		expect(onValueCommit).not.toHaveBeenCalled();
+		await fireEvent.pointerUp(increase, touch);
+		expect(onValueCommit.mock.calls).toEqual([[{ value: '6', valueAsNumber: 6 }]]);
+		// At the maximum, a press changes nothing.
+		await fireEvent.pointerDown(increase, touch);
+		await fireEvent.pointerUp(increase, touch);
+		expect(onValueCommit).toHaveBeenCalledTimes(1);
+	});
+
+	it("commits a mouse's step as the focus leaves the field, once", async () => {
+		vi.useFakeTimers();
+		const onValueCommit = vi.fn();
+		const { getByRole } = render(NumberInput, {
+			label: 'Quantity',
+			defaultValue: '5',
+			onValueCommit,
+			translations
+		});
+		const mouse = { button: 0, pointerType: 'mouse' };
+		const increase = getByRole('button', { name: 'Increase' });
+		await fireEvent.pointerDown(increase, mouse);
+		await fireEvent.pointerUp(increase, mouse);
+		expect(onValueCommit).not.toHaveBeenCalled();
+		const field = getByRole('spinbutton', { name: 'Quantity' });
+		// The step moves the focus to the field in an animation frame.
+		await vi.advanceTimersByTimeAsync(100);
+		expect(document.activeElement).toBe(field);
+		field.blur();
+		expect(onValueCommit.mock.calls).toEqual([[{ value: '6', valueAsNumber: 6 }]]);
 	});
 
 	it('shows each step button by its name as a tooltip', async () => {
