@@ -2,8 +2,9 @@
  * Browser tests of `NumberInput`, on its docs page: a step button at its bound is dimmed, once
  * (a disabled field is dimmed as a whole, its buttons not again); the label keeps its line height
  * and sits 6 px above the field; the field is drawn with the field recipe, 26, 30 and 40 px high at
- * `sm`, `md` and `lg`; a hint sits under the field, the two fields with a hint line up, and text typed before the page
- * hydrates survives hydration and reaches the bound value.
+ * `sm`, `md` and `lg`; a hint sits under the field, the two fields with a hint line up, text typed before the page
+ * hydrates survives hydration and reaches the bound value, and a step by touch is committed, the one
+ * that reaches the bound (and turns the button off under the finger) included.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -78,4 +79,24 @@ test('a field focused before hydration takes what is typed after it', async ({ p
 	await page.keyboard.press('ControlOrMeta+A');
 	await page.keyboard.type('12');
 	await expect(page.getByText('Value: 12', { exact: true })).toBeVisible();
+});
+
+test.describe('by touch', () => {
+	test.use({ hasTouch: true });
+
+	test('a step is committed, up to the bound that turns its button off', async ({ page }) => {
+		await openDocsPage(page, 'number-input');
+		const field = page.getByRole('spinbutton', { name: 'Players' });
+		// The playground's range is 1 to 50.
+		await field.fill('48');
+		const increase = page
+			.locator('[data-slot=number-input]')
+			.first()
+			.locator('[data-part=increment-trigger]');
+		await increase.tap();
+		await expect(page.getByText('Committed: 49', { exact: true })).toBeVisible();
+		await increase.tap();
+		await expect(page.getByText('Committed: 50', { exact: true })).toBeVisible();
+		await expect(increase).toBeDisabled();
+	});
 });

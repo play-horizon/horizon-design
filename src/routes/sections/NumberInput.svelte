@@ -20,6 +20,7 @@ under the field, one with a formatted value.
 	};
 
 	let value = $state('5');
+	let committed = $state('nothing');
 </script>
 
 <div class="grid gap-4">
@@ -58,9 +59,11 @@ under the field, one with a formatted value.
 					clampValueOnBlur={values.clampValueOnBlur}
 					allowOverflow={values.allowOverflow}
 					spinOnPress={values.spinOnPress}
+					onValueCommit={(details) => (committed = details.value)}
 					{translations}
 				/>
 				<p class="text-xs text-muted">Value: {value || 'empty'}</p>
+				<p class="text-xs text-muted">Committed: {committed || 'empty'}</p>
 			</div>
 		{/snippet}
 	</Playground>

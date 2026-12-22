@@ -6,7 +6,8 @@
  * small ones, and the keyboard draws the field ring on the hex fields and the control ring on the
  * trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's. A
  * hex typed before the page hydrates is committed by hydration when the field was left, and kept as
- * typed while the field still has the focus.
+ * typed while the field still has the focus. A drag in the area, a hex typed as the focus leaves and
+ * a hex typed before the page hydrates each report their end.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -149,4 +150,35 @@ test('a hex typed before hydration is committed if left, kept as typed if focuse
 	await expect(focused).toBeFocused();
 	await focused.press('Enter');
 	await expect(focused).toHaveValue('#AABBCCFF');
+});
+
+test('a drag, a typed hex and one typed before hydration report their end', async ({ page }) => {
+	const hydrate = await openDocsPageBeforeHydration(page, 'color-picker');
+	const field = page.getByRole('textbox', { name: 'Material colour Hex' });
+	const committed = (color: string) => page.getByText(`Committed: ${color}`, { exact: true });
+	await field.fill('#123456');
+	await field.blur();
+	await hydrate();
+	await expect(committed('#123456FF')).toBeVisible();
+
+	await field.fill('#ff0000');
+	await expect(committed('#123456FF')).toBeVisible();
+	await field.blur();
+	await expect(committed('#FF0000FF')).toBeVisible();
+
+	const content = await openPicker(page, page.locator('[data-slot=color-picker]').first());
+	const area = await boxOf(content.locator('[data-part=area]'));
+	await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+	await page.mouse.down();
+	// The bottom of the area is black, wherever the pointer is along it.
+	await page.mouse.move(area.x + area.width / 2, area.y + area.height + 20, { steps: 4 });
+	await expect(committed('#FF0000FF')).toBeVisible();
+	await page.mouse.up();
+	await expect(committed('#000000FF')).toBeVisible();
+
+	// A hex being typed is taken as a press on a slider takes the focus, before the press.
+	await content.locator('[data-slot=color-picker-hex]').fill('#336699');
+	const alpha = await boxOf(content.locator('[data-part=channel-slider][data-channel=alpha]'));
+	await page.mouse.click(alpha.x + alpha.width / 2, alpha.y + alpha.height / 2);
+	await expect(committed('#33669980')).toBeVisible();
 });

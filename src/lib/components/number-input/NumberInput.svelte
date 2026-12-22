@@ -8,7 +8,9 @@ field's announced role (`roleDescription`). Ark's `invalid` turns the border dan
 is dimmed while it can't step (the value is at its bound), like the whole field when disabled.
 Under the touch density, the buttons sit side by side at the field's end, each 48 px wide, and the
 field is at least 10 rem wide, which leaves the text box at least 48 px wide; at any density, a
-press on the field's frame focuses its text.
+press on the field's frame focuses its text. `onValueCommit` reports the value as the focus leaves
+the field, on Enter, and when a finger that changed it is lifted from a step button: a tap leaves
+the field unfocused, so the on-screen keyboard stays closed, and no focus leaves it afterwards.
 -->
 <script lang="ts">
 	import { onMount, type ComponentProps, type Snippet } from 'svelte';
@@ -34,6 +36,7 @@ press on the field's frame focuses its text.
 		children,
 		value = $bindable(),
 		onValueChange,
+		onValueCommit,
 		translations,
 		ids: appIds,
 		...rest
@@ -50,6 +53,11 @@ press on the field's frame focuses its text.
 		value?: string;
 		/** Called on every change of the value, after `value` is updated. */
 		onValueChange?: (details: NumberInputValueChangeDetails) => void;
+		/**
+		 * Called with the value each time it is settled: as the focus leaves the field and on Enter,
+		 * whether or not it has changed, and at the end of a touch on a step button that changed it.
+		 */
+		onValueCommit?: (details: NumberInputValueChangeDetails) => void;
 		/**
 		 * Names of the step buttons (`incrementLabel`, `decrementLabel`), the role the field is
 		 * announced as (`roleDescription`, such as "number field"), and optionally `valueText`, the
@@ -76,6 +84,16 @@ press on the field's frame focuses its text.
 	if (typed) value = typed[0];
 	// A field the user focused before hydration is handed to the machine once it has started.
 	onMount(() => handFocusToMachine([hydrationKey]));
+
+	/** The last change since a step button was pressed; not shown, so not reactive. */
+	let stepped: NumberInputValueChangeDetails | undefined;
+
+	/** Commits what a touch on a step button changed. */
+	function endStep(event: PointerEvent) {
+		if (event.pointerType === 'touch' && stepped) onValueCommit?.(stepped);
+		stepped = undefined;
+	}
+
 	// Under the touch density the buttons sit side by side and the frame no longer clips them (so
 	// their hit areas reach its edges): the last one rounds its own outer corners.
 	const lastStepRadius: Record<FieldSize, string> = {
@@ -93,8 +111,10 @@ press on the field's frame focuses its text.
 	{value}
 	onValueChange={(details) => {
 		value = details.value;
+		stepped = details;
 		onValueChange?.(details);
 	}}
+	{onValueCommit}
 	{...rest}
 >
 	{#if label}
@@ -121,7 +141,13 @@ press on the field's frame focuses its text.
 			)}
 		/>
 		<!-- A step button at its bound is dimmed, but not again inside a disabled field, which is. -->
-		<div class="flex shrink-0 flex-col border-l border-border touch:flex-row">
+		<div
+			role="presentation"
+			class="flex shrink-0 flex-col border-l border-border touch:flex-row"
+			onpointerdowncapture={() => (stepped = undefined)}
+			onpointerup={endStep}
+			onpointercancel={endStep}
+		>
 			<Tooltip
 				content={translations.incrementLabel}
 				triggerId={ids.incrementTrigger}

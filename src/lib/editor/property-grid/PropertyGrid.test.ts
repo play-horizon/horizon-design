@@ -2,7 +2,7 @@
  * Tests of `PropertyGrid` against the example schema (`src/routes/property-schema.ts`), a
  * hand-written module of the shape a schema generator writes, passed as it is: each type's editor
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
- * worked out by hand), optionals set and emptied, enums of both shapes and their variants' fields,
+ * worked out by hand; a colour typed as hex), optionals set and emptied, enums of both shapes and their variants' fields,
  * layers, lists, the app's own kinds handed to `custom`, mixed values, a disabled grid, the
  * translated texts, the marks at a row's end, and the field's tooltip.
  * @module
@@ -181,6 +181,14 @@ describe('PropertyGrid', () => {
 		const { row, onChange } = setup('Lamp');
 		await fireEvent.click(row('Enabled').getByRole('checkbox', { name: 'Enabled' }));
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(['enabled'], false);
+	});
+
+	it('commits a colour typed as hex', async () => {
+		const { row, onChange } = setup('Lamp');
+		const hex = row('Colour').getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		hex.value = '#00ff00';
+		await fireEvent.change(hex);
+		expect(onChange.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
 	});
 
 	it('writes a number with its unit, and keeps it in its range', async () => {

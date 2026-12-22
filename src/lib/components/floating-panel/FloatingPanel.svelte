@@ -3,12 +3,16 @@
 A panel that floats over the window and can be dragged by its header and resized by its edges
 and corners (Ark FloatingPanel); `title` names it and `closeLabel` names its close button (a small
 `IconButton`) and is its tooltip. Its trigger shows `trigger`, or an icon (`triggerIcon`) named by
-`triggerLabel`, its tooltip too. A long title wraps beside the close button. It zooms in as it
-opens and out as it closes.
+`triggerLabel`, its tooltip too. A long title wraps beside the close button. While the panel itself
+has the keyboard's focus, the arrows move it. It zooms in as it opens and out as it closes.
 -->
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
-	import { FloatingPanel, type FloatingPanelOpenChangeDetails } from '@ark-ui/svelte';
+	import {
+		FloatingPanel,
+		type FloatingPanelOpenChangeDetails,
+		type FloatingPanelPositionChangeDetails
+	} from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
@@ -28,6 +32,8 @@ opens and out as it closes.
 		class: className = '',
 		open = $bindable(),
 		onOpenChange,
+		onPositionChange,
+		onPositionChangeEnd,
 		ids: appIds,
 		...rest
 	}: OverlayTriggerContent & {
@@ -47,6 +53,10 @@ opens and out as it closes.
 		open?: boolean;
 		/** Called with the new state when the panel opens or closes. */
 		onOpenChange?: (details: FloatingPanelOpenChangeDetails) => void;
+		/** Called with the panel's place while it moves. */
+		onPositionChange?: (details: FloatingPanelPositionChangeDetails) => void;
+		/** Called once with the panel's place when a move ends: a drag released, an arrow pressed. */
+		onPositionChangeEnd?: (details: FloatingPanelPositionChangeDetails) => void;
 		/** Ark's `ids`, merged with the id the kit gives the trigger, which wins. */
 		ids?: ComponentProps<typeof FloatingPanel.Root>['ids'];
 		/** Other props of Ark's `FloatingPanel.Root`, such as `defaultSize`, `minSize` or `resizable`. */
@@ -57,6 +67,14 @@ opens and out as it closes.
 
 	// The tooltip and the panel share the trigger, so both must know it by the same id.
 	const triggerId = $props.id();
+
+	/** The last move since a key was pressed; not shown, so not reactive. */
+	let moved: FloatingPanelPositionChangeDetails | undefined;
+
+	/** Reports the end of an arrow's move, which Ark's machine reports for a drag alone. */
+	function endKeyboardMove(event: KeyboardEvent) {
+		if (moved && event.key.startsWith('Arrow')) onPositionChangeEnd?.(moved);
+	}
 </script>
 
 <FloatingPanel.Root
@@ -66,6 +84,11 @@ opens and out as it closes.
 		open = details.open;
 		onOpenChange?.(details);
 	}}
+	onPositionChange={(details) => {
+		moved = details;
+		onPositionChange?.(details);
+	}}
+	{onPositionChangeEnd}
 	{...rest}
 >
 	<OverlayTrigger
@@ -78,7 +101,12 @@ opens and out as it closes.
 		{triggerLabel}
 	/>
 	<Portal>
-		<FloatingPanel.Positioner class="z-80">
+		<!-- A key bubbles to the positioner once the panel's own handler, which moves it, has run. -->
+		<FloatingPanel.Positioner
+			class="z-80"
+			onkeydowncapture={() => (moved = undefined)}
+			onkeydown={endKeyboardMove}
+		>
 			<FloatingPanel.Content
 				class={cn(
 					'relative flex flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',

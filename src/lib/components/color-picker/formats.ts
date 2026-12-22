@@ -1,7 +1,8 @@
 /**
  * The colour formats `ColorPicker` writes a colour in: 8-digit hex (the alpha always written, `FF`
  * when opaque), `rgba()`, `hsla()` and `hsba()`, rounded for reading (with the rounding it
- * announces its channels with); and the hex text a person types, read back into a colour.
+ * announces its channels with); whether two colours are the same one in a format; and the hex text a
+ * person types, read back into a colour.
  * @module
  */
 import { parseColor, type ColorPickerColor } from '@ark-ui/svelte';
@@ -52,6 +53,23 @@ export function formatColor(color: ColorPickerColor, format: ColorFormat): strin
 			return `hsba(${hue}, ${saturation}%, ${brightness}%, ${alpha})`;
 		}
 	}
+}
+
+/**
+ * Whether `a` and `b` are the same colour once in `format`, whatever the format each is in: a colour
+ * is held in `rgba` with whole channels, so close HSB colours can be the same one there. The alpha
+ * is compared as the hex digits write it, since a step in HSB rounds the one read from them.
+ *
+ * @example isSameColor(parseColor('hsb(0, 100%, 0%)'), parseColor('#000'), 'rgba') // true
+ */
+export function isSameColor(
+	a: ColorPickerColor,
+	b: ColorPickerColor,
+	format: Parameters<ColorPickerColor['toFormat']>[0]
+): boolean {
+	const alphaLevel = (color: ColorPickerColor) => Math.round(color.getChannelValue('alpha') * 255);
+	const opaque = (color: ColorPickerColor) => color.toFormat(format).withChannelValue('alpha', 1);
+	return alphaLevel(a) === alphaLevel(b) && opaque(a).isEqual(opaque(b));
 }
 
 /**
