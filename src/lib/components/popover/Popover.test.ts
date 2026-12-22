@@ -37,7 +37,7 @@ describe('Popover', () => {
 
 	it('names an icon trigger by its triggerLabel, shown as a tooltip', async () => {
 		vi.useFakeTimers();
-		const { getByRole, findByRole } = render(Popover, {
+		const { getByRole } = render(Popover, {
 			title: 'Filters',
 			triggerLabel: 'Show filters',
 			triggerIcon: createRawSnippet(() => ({ render: () => '<span aria-hidden="true">#</span>' }))
@@ -45,7 +45,9 @@ describe('Popover', () => {
 		const trigger = getByRole('button', { name: 'Show filters' });
 		await expectTooltip(trigger, 'Show filters');
 		await fireEvent.click(trigger);
-		expect(await findByRole('dialog', { name: 'Filters' })).toBeTruthy();
+		// Ark names the panel by its title a frame after it is first drawn.
+		await vi.runAllTimersAsync();
+		expect(getByRole('dialog', { name: 'Filters' })).toBeTruthy();
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 	});
 

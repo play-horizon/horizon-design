@@ -82,7 +82,8 @@ else its content (never the close button). `open` binds whether it is open; with
 			ids?: ComponentProps<typeof Popover.Root>['ids'];
 			/**
 			 * Other props of Ark's `Popover.Root`, such as `initialFocusEl` to focus another element
-			 * first, or `autoFocus={false}` to leave the focus on the trigger.
+			 * first, or `autoFocus={false}` to leave the focus on the trigger. `lazyMount` is on unless
+			 * set to `false`: the panel is created as it first opens, not with the page.
 			 */
 			[key: string]: unknown;
 		} = $props();
@@ -104,6 +105,7 @@ else its content (never the close button). `open` binds whether it is open; with
 		open = details.open;
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger

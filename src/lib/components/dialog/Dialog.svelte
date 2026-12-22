@@ -74,7 +74,8 @@ button). The footer, a band on the surface colour, wraps its buttons when they d
 			ids?: ComponentProps<typeof Dialog.Root>['ids'];
 			/**
 			 * Other props of Ark's `Dialog.Root`, such as `onExitComplete`, or `initialFocusEl` to focus
-			 * another element first.
+			 * another element first. `lazyMount` is on unless set to `false`: the dialog is created as it
+			 * first opens, not with the page.
 			 */
 			[key: string]: unknown;
 		} = $props();
@@ -95,6 +96,7 @@ button). The footer, a band on the surface colour, wraps its buttons when they d
 		open = details.open;
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger

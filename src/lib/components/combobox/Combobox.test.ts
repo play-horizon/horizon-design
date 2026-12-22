@@ -148,7 +148,7 @@ describe('Combobox', () => {
 		const user = userEvent.setup();
 		const closed = setup();
 		await user.click(closed.input);
-		expect(content()?.getAttribute('data-state')).toBe('closed');
+		expect(content()).toBeNull();
 		closed.unmount();
 
 		const { getByRole } = render(Combobox, {

@@ -20,7 +20,10 @@ const titles = [
 	{ id: '40112', name: 'Moss Garden' }
 ];
 
-/** The card the group shares (its content's id is `preview` in the fixture). */
+/**
+ * The card the group shares (its content's id is `preview` in the fixture), in the page once it has
+ * opened.
+ */
 function card(): HTMLElement | null {
 	return document.getElementById('preview');
 }
@@ -35,7 +38,7 @@ describe('HoverCardGroup', () => {
 
 		await user.hover(skyline);
 		await vi.advanceTimersByTimeAsync(599);
-		expect(card()?.dataset.state).toBe('closed');
+		expect(card()).toBeNull();
 		await vi.advanceTimersByTimeAsync(1);
 		expect(card()?.dataset.state).toBe('open');
 		expect(card()?.textContent?.trim()).toBe('Preview of Skyline Rush');
@@ -64,7 +67,7 @@ describe('HoverCardGroup', () => {
 		await user.tab();
 		expect(document.activeElement).toBe(getByRole('link', { name: 'Skyline Rush' }));
 		await vi.advanceTimersByTimeAsync(1199);
-		expect(card()?.dataset.state).toBe('closed');
+		expect(card()).toBeNull();
 		await vi.advanceTimersByTimeAsync(1);
 		expect(card()?.dataset.state).toBe('open');
 		expect(card()?.textContent?.trim()).toBe('Preview of Skyline Rush');
@@ -124,7 +127,7 @@ describe('HoverCardGroup', () => {
 
 		await rerender({ titles: titles.filter((title) => title.id !== '31877') });
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(card()?.dataset.state).toBe('closed');
+		expect(card()).toBeNull();
 	});
 
 	it("lets the card close from a trigger that goes, out of the pointer's reach", async () => {
@@ -192,7 +195,7 @@ describe('HoverCardGroup', () => {
 
 		await rerender({ titles, valuePrefix: 'title-' });
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(card()?.dataset.state).toBe('closed');
+		expect(card()).toBeNull();
 	});
 
 	it("lets the card close from a trigger whose value changes, out of the pointer's reach", async () => {

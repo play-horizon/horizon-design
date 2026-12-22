@@ -75,7 +75,10 @@ with the keyboard, with one.
 		onValueChange?: (details: SelectValueChangeDetails<SelectItem>) => void;
 		/** Called with the new state when the list opens or closes. */
 		onOpenChange?: (details: SelectOpenChangeDetails) => void;
-		/** Other props of Ark's `Select.Root`. */
+		/**
+		 * Other props of Ark's `Select.Root`. `lazyMount` is on unless set to `false`: the list is
+		 * created as it first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -103,6 +106,7 @@ with the keyboard, with one.
 		onOpenChange?.(details);
 	}}
 	class={cn('flex min-w-0 flex-col gap-1.5', className)}
+	lazyMount
 	{...rest}
 >
 	<Select.Label class={cn('text-sm font-medium', hideLabel && 'sr-only')} data-slot="select-label">

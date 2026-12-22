@@ -91,7 +91,11 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 		ids?: ComponentProps<typeof Combobox.Root>['ids'];
 		/** The field's first text (Ark's), unless the user typed before the page hydrated. */
 		defaultInputValue?: string;
-		/** Other props of Ark's `Combobox.Root`, such as `value`, `onValueChange` and `multiple`. */
+		/**
+		 * Other props of Ark's `Combobox.Root`, such as `value`, `onValueChange` and `multiple`.
+		 * `lazyMount` is on unless set to `false`: the list is created as it first opens, not with
+		 * the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -141,6 +145,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	translations={arkTranslations}
 	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="combobox"
+	lazyMount
 	{...rest}
 	defaultInputValue={typed ?? defaultInputValue}
 >

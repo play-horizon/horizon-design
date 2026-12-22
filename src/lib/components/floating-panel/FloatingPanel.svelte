@@ -59,7 +59,11 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 		onPositionChangeEnd?: (details: FloatingPanelPositionChangeDetails) => void;
 		/** Ark's `ids`, merged with the id the kit gives the trigger, which wins. */
 		ids?: ComponentProps<typeof FloatingPanel.Root>['ids'];
-		/** Other props of Ark's `FloatingPanel.Root`, such as `defaultSize`, `minSize` or `resizable`. */
+		/**
+		 * Other props of Ark's `FloatingPanel.Root`, such as `defaultSize`, `minSize` or `resizable`.
+		 * `lazyMount` is on unless set to `false`: the panel is created as it first opens, not with the
+		 * page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -89,6 +93,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 		onPositionChange?.(details);
 	}}
 	{onPositionChangeEnd}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger

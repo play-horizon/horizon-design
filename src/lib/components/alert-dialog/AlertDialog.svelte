@@ -78,7 +78,10 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 			children?: Snippet;
 			/** Ark's `ids`, merged with the id the kit gives the trigger, which wins. */
 			ids?: ComponentProps<typeof Dialog.Root>['ids'];
-			/** Other props of Ark's `Dialog.Root`. */
+			/**
+			 * Other props of Ark's `Dialog.Root`. `lazyMount` is on unless set to `false`: the dialog is
+			 * created as it first opens, not with the page.
+			 */
 			[key: string]: unknown;
 		} = $props();
 
@@ -99,6 +102,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 		open = details.open;
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger
