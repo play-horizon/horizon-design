@@ -3,7 +3,8 @@
 The calendar's three views (days, months, years) and their controls, shared by `Calendar` and the
 popover of `DatePicker`; rendered inside Ark's `DatePicker.Content`, whose state it shows. The day
 view always shows six weeks (the root sets `fixedWeeks`), and the month and year views take exactly
-its size, so the calendar never changes size as the user moves between them. Its cells follow
+its size, so the calendar never changes size as the user moves between them. The month and year
+views are drawn while they show only: Ark rebuilds every cell on each move of the focus. Its cells follow
 `--cell-size`, which the root sets. The previous and next buttons, `default` icon buttons, and the
 view switch are medium controls (30 px). The previous and next buttons show their accessible name
 in a tooltip too, and stay focusable while they are off (at `min` or `max`, or in a disabled
@@ -238,30 +239,30 @@ band never covers it.
 	</DatePicker.Context>
 </DatePicker.View>
 
-<DatePicker.View view="month" class={viewClass} data-slot="calendar-month-view">
-	{@render viewControl('month')}
-	<DatePicker.Context>
-		{#snippet render(api)}
-			{@render grid(
-				'month',
-				api().getMonthsGrid({ columns: gridColumns, format: 'short' }),
-				api().disabled,
-				rangeText(api().visibleRangeText)
-			)}
-		{/snippet}
-	</DatePicker.Context>
-</DatePicker.View>
+<DatePicker.Context>
+	{#snippet render(api)}
+		<DatePicker.View view="month" class={viewClass} data-slot="calendar-month-view">
+			{#if api().view === 'month'}
+				{@render viewControl('month')}
+				{@render grid(
+					'month',
+					api().getMonthsGrid({ columns: gridColumns, format: 'short' }),
+					api().disabled,
+					rangeText(api().visibleRangeText)
+				)}
+			{/if}
+		</DatePicker.View>
 
-<DatePicker.View view="year" class={viewClass} data-slot="calendar-year-view">
-	{@render viewControl('year')}
-	<DatePicker.Context>
-		{#snippet render(api)}
-			{@render grid(
-				'year',
-				api().getYearsGrid({ columns: gridColumns }),
-				api().disabled,
-				rangeText(api().visibleRangeText)
-			)}
-		{/snippet}
-	</DatePicker.Context>
-</DatePicker.View>
+		<DatePicker.View view="year" class={viewClass} data-slot="calendar-year-view">
+			{#if api().view === 'year'}
+				{@render viewControl('year')}
+				{@render grid(
+					'year',
+					api().getYearsGrid({ columns: gridColumns }),
+					api().disabled,
+					rangeText(api().visibleRangeText)
+				)}
+			{/if}
+		</DatePicker.View>
+	{/snippet}
+</DatePicker.Context>

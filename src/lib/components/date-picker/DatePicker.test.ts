@@ -67,7 +67,7 @@ describe('DatePicker', () => {
 		const roles = [...document.querySelectorAll('[aria-roledescription]')].map((element) =>
 			element.getAttribute('aria-roledescription')
 		);
-		expect(roles).toEqual(['day chooser', 'grid of day', 'grid of month', 'grid of year']);
+		expect(roles).toEqual(['day chooser', 'grid of day']);
 		const announced = announcedStrings();
 		expect(announced).toContain('Hide days');
 		expect(announced).toContain('Days');

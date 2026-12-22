@@ -44,17 +44,20 @@ function announcedStrings(): string[] {
 }
 
 describe('Calendar', () => {
-	it('announces only the strings of translations', () => {
-		render(Calendar, {
+	it('announces only the strings of translations, in every view', async () => {
+		const { getByRole } = render(Calendar, {
 			locale: 'en-GB',
 			defaultFocusedValue: parseDate('2026-03-10'),
 			translations
 		});
-		const roles = [...document.querySelectorAll('[aria-roledescription]')].map((element) =>
-			element.getAttribute('aria-roledescription')
-		);
-		expect(roles).toEqual(['grid of day', 'grid of month', 'grid of year']);
 		const announced = announcedStrings();
+		await fireEvent.click(getByRole('button', { name: 'March 2026' }));
+		announced.push(...announcedStrings());
+		await fireEvent.click(getByRole('button', { name: '2026' }));
+		announced.push(...announcedStrings());
+		expect(announced).toEqual(
+			expect.arrayContaining(['grid of day', 'grid of month', 'grid of year'])
+		);
 		expect(announced).toContain('Pick Tuesday, 10 March 2026');
 		expect(announced).toContain('Change day');
 		expect(
@@ -72,10 +75,12 @@ describe('Calendar', () => {
 			[...document.querySelectorAll('[data-slot=calendar-table]')].map((table) =>
 				table.getAttribute('aria-label')
 			);
-		expect(tableNames()).toEqual(['March 2026', 'March 2026', 'March 2026']);
+		// The day view stays, hidden, under the other two.
+		expect(tableNames()).toEqual(['March 2026']);
 		await fireEvent.click(getByRole('button', { name: 'March 2026' }));
+		expect(tableNames()).toEqual(['2026', '2026']);
 		await fireEvent.click(getByRole('button', { name: '2026' }));
-		expect(tableNames()).toEqual(['2020 to 2029', '2020 to 2029', '2020 to 2029']);
+		expect(tableNames()).toEqual(['2020 to 2029', '2020 to 2029']);
 	});
 
 	it('moves a month with the next button and reports the day picked', async () => {
@@ -151,16 +156,18 @@ describe('Calendar', () => {
 	});
 
 	it('disables its days and months while disabled', () => {
-		const { getByRole } = render(Calendar, {
+		const props = {
 			locale: 'en-GB',
 			defaultFocusedValue: parseDate('2026-03-10'),
 			disabled: true,
 			translations
-		});
+		};
+		const { getByRole } = render(Calendar, props);
 		const day = getByRole('button', { name: 'Pick Tuesday, 10 March 2026' });
 		expect(day.getAttribute('aria-disabled')).toBe('true');
 		expect(day.hasAttribute('data-disabled')).toBe(true);
-		const month = document.querySelector('[data-view="month"][data-part="table-cell-trigger"]');
+		const { container } = render(Calendar, { ...props, defaultView: 'month' });
+		const month = container.querySelector('[data-view="month"][data-part="table-cell-trigger"]');
 		expect(month?.getAttribute('aria-disabled')).toBe('true');
 	});
 
@@ -198,18 +205,38 @@ describe('Calendar', () => {
 
 	it('gives the three views one footprint: six weeks, and four months or years to a row', () => {
 		// February 2026 starts on a Sunday and fills four weeks: the day view still shows six.
-		const { container } = render(Calendar, {
+		const props = {
 			locale: 'en-US',
 			defaultFocusedValue: parseDate('2026-02-10'),
 			translations
-		});
+		};
+		const { container } = render(Calendar, props);
 		const views = ['calendar-view', 'calendar-month-view', 'calendar-year-view'].map((slot) =>
 			container.querySelector(`[data-slot="${slot}"]`)
 		);
 		expect(new Set(views.map((view) => view?.className)).size).toBe(1);
 		expect(views[0]?.querySelectorAll('tbody tr')).toHaveLength(6);
-		const monthRows = [...(views[1]?.querySelectorAll('tbody tr') ?? [])];
+		const months = render(Calendar, { ...props, defaultView: 'month' }).container;
+		const monthRows = [...months.querySelectorAll('[data-slot="calendar-month-view"] tbody tr')];
 		expect(monthRows.map((row) => row.querySelectorAll('td').length)).toEqual([4, 4, 4]);
+	});
+
+	it('draws the months and the years only while they show', async () => {
+		const user = userEvent.setup();
+		const { container, getByRole } = render(Calendar, {
+			locale: 'en-GB',
+			defaultFocusedValue: parseDate('2026-03-10'),
+			translations
+		});
+		const drawn = () =>
+			['month', 'year'].map((view) =>
+				Boolean(container.querySelector(`[data-slot="calendar-${view}-view"]`)?.childElementCount)
+			);
+		expect(drawn()).toEqual([false, false]);
+		await user.click(getByRole('button', { name: 'March 2026' }));
+		expect(drawn()).toEqual([true, false]);
+		await user.click(getByRole('button', { name: '2026' }));
+		expect(drawn()).toEqual([false, true]);
 	});
 
 	it('names the previous and next buttons in their tooltips', async () => {
