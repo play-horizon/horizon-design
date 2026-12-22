@@ -29,7 +29,7 @@ stop and button is a 48 px target.
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import ColorPicker from '../../components/color-picker/ColorPicker.svelte';
 	import { IconButton } from '../../components/icon-button/index.js';
-	import { cssColor, fromPickerColor, toPickerColor, type RgbaColor } from '../color';
+	import { cssColor, fromPickerColor, toPickerColor } from '../color';
 	import NumberField from '../number-field/NumberField.svelte';
 	import { ItemKeys } from '../item-keys';
 	import { newStopPlace } from '../stops';
@@ -119,22 +119,6 @@ stop and button is a 48 px target.
 			return;
 		}
 		commit(moveStops(points));
-	}
-
-	/** The selected stop's colour when its colour picker opened, or when its last change ended. */
-	let colorBefore: RgbaColor | null = null;
-
-	/** Commits a finished change of the selected stop's colour, unless it changed nothing. */
-	function endColorChange(color: RgbaColor) {
-		const before = colorBefore;
-		colorBefore = color;
-		if (
-			before &&
-			(['r', 'g', 'b', 'a'] as const).every((channel) => before[channel] === color[channel])
-		) {
-			return;
-		}
-		commit(setStop(selectedIndex, { color }));
 	}
 
 	/** Adds a stop in the widest gap, in the gradient's colour there (white on an empty one). */
@@ -227,13 +211,10 @@ stop and button is a 48 px target.
 				labels={labels.color}
 				formats={[]}
 				{disabled}
-				onOpenChange={(details: { open: boolean }) => {
-					if (details.open) colorBefore = selectedStop.color;
-				}}
-				onValueChange={(details: { value: Parameters<typeof fromPickerColor>[0] }) =>
+				onValueChange={(details) =>
 					update(setStop(selectedIndex, { color: fromPickerColor(details.value) }))}
-				onValueChangeEnd={(details: { value: Parameters<typeof fromPickerColor>[0] }) =>
-					endColorChange(fromPickerColor(details.value))}
+				onValueChangeEnd={(details) =>
+					commit(setStop(selectedIndex, { color: fromPickerColor(details.value) }))}
 			/>
 			<NumberField
 				class="w-20 shrink-0"

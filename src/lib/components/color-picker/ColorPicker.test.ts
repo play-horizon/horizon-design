@@ -5,11 +5,12 @@
  * fields show and take 8 digits (FF when no alpha is typed), the colour is written in each of
  * `formats` with a copy button, the presets are named in tooltips, the chosen one pressed, or left
  * out when there are none, a disabled picker marks its label and its control and keeps its trigger
- * focusable, the names of its icon-only controls (the trigger, the swatches) are required by the
- * types, and the keys of the hue slider turn the hue.
+ * focusable, the names of its icon-only controls (the trigger, the swatches) are required by
+ * the types, and each way of choosing a colour (a typed hex, the keys of the area and the sliders,
+ * a swatch, a typed opacity, a drag) reports its end once, after its last change.
  * @module
  */
-import type { ComponentProps } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { parseColor } from '@ark-ui/svelte';
@@ -32,6 +33,28 @@ const labels = {
 	format: (format: string) => format.toUpperCase(),
 	copy: (value: string, copied: boolean) => (copied ? 'Copied' : `Copy ${value}`)
 };
+
+/**
+ * Renders an open picker, of #336699 unless `props` says otherwise (hue 210, saturation 66.67 %, brightness 60 %), and records
+ * its callbacks in the order they are called, each with the colour it is given.
+ */
+async function openRecorded(
+	props: Partial<ComponentProps<typeof ColorPicker>> = {},
+	target: HTMLElement = document.body
+) {
+	const calls: string[] = [];
+	const allProps: ComponentProps<typeof ColorPicker> = {
+		labels,
+		defaultValue: parseColor('#336699'),
+		onValueChange: (details) => calls.push(`change ${details.value.toString('hexa')}`),
+		onValueChangeEnd: (details) => calls.push(`end ${details.value.toString('hexa')}`),
+		...props
+	};
+	const result = render(ColorPicker, { props: allProps, target }, { baseElement: document.body });
+	await fireEvent.click(result.getByRole('button', { name: 'Choose a colour' }));
+	await waitFor(() => result.getByRole('dialog', { name: 'Choose a colour' }));
+	return { ...result, calls };
+}
 
 describe('ColorPicker', () => {
 	it('names its controls from labels', async () => {
@@ -206,6 +229,60 @@ describe('ColorPicker', () => {
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 	});
 
+	it.each([
+		['beside the trigger', 0],
+		['in the popover', 1]
+	])('reports the end of a hex typed in the field %s, once', async (_, index) => {
+		const { getAllByLabelText, calls } = await openRecorded();
+		const field = getAllByLabelText('Hex')[index] as HTMLInputElement;
+		field.value = '#22c55e';
+		await fireEvent.change(field);
+		expect(calls).toEqual(['change #22C55EFF', 'end #22C55EFF']);
+
+		// Enter takes the text, and the change event that follows it, as the focus leaves, adds nothing.
+		calls.length = 0;
+		field.value = '#abc';
+		await fireEvent.keyDown(field, { key: 'Enter' });
+		await fireEvent.change(field);
+		expect(calls).toEqual(['change #AABBCCFF', 'end #AABBCCFF']);
+	});
+
+	it('reports nothing for a hex that is no colour, or the current one', async () => {
+		const { getAllByLabelText, calls } = await openRecorded();
+		const [field] = getAllByLabelText('Hex') as HTMLInputElement[];
+		for (const text of ['not a colour', '369', '#336699ff']) {
+			field.value = text;
+			await fireEvent.change(field);
+			expect(field.value).toBe('#336699FF');
+		}
+		expect(calls).toEqual([]);
+	});
+
+	it.each([
+		// Saturation 68 %, 66 %, then brightness 61 %, 59 %, then saturation 77 %, 57 %.
+		['Saturation and brightness', 'ArrowRight', '#316599FF'],
+		['Saturation and brightness', 'ArrowLeft', '#346799FF'],
+		['Saturation and brightness', 'ArrowUp', '#34689CFF'],
+		['Saturation and brightness', 'ArrowDown', '#326496FF'],
+		['Saturation and brightness', 'PageUp', '#235E99FF'],
+		['Saturation and brightness', 'PageDown', '#426D99FF'],
+		// Hue 211, 209, 220, 200, 0 and 360.
+		['Hue', 'ArrowRight', '#336499FF'],
+		['Hue', 'ArrowDown', '#336899FF'],
+		['Hue', 'PageUp', '#335599FF'],
+		['Hue', 'PageDown', '#337799FF'],
+		['Hue', 'Home', '#993333FF'],
+		['Hue', 'End', '#993333FF'],
+		// Opacity 0.99, 0.9 and 0.
+		['Opacity', 'ArrowLeft', '#336699FC'],
+		['Opacity', 'PageDown', '#336699E6'],
+		['Opacity', 'Home', '#33669900']
+	])('reports the end of a change of the %s by %s, once', async (name, key, color) => {
+		const { getByRole, calls } = await openRecorded();
+		await fireEvent.keyDown(getByRole('slider', { name }), { key });
+		expect(calls).toEqual([`change ${color}`, `end ${color}`]);
+	});
+
 	it('turns the hue by the keys of its slider, mirrored right to left', async () => {
 		const { getByRole } = render(RightToLeftColorPicker, {
 			labels,
@@ -234,6 +311,165 @@ describe('ColorPicker', () => {
 			await fireEvent.keyDown(getByRole('slider', { name }), { key: 'ArrowDown' });
 		}
 		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
+	it('turns the hue of a dull colour, which has few hues', async () => {
+		const { getByRole, calls } = await openRecorded({ defaultValue: parseColor('#2a2d33') });
+		const hue = getByRole('slider', { name: 'Hue' });
+		await fireEvent.keyDown(hue, { key: 'ArrowRight' });
+		await fireEvent.keyDown(hue, { key: 'ArrowRight' });
+		expect(calls.filter((call) => call.startsWith('end'))).toEqual([
+			'end #2A2C33FF',
+			'end #2A2B33FF'
+		]);
+	});
+
+	it('reports no end for a key that leaves the colour as it was', async () => {
+		const { getByRole, calls } = await openRecorded({ defaultValue: parseColor('#ff0000') });
+		const alpha = getByRole('slider', { name: 'Opacity' });
+		// Opaque and saturated already, and a key the slider has no use for.
+		await fireEvent.keyDown(alpha, { key: 'ArrowRight' });
+		await fireEvent.keyDown(alpha, { key: 'a' });
+		await fireEvent.keyDown(getByRole('slider', { name: 'Saturation and brightness' }), {
+			key: 'ArrowRight'
+		});
+		expect(calls.filter((call) => call.startsWith('end'))).toEqual([]);
+	});
+
+	it('reports the end of a swatch, once, and nothing for the chosen one', async () => {
+		const { getByRole, calls } = await openRecorded({ swatches: ['#ff0000', '#ffffff'] });
+		const red = getByRole('button', { name: 'Use #ff0000' });
+		await fireEvent.click(red);
+		expect(calls).toEqual(['change #FF0000FF', 'end #FF0000FF']);
+		await fireEvent.click(red);
+		expect(calls).toHaveLength(2);
+	});
+
+	it('reports the end of a typed opacity, once', async () => {
+		const { getByRole, calls } = await openRecorded();
+		const field = getByRole('spinbutton', { name: 'Opacity' }) as HTMLInputElement;
+		field.focus();
+		field.value = '0.2';
+		await fireEvent.keyDown(field, { key: 'Enter' });
+		expect(calls).toEqual(['change #33669933', 'end #33669933']);
+		// The focus leaves the field: nothing more has changed.
+		field.blur();
+		expect(calls).toHaveLength(2);
+
+		calls.length = 0;
+		field.focus();
+		field.value = '1';
+		field.blur();
+		expect(calls).toEqual(['change #336699FF', 'end #336699FF']);
+	});
+
+	/** The opacity slider, given a track of 100 px from the window's left edge (jsdom has no layout). */
+	function laidOutOpacitySlider(thumb: HTMLElement): HTMLElement {
+		const slider = thumb.closest<HTMLElement>('[data-part=channel-slider]');
+		const track = slider?.querySelector<HTMLElement>('[data-part=channel-slider-track]');
+		if (!slider || !track) throw new Error('the opacity slider has no track');
+		for (const element of [slider, track]) {
+			element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 12);
+		}
+		return slider;
+	}
+	const pointerAt = (clientX: number) => ({ button: 0, buttons: 1, clientX, clientY: 6 });
+
+	it('reports the end of a drag, once, as it is released', async () => {
+		const { getByRole, calls } = await openRecorded();
+		const thumb = getByRole('slider', { name: 'Opacity' });
+		await fireEvent.pointerDown(laidOutOpacitySlider(thumb), pointerAt(80));
+		await fireEvent.pointerMove(document, pointerAt(40));
+		// A key pressed during the drag belongs to it.
+		await fireEvent.keyDown(thumb, { key: 'Shift' });
+		await fireEvent.keyDown(thumb, { key: 'ArrowLeft' });
+		expect(calls).toEqual(['change #336699CC', 'change #33669966']);
+		await fireEvent.pointerUp(document, pointerAt(40));
+		expect(calls.slice(2)).toEqual(['end #33669966']);
+	});
+
+	it('reports the end of a drag cut short by Escape, which closes the picker', async () => {
+		const onOpenChange = vi.fn();
+		const { getByRole, calls } = await openRecorded({ onOpenChange });
+		const thumb = getByRole('slider', { name: 'Opacity' });
+		await fireEvent.pointerDown(laidOutOpacitySlider(thumb), pointerAt(80));
+		await fireEvent.keyDown(thumb, { key: 'Escape' });
+		await waitFor(() =>
+			expect(onOpenChange).toHaveBeenLastCalledWith(expect.objectContaining({ open: false }))
+		);
+		await fireEvent.pointerUp(document, pointerAt(80));
+		expect(calls).toEqual(['change #336699CC', 'end #336699CC']);
+	});
+
+	it('reports one end for a drag during which other controls are used', async () => {
+		const { getByRole, getAllByLabelText, calls } = await openRecorded({ swatches: ['#ff0000'] });
+		const slider = laidOutOpacitySlider(getByRole('slider', { name: 'Opacity' }));
+		await fireEvent.pointerDown(slider, pointerAt(80));
+		await fireEvent.click(getByRole('button', { name: 'Use #ff0000' }));
+		const hex = getAllByLabelText('Hex')[1] as HTMLInputElement;
+		hex.value = '#22c55e';
+		await fireEvent.change(hex);
+		const opacity = getByRole('spinbutton', { name: 'Opacity' }) as HTMLInputElement;
+		opacity.value = '0.2';
+		await fireEvent.keyDown(opacity, { key: 'Enter' });
+		opacity.focus();
+		opacity.value = '0.6';
+		opacity.blur();
+		await fireEvent.pointerMove(document, pointerAt(40));
+		await fireEvent.pointerUp(document, pointerAt(40));
+		expect(calls).toEqual([
+			'change #336699CC',
+			'change #FF0000FF',
+			'change #22C55EFF',
+			'change #22C55E33',
+			'change #22C55E99',
+			'change #22C55E66',
+			'end #22C55E66'
+		]);
+	});
+
+	it.each([
+		// Pressed at the left edge: hue 0, or no saturation at half the brightness.
+		['the hue slider', 'Hue', '[data-part=channel-slider]', '#99333333'],
+		['the area', 'Saturation and brightness', '[data-part=area]', '#80808033']
+	])('takes the opacity being typed before a press on %s', async (_, name, part, color) => {
+		const { getByRole, calls } = await openRecorded();
+		const field = getByRole('spinbutton', { name: 'Opacity' }) as HTMLInputElement;
+		const pressed = getByRole('slider', { name }).closest(part);
+		if (!pressed) throw new Error(`the thumb is in no ${part}`);
+		pressed.getBoundingClientRect = () => new DOMRect(0, 0, 100, 12);
+		field.focus();
+		field.value = '0.2';
+		await fireEvent.pointerDown(pressed, pointerAt(0));
+		await fireEvent.pointerUp(document, pointerAt(0));
+		expect(calls).toEqual(['change #33669933', 'end #33669933', `change ${color}`, `end ${color}`]);
+	});
+
+	it('reports no end for a drag that ends on the colour it started from', async () => {
+		const { getByRole, calls } = await openRecorded();
+		const slider = laidOutOpacitySlider(getByRole('slider', { name: 'Opacity' }));
+		await fireEvent.pointerDown(slider, pointerAt(80));
+		await fireEvent.pointerMove(document, pointerAt(100));
+		await fireEvent.pointerUp(document, pointerAt(100));
+		expect(calls).toEqual(['change #336699CC', 'change #336699FF']);
+	});
+
+	it("reports no end for a form's reset, even as the focus then goes through a field", async () => {
+		const form = document.body.appendChild(document.createElement('form'));
+		const { getByRole, calls } = await openRecorded({}, form);
+		const field = getByRole('spinbutton', { name: 'Opacity' }) as HTMLInputElement;
+		field.focus();
+		field.value = '0.2';
+		field.blur();
+		await tick();
+		calls.length = 0;
+		form.reset();
+		await tick();
+		expect(calls).toEqual(['change #336699FF']);
+		field.focus();
+		field.blur();
+		expect(calls).toHaveLength(1);
+		form.remove();
 	});
 
 	it('requires the names of its icon-only trigger and swatches', () => {

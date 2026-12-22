@@ -2,7 +2,8 @@
  * Tests of `GradientEditor`: each stop a named thumb announcing its point, moved by the arrows
  * and never past its neighbour, the selected stop following the focus, its point typed in, a stop
  * added in the widest gap in the gradient's colour there and removed (by button or Delete), the
- * bounds on the number of stops, and a disabled editor. Expected values worked out by hand.
+ * selected stop's colour typed as hex and committed once, the bounds on the number of stops, and a
+ * disabled editor. Expected values worked out by hand.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -120,6 +121,44 @@ describe('GradientEditor', () => {
 		await user.keyboard('{Enter}');
 		// 1 % past the first stop, at 25 %.
 		expect(onValueCommit.mock.lastCall![0][1].at).toBeCloseTo(0.26, 12);
+	});
+
+	it("commits each stop's typed colour, once", async () => {
+		const { stop, getByRole, onValueCommit, rerender, bound } = setup(twoStops);
+		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		hex.value = '#00ff00';
+		await fireEvent.change(hex);
+		const green = { r: 0, g: 1, b: 0, a: 1 };
+		expect(onValueCommit.mock.calls).toEqual([
+			[
+				[
+					{ at: 0.25, color: green },
+					{ at: 0.75, color: clearBlue }
+				]
+			]
+		]);
+		// The app's value, given back.
+		await rerender({ value: bound() });
+
+		// The second stop takes the first one's colour: a change of its own, committed too.
+		stop(1).focus();
+		await tick();
+		hex.value = '#00ff00';
+		await fireEvent.change(hex);
+		expect(onValueCommit).toHaveBeenCalledTimes(2);
+		expect(onValueCommit).toHaveBeenLastCalledWith([
+			{ at: 0.25, color: green },
+			{ at: 0.75, color: green }
+		]);
+	});
+
+	it('commits nothing for a typed colour that is the current one', async () => {
+		const { getByRole, onValueChange, onValueCommit } = setup(twoStops);
+		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		hex.value = 'f00';
+		await fireEvent.change(hex);
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueCommit).not.toHaveBeenCalled();
 	});
 
 	it("adds a stop in the widest gap, in the gradient's colour there, and selects it", async () => {

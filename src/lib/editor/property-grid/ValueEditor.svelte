@@ -149,8 +149,7 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 		labels={grid.labels.color}
 		disabled={grid.disabled}
 		formats={[]}
-		onValueChangeEnd={(details: { value: Parameters<typeof fromPickerColor>[0] }) =>
-			change(fromPickerColor(details.value))}
+		onValueChangeEnd={(details) => change(fromPickerColor(details.value))}
 	/>
 {:else if type.kind === 'layers'}
 	<LayersField

@@ -48,6 +48,8 @@ presets, hex and RGBA only, two presets, no formats and no presets, and a disabl
 		'all four': ['hexa', 'rgba', 'hsla', 'hsba'],
 		none: []
 	};
+
+	let committed = $state('nothing');
 </script>
 
 <div class="grid gap-4">
@@ -62,16 +64,19 @@ presets, hex and RGBA only, two presets, no formats and no presets, and a disabl
 		}}
 	>
 		{#snippet example(values)}
-			<ColorPicker
-				class="w-60"
-				label={values.label}
-				{labels}
-				defaultValue={parseColor('#737efa')}
-				formats={formatSets[values.formats]}
-				swatches={presets.slice(0, values.presets)}
-				disabled={values.disabled}
-				readOnly={values.readOnly}
-			/>
+			<div class="grid w-60 gap-2">
+				<ColorPicker
+					label={values.label}
+					{labels}
+					defaultValue={parseColor('#737efa')}
+					formats={formatSets[values.formats]}
+					swatches={presets.slice(0, values.presets)}
+					disabled={values.disabled}
+					readOnly={values.readOnly}
+					onValueChangeEnd={(details) => (committed = details.value.toString('hexa'))}
+				/>
+				<p class="text-xs text-muted">Committed: {committed}</p>
+			</div>
 		{/snippet}
 	</Playground>
 	<Card title="Variants">

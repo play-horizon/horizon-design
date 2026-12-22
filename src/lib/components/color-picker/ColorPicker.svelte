@@ -11,15 +11,18 @@ one ringed in the text colour and pressed (`aria-pressed`), each named in a tool
 no row. `labels` names every control for assistive technology and gives the values the sliders
 announce, rounded; the trigger is named by `labels.trigger`, its tooltip's text, and the visible
 `label` names the hex field. Disabled, the field, the trigger and the label are dimmed; the trigger
-stays focusable (`aria-disabled`), so its tooltip still names it. The keyboard focus draws the
+stays focusable (`aria-disabled`), so its tooltip still names it. `onValueChange` reports every
+change as it happens, and `onValueChangeEnd` each finished one, once, however the colour was chosen
+(Ark's machine reports it for its drags and its opacity field alone). The keyboard focus draws the
 field ring (`focusRing.field`) on the hex and alpha fields, and the control ring on the trigger,
 the thumbs and the swatches.
 -->
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import { onMount, type ComponentProps } from 'svelte';
 	import {
 		ColorPicker,
 		type ColorPickerColor as Color,
+		type ColorPickerOpenChangeDetails,
 		type ColorPickerValueChangeDetails,
 		type UseColorPickerContext
 	} from '@ark-ui/svelte';
@@ -29,7 +32,7 @@ the thumbs and the swatches.
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
-	import { formatColor, parseHex, round, type ColorFormat } from './formats';
+	import { formatColor, isSameColor, parseHex, round, type ColorFormat } from './formats';
 	import { sliderSteps, stepChannel } from './slider-keys';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
@@ -43,6 +46,8 @@ the thumbs and the swatches.
 		labels,
 		value = $bindable(),
 		onValueChange,
+		onValueChangeEnd,
+		onOpenChange,
 		swatches = [],
 		formats = ['hexa', 'rgba', 'hsla'],
 		disabled = false,
@@ -100,6 +105,14 @@ the thumbs and the swatches.
 		value?: Color;
 		/** Called with the new colour while it changes. */
 		onValueChange?: (details: ColorPickerValueChangeDetails) => void;
+		/**
+		 * Called once with the colour when a change of it is finished: a drag released, a key pressed
+		 * on the area or a slider, a hex or an opacity typed in (as the focus leaves or on Enter), a
+		 * swatch chosen. One that ends on the colour it started from calls nothing.
+		 */
+		onValueChangeEnd?: (details: ColorPickerValueChangeDetails) => void;
+		/** Called with the new state when the picker opens or closes. */
+		onOpenChange?: (details: ColorPickerOpenChangeDetails) => void;
 		/** Preset colours offered under the picker, as CSS colour strings; none when empty. */
 		swatches?: readonly string[];
 		/** The formats the colour is written in under the controls, in order; none when empty. */
@@ -129,19 +142,49 @@ the thumbs and the swatches.
 	const labelId = `${componentId}-label`;
 	const hexId = `${componentId}-hex`;
 
-	// The text typed into the hex field before hydration is read once, as the component starts. A
-	// field the user has left would have committed it (its change
-	// event): it is committed now, when it reads as a colour. A field still focused keeps it as typed,
-	// until its change event or Enter commits it, or the colour changes otherwise.
-	let typedHex = $state<string>();
-	const typedBeforeHydration = textsTypedBeforeHydration([hexId])?.[0];
-	if (typedBeforeHydration !== undefined) {
-		if (document.activeElement?.id === hexId) typedHex = typedBeforeHydration;
-		else value = parseHex(typedBeforeHydration) ?? value;
-	}
+	// The text typed into the hex field before hydration is read once, as the component starts, and
+	// kept as typed until the field's change event or Enter commits it, or the colour changes
+	// otherwise. A field the user has already left had its change event before anything listened to
+	// it: it is sent again once the picker runs.
+	let typedHex = $state(textsTypedBeforeHydration([hexId])?.[0]);
+	onMount(() => {
+		if (typedHex === undefined || document.activeElement?.id === hexId) return;
+		document.getElementById(hexId)?.dispatchEvent(new Event('change', { bubbles: true }));
+	});
 
 	// The direction the picker mirrors its area and sliders by, as Ark does.
 	const locale = useLocaleContext();
+
+	/**
+	 * The choice of a colour under way: the colour it started from and the last change it made. Not
+	 * shown, so not reactive.
+	 */
+	let choice: { from: Color; format: Format; last?: ColorPickerValueChangeDetails } | undefined;
+
+	/** Starts a choice, unless a drag, which is one, is under way (a key pressed during it). */
+	function startChoice(api: Api) {
+		if (!api.dragging) choice = { from: api.value, format: api.format };
+	}
+
+	/** Ends the choice, and reports the colour it ends on, unless that is the one it started from. */
+	function endChoice(details = choice?.last) {
+		const ended = choice;
+		choice = undefined;
+		if (!ended || !details || isSameColor(details.value, ended.from, ended.format)) return;
+		onValueChangeEnd?.(details);
+	}
+
+	/** Ends a choice made at once, by a key, a swatch or a typed hex, unless it is part of a drag. */
+	function endInstantChoice(api: Api) {
+		if (!api.dragging) endChoice();
+	}
+
+	/** Chooses `color` at once. */
+	function choose(api: Api, color: Color) {
+		startChoice(api);
+		api.setValue(color);
+		endInstantChoice(api);
+	}
 
 	/** Moves a slider by a key, whose default the machine then leaves alone. */
 	function pressSliderKey(event: KeyboardEvent, api: Api, channel: 'hue' | 'alpha') {
@@ -149,15 +192,42 @@ the thumbs and the swatches.
 		const steps = sliderSteps(event, locale().dir === 'rtl');
 		if (steps === undefined) return;
 		event.preventDefault();
-		api.setValue(stepChannel(toAreaColor(api.value, api.format), channel, steps, api.format));
+		choose(api, stepChannel(toAreaColor(api.value, api.format), channel, steps, api.format));
 	}
 
-	/** Takes the typed hex when it reads as a colour; otherwise puts the current one back. */
-	function commitHex(input: HTMLInputElement, current: Color, setValue: (color: Color) => void) {
+	/**
+	 * Before a press on the area or a slider: the focus leaves the field it is in first, so a text
+	 * typed there is taken before the press writes over it.
+	 */
+	function startDrag(api: () => Api) {
+		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+		startChoice(api());
+	}
+
+	/**
+	 * Starts the choice of the typed opacity, which the machine then takes and ends. During a drag,
+	 * the opacity joins the drag's choice here instead: the machine ignores the focus leaving then,
+	 * and would report an end on Enter, so it is kept from it.
+	 */
+	function takeOpacity(event: Event, api: Api) {
+		if (!api.dragging) return startChoice(api);
+		event.preventDefault();
+		if (!(event.currentTarget instanceof HTMLInputElement)) return;
+		const typed = event.currentTarget.valueAsNumber;
+		if (!Number.isNaN(typed)) api.setValue(api.value.withChannelValue('alpha', typed));
+	}
+
+	/**
+	 * Takes the typed hex when it reads as another colour than the current one, as both are written;
+	 * otherwise puts the current one back.
+	 */
+	function commitHex(input: HTMLInputElement, api: Api) {
+		const currentHex = formatColor(api.value, 'hexa');
 		const typed = parseHex(input.value);
+		const typedText = typed ? formatColor(typed, 'hexa') : currentHex;
 		typedHex = undefined;
-		if (typed) setValue(typed);
-		input.value = formatColor(typed ?? current, 'hexa');
+		input.value = typedText;
+		if (typed && typedText !== currentHex) choose(api, typed);
 	}
 </script>
 
@@ -179,9 +249,9 @@ the thumbs and the swatches.
 				value={(id === hexId ? typedHex : undefined) ?? formatColor(api().value, 'hexa')}
 				{disabled}
 				readonly={readOnly}
-				onchange={(event) => commitHex(event.currentTarget, api().value, api().setValue)}
+				onchange={(event) => commitHex(event.currentTarget, api())}
 				onkeydown={(event) => {
-					if (event.key === 'Enter') commitHex(event.currentTarget, api().value, api().setValue);
+					if (event.key === 'Enter') commitHex(event.currentTarget, api());
 				}}
 			/>
 		{/snippet}
@@ -198,7 +268,14 @@ the thumbs and the swatches.
 	onValueChange={(details) => {
 		value = details.value;
 		typedHex = undefined;
+		if (choice) choice.last = details;
 		onValueChange?.(details);
+	}}
+	onValueChangeEnd={(details) => endChoice(details)}
+	onOpenChange={(details) => {
+		// Closed during a drag, by Escape, the machine forgets the drag without ending it.
+		if (!details.open) endChoice();
+		onOpenChange?.(details);
 	}}
 	{...rest}
 >
@@ -250,7 +327,14 @@ the thumbs and the swatches.
 					{#snippet render(api)}
 						{@const area = toAreaColor(api().value, api().format)}
 						{@const [, xChannel, yChannel] = area.getChannels()}
-						<ColorPicker.Area class="h-36 w-full overflow-hidden rounded-lg">
+						<!-- A key bubbles to the area once its thumb's own handler, which changes the colour,
+						     has run. -->
+						<ColorPicker.Area
+							class="h-36 w-full overflow-hidden rounded-lg"
+							onpointerdowncapture={() => startDrag(api)}
+							onkeydowncapture={() => startChoice(api())}
+							onkeydown={() => endInstantChoice(api())}
+						>
 							<ColorPicker.AreaBackground class="h-full w-full rounded-lg" />
 							<ColorPicker.AreaThumb
 								aria-label={labels.area}
@@ -263,7 +347,11 @@ the thumbs and the swatches.
 							/>
 						</ColorPicker.Area>
 
-						<ColorPicker.ChannelSlider channel="hue" class="hit-area h-3 w-full rounded-full">
+						<ColorPicker.ChannelSlider
+							channel="hue"
+							class="hit-area h-3 w-full rounded-full"
+							onpointerdowncapture={() => startDrag(api)}
+						>
 							<ColorPicker.ChannelSliderTrack class="h-full w-full rounded-full" />
 							<ColorPicker.ChannelSliderThumb
 								aria-label={labels.hue}
@@ -279,6 +367,7 @@ the thumbs and the swatches.
 						<ColorPicker.ChannelSlider
 							channel="alpha"
 							class="hit-area h-3 w-full rounded-full touch:mt-4.5"
+							onpointerdowncapture={() => startDrag(api)}
 						>
 							<ColorPicker.TransparencyGrid class="rounded-full" />
 							<ColorPicker.ChannelSliderTrack class="h-full w-full rounded-full" />
@@ -297,11 +386,20 @@ the thumbs and the swatches.
 
 				<div class="flex gap-2">
 					{@render hexField('sm')}
-					<ColorPicker.ChannelInput
-						channel="alpha"
-						aria-label={labels.alpha}
-						class={fieldVariants({ size: 'sm', className: 'w-16 shrink-0 font-mono' })}
-					/>
+					<ColorPicker.Context>
+						{#snippet render(api)}
+							<!-- The machine's own handlers run after these. -->
+							<ColorPicker.ChannelInput
+								channel="alpha"
+								aria-label={labels.alpha}
+								class={fieldVariants({ size: 'sm', className: 'w-16 shrink-0 font-mono' })}
+								onkeydown={(event: KeyboardEvent) => {
+									if (event.key === 'Enter') takeOpacity(event, api());
+								}}
+								onfocusout={(event: FocusEvent) => takeOpacity(event, api())}
+							/>
+						{/snippet}
+					</ColorPicker.Context>
 				</div>
 
 				{#if formats.length > 0}
@@ -338,6 +436,8 @@ the thumbs and the swatches.
 							<ColorPicker.SwatchGroup
 								class="flex flex-wrap gap-1.5 touch:gap-6"
 								data-slot="color-picker-swatches"
+								onclickcapture={() => startChoice(api())}
+								onclick={() => endInstantChoice(api())}
 							>
 								{#each swatches as color (color)}
 									{@const name = labels.swatch(color)}
