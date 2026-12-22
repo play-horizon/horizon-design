@@ -1,10 +1,18 @@
 /**
  * Browser tests of `Badge`, on its docs page: a long text is cut short inside its column, the
- * badge keeping its height and its icon.
+ * badge keeping its height and its icon; a short one is as wide as its
+ * text in a flex column or a grid that would stretch it, unless its classes say otherwise.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	insetsOf,
+	layOutStretching,
+	openDocsPage,
+	styleOf
+} from '../../../test/browser.js';
 
 test('a long text is cut short inside its column', async ({ page }) => {
 	await openDocsPage(page, 'badge');
@@ -19,4 +27,18 @@ test('a long text is cut short inside its column', async ({ page }) => {
 	// The md icon keeps its 12 px.
 	expect((await boxOf(badge.locator('svg'))).width).toBe(12);
 	await expect(cardTitled(page, 'With an icon').locator('[data-slot=badge] svg')).toHaveCount(3);
+});
+
+test('it is as wide as its text in a flex column or a grid', async ({ page }) => {
+	await openDocsPage(page, 'badge');
+	const column = page.getByTestId('column');
+	const [natural, stretched] = [0, 1].map((nth) => column.locator('[data-slot=badge]').nth(nth));
+	for (const layout of ['column', 'grid'] as const) {
+		await layOutStretching(column, layout);
+		// md: 7 px of padding (px-1.75) and 1 px of border at each end of the text.
+		const around = await insetsOf(natural, natural.locator('[data-slot=badge-text]'));
+		expect(around.left, layout).toBeCloseTo(8, 1);
+		expect(around.right, layout).toBeCloseTo(8, 1);
+		expect((await boxOf(stretched)).width, layout).toBe(320);
+	}
 });

@@ -1,10 +1,11 @@
 /**
  * Browser tests of `PlayerCount`, on its docs page: a long inline label wraps inside its column,
- * the count kept whole and the dot centred on the first line.
+ * the count kept whole and the dot centred on the first line; both variants are as wide as their
+ * content in a flex column or a grid that would stretch them, unless their classes say otherwise.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, insetsOf, layOutStretching, openDocsPage, styleOf } from '../../../test/browser.js';
 
 test('a long inline label wraps inside its column, the dot on its first line', async ({ page }) => {
 	await openDocsPage(page, 'player-count');
@@ -22,4 +23,33 @@ test('a long inline label wraps inside its column, the dot on its first line', a
 	expect(await text.locator('b').evaluate((element) => element.getClientRects().length)).toBe(1);
 	const dot = await boxOf(count.locator('[data-slot=player-count-dot]'));
 	expect(dot.y + dot.height / 2).toBeCloseTo(textBox.y + lineHeight / 2, 0);
+});
+
+test('it is as wide as its content in a flex column or a grid', async ({ page }) => {
+	await openDocsPage(page, 'player-count');
+	const column = page.getByTestId('column');
+	const [inline, overlay, stretched] = [0, 1, 2].map((nth) =>
+		column.locator('[data-slot=player-count]').nth(nth)
+	);
+	for (const layout of ['column', 'grid'] as const) {
+		await layOutStretching(column, layout);
+		// Inline: the dot at one end, the text at the other.
+		const text = inline.locator('[data-slot=player-count-text]');
+		const aroundInline = await insetsOf(
+			inline,
+			inline.locator('[data-slot=player-count-dot]'),
+			text
+		);
+		expect(aroundInline.left, layout).toBeCloseTo(0, 1);
+		expect(aroundInline.right, layout).toBeCloseTo(0, 1);
+		// Over art: 7 px of padding (px-1.75) at each end.
+		const aroundOverlay = await insetsOf(
+			overlay,
+			overlay.locator('[data-slot=player-count-dot]'),
+			overlay.getByText('988', { exact: true })
+		);
+		expect(aroundOverlay.left, layout).toBeCloseTo(7, 1);
+		expect(aroundOverlay.right, layout).toBeCloseTo(7, 1);
+		expect((await boxOf(stretched)).width, layout).toBe(320);
+	}
 });

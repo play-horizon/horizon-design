@@ -1,8 +1,8 @@
 <!--
 @component
 Docs: Announcement. A playground over its content (the text, an icon, a tag, an arrow), then a
-plain pill, one with an icon, one with a tag and one inside a link, and a long text cut short in a
-narrow column.
+plain pill, one with an icon, one with a tag and one inside a link, a long text cut short in a narrow
+column, and pills in a flex column, as wide as their text and stretched.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -71,6 +71,12 @@ narrow column.
 				{#snippet start()}{@render tag('New')}{/snippet}
 				Every component of the kit now has a playground with controls for each of its props
 			</Announcement>
+		</div>
+	</Card>
+	<Card title="In a column" description="As wide as its content; the class w-full stretches it.">
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			<Announcement>Version 1.0 is out</Announcement>
+			<Announcement class="w-full">Version 1.0 is out</Announcement>
 		</div>
 	</Card>
 </div>

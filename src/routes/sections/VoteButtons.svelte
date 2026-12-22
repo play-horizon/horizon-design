@@ -1,8 +1,8 @@
 <!--
 @component
 Docs: VoteButtons. A playground over every prop (the account's vote, the counts, the labels,
-disabled), then a vote that can be taken back, each vote shown pressed, and the disabled state
-for an account that may not vote yet.
+disabled), then a vote that can be taken back, each vote shown pressed, the disabled state for
+an account that may not vote yet, and the buttons in a flex column, at their width and stretched.
 -->
 <script lang="ts">
 	import { VoteButtons, type Vote } from '#lib/components/vote-buttons/index.js';
@@ -59,6 +59,12 @@ for an account that may not vote yet.
 		<div class="flex items-center gap-4">
 			<VoteButtons upCount="4.2k" downCount="310" {labels} disabled />
 			<span class="text-sm text-muted">Play the game to vote on it.</span>
+		</div>
+	</Card>
+	<Card title="In a column" description="As wide as its content; the class w-full stretches it.">
+		<div class="flex w-80 max-w-full flex-col gap-6" data-testid="column">
+			<VoteButtons upCount="4.2k" downCount="310" {labels} />
+			<VoteButtons class="w-full" upCount="4.2k" downCount="310" {labels} />
 		</div>
 	</Card>
 </div>

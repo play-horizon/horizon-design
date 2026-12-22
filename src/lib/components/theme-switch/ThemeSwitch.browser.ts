@@ -4,7 +4,9 @@
  * fully round, and the thumb sits on the chosen button; the track is sunken and the thumb a
  * surface, the look of every segmented track, and a button the keyboard reaches draws the kit's
  * control ring; a switch alone under the touch density (on itself) has 48 px buttons, each a
- * target of its own, with the ring around the button.
+ * target of its own, with the ring around the button; and the track is as wide
+ * and as high as its buttons in a flex row, a flex column or a grid that would stretch it, unless its
+ * classes say otherwise.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -14,6 +16,7 @@ import {
 	colourRgb,
 	hasControlRing,
 	isNear,
+	layOutStretching,
 	openDocsPage,
 	styleOf,
 	tokenRgb,
@@ -109,4 +112,18 @@ test('a switch alone under the touch density has 48 px buttons, each its own tar
 	await page.keyboard.press('Tab');
 	await expect(buttons[0]).toBeFocused();
 	expect(await hasControlRing(buttons[0])).toBe(true);
+});
+
+test('the track is as wide and as high as its buttons, whatever stretches it', async ({ page }) => {
+	await openDocsPage(page, 'theme-switch');
+	const column = page.getByTestId('column');
+	const [natural, stretched] = [0, 1].map((nth) =>
+		column.locator('[data-slot=theme-switch]').nth(nth)
+	);
+	for (const layout of ['row', 'column', 'grid'] as const) {
+		await layOutStretching(column, layout);
+		// Three 22 px buttons, two 3 px gaps, and 3 px of padding and 1 px of border at each end.
+		expect(await boxOf(natural), layout).toMatchObject({ width: 80, height: 30 });
+	}
+	expect((await boxOf(stretched)).width).toBe(320);
 });

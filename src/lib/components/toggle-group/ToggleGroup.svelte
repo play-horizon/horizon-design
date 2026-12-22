@@ -7,11 +7,12 @@ sunken track, the look of every segmented track of the kit; for one choice among
 it if given; an `iconOnly` item shows its icon alone, with `label` as its tooltip and its accessible
 name. A row is as high as an `md` control (30 px), rounded as a `Button` of that size, and a raised
 item inside it follows the same curve; a column's items are as high as a row's outside the touch
-density. An item turned off (its own `disabled`, or the group's) is dimmed and refuses presses but
-stays focusable, the arrow keys reaching it, so its tooltip still names it. The arrow keys Left and
-Right move along the row; `orientation="vertical"` stacks the items in a column, which Up and Down
-move along (under the touch density, each item is then a touch target high, so their targets don't
-overlap).
+density. The group is as wide as its items in any layout, a flex column or a grid included;
+`class="w-full"` stretches it. An item turned off (its own `disabled`, or the group's) is dimmed and
+refuses presses but stays focusable, the arrow keys reaching it, so its tooltip still names it. The
+arrow keys Left and Right move along the row; `orientation="vertical"` stacks the items in a column,
+which Up and Down move along (under the touch density, each item is then a touch target high, so
+their targets don't overlap).
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
@@ -83,8 +84,8 @@ overlap).
 
 <ToggleGroup.Root
 	class={cn(
-		'inline-flex items-stretch',
-		orientation === 'vertical' ? 'flex-col' : 'h-control-md',
+		'inline-flex w-fit items-stretch',
+		orientation === 'vertical' ? 'h-fit flex-col' : 'h-control-md',
 		segmentedTrack.track,
 		segmentedTrack.sizes.md.track,
 		className

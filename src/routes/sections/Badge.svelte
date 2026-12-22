@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: Badge. A playground over every prop (the text, an icon, the variant, the size), then every
-variant at both sizes, badges with an icon, and a long text cut short in a narrow column.
+variant at both sizes, badges with an icon, a long text cut short in a narrow column, and badges in
+a flex column, as wide as their text and stretched.
 -->
 <script lang="ts">
 	import { Badge } from '#lib/components/badge/index.js';
@@ -68,6 +69,12 @@ variant at both sizes, badges with an icon, and a long text cut short in a narro
 	<Card title="A long text" description="Cut short with an ellipsis, never wider than its column.">
 		<div class="w-40" data-testid="long-text">
 			<Badge variant="warning" icon={warning}>Not applied to the published version</Badge>
+		</div>
+	</Card>
+	<Card title="In a column" description="As wide as its content; the class w-full stretches it.">
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			<Badge variant="success">Verified</Badge>
+			<Badge variant="success" class="w-full">Verified</Badge>
 		</div>
 	</Card>
 </div>

@@ -5,7 +5,8 @@ raised round thumb that slides to the chosen one: the look of every segmented tr
 heights are the control scale's (sm 26 px, md 30 px). Under the touch density each button is
 48 px, a target of its own. Once it has slid, choosing calls `theme.set`, which saves the mode and
 crossfades the page (at once under reduced motion). The labels name each mode, both for assistive
-technology and in each button's tooltip; the app passes them translated.
+technology and in each button's tooltip; the app passes them translated. The track is as wide as its
+buttons in any layout, a flex column or a grid included; `class="w-full"` stretches it.
 -->
 <script lang="ts" module>
 	/** The switch's accessible texts. */
@@ -94,7 +95,7 @@ technology and in each button's tooltip; the app passes them translated.
 	role="group"
 	aria-label={labels.group}
 	class={cn(
-		'group relative inline-flex',
+		'group relative inline-flex h-fit w-fit',
 		segmentedTrack.track,
 		segmentedTrack.sizes[size].track,
 		'rounded-full',

@@ -4,7 +4,8 @@ A ring that fills with progress, with round ends, an optional value in its centr
 it. It is a `progressbar` named by `label`; `valueText`, the value formatted by the app (such as
 "72%"), is announced instead of the raw number, and shown in the centre when the ring's hole is at
 least 32 px across (a `size` of 44 with the default `strokeWidth`): a smaller ring only announces
-it.
+it. It is as wide as its ring and label in any layout, a flex column or a grid included;
+`class="w-full"` stretches it, the ring in its middle.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -56,7 +57,7 @@ it.
 	const valueTextFits = $derived(size - 2 * strokeWidth >= 32);
 </script>
 
-<div class={cn('inline-flex flex-col items-center gap-1', className)}>
+<div class={cn('inline-flex w-fit flex-col items-center gap-1', className)}>
 	<div
 		class="relative inline-flex items-center justify-center"
 		style="width: {size}px; height: {size}px;"

@@ -13,8 +13,11 @@ a `label`, with an `icon` before it if given; an `iconOnly` segment shows its ic
 or 40 px), and so is each segment of a column, less the track's inset, outside the touch density;
 the `default` track is rounded as a `Button` of that size, its segments sit 3 px inside its border
 (4 px at `lg`), and the raised segment follows the same curve. Under the touch density, every
-segment is a touch target. A segment turned off (its own `disabled`, or the group's) is dimmed and
-can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it.
+segment is a touch target. The group is as wide as its segments in any layout, a flex column or a
+grid included (and a column no taller than its segments); `class="w-full"` stretches it, the
+segments staying at its start and the line of `underline` running its whole width, and `flex-1`
+gives it what is left of a row. A segment turned off (its own `disabled`, or the group's) is dimmed
+and can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it.
 `itemEnd` draws something small after a segment's label (an `AvatarStack`, a `Badge`), or after the
 icon of an `iconOnly` one, which is then as wide as both. For several choices, use `ToggleGroup`.
 -->
@@ -183,8 +186,8 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 <SegmentGroup.Root
 	{@attach placesIndicator}
 	class={cn(
-		'relative inline-flex items-stretch',
-		vertical ? 'flex-col' : sizes[size].height,
+		'relative inline-flex w-fit items-stretch',
+		vertical ? 'h-fit flex-col' : sizes[size].height,
 		variant === 'default'
 			? cn(segmentedTrack.track, segmentedTrack.sizes[size].track)
 			: ['gap-1 border-border', vertical ? 'border-l' : 'border-b'],

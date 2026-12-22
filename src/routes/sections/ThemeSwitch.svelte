@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: ThemeSwitch. A playground over every prop, both sizes (the round thumb slides to the chosen
-mode, and each button's tooltip names it), and a switch under the touch density alone.
+mode, and each button's tooltip names it), a switch under the touch density alone, and
+switches in a flex column, at their own width and stretched.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -34,5 +35,11 @@ mode, and each button's tooltip names it), and a switch under the touch density 
 		description="With data-density set to touch on the switch alone, each button is 48 px, as three 48 px targets need."
 	>
 		<ThemeSwitch data-density="touch" {labels} />
+	</Card>
+	<Card title="In a column" description="As wide as its content; the class w-full stretches it.">
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			<ThemeSwitch {labels} />
+			<ThemeSwitch class="w-full" {labels} />
+		</div>
 	</Card>
 </div>

@@ -1,7 +1,8 @@
 <!--
 @component
-Docs: Kbd. A playground over every prop, and shortcuts: the command key shows ⌘ on Apple's
-platforms and Ctrl elsewhere, from the browser's user agent.
+Docs: Kbd. A playground over every prop, shortcuts (the command key shows ⌘ on Apple's platforms and
+Ctrl elsewhere, from the browser's user agent), and keys in a flex column, as wide as their name and
+stretched.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -35,5 +36,11 @@ platforms and Ctrl elsewhere, from the browser's user agent.
 		<p class="mt-3 text-sm text-muted">
 			The app reads <code>isApplePlatform()</code> to match its shortcuts on the same key.
 		</p>
+	</Card>
+	<Card title="In a column" description="As wide as its content; the class w-full stretches it.">
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			<Kbd {command} />
+			<Kbd {command} class="w-full" />
+		</div>
 	</Card>
 </div>

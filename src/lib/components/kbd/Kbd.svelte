@@ -3,7 +3,8 @@
 A keyboard key or shortcut, such as `Ctrl K`, drawn as a raised key. With `command`, it is the
 platform's command key: the ⌘ symbol on Apple's platforms, `Ctrl` elsewhere, read from the user
 agent once the page runs. Both labels sit in the same cell and only one is visible, so the key
-never changes size when the platform is known: the server and the first paint show `Ctrl`.
+never changes size when the platform is known: the server and the first paint show `Ctrl`. It is as
+wide as its name in any layout, a flex column or a grid included; `class="w-full"` stretches it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -41,7 +42,7 @@ never changes size when the platform is known: the server and the first paint sh
 
 <kbd
 	class={cn(
-		'group inline-flex items-center rounded-sm border border-b-2 border-border-strong bg-surface px-1.25 py-0.75 font-mono text-2xs leading-none whitespace-nowrap text-muted',
+		'group inline-flex h-fit w-fit items-center rounded-sm border border-b-2 border-border-strong bg-surface px-1.25 py-0.75 font-mono text-2xs leading-none whitespace-nowrap text-muted',
 		className
 	)}
 	data-slot="kbd"

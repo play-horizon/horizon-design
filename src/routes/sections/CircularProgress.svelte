@@ -1,7 +1,8 @@
 <!--
 @component
-Docs: CircularProgress. A playground over every prop, and rings of several sizes and values: the
-fill has round ends, and a ring whose hole is under 32 px only announces its value.
+Docs: CircularProgress. A playground over every prop, rings of several sizes and values (the fill
+has round ends, and a ring whose hole is under 32 px only announces its value), and rings in a flex
+column, as wide as their content and stretched.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -51,6 +52,15 @@ fill has round ends, and a ring whose hole is under 32 px only announces its val
 				label="Sync"
 				hideLabel
 			/>
+		</div>
+	</Card>
+	<Card
+		title="In a column"
+		description="As wide as its ring and label; the class w-full stretches it, the ring in its middle."
+	>
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			<CircularProgress value={72} valueText="72%" size={80} label="Build" />
+			<CircularProgress class="w-full" value={72} valueText="72%" size={80} label="Build" />
 		</div>
 	</Card>
 </div>
