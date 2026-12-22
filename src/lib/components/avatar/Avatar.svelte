@@ -77,10 +77,12 @@ their own; one of the two is required. It has the same size with or without an i
 	{...rest}
 >
 	{#if src}
-		<!-- Laid over the disc, so an image of any intrinsic size never changes the avatar's size. -->
+		<!-- Laid over the disc, so an image of any intrinsic size never changes the avatar's size. Not
+		     draggable, as browsers make an image: a drag from an avatar is its row's or its card's. -->
 		<Avatar.Image
 			{src}
 			alt=""
+			draggable="false"
 			class="absolute inset-0 size-full object-cover"
 			data-slot="avatar-image"
 		/>
