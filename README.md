@@ -750,6 +750,13 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 4.3.1
+
+What an app may see or test:
+
+- **The options of `Select`, `Combobox` and `Listbox` no longer give Ark's item context**
+  (`Select.ItemContext`…) to what `itemEnd` and `renderItem` draw: both receive the option.
+
 ## Upgrading from 4.2.1
 
 4.2.2 changes what an app may see:
