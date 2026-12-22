@@ -33,6 +33,9 @@ select show `labels.mixed` as their placeholder, a checkbox a dash, and other ed
 first object's value with `labels.mixed` beside the label; a mixed list hides its elements, and
 the fields of a mixed enum's or optional's value aren't shown. Under the touch density, every
 control is a 48 px target and every row at least 48 px high.
+
+`rowEnd` draws small marks about a value (an avatar, a lock) at the right end of its row, nested
+fields and list elements included.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -51,6 +54,7 @@ control is a 48 px target and every row at least 48 px high.
 		mixed = () => false,
 		disabled = false,
 		custom,
+		rowEnd,
 		onChange
 	}: {
 		/** Classes merged onto the grid. */
@@ -74,6 +78,21 @@ control is a 48 px target and every row at least 48 px high.
 		disabled?: boolean;
 		/** The editor of the app's own kinds (objects, assets, documents…). */
 		custom?: Snippet<[CustomEditor]>;
+		/**
+		 * Small marks about the value at a path (an avatar, a lock), at the right end of its row,
+		 * after its editor: every row has them, a struct's fields and a list's elements included.
+		 * They take `text-muted` or a stronger text colour, and a text alternative. A row it draws
+		 * nothing for stays as it is without it.
+		 *
+		 * For marks and their tooltips only, not for controls: the field's own tooltip opens while
+		 * anything on its row holds the keyboard's focus.
+		 *
+		 * The row is the containing block of what a mark positions absolutely, so a
+		 * `pointer-events-none absolute inset-0` element fills the whole row, with the rows nested
+		 * under it, to outline it. `-inset-0.5` draws it in the gaps between the rows, clear of the
+		 * fields' edges.
+		 */
+		rowEnd?: Snippet<[PropertyPath]>;
 		/** Called with the path and the new value of each change the user commits. */
 		onChange?: (path: PropertyPath, value: unknown) => void;
 	} = $props();
@@ -91,6 +110,9 @@ control is a 48 px target and every row at least 48 px high.
 		get custom() {
 			return custom;
 		},
+		get rowEnd() {
+			return rowEnd;
+		},
 		translate: (text) => translate(text),
 		isMixed: (path) => mixed(path),
 		change: (path, next) => onChange?.(path, next)
@@ -100,7 +122,7 @@ control is a 48 px target and every row at least 48 px high.
 <div
 	data-slot="property-grid"
 	class={cn(
-		'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-y-1 text-xs touch:gap-y-0',
+		'isolate grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-y-1 text-xs touch:gap-y-0',
 		className
 	)}
 >

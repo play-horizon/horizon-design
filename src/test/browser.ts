@@ -142,7 +142,7 @@ export async function restingBoxOf(locator: Locator): Promise<{
 /**
  * The element's computed style property, such as `border-top-left-radius`, once the element's
  * CSS transitions have ended: a style read right after a state change could otherwise catch a
- * value mid-way (reduced motion still takes a frame). Animations, which may run forever, are not
+ * value mid-way (under reduced motion none starts). Animations, which may run forever, are not
  * waited for.
  */
 export function styleOf(locator: Locator, property: string): Promise<string> {
@@ -365,8 +365,8 @@ export async function useTouchDensity(page: Page, rootFontSize = 16): Promise<vo
 		// a mutation observer and renders again in microtasks, all run before the next frame (of
 		// a root font size, it hears later, from a resize observer: a test waits for that).
 		await new Promise((resolve) => requestAnimationFrame(resolve));
-		// A size that changes with a transition (a collapsed sidebar's width) ends it first, even
-		// under reduced motion: finite animations only, as a spinner's never ends.
+		// What the change animates ends first (with motion, a collapsed sidebar's width too):
+		// finite animations only, as a spinner's never ends.
 		const finite = document
 			.getAnimations()
 			.filter((animation) => animation.effect?.getTiming().iterations !== Infinity);

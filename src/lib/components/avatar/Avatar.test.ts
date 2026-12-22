@@ -1,6 +1,6 @@
 /**
  * Tests of `Avatar`: the same box with or without an image at every size (the image laid over the
- * disc, out of the layout), its name for assistive technology, and its colour, from `tone` or
+ * disc, out of the layout, and not draggable apart from what holds it), its name for assistive technology, and its colour, from `tone` or
  * else from `personId`, one of which is required.
  * @module
  */
@@ -22,6 +22,7 @@ describe('Avatar', () => {
 			const picture = image.container.querySelector('[data-slot="avatar-image"]');
 			expect(picture?.classList.contains('absolute')).toBe(true);
 			expect(picture?.classList.contains('inset-0')).toBe(true);
+			expect(picture?.getAttribute('draggable')).toBe('false');
 			image.unmount();
 		}
 	});

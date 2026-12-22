@@ -5,12 +5,15 @@
  * icon-only segment is named by its label, required, which its tooltip shows, and the value goes
  * with the form: not while the group is off (without unchecking another group of its name), but
  * for a single segment that is off and chosen through `value`; the group says it is a row
- * (`aria-orientation`) unless it is laid out as a column.
+ * (`aria-orientation`) unless it is laid out as a column; what `itemEnd` draws after a label
+ * leaves the segment's name alone; and the indicator starts where the chosen segment does, also
+ * once the segments are put in another order, laid out as a column or moved by a class.
  * @module
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import SegmentGroup from './SegmentGroup.svelte';
 import type { SegmentItem } from './segment-item';
@@ -22,6 +25,44 @@ const items = [
 	{ value: 'day', label: 'Day' },
 	{ value: 'week', label: 'Week' }
 ];
+
+/**
+ * Lays the segments out 50 px apart from `edge` px on, along their group's orientation, and has
+ * every `ResizeObserver` report its element at once, as a browser does on `observe`, and never
+ * again: nothing changes size.
+ */
+function layOut(edge: () => number) {
+	const place = (segment: HTMLElement, orientation: string) =>
+		segment.parentElement?.dataset.orientation === orientation
+			? edge() + 50 * [...segment.parentElement.querySelectorAll('label')].indexOf(segment as never)
+			: 0;
+	vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+		this: HTMLElement
+	) {
+		return place(this, 'horizontal');
+	});
+	vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+		this: HTMLElement
+	) {
+		return place(this, 'vertical');
+	});
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			constructor(private readonly report: ResizeObserverCallback) {}
+			observe(target: Element) {
+				this.report([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
+			}
+			unobserve() {}
+			disconnect() {}
+		}
+	);
+}
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
 
 describe('SegmentGroup', () => {
 	it('starts from defaultValue when no value is bound', () => {
@@ -235,6 +276,35 @@ describe('SegmentGroup', () => {
 		}
 	});
 
+	it('draws itemEnd after the label or the icon, out of the accessible name', async () => {
+		const itemEnd = createRawSnippet<[SegmentItem]>((item) => ({
+			render: () => `<i>${item().value} end</i>`
+		}));
+		const { getByRole, getByText } = render(SegmentGroup, {
+			items: [items[0], { ...items[1], icon, iconOnly: true }],
+			itemEnd,
+			defaultValue: 'day',
+			'aria-label': 'Period'
+		});
+		for (const [name, value] of [
+			['Day', 'day'],
+			['Week', 'week']
+		]) {
+			const segment = getByRole('radio', { name }).closest('label')!;
+			const text = segment.querySelector('[data-part="item-text"]')!;
+			const end = getByText(`${value} end`);
+			expect(segment.contains(end)).toBe(true);
+			expect(text.compareDocumentPosition(end)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		}
+		await userEvent.click(getByText('week end'));
+		expect((getByRole('radio', { name: 'Week' }) as HTMLInputElement).checked).toBe(true);
+	});
+
+	it('adds nothing to the segments without itemEnd', () => {
+		const { container } = render(SegmentGroup, { items, 'aria-label': 'Period' });
+		expect(container.querySelector('[data-slot="segment-group-item-end"]')).toBeNull();
+	});
+
 	it('says it is a row by default, and a column when vertical', () => {
 		const { getByRole } = render(SegmentGroup, { items, 'aria-label': 'Period' });
 		const row = getByRole('radiogroup', { name: 'Period' });
@@ -248,5 +318,51 @@ describe('SegmentGroup', () => {
 		const column = getInColumn('radiogroup', { name: 'Period, vertical' });
 		expect(column.getAttribute('aria-orientation')).toBe('vertical');
 		expect(column.dataset.orientation).toBe('vertical');
+	});
+
+	it('keeps the indicator on the chosen segment as the segments move without resizing', async () => {
+		let edge = 0;
+		layOut(() => edge);
+		// Each prop is a signal of its own, as an app's are: `rerender` would change them all at once.
+		const props = new SvelteMap<string, unknown>([
+			['items', items],
+			['orientation', 'horizontal'],
+			['class', ''],
+			['dir', 'ltr']
+		]);
+		const { container } = render(SegmentGroup, {
+			get items() {
+				return props.get('items') as SegmentItem[];
+			},
+			get orientation() {
+				return props.get('orientation') as 'horizontal' | 'vertical';
+			},
+			get class() {
+				return props.get('class') as string;
+			},
+			get dir() {
+				return props.get('dir');
+			},
+			value: 'week',
+			'aria-label': 'Period'
+		});
+		const indicator = container.querySelector<HTMLElement>('[data-slot=segment-group-indicator]')!;
+		const startsAt = (left: string, top: string) =>
+			waitFor(() => expect([indicator.style.left, indicator.style.top]).toEqual([left, top]));
+		await startsAt('50px', '0px');
+		props.set('items', [items[1], items[0]]);
+		await startsAt('0px', '0px');
+		props.set('orientation', 'vertical');
+		await startsAt('0px', '0px');
+		props.set('items', items);
+		await startsAt('0px', '50px');
+		props.set('orientation', 'horizontal');
+		await startsAt('50px', '0px');
+		edge = 300;
+		props.set('class', 'justify-end');
+		await startsAt('350px', '0px');
+		edge = 0;
+		props.set('dir', 'rtl');
+		await startsAt('50px', '0px');
 	});
 });

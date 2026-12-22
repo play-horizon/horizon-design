@@ -1,12 +1,15 @@
 <!--
 @component
 Docs: SegmentGroup. A playground over every prop, both variants at every size, segments with an
-icon before their label or an icon alone (named by a tooltip), both variants as columns, a segment
-off, and the underline variant switching the views of a page.
+icon before their label or an icon alone (named by a tooltip), people and a count after a label or
+an icon, both variants as columns, a segment off, and the underline variant switching the views of
+a page.
 -->
 <script lang="ts">
+	import { AvatarStack } from '#lib/components/avatar-stack/index.js';
+	import { Badge } from '#lib/components/badge/index.js';
 	import { Card } from '#lib/components/card/index.js';
-	import { SegmentGroup } from '#lib/components/segment-group/index.js';
+	import { SegmentGroup, type SegmentItem } from '#lib/components/segment-group/index.js';
 	import MingcuteGridLine from '~icons/mingcute/grid-line';
 	import MingcuteListCheckLine from '~icons/mingcute/list-check-line';
 	import MingcuteMapLine from '~icons/mingcute/map-line';
@@ -40,6 +43,11 @@ off, and the underline variant switching the views of a page.
 		{ value: 'map', label: 'Map', icon: map }
 	];
 
+	const people = [
+		{ id: 'ada', name: 'Ada Lovelace', initials: 'AL' },
+		{ id: 'grace', name: 'Grace Hopper', initials: 'GH' }
+	];
+
 	let view = $state<string | null>('overview');
 	const viewText = $derived(views.find((v) => v.value === view)?.text);
 </script>
@@ -47,6 +55,13 @@ off, and the underline variant switching the views of a page.
 {#snippet list()}<MingcuteListCheckLine aria-hidden="true" />{/snippet}
 {#snippet grid()}<MingcuteGridLine aria-hidden="true" />{/snippet}
 {#snippet map()}<MingcuteMapLine aria-hidden="true" />{/snippet}
+{#snippet layoutEnd(item: SegmentItem)}
+	{#if item.value === 'list'}
+		<AvatarStack {people} size="xs" label="Viewing now" overflowText={(hidden) => `+${hidden}`} />
+	{:else if item.value === 'map'}
+		<Badge size="sm">3</Badge>
+	{/if}
+{/snippet}
 
 <div class="grid gap-4">
 	<Playground
@@ -55,6 +70,7 @@ off, and the underline variant switching the views of a page.
 			size: choice(sizes, 'md'),
 			orientation: choice(['horizontal', 'vertical'] as const),
 			icons: choice(['none', 'before the label', 'alone'] as const),
+			itemEnd: boolean(),
 			disabledItem: boolean(),
 			disabled: boolean()
 		}}
@@ -65,6 +81,7 @@ off, and the underline variant switching the views of a page.
 				size={values.size}
 				orientation={values.orientation}
 				disabled={values.disabled}
+				itemEnd={values.itemEnd ? layoutEnd : undefined}
 				defaultValue="list"
 				aria-label="Layout"
 				items={layouts.map((layout) => ({
@@ -107,6 +124,25 @@ off, and the underline variant switching the views of a page.
 					items={layouts.map((layout) => ({ ...layout, iconOnly: true }))}
 				/>
 			{/each}
+		</div>
+	</Card>
+	<Card
+		title="After the label"
+		description="Avatars or a badge after a segment's label or icon, out of its accessible name."
+	>
+		<div class="flex flex-wrap items-end gap-6">
+			<SegmentGroup
+				defaultValue="list"
+				aria-label="Layout (with people)"
+				items={layouts}
+				itemEnd={layoutEnd}
+			/>
+			<SegmentGroup
+				defaultValue="list"
+				aria-label="Layout (icons with people)"
+				items={layouts.map((layout) => ({ ...layout, iconOnly: true }))}
+				itemEnd={layoutEnd}
+			/>
 		</div>
 	</Card>
 	<Card

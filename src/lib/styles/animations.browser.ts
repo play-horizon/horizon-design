@@ -1,7 +1,8 @@
 /**
  * Browser tests of the theme's slide animations (`scale.css`), played on the docs' first page:
  * each utility exists, runs its keyframes (a 0.5 rem translation with a fade) for its duration,
- * and ends at once under reduced motion.
+ * and ends at once under reduced motion. Under reduced motion too, an element's new layout
+ * (`base.css`) holds from the moment it changes, never a frame later.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -64,3 +65,16 @@ for (const slide of slides) {
 		expect(animation.duration).toBeLessThanOrEqual(0.01);
 	});
 }
+
+test('a layout that changes under reduced motion is there at once', async ({ page }) => {
+	await openDocsPage(page, '');
+	const widths = await page.evaluate(() => {
+		const element = document.createElement('div');
+		element.style.width = '10px';
+		document.body.append(element);
+		const before = element.getBoundingClientRect().width;
+		element.style.width = '50px';
+		return [before, element.getBoundingClientRect().width];
+	});
+	expect(widths).toEqual([10, 50]);
+});

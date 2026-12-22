@@ -24,6 +24,9 @@ Delete or Backspace deletes the selection when the focused object is in it and t
 otherwise, Escape clears the selection, and Shift+arrows move the focused object up, down, out of
 its parent, or into the sibling above it as its last child. When a branch closes over the focused
 object, the focus moves to the branch.
+
+`rowEnd` draws small marks about an object (an avatar, a lock) at the right end of its row; they
+stay there while the object is renamed, and dim with the row while it is dragged.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -60,6 +63,7 @@ object, the focus moves to the branch.
 		nodeToString = (n: AnyNode) => (n.name ?? n.label ?? '') as string,
 		nodeWithName = (n: AnyNode, name: string) => ({ ...n, name }),
 		icon,
+		rowEnd,
 		label,
 		renameLabel,
 		dragLabel,
@@ -87,6 +91,21 @@ object, the focus moves to the branch.
 		 * stronger text colour: a selected row is tinted, and `text-faint` never sits on a tint.
 		 */
 		icon?: Snippet<[AnyNode]>;
+		/**
+		 * Small marks about a node (an avatar, a lock), at the right end of its row: the name
+		 * truncates before them. They take `text-muted` or a stronger text colour, as `icon` does,
+		 * and a text alternative, read as part of the row's name. A node it draws nothing for keeps
+		 * its whole row.
+		 *
+		 * For marks and their tooltips only, not for controls: a click on a mark is a click on the
+		 * row, and the row's keys and drag would take a control's. An `<img>` of the app's needs
+		 * `draggable="false"` (an `Avatar`'s has it), or a drag from it moves the picture, not the node.
+		 *
+		 * The row is the containing block of what a mark positions absolutely, so a
+		 * `pointer-events-none absolute inset-0` element fills the whole row, to outline it. Its
+		 * outer 2 px are the keyboard focus ring's: `inset-0.5` leaves that ring in sight.
+		 */
+		rowEnd?: Snippet<[AnyNode]>;
 		/** The tree's accessible name, such as "Scene hierarchy". */
 		label: string;
 		/** The rename field's accessible name, such as "Name". */
@@ -414,6 +433,19 @@ object, the focus moves to the branch.
 					<span class="truncate">{nodeToString(node)}</span>
 				{/if}
 			</span>
+			{#if rowEnd}
+				<!-- The tree draws the rename field after this snippet: the marks go after the field. -->
+				<span
+					class={[
+						'flex shrink-0 items-center gap-1 empty:hidden',
+						state.renaming && 'order-last',
+						dragging.includes(state.value) && 'opacity-50'
+					]}
+					data-slot="hierarchy-view-row-end"
+				>
+					{@render rowEnd(node)}
+				</span>
+			{/if}
 			{#if dropTarget?.value === state.value}
 				{@render dropIndicator(dropTarget.instruction, state.depth)}
 			{/if}

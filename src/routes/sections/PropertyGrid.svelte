@@ -6,18 +6,22 @@ a rotation, a checkbox, a colour, numbers with units and ranges, an optional num
 optional struct, an enum of names and one whose variants hold fields, layers, a count, a label,
 a list of labels and an editor-only text, and the app's own kinds (a prefab, a mesh) drawn by a
 `custom` editor, a native select here. The playground disables the grid, marks a few values mixed (as with several objects
-selected) and drops the custom editor; each change is applied to the example's values and written
-under the panel.
+selected), drops the custom editor and, with rowMarks, ends two of the body's rows with a mark (its
+mass with a lock, its shape, outlined, with an avatar); each change is applied to the example's
+values and written under the panel.
 -->
 <script lang="ts">
+	import { Avatar } from '#lib/components/avatar/index.js';
 	import { NativeSelect } from '#lib/components/native-select/index.js';
 	import { ScrollArea } from '#lib/components/scroll-area/index.js';
+	import { Tooltip } from '#lib/components/tooltip/index.js';
 	import {
 		PropertyGrid,
 		type CustomEditor,
 		type PropertyGridLabels,
 		type PropertyPath
 	} from '#lib/editor/property-grid/index.js';
+	import MingcuteLockLine from '~icons/mingcute/lock-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean } from '../playground/controls';
 	import { components, types, values as exampleValues } from '../property-schema';
@@ -110,9 +114,29 @@ under the panel.
 	</NativeSelect>
 {/snippet}
 
+{#snippet rowMarks(path: PropertyPath)}
+	{@const name = path.join('.')}
+	{#if name === 'shape'}
+		<span
+			class="pointer-events-none absolute -inset-0.5 rounded-md ring-1 ring-avatar-2 ring-inset"
+			aria-hidden="true"
+			data-slot="row-outline"
+		></span>
+		<Tooltip content="Ada Lovelace">
+			{#snippet trigger(props)}
+				<span {...props} class="flex">
+					<Avatar size="xs" alt="Ada Lovelace" fallback="AL" tone={2} />
+				</span>
+			{/snippet}
+		</Tooltip>
+	{:else if name === 'mass'}
+		<MingcuteLockLine class="size-4 text-muted" role="img" aria-label="Locked" />
+	{/if}
+{/snippet}
+
 <div class="grid gap-4">
 	<Playground
-		controls={{ disabled: boolean(), mixed: boolean(), custom: boolean(true) }}
+		controls={{ disabled: boolean(), mixed: boolean(), custom: boolean(true), rowMarks: boolean() }}
 		description="A grid per component. Each change is applied to the values and written under the panel."
 	>
 		{#snippet example(controls)}
@@ -131,6 +155,7 @@ under the panel.
 										disabled={controls.disabled}
 										mixed={(path) => controls.mixed && mixedPaths.has(path.join('.'))}
 										custom={controls.custom ? choose : undefined}
+										rowEnd={controls.rowMarks ? rowMarks : undefined}
 										onChange={(path, next) => change(component.name, path, next)}
 									/>
 								</section>

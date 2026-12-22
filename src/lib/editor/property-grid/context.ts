@@ -1,6 +1,6 @@
 /**
  * What a `PropertyGrid` gives its rows, however deep: the named types, the texts, which values are
- * mixed, the app's editor of its own kinds, and where a change goes. Each row reads it as it
+ * mixed, the app's editor of its own kinds, the marks at a row's end, and where a change goes. Each row reads it as it
  * renders, so the grid's props stay its single source.
  * @module
  */
@@ -67,6 +67,7 @@ export interface PropertyGridContext {
 	readonly labels: PropertyGridLabels;
 	readonly disabled: boolean;
 	readonly custom: Snippet<[CustomEditor]> | undefined;
+	readonly rowEnd: Snippet<[PropertyPath]> | undefined;
 	translate(text: string): string;
 	isMixed(path: PropertyPath): boolean;
 	change(path: PropertyPath, value: unknown): void;

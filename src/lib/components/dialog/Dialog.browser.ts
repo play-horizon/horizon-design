@@ -2,8 +2,9 @@
  * Browser tests of `Dialog`, on its docs page: in a narrow window the footer's buttons wrap and
  * stay inside the dialog; the footer is the overlays' band; the close button is a 26 px square on
  * the title's first line; opened with the keyboard, the dialog focuses its first field, else its
- * content, and no tooltip shows; and `DialogClose`'s icon is drawn in the muted text colour at
- * full opacity, as the description is (the token test holds that colour to 4.5:1 on the surface).
+ * content, and no tooltip shows; closed under reduced motion, it goes; and `DialogClose`'s icon is
+ * drawn in the muted text colour at full opacity, as the description is (the token test holds that
+ * colour to 4.5:1 on the surface).
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -69,4 +70,13 @@ test('opened with the keyboard and holding no field, it focuses itself', async (
 	await expect(dialog).toBeFocused();
 	expect(await styleOf(dialog, 'outline-style')).toBe('none');
 	await expect(page.getByRole('tooltip')).toHaveCount(0);
+});
+
+test('closed under reduced motion, it goes', async ({ page }) => {
+	await openDocsPage(page, 'dialog');
+	await cardTitled(page, 'Confirmation').getByRole('button', { name: 'Delete' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Delete the game?' });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toBeHidden();
 });

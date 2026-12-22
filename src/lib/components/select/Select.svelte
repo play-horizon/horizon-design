@@ -8,11 +8,13 @@ turns the field's border danger. In the list, the chosen options are tinted prim
 check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
 A value or placeholder too long for the field is cut short with an ellipsis, without widening
 what holds the field; the list is at most 28rem wide (long options wrap), and scrolls when it is
-taller than the room the viewport leaves; it zooms in from the field.
+taller than the room the viewport leaves; it zooms in from the field. `itemEnd` draws something
+small at the end of an option's row (an `AvatarStack`, a `Badge`), before the check.
 Closed with the pointer, the list gives the focus back to the field without a focus ring; closed
 with the keyboard, with one.
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import {
 		Select,
 		createListCollection,
@@ -27,9 +29,7 @@ with the keyboard, with one.
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
 	import { optionStateClasses } from '../listbox/option-classes.js';
-
-	/** One option: its text, its value, and whether it can be chosen. */
-	type Item = { label: string; value: string; disabled?: boolean };
+	import type { SelectItem } from './select-item';
 
 	let {
 		class: className = '',
@@ -40,6 +40,7 @@ with the keyboard, with one.
 		placeholder = '',
 		triggerClass = '',
 		contentClass = '',
+		itemEnd,
 		value = $bindable(),
 		onValueChange,
 		onOpenChange,
@@ -50,7 +51,7 @@ with the keyboard, with one.
 		/** The field's height, radius, padding and text size. */
 		size?: FieldSize;
 		/** The options, in order. */
-		items?: Item[];
+		items?: SelectItem[];
 		/** The field's visible label, which names it. */
 		label: string;
 		/** Keeps `label` for assistive technology only, without showing it. */
@@ -61,16 +62,25 @@ with the keyboard, with one.
 		triggerClass?: string;
 		/** Classes added to the dropdown list. */
 		contentClass?: string;
+		/**
+		 * Something small about an option (an `AvatarStack`, a `Badge`), at the end of its row in the
+		 * list, after its text and before the check; an option it draws nothing for stays as it is.
+		 *
+		 * To look at only, not for controls: a click on it chooses the option. It isn't part of the
+		 * option's accessible name, nor of the text the field shows.
+		 */
+		itemEnd?: Snippet<[SelectItem]>;
 		/** The chosen options' values (one, unless Ark's `multiple` is set). */
 		value?: string[];
 		/** Called on every change of the value, after `value` is updated. */
-		onValueChange?: (details: SelectValueChangeDetails<Item>) => void;
+		onValueChange?: (details: SelectValueChangeDetails<SelectItem>) => void;
 		/** Called with the new state when the list opens or closes. */
 		onOpenChange?: (details: SelectOpenChangeDetails) => void;
 		/** Other props of Ark's `Select.Root`. */
 		[key: string]: unknown;
 	} = $props();
 
+	const componentId = $props.id();
 	const collection = $derived(createListCollection({ items }));
 
 	const focusReturn = new QuietFocusReturn();
@@ -122,9 +132,12 @@ with the keyboard, with one.
 				)}
 				data-slot="select-content"
 			>
-				{#each items as item (item.value)}
+				{#each items as item, index (item.value)}
+					{@const textId = itemEnd ? `${componentId}-text-${index}` : undefined}
+					<!-- An option is named by its content: with an `itemEnd`, by its text alone. -->
 					<Select.Item
 						{item}
+						aria-labelledby={textId}
 						class={cn(
 							'relative flex w-full cursor-default items-center rounded-lg py-1.5 pr-8 pl-2 text-sm text-fg transition-colors outline-none touch:min-h-touch-target',
 							optionStateClasses
@@ -136,7 +149,17 @@ with the keyboard, with one.
 								<MingcuteCheckLine class="size-4 text-primary" aria-hidden="true" />
 							</Select.ItemIndicator>
 						</span>
-						<Select.ItemText class="min-w-0 wrap-break-word">{item.label}</Select.ItemText>
+						<Select.ItemText id={textId} class="min-w-0 wrap-break-word">
+							{item.label}
+						</Select.ItemText>
+						{#if itemEnd}
+							<span
+								class="ml-auto flex shrink-0 items-center gap-1 pl-2 empty:hidden"
+								data-slot="select-item-end"
+							>
+								{@render itemEnd(item)}
+							</span>
+						{/if}
 					</Select.Item>
 				{/each}
 			</Select.Content>

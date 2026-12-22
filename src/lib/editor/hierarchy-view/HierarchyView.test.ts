@@ -1,11 +1,11 @@
 /**
  * Tests of `HierarchyView`: keyboard navigation, selection, reordering and reparenting with the
  * keyboard, renaming, deletion, drag and drop, nodes read through custom accessors, the tab stop
- * of an empty tree, following a new `data`, and the default icon, a box.
+ * of an empty tree, following a new `data`, the default icon, a box, and the marks at a row's end.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { tick, type ComponentProps } from 'svelte';
+import { createRawSnippet, tick, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import { cancelDrag, drop, dragOver, startDrag } from '../../../test/drag';
 import MingcuteBox3Line from '~icons/mingcute/box-3-line';
@@ -294,6 +294,38 @@ describe('HierarchyView', () => {
 		const { tree } = setup();
 		expect(tree.tabIndex).toBe(-1);
 		expect(tree.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+	});
+
+	describe('with marks at the end of the rows', () => {
+		const rowEnd = createRawSnippet<[AnyNode]>((node) => ({
+			render: () => `<i>${node().id} mark</i>`
+		}));
+
+		it("draws each node's marks after its name", () => {
+			const { row } = setup({ rowEnd });
+			expect(row('player').textContent?.trim()).toMatch(/^Player\s*player mark$/);
+			expect(row('light').textContent?.trim()).toMatch(/^Light\s*light mark$/);
+		});
+
+		it('takes a click on a mark as a click on its row, and a double click too', async () => {
+			const { getByText, getByRole, onSelectionChange } = setup({ rowEnd });
+			await fireEvent.click(getByText('player mark'));
+			expect(onSelectionChange).toHaveBeenLastCalledWith({ selectedValue: ['player'] });
+			await fireEvent.click(getByText('light mark'), { ctrlKey: true });
+			expect(onSelectionChange).toHaveBeenLastCalledWith({ selectedValue: ['player', 'light'] });
+			await fireEvent.dblClick(getByText('light mark'));
+			expect(getByRole('textbox', { name: 'Name' })).toBeTruthy();
+			expect(getByText('light mark')).toBeTruthy();
+		});
+
+		it('dims the marks with their row while it is dragged', async () => {
+			const { row, getByText } = setup({ rowEnd });
+			const drag = await startDrag(row('light'), { clientX: 5, clientY: 5 });
+			expect(getByText('light mark').closest('.opacity-50')).not.toBeNull();
+			expect(getByText('player mark').closest('.opacity-50')).toBeNull();
+			await cancelDrag(row('light'), drag);
+			expect(getByText('light mark').closest('.opacity-50')).toBeNull();
+		});
 	});
 
 	describe('drag and drop', () => {

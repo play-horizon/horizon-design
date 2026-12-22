@@ -2,12 +2,14 @@
 @component
 Docs: Select. A playground over every prop (the label, the placeholder, the size, several choices
 and Ark's states and behaviour), then every size, a placeholder, a chosen value, several values, a
-disabled option, the disabled, read-only and invalid states, and long text: a placeholder and
-options too long for the field.
+disabled option, the disabled, read-only and invalid states, long text (a placeholder and options
+too long for the field), and people and a badge at the end of an option.
 -->
 <script lang="ts">
+	import { AvatarStack } from '#lib/components/avatar-stack/index.js';
+	import { Badge } from '#lib/components/badge/index.js';
 	import { Card } from '#lib/components/card/index.js';
-	import { Select } from '#lib/components/select/index.js';
+	import { Select, type SelectItem } from '#lib/components/select/index.js';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
 
@@ -23,11 +25,23 @@ options too long for the field.
 		{ label: 'North America East: Virginia, Toronto and Montreal', value: 'america-east' },
 		{ label: 'Asia Pacific: Tokyo, Seoul, Singapore and Sydney', value: 'asia-pacific' }
 	];
+	const people = [
+		{ id: 'ada', name: 'Ada Lovelace', initials: 'AL' },
+		{ id: 'grace', name: 'Grace Hopper', initials: 'GH' }
+	];
 	const placements = ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top'] as const;
 	const sizes = ['sm', 'md', 'lg'] as const;
 
 	let chosen = $state<string[]>([]);
 </script>
+
+{#snippet genreEnd(item: SelectItem)}
+	{#if item.value === 'racing'}
+		<AvatarStack {people} size="xs" label="Playing now" overflowText={(hidden) => `+${hidden}`} />
+	{:else if item.value === 'simulator'}
+		<Badge size="sm" variant="primary">New</Badge>
+	{/if}
+{/snippet}
 
 <div class="grid gap-4">
 	<Playground
@@ -41,6 +55,7 @@ options too long for the field.
 			closeOnSelect: boolean(true),
 			loopFocus: boolean(),
 			placement: choice(placements),
+			itemEnd: boolean(),
 			disabled: boolean(),
 			readOnly: boolean(),
 			invalid: boolean(),
@@ -60,6 +75,7 @@ options too long for the field.
 					closeOnSelect={values.closeOnSelect}
 					loopFocus={values.loopFocus}
 					positioning={{ placement: values.placement }}
+					itemEnd={values.itemEnd ? genreEnd : undefined}
 					disabled={values.disabled}
 					readOnly={values.readOnly}
 					invalid={values.invalid}
@@ -104,6 +120,14 @@ options too long for the field.
 				placeholder="Choose the region your players connect from…"
 			/>
 			<Select items={regions} label="Long option" defaultValue={['europe-west']} />
+		</div>
+	</Card>
+	<Card
+		title="At the end of an option"
+		description="Avatars or a badge at the end of an option's row, out of its accessible name and of the field."
+	>
+		<div class="grid gap-4 sm:grid-cols-3">
+			<Select items={genres} label="Genre" itemEnd={genreEnd} defaultValue={['racing']} />
 		</div>
 	</Card>
 </div>

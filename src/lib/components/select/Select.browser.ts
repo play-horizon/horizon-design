@@ -5,7 +5,8 @@
  * viewport, scrolls and grows from the field, a chosen option is tinted beside its check, the
  * chevron has the muted text colour, the label sits 6 px above the field with its normal line
  * height, and an option picked with the mouse gives the focus back to the field without a focus
- * ring (with one from the keyboard).
+ * ring (with one from the keyboard); and what ends an option's row (`itemEnd`) sits at its end, clear
+ * of the check.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -186,4 +187,24 @@ test('the list grows from the field', async ({ page }) => {
 	expect(originX).toBeCloseTo(fieldBox.x + fieldBox.width / 2 - box.x, 0);
 	const above = (await content.getAttribute('data-placement'))?.startsWith('top');
 	expect(originY).toBeCloseTo((above ? fieldBox.y : fieldBox.y + fieldBox.height) - box.y, 0);
+});
+
+test("what ends an option's row sits before the check's room", async ({ page }) => {
+	await openDocsPage(page, 'select');
+	const trigger = cardTitled(page, 'At the end of an option').locator('[data-slot=select-trigger]');
+	await trigger.click();
+	const list = page.getByRole('listbox');
+	await expectListShown(list);
+	const racing = list.getByRole('option', { name: 'Racing', exact: true });
+	const option = await boxOf(racing);
+	const end = await boxOf(racing.locator('[data-slot=select-item-end]'));
+	// The check's room is the row's 32 px right padding.
+	expect(end.x + end.width).toBeCloseTo(option.x + option.width - 32, 1);
+	const check = await boxOf(racing.locator('[data-part=item-indicator]'));
+	expect(end.x + end.width).toBeLessThanOrEqual(check.x);
+	const text = await boxOf(racing.locator('[data-part=item-text]'));
+	expect(text.x + text.width).toBeLessThanOrEqual(end.x);
+	const plain = list.getByRole('option', { name: 'Roleplay', exact: true });
+	await expect(plain.locator('[data-slot=select-item-end]')).toBeHidden();
+	await expect(trigger).toHaveText('Racing');
 });
