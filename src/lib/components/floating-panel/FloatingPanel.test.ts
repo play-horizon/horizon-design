@@ -1,7 +1,8 @@
 /**
  * Tests of `FloatingPanel`: no trigger button without a `trigger`, the panel named by its title,
- * the close button tooltipped by its label, closing reported through `onOpenChange`, and an icon
- * trigger named by its `triggerLabel` (required by the types), shown as a tooltip.
+ * the close button tooltipped by its label, closing reported through `onOpenChange`, a move by an
+ * arrow reported with its end, once, and an icon trigger named by its `triggerLabel` (required by
+ * the types), shown as a tooltip.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,28 @@ describe('FloatingPanel', () => {
 		expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Close']);
 		await fireEvent.click(buttons[0]);
 		expect(onOpenChange).toHaveBeenLastCalledWith({ open: false });
+	});
+
+	it("reports an arrow's move and its end, once", async () => {
+		const calls: string[] = [];
+		const { findByRole } = render(FloatingPanel, {
+			open: true,
+			title: 'Settings',
+			closeLabel: 'Close',
+			defaultPosition: { x: 100, y: 100 },
+			onPositionChange: ({ position }) => calls.push(`change ${position.x} ${position.y}`),
+			onPositionChangeEnd: ({ position }) => calls.push(`end ${position.x} ${position.y}`)
+		});
+		const panel = await findByRole('dialog', { name: 'Settings' });
+		// The panel is placed as it opens, which is no move of the user's.
+		calls.length = 0;
+		await fireEvent.keyDown(panel, { key: 'ArrowRight' });
+		await fireEvent.keyDown(panel, { key: 'ArrowUp' });
+		expect(calls).toEqual(['change 101 100', 'end 101 100', 'change 101 99', 'end 101 99']);
+		// Escape closes it, which ends no move.
+		calls.length = 0;
+		await fireEvent.keyDown(panel, { key: 'Escape' });
+		expect(calls.filter((call) => call.startsWith('end'))).toEqual([]);
 	});
 
 	it('shows the close label as the close button tooltip', async () => {
