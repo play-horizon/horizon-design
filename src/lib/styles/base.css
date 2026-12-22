@@ -77,14 +77,17 @@
 
 @media (prefers-reduced-motion: reduce) {
 	/* The delays go too: an animation that fills backwards (such as Swap's incoming content) would
-	   otherwise hold its first frame, hidden, for the whole delay. */
+	   otherwise hold its first frame, hidden, for the whole delay. Transitions get no
+	   duration: an element's `transition-property` is `all` unless it says otherwise, so with any
+	   duration, however short, everything that changes on every element, its layout included,
+	   would hold its previous value until the next frame. */
 	*,
 	::before,
 	::after {
 		animation-duration: 0.01ms !important;
 		animation-delay: 0s !important;
 		animation-iteration-count: 1 !important;
-		transition-duration: 0.01ms !important;
+		transition-duration: 0s !important;
 		transition-delay: 0s !important;
 	}
 }

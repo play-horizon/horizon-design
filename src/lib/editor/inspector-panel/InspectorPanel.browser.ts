@@ -73,8 +73,7 @@ test('the keyboard focus ring is inside the header, and a click draws none', asy
 	await header.press('ArrowDown');
 	const next = headersOf(page.locator('[data-slot=inspector-panel]').first()).nth(1);
 	await expect(next).toBeFocused();
-	// Once the shadow's transition has ended.
-	await expect.poll(() => styleOf(next, 'box-shadow')).toContain('0px 0px 0px 2px inset');
+	expect(await styleOf(next, 'box-shadow')).toContain('0px 0px 0px 2px inset');
 	expect(await styleOf(next, 'outline-style')).toBe('none');
 });
 

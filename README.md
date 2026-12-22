@@ -743,6 +743,12 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 4.1.0
+
+- **Under reduced motion**, `base.css` gives transitions no duration, where they lasted 0.01 ms:
+  a changed layout shows at once instead of a frame later. No transition starts there any more, so
+  code that waits for `transitionrun` or `transitionend` must not depend on them.
+
 ## Upgrading from 3.5.4
 
 4.0.0 removes the tv density; the touch density and the default one are unchanged:

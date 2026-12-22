@@ -19,8 +19,7 @@ test('keyboard focus rings the frame, a click does not', async ({ page }) => {
 	await page.keyboard.press('Tab');
 	await expect(frame).toBeFocused();
 	expect(await styleOf(frame, 'outline-style')).toBe('solid');
-	// Once the outline's transition (from the initial 3 px `medium`) has ended.
-	await expect.poll(() => styleOf(frame, 'outline-width')).toBe('2px');
+	expect(await styleOf(frame, 'outline-width')).toBe('2px');
 	expect(await styleOf(frame, 'outline-offset')).toBe('-4px');
 	expect(await styleOf(frame, 'outline-color')).toBe(await tokenColour(page, '--primary'));
 });

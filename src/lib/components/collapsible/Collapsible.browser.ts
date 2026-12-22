@@ -14,9 +14,8 @@ test("the keyboard focus ring sits 2 px outside the trigger's box", async ({ pag
 	await page.keyboard.press('Tab');
 	const trigger = card.locator('[data-slot=collapsible-trigger]').first();
 	await expect(trigger).toBeFocused();
-	// The offset's 2 px band in the page's colour, then the 2 px ring around it: 4 px in all,
-	// once the shadow's transition has ended.
-	await expect.poll(() => styleOf(trigger, 'box-shadow')).toContain('0px 0px 0px 2px');
+	// The offset's 2 px band in the page's colour, then the 2 px ring around it: 4 px in all.
+	expect(await styleOf(trigger, 'box-shadow')).toContain('0px 0px 0px 2px');
 	expect(await styleOf(trigger, 'box-shadow')).toContain('0px 0px 0px 4px');
 });
 
