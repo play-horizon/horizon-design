@@ -3,7 +3,8 @@
 Docs: HorizonLayout. A playground over the layout's behaviour (resizing, dragging, the tab bar,
 the minimum sizes and depth, the toolbar controls) and the restore button's label, on a layout
 of two splits and a floating panel whose toolbars pop a view out or maximise it; then a layout
-showing a maximised view under its bar: its title and its restore button.
+showing a maximised view under its bar: its title and its restore button; then one whose views
+take the focus from buttons outside it (`focusView`).
 -->
 <script lang="ts">
 	import { Alert } from '#lib/components/alert/index.js';
@@ -85,6 +86,25 @@ showing a maximised view under its bar: its title and its restore button.
 		['scene', { title: 'Scene', snippet: maximizedScenePanel }],
 		['console', { title: 'Console', snippet: maximizedConsolePanel }]
 	]);
+
+	let focusConfig: LayoutConfig = $state({
+		root: {
+			direction: 'horizontal',
+			views: [
+				{ tabs: ['hierarchy'], activeTabIndex: 0 },
+				{ tabs: ['assets', 'output'], activeTabIndex: 0 }
+			],
+			splitPoints: [0.5]
+		}
+	});
+
+	const focusViews = new SvelteMap<Id, View>([
+		['hierarchy', { title: 'Hierarchy', snippet: focusHierarchyPanel }],
+		['assets', { title: 'Assets', snippet: focusAssetsPanel }],
+		['output', { title: 'Output', snippet: focusOutputPanel }]
+	]);
+
+	let focusLayout: ReturnType<typeof HorizonLayout>;
 
 	/** A split's ratio as the docs site, in English, writes it: "40%". */
 	const formatRatio = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 })
@@ -306,6 +326,18 @@ showing a maximised view under its bar: its title and its restore button.
 	<p class="p-4 font-mono text-xs text-fg-2">Build finished in 1.2 s.</p>
 {/snippet}
 
+{#snippet focusHierarchyPanel()}
+	<p class="p-4 text-sm text-fg-2">Camera, Light, Player</p>
+{/snippet}
+
+{#snippet focusAssetsPanel()}
+	<p class="p-4 text-sm text-fg-2">Materials, Models, Sounds</p>
+{/snippet}
+
+{#snippet focusOutputPanel()}
+	<p class="p-4 font-mono text-xs text-fg-2">Server started on port 7777.</p>
+{/snippet}
+
 <div class="grid gap-4">
 	<Playground
 		description="Drag tabs between panes, resize splits, float panels over the layout, pop views out into windows of their own, and maximise one."
@@ -357,6 +389,26 @@ showing a maximised view under its bar: its title and its restore button.
 				{formatRatio}
 				bind:config={maximizedConfig}
 				views={maximizedViews}
+			/>
+		</div>
+	</Card>
+	<Card
+		title="Focusing a view"
+		description="focusView, reached through bind:this, shows a view in its tab group and gives the group's tab list the focus: what a keyboard shortcut that goes to a view calls."
+	>
+		<div class="mb-3 flex flex-wrap gap-2">
+			{#each focusViews as [id, { title }] (id)}
+				<Button size="sm" onclick={() => focusLayout.focusView(id)}>Focus {title}</Button>
+			{/each}
+		</div>
+		<div class="h-48">
+			<HorizonLayout
+				bind:this={focusLayout}
+				restoreLabel="Restore view"
+				translations={englishTranslations}
+				{formatRatio}
+				bind:config={focusConfig}
+				views={focusViews}
 			/>
 		</div>
 	</Card>

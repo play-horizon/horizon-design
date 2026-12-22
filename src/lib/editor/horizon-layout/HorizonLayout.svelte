@@ -6,7 +6,9 @@ the layout (`restoreLabel`, its accessible name and tooltip), shows the restored
 group and gives that group the focus (horizon-layout's `focusView`); the bar takes its height from
 the view, so nothing covers the view. It takes every prop of horizon-layout's `HorizonLayout`,
 documented there, with `translations` required and complete and `formatRatio` required, so no
-English text or number format is left in another language.
+English text or number format is left in another language, and has its `focusView` function too,
+reached through `bind:this`: it shows a view in its tab group and focuses the group's tab list, for
+a keyboard shortcut that goes to a view.
 -->
 <script lang="ts">
 	import { HorizonLayout as HL } from 'horizon-layout';
@@ -49,6 +51,22 @@ English text or number format is left in another language.
 	let layout: ReturnType<typeof HL>;
 
 	/**
+	 * Shows the view `id` in its tab group and moves the focus to the group's tab list, once the
+	 * layout is rendered. Resolves with whether the focus moved: it changes nothing while a view is
+	 * maximised, when no docked or floating group holds the view, or when a docked group shows no
+	 * tab bar (`hideTabBar`); when the browser refuses the focus (an inert or hidden layout), the
+	 * view still becomes its group's active tab.
+	 *
+	 * @example
+	 * let layout: ReturnType<typeof HorizonLayout>;
+	 * // <HorizonLayout bind:this={layout} … />
+	 * await layout.focusView('console');
+	 */
+	export function focusView(id: Id): Promise<boolean> {
+		return layout.focusView(id);
+	}
+
+	/**
 	 * Leaves the maximised view, shows it in its tab group and gives that group the focus, which
 	 * fell with the restore button (or the layout itself, when no tab bar shows). A new config rather than a mutation, so the layout updates even when the
 	 * app passes a config that isn't deeply reactive (unbound, or `$state.raw`).
@@ -56,7 +74,7 @@ English text or number format is left in another language.
 	async function restore() {
 		const view = config.maximizedView;
 		config = { ...config, maximizedView: undefined };
-		const focused = view !== undefined && (await layout.focusView(view));
+		const focused = view !== undefined && (await focusView(view));
 		if (!focused) focusLayout();
 	}
 
