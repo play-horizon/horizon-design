@@ -1,11 +1,11 @@
 /**
- * Tests of the colour formats: each format written from known colours (hand-converted), and the
- * hex a person types read back, opaque when it gives no alpha.
+ * Tests of the colour formats: each format written from known colours (hand-converted), two
+ * colours compared in a format, and the hex a person types read back, opaque when it gives no alpha.
  * @module
  */
 import { describe, expect, it } from 'vitest';
 import { parseColor } from '@ark-ui/svelte';
-import { formatColor, parseHex } from './formats';
+import { formatColor, isSameColor, parseHex } from './formats';
 
 describe('formatColor', () => {
 	it('writes an opaque colour with FF as its alpha', () => {
@@ -24,6 +24,20 @@ describe('formatColor', () => {
 		expect(formatColor(translucent, 'hexa')).toBe('#FF000080');
 		expect(formatColor(translucent, 'rgba')).toBe('rgba(255, 0, 0, 0.5)');
 		expect(formatColor(translucent, 'hsla')).toBe('hsla(0, 100%, 50%, 0.5)');
+	});
+});
+
+describe('isSameColor', () => {
+	it('compares two colours as the format holds them', () => {
+		const black = parseColor('#000000');
+		const saturatedBlack = parseColor('hsba(0, 100%, 0%, 1)');
+		expect(isSameColor(black, saturatedBlack, 'rgba')).toBe(true);
+		expect(isSameColor(black, saturatedBlack, 'hsba')).toBe(false);
+		expect(isSameColor(black, parseColor('#00000080'), 'rgba')).toBe(false);
+		// 0x80 is 128 of 255, 0.50196, which 0.5 is written as too; 0x7F isn't.
+		const half = parseColor('rgba(0, 0, 0, 0.5)');
+		expect(isSameColor(half, parseColor('#00000080'), 'rgba')).toBe(true);
+		expect(isSameColor(half, parseColor('#0000007f'), 'rgba')).toBe(false);
 	});
 });
 

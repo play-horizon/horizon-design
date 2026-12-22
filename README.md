@@ -743,6 +743,13 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 4.2.0
+
+4.2.1 fixes callbacks an app may have worked around:
+
+- **The keys of `ColorPicker`'s hue and opacity sliders work in the default format**, `rgba`: on the
+  hue, they did nothing, and Page Up and Page Down cleared the opacity, which they change by 0.1.
+
 ## Upgrading from 4.1.0
 
 - **Under reduced motion**, `base.css` gives transitions no duration, where they lasted 0.01 ms:

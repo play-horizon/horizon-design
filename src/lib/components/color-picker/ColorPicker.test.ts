@@ -5,8 +5,8 @@
  * fields show and take 8 digits (FF when no alpha is typed), the colour is written in each of
  * `formats` with a copy button, the presets are named in tooltips, the chosen one pressed, or left
  * out when there are none, a disabled picker marks its label and its control and keeps its trigger
- * focusable, and the names of its icon-only controls (the trigger, the swatches) are required by
- * the types.
+ * focusable, the names of its icon-only controls (the trigger, the swatches) are required by the
+ * types, and the keys of the hue slider turn the hue.
  * @module
  */
 import type { ComponentProps } from 'svelte';
@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { parseColor } from '@ark-ui/svelte';
 import ColorPicker from './ColorPicker.svelte';
+import RightToLeftColorPicker from './ColorPicker.test.svelte';
 import { expectTooltip } from '../../../test/tooltip';
 
 const labels = {
@@ -203,6 +204,36 @@ describe('ColorPicker', () => {
 		expect(trigger.hasAttribute('disabled')).toBe(false);
 		await fireEvent.click(trigger);
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+	});
+
+	it('turns the hue by the keys of its slider, mirrored right to left', async () => {
+		const { getByRole } = render(RightToLeftColorPicker, {
+			labels,
+			defaultValue: parseColor('#ff0000')
+		});
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		const hue = await waitFor(() => getByRole('slider', { name: 'Hue' }));
+		await fireEvent.keyDown(hue, { key: 'ArrowLeft', shiftKey: true });
+		expect(hue.getAttribute('aria-valuetext')).toBe('10 degrees');
+		await fireEvent.keyDown(hue, { key: 'ArrowRight' });
+		expect(hue.getAttribute('aria-valuetext')).toBe('9 degrees');
+	});
+
+	it('takes no key when it is read-only', async () => {
+		const onValueChange = vi.fn();
+		const { getByRole } = render(ColorPicker, {
+			labels,
+			// Its trigger opens nothing when it is read-only, but an app may show it open.
+			open: true,
+			readOnly: true,
+			defaultValue: parseColor('#336699'),
+			onValueChange
+		});
+		await waitFor(() => getByRole('dialog', { name: 'Choose a colour' }));
+		for (const name of ['Saturation and brightness', 'Hue', 'Opacity']) {
+			await fireEvent.keyDown(getByRole('slider', { name }), { key: 'ArrowDown' });
+		}
+		expect(onValueChange).not.toHaveBeenCalled();
 	});
 
 	it('requires the names of its icon-only trigger and swatches', () => {

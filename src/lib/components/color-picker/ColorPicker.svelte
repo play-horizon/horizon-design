@@ -20,14 +20,17 @@ the thumbs and the swatches.
 	import {
 		ColorPicker,
 		type ColorPickerColor as Color,
-		type ColorPickerValueChangeDetails
+		type ColorPickerValueChangeDetails,
+		type UseColorPickerContext
 	} from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
+	import { useLocaleContext } from '@ark-ui/svelte/locale';
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
 	import { formatColor, parseHex, round, type ColorFormat } from './formats';
+	import { sliderSteps, stepChannel } from './slider-keys';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
 	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
@@ -111,8 +114,11 @@ the thumbs and the swatches.
 		[key: string]: unknown;
 	} = $props();
 
+	type Api = ReturnType<UseColorPickerContext>;
+	type Format = Api['format'];
+
 	/** The colour in the HSB or HSL form the area and the sliders work in, chosen as Ark does. */
-	function toAreaColor(color: Color, format: string): Color {
+	function toAreaColor(color: Color, format: Format): Color {
 		return color.toFormat(format.startsWith('hsl') ? 'hsla' : 'hsba');
 	}
 
@@ -132,6 +138,18 @@ the thumbs and the swatches.
 	if (typedBeforeHydration !== undefined) {
 		if (document.activeElement?.id === hexId) typedHex = typedBeforeHydration;
 		else value = parseHex(typedBeforeHydration) ?? value;
+	}
+
+	// The direction the picker mirrors its area and sliders by, as Ark does.
+	const locale = useLocaleContext();
+
+	/** Moves a slider by a key, whose default the machine then leaves alone. */
+	function pressSliderKey(event: KeyboardEvent, api: Api, channel: 'hue' | 'alpha') {
+		if (disabled || readOnly || api.dragging) return;
+		const steps = sliderSteps(event, locale().dir === 'rtl');
+		if (steps === undefined) return;
+		event.preventDefault();
+		api.setValue(stepChannel(toAreaColor(api.value, api.format), channel, steps, api.format));
 	}
 
 	/** Takes the typed hex when it reads as a colour; otherwise puts the current one back. */
@@ -250,6 +268,7 @@ the thumbs and the swatches.
 							<ColorPicker.ChannelSliderThumb
 								aria-label={labels.hue}
 								aria-valuetext={labels.hueValue(round(area.getChannelValue('hue')))}
+								onkeydown={(event: KeyboardEvent) => pressSliderKey(event, api(), 'hue')}
 								class={cn(
 									'size-4 -translate-1/2 rounded-full border-2 border-paper shadow-md',
 									focusRing.control
@@ -266,6 +285,7 @@ the thumbs and the swatches.
 							<ColorPicker.ChannelSliderThumb
 								aria-label={labels.alpha}
 								aria-valuetext={labels.alphaValue(round(area.getChannelValue('alpha'), 2))}
+								onkeydown={(event: KeyboardEvent) => pressSliderKey(event, api(), 'alpha')}
 								class={cn(
 									'size-4 -translate-1/2 rounded-full border-2 border-paper shadow-md',
 									focusRing.control
