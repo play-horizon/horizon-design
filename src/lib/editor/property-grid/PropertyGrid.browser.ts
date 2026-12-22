@@ -3,7 +3,8 @@
  * control high (26 px), 48 px under the touch density; the labels and the values share two
  * columns, a nested field's label indented by 0.75 rem; the labels keep 4.5:1; a field's tooltip
  * shows its description under the pointer, and while its editor holds the keyboard's focus, which
- * draws the field ring; and a committed change reaches the app with its path.
+ * draws the field ring; a committed change reaches the app with its path; and a row's marks sit at
+ * its right end, can outline it with the rows nested under it, and leave the other rows as they are.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -100,4 +101,36 @@ test('a committed change reaches the app with its path', async ({ page }) => {
 	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.mass = 4');
 	await line(page, 'Body', 'Layers').getByRole('button', { name: 'Layer 2', exact: true }).click();
 	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.layers = 7');
+});
+
+test("a row's marks sit at its right end, can outline it, and leave the other rows", async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const mass = line(page, 'Body', 'Mass').locator('[data-field-frame]');
+	const motion = line(page, 'Body', 'Motion').getByRole('combobox');
+	const massBefore = await boxOf(mass);
+	const motionBefore = await boxOf(motion);
+	await page.getByText('rowMarks', { exact: true }).click();
+	const lock = line(page, 'Body', 'Mass').getByRole('img', { name: 'Locked' });
+	await expect(lock).toBeVisible();
+	const lockBox = await boxOf(lock);
+	expect(lockBox.width).toBe(16);
+	expect(lockBox.x + lockBox.width).toBeCloseTo(massBefore.x + massBefore.width, 1);
+	// The field leaves room for the 16 px lock and a 6 px gap.
+	expect((await boxOf(mass)).width).toBeCloseTo(massBefore.width - 22, 1);
+	const motionAfter = await boxOf(motion);
+	expect([motionAfter.x, motionAfter.width]).toEqual([motionBefore.x, motionBefore.width]);
+
+	// Shape's row holds the row of its variant's field; the docs' outline is 2 px out of it.
+	const shape = page.locator('[data-slot=property-row][data-path=shape]');
+	const shapeBox = await boxOf(shape);
+	const nestedBox = await boxOf(shape.locator('[data-slot=property-row]'));
+	expect(shapeBox.y + shapeBox.height).toBeCloseTo(nestedBox.y + nestedBox.height, 1);
+	expect(await boxOf(shape.locator('[data-slot=row-outline]'))).toEqual({
+		x: shapeBox.x - 2,
+		y: shapeBox.y - 2,
+		width: shapeBox.width + 4,
+		height: shapeBox.height + 4
+	});
 });

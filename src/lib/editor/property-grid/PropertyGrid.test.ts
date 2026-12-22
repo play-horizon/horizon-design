@@ -4,7 +4,7 @@
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
  * worked out by hand), optionals set and emptied, enums of both shapes and their variants' fields,
  * layers, lists, the app's own kinds handed to `custom`, mixed values, a disabled grid, the
- * translated texts, and the field's tooltip.
+ * translated texts, the marks at a row's end, and the field's tooltip.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -59,6 +59,7 @@ function setup(
 		disabled: boolean;
 		translate: (text: string) => string;
 		custom: import('svelte').Snippet<[CustomEditor]>;
+		rowEnd: import('svelte').Snippet<[PropertyPath]>;
 	}> = {}
 ) {
 	const onChange = vi.fn();
@@ -105,6 +106,46 @@ describe('PropertyGrid', () => {
 		expect(description('Note')).toBe(
 			'A note for the people editing the game. Scripts can only read it. Editor only.'
 		);
+	});
+
+	it("draws the marks of each row at its end, from the row's path", () => {
+		const rowEnd = createRawSnippet<[PropertyPath]>((path) => ({
+			render: () => `<i>${JSON.stringify(path())}</i>`
+		}));
+		const marks = (container: HTMLElement) =>
+			[...container.querySelectorAll('[data-slot=property-row]')].map(
+				(row) => row.querySelector(':scope > [data-slot=property-line] i')?.textContent
+			);
+		// An enum's variant's field and a struct's fields are nested rows.
+		expect(marks(setup('Body', { rowEnd }).container)).toEqual([
+			'["motion"]',
+			'["mass"]',
+			'["layers"]',
+			'["shape"]',
+			'["shape","half_extents"]',
+			'["turn_lock"]',
+			'["turn_lock","x"]',
+			'["turn_lock","y"]'
+		]);
+		const spawner = setup('Spawner', { rowEnd });
+		expect(marks(spawner.container)).toEqual([
+			'["name"]',
+			'["most_copies"]',
+			'["prefab"]',
+			'["tags"]',
+			'["tags",0]',
+			'["tags",1]',
+			'["note"]'
+		]);
+		// The mark comes after an element's remove button.
+		const remove = spawner.getByRole('button', { name: 'Remove 1 from Tags' });
+		const mark = spawner.getByText('["tags",0]');
+		expect(remove.compareDocumentPosition(mark)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it('adds nothing to the rows without rowEnd', () => {
+		const { container } = setup('Body');
+		expect(container.querySelector('[data-slot=property-row-end]')).toBeNull();
 	});
 
 	it('commits a vector one axis at a time', async () => {

@@ -5,7 +5,8 @@ named by its label, whose first row is the label and the value's editor (`ValueE
 next rows, indented one step, are a struct's fields, the fields of an enum's chosen variant, a
 list's elements or an optional's struct, each a `PropertyRow` of its own. A field's label carries
 its tooltip (its description, what scripts may do with it, editor only), shown under the pointer
-and while the field holds the keyboard's focus; an element's row ends with its remove button.
+and while the field holds the keyboard's focus; an element's row ends with its remove button. The
+grid's `rowEnd` marks come last on the first row, and can outline the whole group.
 -->
 <script lang="ts">
 	import MingcuteAddLine from '~icons/mingcute/add-line';
@@ -205,7 +206,7 @@ and while the field holds the keyboard's focus; an element's row ends with its r
 	aria-describedby={element ? undefined : descriptionId}
 	data-slot="property-row"
 	data-path={path.join('.')}
-	class="col-span-2 grid grid-cols-subgrid gap-y-1 touch:gap-y-0"
+	class="relative col-span-2 grid grid-cols-subgrid gap-y-1 touch:gap-y-0"
 >
 	<div
 		class="col-span-2 grid min-h-control-sm grid-cols-subgrid items-center gap-x-2"
@@ -288,6 +289,16 @@ and while the field holds the keyboard's focus; an element's row ends with its r
 				>
 					<MingcuteCloseLine aria-hidden="true" />
 				</IconButton>
+			{/if}
+			{#if grid.rowEnd}
+				<!-- Its z-index draws an outline over the nested rows, which come after it. It isn't
+				     positioned, so the row stays the outline's containing block. -->
+				<span
+					class="z-1 flex shrink-0 items-center gap-1 empty:hidden"
+					data-slot="property-row-end"
+				>
+					{@render grid.rowEnd(path)}
+				</span>
 			{/if}
 		</div>
 	</div>
