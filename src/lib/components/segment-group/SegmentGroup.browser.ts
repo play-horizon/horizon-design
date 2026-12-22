@@ -8,7 +8,9 @@
  * segment that is off, which names itself and isn't chosen, and through a group that is off; a
  * group is a row by default, which it says (`aria-orientation`) and Left and Right move along, and
  * a column when vertical, which Up and Down move along, its segments as high as a row's, and the
- * underline's bar on its left edge.
+ * underline's bar on its left edge; and what follows a label or an icon (`itemEnd`) stays inside its
+ * segment, the others keeping their width; and the raised segment follows the chosen one as another
+ * grows before it, as another goes away, and as the group's own width moves them all.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -211,4 +213,73 @@ test('a vertical group is a column, which Up and Down move along', async ({ page
 	expect(bar.width).toBe(2);
 	expect(bar.y).toBeCloseTo(chosen.y, 2);
 	expect(bar.height).toBeCloseTo(chosen.height, 2);
+});
+
+test('what follows an icon widens its segment alone', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const track = cardTitled(page, 'After the label').locator('[data-slot=segment-group]').nth(1);
+	expect((await boxOf(track)).height).toBe(30);
+	const segments = track.locator('[data-slot=segment-group-item]');
+	const segment = await boxOf(segments.nth(0));
+	const end = await boxOf(segments.nth(0).locator('[data-slot=segment-group-item-end]'));
+	expect(segment.height).toBe(22);
+	// 6 px of padding, the 16 px icon and a 6 px gap before it, 6 px of padding after it.
+	expect(end.x - segment.x).toBeCloseTo(28, 1);
+	expect(segment.x + segment.width - (end.x + end.width)).toBeCloseTo(6, 1);
+	// Nothing follows the second one's icon: it stays square.
+	expect((await boxOf(segments.nth(1))).width).toBe(22);
+	await expect(track.getByRole('radio', { name: 'List', exact: true })).toHaveCount(1);
+});
+
+test('the raised segment follows the chosen one as a segment before it grows', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const playground = page.locator('[data-slot=playground]');
+	const segments = playground.locator('[data-slot=segment-group-item]');
+	const raised = playground.locator('[data-slot=segment-group-indicator]');
+	const grid = segments.nth(1);
+	await grid.click();
+	const before = await boxOf(grid);
+	await expect.poll(async () => (await boxOf(raised)).x).toBeCloseTo(before.x, 1);
+	const toggle = playground.getByRole('switch', { name: 'itemEnd', exact: true });
+	await toggle.click({ force: true });
+	await expect(segments.nth(0).locator('[data-slot=segment-group-item-end]')).toBeVisible();
+	// The playground centres the group, so the start is measured from the first segment's.
+	const distance = async (from: typeof grid, to: typeof grid) =>
+		(await boxOf(to)).x - (await boxOf(from)).x;
+	const moved = await distance(segments.nth(0), grid);
+	expect(moved).toBeGreaterThan(30);
+	await expect.poll(() => distance(segments.nth(0), raised)).toBeCloseTo(moved, 1);
+	await toggle.click({ force: true });
+	await expect(playground.locator('[data-slot=segment-group-item-end]')).toHaveCount(0);
+	await expect.poll(() => distance(grid, raised)).toBeCloseTo(0, 1);
+});
+
+test('the raised segment follows the chosen one as the segments move without a change of size', async ({
+	page
+}) => {
+	await openDocsPage(page, 'segment-group');
+	const track = page.locator('[data-slot=playground] [data-slot=segment-group]');
+	const raised = track.locator('[data-slot=segment-group-indicator]');
+	const segments = track.locator('[data-slot=segment-group-item]');
+	const [grid, map] = [segments.filter({ hasText: 'Grid' }), segments.filter({ hasText: 'Map' })];
+	// The indicator starts on a whole pixel (Ark's measure, and the group's), at most half a pixel
+	// from a segment that doesn't.
+	const isUnder = async (segment: typeof grid) =>
+		expect
+			.poll(async () => Math.abs((await boxOf(raised)).x - (await boxOf(segment)).x))
+			.toBeLessThan(0.6);
+	await grid.click();
+	await isUnder(grid);
+
+	await track.evaluate((group) => {
+		Object.assign(group.style, { width: '400px', justifyContent: 'space-between' });
+	});
+	await isUnder(grid);
+
+	await segments.first().evaluate((segment) => segment.remove());
+	await isUnder(grid);
+	await map.click();
+	await isUnder(map);
+	await grid.click();
+	await isUnder(grid);
 });

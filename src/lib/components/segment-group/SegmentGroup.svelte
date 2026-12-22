@@ -14,11 +14,13 @@ or 40 px), and so is each segment of a column, less the track's inset, outside t
 the `default` track is rounded as a `Button` of that size, its segments sit 3 px inside its border
 (4 px at `lg`), and the raised segment follows the same curve. Under the touch density, every
 segment is a touch target. A segment turned off (its own `disabled`, or the group's) is dimmed and
-can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it. For
-several choices, use `ToggleGroup`.
+can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it.
+`itemEnd` draws something small after a segment's label (an `AvatarStack`, a `Badge`), or after the
+icon of an `iconOnly` one, which is then as wide as both. For several choices, use `ToggleGroup`.
 -->
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SegmentGroup, type SegmentGroupValueChangeDetails } from '@ark-ui/svelte';
 	import { mergeProps } from '@ark-ui/svelte/utils';
@@ -47,6 +49,7 @@ several choices, use `ToggleGroup`.
 		value = $bindable(),
 		onValueChange,
 		disabled = false,
+		itemEnd,
 		ids: appIds,
 		...rest
 	}: {
@@ -69,6 +72,15 @@ several choices, use `ToggleGroup`.
 		onValueChange?: (details: SegmentGroupValueChangeDetails) => void;
 		/** Turns every segment off, each staying focusable. */
 		disabled?: boolean;
+		/**
+		 * Something small about a segment (an `AvatarStack`, a `Badge`), inside it after its label,
+		 * or after its icon when it is `iconOnly`; a segment it draws nothing for stays as it is. Its
+		 * icons take the size of the segment's.
+		 *
+		 * To look at only, not for controls: a click on it chooses the segment. It isn't part of the
+		 * segment's accessible name.
+		 */
+		itemEnd?: Snippet<[SegmentItem]>;
 		/** Ark's `ids`, merged with the ids the kit gives the segments it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof SegmentGroup.Root>['ids'];
 		/** Other props of Ark's `SegmentGroup.Root`. */
@@ -81,18 +93,45 @@ several choices, use `ToggleGroup`.
 	const itemId = (value: string) => `${componentId}-item-${value}`;
 	const vertical = $derived(orientation === 'vertical');
 
+	/** The indicator's start as Ark sets it, once, as the value changes. */
+	const arkStart = { left: 'var(--left)', top: 'var(--top)' };
+	/** The indicator's start: the chosen segment's, measured by `placesIndicator`. */
+	let start = $state.raw(arkStart);
+
+	/**
+	 * Measures where the chosen segment starts each time something may have moved it: the segments,
+	 * the choice, the orientation or the app's props of the group change (its classes, its `dir`), or
+	 * a segment or the group changes size (a segment that grows with its `itemEnd` moves the ones
+	 * after it). Ark, observing the chosen segment's size
+	 * alone, misses the moves. An observer also reports each element it starts observing, before the
+	 * page is painted, so the indicator never shows out of place.
+	 */
+	const placesIndicator: Attachment<HTMLElement> = (group) => {
+		void [items.map(({ value, iconOnly }) => [value, iconOnly]), value, orientation];
+		void [className, { ...rest }];
+		const segments = [
+			...group.querySelectorAll<HTMLElement>(':scope > [data-slot=segment-group-item]')
+		];
+		const sizes = new ResizeObserver(() => {
+			const chosen = segments.find((segment) => segment.dataset.state === 'checked');
+			start = chosen ? { left: `${chosen.offsetLeft}px`, top: `${chosen.offsetTop}px` } : arkStart;
+		});
+		for (const element of [group, ...segments]) sizes.observe(element, { box: 'border-box' });
+		return () => sizes.disconnect();
+	};
+
 	/**
 	 * The indicator's place, from the chosen segment's box that Ark sets (--left, --top, --width,
-	 * --height): the whole box for the raised segment; for the underline's bar, the box's extent
-	 * along the group (Ark sets that start edge too), on the border the bar sits on, the bottom of a
-	 * row or the left of a column (its classes).
+	 * --height), its start as measured: the whole box for the raised segment; for the
+	 * underline's bar, the box's extent along the group (Ark sets that start edge too), on the
+	 * border the bar sits on, the bottom of a row or the left of a column (its classes).
 	 */
 	const indicatorStyle = $derived(
 		variant === 'default'
-			? 'left: var(--left); top: var(--top); width: var(--width); height: var(--height);'
+			? `left: ${start.left}; top: ${start.top}; width: var(--width); height: var(--height);`
 			: vertical
-				? 'top: var(--top); height: var(--height);'
-				: 'left: var(--left); width: var(--width);'
+				? `top: ${start.top}; height: var(--height);`
+				: `left: ${start.left}; width: var(--width);`
 	);
 </script>
 
@@ -119,6 +158,7 @@ several choices, use `ToggleGroup`.
 			vertical && 'touch:min-h-touch-target',
 			vertical && variant === 'underline' && 'justify-start',
 			item.iconOnly && 'aspect-square px-0',
+			item.iconOnly && itemEnd && 'has-[>[data-slot=segment-group-item-end]:not(:empty)]:px-1.5',
 			variant === 'default' ? segmentedTrack.sizes[size].segment : 'rounded-md'
 		)}
 		data-slot="segment-group-item"
@@ -127,12 +167,21 @@ several choices, use `ToggleGroup`.
 		<SegmentGroup.ItemText class={item.iconOnly ? 'sr-only' : undefined}>
 			{item.label}
 		</SegmentGroup.ItemText>
+		{#if itemEnd}
+			<span
+				class="flex shrink-0 items-center gap-1 empty:hidden"
+				data-slot="segment-group-item-end"
+			>
+				{@render itemEnd(item)}
+			</span>
+		{/if}
 		<SegmentGroup.ItemControl class="sr-only" />
 		<SegmentGroup.ItemHiddenInput aria-disabled={off || undefined} />
 	</SegmentGroup.Item>
 {/snippet}
 
 <SegmentGroup.Root
+	{@attach placesIndicator}
 	class={cn(
 		'relative inline-flex items-stretch',
 		vertical ? 'flex-col' : sizes[size].height,
