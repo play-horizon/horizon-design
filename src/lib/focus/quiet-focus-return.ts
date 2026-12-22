@@ -19,9 +19,10 @@
  * @module
  */
 
+import { LastInput } from './last-input.svelte.js';
+
 /** Gives the focus back without a ring after a close made with the pointer; see the module. */
-export class QuietFocusReturn {
-	#lastInput: 'pointer' | 'keyboard' = 'keyboard';
+export class QuietFocusReturn extends LastInput {
 	#armed = false;
 
 	/**
@@ -33,27 +34,13 @@ export class QuietFocusReturn {
 		this.#armed = true;
 	};
 
-	/** The document's `pointerdown` handler, in the capture phase. */
-	onpointerdown = (): void => {
-		this.#lastInput = 'pointer';
-	};
-
-	/** The document's `keydown` handler, in the capture phase. */
-	onkeydown = (): void => {
-		this.#lastInput = 'keyboard';
-	};
-
 	/** The document's `focusin` handler, in the capture phase. */
 	onfocusin = (event: FocusEvent): void => {
 		if (!this.#armed) return;
 		this.#armed = false;
 		const target = event.target;
 		// `:read-write` matches the fields text is typed into, which keep their ring.
-		if (
-			this.#lastInput !== 'pointer' ||
-			!(target instanceof HTMLElement) ||
-			target.matches(':read-write')
-		) {
+		if (this.keyboard || !(target instanceof HTMLElement) || target.matches(':read-write')) {
 			return;
 		}
 		// Focusing again inside the focus event would run before Ark has finished its own handlers.

@@ -233,6 +233,18 @@ describe('contrast', () => {
 		}
 	});
 
+	it('keeps the ring of a highlighted option at 3:1 on its fill, chosen or not', () => {
+		for (const theme of themes) {
+			const primary = value(theme, 'primary');
+			const hover = value(theme, 'hover');
+			expect(contrast(primary, hover), theme).toBeGreaterThanOrEqual(3);
+			expect(
+				contrast(primary, value(theme, 'primary-subtle'), hover),
+				`${theme}: chosen`
+			).toBeGreaterThanOrEqual(3);
+		}
+	});
+
 	it('keeps text on the solid primary and danger fills at 4.5:1', () => {
 		for (const theme of themes) {
 			for (const [text, fill] of [

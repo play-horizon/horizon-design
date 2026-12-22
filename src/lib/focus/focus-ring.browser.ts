@@ -4,13 +4,15 @@
  * does on a TV, every kind of ring (`focusRing`'s control, field, stretched and row rings, the
  * rings the components draw themselves, and the browser's outline) takes the new width and offset;
  * a focused control or card takes the lift's scale once the app turns the lift on
- * (`data-focus-lift`), and no scale of its own otherwise.
+ * (`data-focus-lift`), and no scale of its own otherwise. In a list or a menu that opens, the ring
+ * is on the option the keys highlight, and never on the one the pointer does.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	focusRingOf,
 	openDocsPage,
+	pointTo,
 	setRingTokens,
 	styleOf,
 	type FocusRingKind,
@@ -54,6 +56,34 @@ const featureCard = (page: Page) =>
 	page.getByTestId('long-names').locator('[data-variant=feature]');
 const longName = (page: Page) =>
 	featureCard(page).getByRole('button', { name: /^The extraordinarily long adventure/ });
+
+/** The lists and menus that open: what opens the first of the page, and their options. */
+const highlights = [
+	{
+		name: 'a select',
+		id: 'select',
+		opener: '[data-slot=select-trigger]',
+		option: '[data-slot=select-item]'
+	},
+	{
+		name: 'a combobox',
+		id: 'combobox',
+		opener: '[data-slot=combobox-input]',
+		option: '[data-slot=combobox-item]'
+	},
+	{
+		name: 'a menu',
+		id: 'menu',
+		opener: '[data-slot=menu-trigger]',
+		option: '[data-slot=menu-item]'
+	},
+	{
+		name: 'the command palette',
+		id: 'command-palette',
+		opener: 'button:has-text("Open the palette")',
+		option: '[data-slot=command-palette] [role=option]'
+	}
+];
 
 const cases: RingCase[] = [
 	{
@@ -142,7 +172,19 @@ const cases: RingCase[] = [
 		},
 		ring: (page) => first(page, '[data-slot=listbox-item][data-highlighted]'),
 		kind: 'row'
-	}
+	},
+	...highlights.map(({ name, id, opener, option }) => ({
+		name: `the option a key highlights in ${name}`,
+		id,
+		focus: async (page: Page) => {
+			await focusFromKeyboard(first(page, opener));
+			await page.keyboard.press(id === 'combobox' ? 'ArrowDown' : 'Enter');
+			await expect(page.locator(option).first()).toBeVisible();
+			await page.keyboard.press('ArrowDown');
+		},
+		ring: (page: Page) => page.locator(`${option}[data-highlighted]`),
+		kind: 'row' as const
+	}))
 ];
 
 for (const theme of ['dark', 'light'] as Theme[]) {
@@ -153,6 +195,29 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 			expect(await focusRingOf(ring(page), pseudo ?? null)).toBe(kind);
 			await setRingTokens(page, raised);
 			expect(await focusRingOf(ring(page), pseudo ?? null, raised)).toBe(kind);
+		});
+	}
+
+	for (const { name, id, opener, option } of highlights) {
+		test(`the ring goes as the pointer moves over ${name} (${theme})`, async ({ page }) => {
+			await openDocsPage(page, id, theme);
+			await first(page, opener).focus();
+			await page.keyboard.press(id === 'combobox' ? 'ArrowDown' : 'Enter');
+			await expect(page.locator(option).first()).toBeVisible();
+			await page.keyboard.press('ArrowDown');
+			const highlighted = page.locator(`${option}[data-highlighted]`);
+			await expect.poll(() => focusRingOf(highlighted)).toBe('row');
+
+			const hovered = page.locator(`${option}:not([data-disabled])`).nth(2);
+			await pointTo(hovered);
+			await expect(hovered).toHaveAttribute('data-highlighted');
+			await expect(highlighted).toHaveCount(1);
+			expect(await focusRingOf(hovered)).toBeNull();
+
+			// The next key takes over from there.
+			await page.keyboard.press('ArrowUp');
+			await expect(hovered).not.toHaveAttribute('data-highlighted');
+			expect(await focusRingOf(highlighted)).toBe('row');
 		});
 	}
 

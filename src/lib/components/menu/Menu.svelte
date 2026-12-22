@@ -83,7 +83,12 @@ ring; closed with the keyboard, with one.
 	/>
 	<Portal>
 		<Menu.Positioner>
-			<Menu.Content class={menuContentClass(frosted, contentClass)} data-slot="menu-content">
+			<Menu.Content
+				class={menuContentClass(frosted, contentClass)}
+				data-keyboard-modality={focusReturn.keyboard || undefined}
+				onpointermove={focusReturn.onpointermove}
+				data-slot="menu-content"
+			>
 				{@render children?.()}
 			</Menu.Content>
 		</Menu.Positioner>

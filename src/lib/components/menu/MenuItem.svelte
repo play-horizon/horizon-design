@@ -2,14 +2,16 @@
 @component
 One item of a `Menu` (or of a `ContextMenu`, which draws its items with it): its visible content,
 such as an icon and its label, or an icon alone (`icon`) named by `label`, its accessible name and
-its tooltip, shown under the pointer and while the keyboard highlights the item. A label too long
-for the menu's width wraps onto more lines.
+its tooltip, shown under the pointer and while the keyboard highlights the item. The highlighted
+item takes the hover fill, with the kit's focus ring inside it while the keyboard moves it. A label
+too long for the menu's width wraps onto more lines.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Menu } from '@ark-ui/svelte';
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
+	import { highlightRing } from '#lib/focus/highlight-ring.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
 	/** What the item shows: its visible content, or an icon named by its label. */
@@ -52,6 +54,7 @@ for the menu's width wraps onto more lines.
 	{value}
 	class={cn(
 		'relative flex min-h-7.5 cursor-default items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors outline-none hover:bg-hover hover:text-fg data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-hover data-highlighted:text-fg touch:min-h-touch-target [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+		highlightRing,
 		icon && 'justify-center',
 		className
 	)}

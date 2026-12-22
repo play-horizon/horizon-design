@@ -169,7 +169,12 @@ actions elsewhere too (a menu button, a toolbar).
 	</Menu.ContextTrigger>
 	<Portal>
 		<Menu.Positioner>
-			<Menu.Content class={menuContentClass(frosted)} data-slot="context-menu-content">
+			<Menu.Content
+				class={menuContentClass(frosted)}
+				data-keyboard-modality={focusReturn.keyboard || undefined}
+				onpointermove={focusReturn.onpointermove}
+				data-slot="context-menu-content"
+			>
 				{#each groups as group, index (group.id)}
 					{#if index > 0}
 						<MenuSeparator data-slot="context-menu-separator" />

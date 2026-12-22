@@ -10,7 +10,7 @@ import { cn } from '#lib/utils.js';
 /** The classes of a menu's surface; `frosted` for a translucent one, `className` merged last. */
 export function menuContentClass(frosted: boolean, className = ''): string {
 	return cn(
-		'z-50 max-h-(--available-height) origin-(--transform-origin) max-w-(--available-width) min-w-36 overflow-y-auto rounded-lg border border-border-strong p-1 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+		'group/options z-50 max-h-(--available-height) origin-(--transform-origin) max-w-(--available-width) min-w-36 overflow-y-auto rounded-lg border border-border-strong p-1 text-fg shadow-md inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 		frosted ? 'frosted' : 'bg-raised',
 		className
 	);
