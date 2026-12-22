@@ -1,10 +1,11 @@
 /**
  * Tests of `FileTree`: the tree's name, selecting files with the pointer and the keyboard, folders
- * that open and close without changing the selection, Shift+arrows across folders, and rows read
- * through the collection.
+ * that open and close without changing the selection, Shift+arrows across folders, rows read
+ * through the collection, and files added in place.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import { createTreeCollection } from '@ark-ui/svelte';
 import FileTree from './FileTree.svelte';
@@ -151,6 +152,28 @@ describe('FileTree', () => {
 		await shift('app', 'ArrowUp', 'src');
 		expect(onSelectionChange).toHaveBeenLastCalledWith({ selectedValue: ['readme'] });
 		expect(row('app').getAttribute('aria-selected')).toBe('false');
+	});
+
+	it('shows a file added in place to an open folder', async () => {
+		const children: Node[] = $state([
+			{ id: 'src', name: 'src', children: [{ id: 'app', name: 'app.ts' }] }
+		]);
+		const { getAllByRole } = render(FileTree, {
+			collection: createTreeCollection<Node>({
+				nodeToValue: (node) => node.id,
+				nodeToString: (node) => node.name,
+				rootNode: { id: 'root', name: '', children }
+			}),
+			label: 'Project files',
+			expandedValue: ['src']
+		});
+		children[0].children?.push({ id: 'lib', name: 'lib.ts' });
+		await tick();
+		expect(getAllByRole('treeitem').map((item) => item.textContent.trim())).toEqual([
+			'src',
+			'app.ts',
+			'lib.ts'
+		]);
 	});
 
 	it("reads names, children and lazy folders through the collection's accessors", () => {

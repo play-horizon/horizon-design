@@ -1,7 +1,8 @@
 /**
  * Tests of `HierarchyView`: keyboard navigation, selection, reordering and reparenting with the
  * keyboard, renaming, deletion, drag and drop, nodes read through custom accessors, the tab stop
- * of an empty tree, following a new `data`, the default icon, a box, and the marks at a row's end.
+ * of an empty tree, following a new `data` and one changed in place, the default icon, a box, and
+ * the marks at a row's end.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -284,6 +285,21 @@ describe('HierarchyView', () => {
 		await rerender({ data: [{ id: 'cube', name: 'Cube' }] });
 		expect(queryByText('Cube')).toBeTruthy();
 		expect(queryByText('Player')).toBeNull();
+	});
+
+	it('shows an object added in place to an open one', async () => {
+		const data: AnyNode[] = $state(scene());
+		const { getAllByRole } = setup({ data, expandedValue: ['player'] });
+		data[0].children?.push({ id: 'collider', name: 'Collider' });
+		await tick();
+		expect(getAllByRole('treeitem').map((item) => item.textContent.trim())).toEqual([
+			'Player',
+			'Camera',
+			'Mesh',
+			'Collider',
+			'Light',
+			'UI'
+		]);
 	});
 
 	it('is a tab stop itself only when empty', async () => {

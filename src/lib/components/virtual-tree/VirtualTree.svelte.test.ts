@@ -1,8 +1,8 @@
 /**
  * Tests of `VirtualTree`: its tree roles and levels, the one tab stop on the focused row, the
  * keyboard (moving, opening, typeahead) reaching rows out of view, selection, the focus kept on a
- * shown row when a branch closes over it and kept in the page when scrolled out of view, and
- * renaming.
+ * shown row when a branch closes over it and kept in the page when scrolled out of view, renaming,
+ * and nodes changed in place.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -87,6 +87,37 @@ describe('VirtualTree', () => {
 		// A branch's focusable row is the treeitem itself, not a button inside it.
 		expect(items[0].tabIndex).toBe(0);
 		expect(items[0].querySelector('[role="button"]')).toBeNull();
+	});
+
+	it('follows nodes and open branches changed in place', async () => {
+		const nodes: Node[] = $state([
+			{ id: 'a', name: 'a', children: [{ id: 'a1', name: 'a1' }] },
+			{ id: 'b', name: 'b' }
+		]);
+		const expandedValue = $state(['a']);
+		const { getAllByRole } = setup({ collection: tree(nodes), expandedValue });
+		const rows = () =>
+			getAllByRole('treeitem').map((item) => [item.textContent.trim(), item.ariaSetSize]);
+		nodes[0].children?.push({ id: 'a2', name: 'a2', children: [{ id: 'a2x', name: 'a2x' }] });
+		nodes.push({ id: 'c', name: 'c' });
+		await tick();
+		expect(rows()).toEqual([
+			['a', '3'],
+			['a1', '2'],
+			['a2', '2'],
+			['b', '3'],
+			['c', '3']
+		]);
+		expandedValue.push('a2');
+		nodes.splice(1, 1);
+		await tick();
+		expect(rows()).toEqual([
+			['a', '2'],
+			['a1', '2'],
+			['a2', '2'],
+			['a2x', '1'],
+			['c', '2']
+		]);
 	});
 
 	it('has one tab stop, on the first row until a row takes the focus', async () => {
