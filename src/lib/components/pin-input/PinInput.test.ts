@@ -1,6 +1,6 @@
 /**
  * Tests of `PinInput`: one field per character of `count`, each named by Ark's translations, and
- * Ark's `defaultValue` filling the first ones.
+ * Ark's `defaultValue` filling the first ones; `groupSize` parting the fields into groups.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -26,5 +26,21 @@ describe('PinInput', () => {
 			'Digit 5 of 5'
 		]);
 		expect(fields.map((field) => field.value)).toEqual(['1', '2', '', '', '']);
+	});
+
+	const separators = '[data-slot=pin-input-separator]';
+	const translations = { inputLabel: (index: number) => `Character ${index + 1}` };
+
+	it('parts the fields into groups of groupSize, with nothing before the first or after the last', () => {
+		const { container } = render(PinInput, { count: 8, groupSize: 4, translations });
+		const row = container.querySelector('[data-part=control]')!;
+		expect([...row.children].map((child) => (child.matches(separators) ? '-' : 'x')).join('')).toBe(
+			'xxxx-xxxx'
+		);
+	});
+
+	it('is one group without groupSize', () => {
+		const { container } = render(PinInput, { count: 8, translations });
+		expect(container.querySelectorAll(separators)).toHaveLength(0);
 	});
 });

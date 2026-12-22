@@ -1,8 +1,8 @@
 <!--
 @component
-Docs: PinInput. A playground over every prop (the label, the number of fields, the accepted
-characters, masking, one-time code and Ark's states and behaviour), then a hint under the fields,
-a masked code, and the disabled, read-only and invalid states.
+Docs: PinInput. A playground over every prop (the label, the number of fields, their groups, the
+accepted characters, masking, one-time code and Ark's states and behaviour), then a hint under the fields,
+a masked code, a code in two groups, and the disabled, read-only and invalid states.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -22,6 +22,7 @@ a masked code, and the disabled, read-only and invalid states.
 		controls={{
 			label: text('Verification code'),
 			count: number(6, { min: 1, max: 8, step: 1 }),
+			groupSize: number(6, { min: 1, max: 8, step: 1 }),
 			type: choice(['numeric', 'alphanumeric', 'alphabetic'] as const),
 			placeholder: text('○'),
 			mask: boolean(),
@@ -41,6 +42,7 @@ a masked code, and the disabled, read-only and invalid states.
 					<PinInput
 						label={values.label}
 						count={values.count}
+						groupSize={values.groupSize}
 						bind:value={code}
 						type={values.type}
 						placeholder={values.placeholder}
@@ -66,6 +68,18 @@ a masked code, and the disabled, read-only and invalid states.
 			</PinInput>
 			<PinInput count={4} label="PIN" mask defaultValue={['1', '2', '3', '4']} {translations} />
 		</div>
+	</Card>
+	<Card title="Groups">
+		<PinInput
+			label="Verification code"
+			count={8}
+			groupSize={4}
+			type="alphanumeric"
+			defaultValue={['K', '7', 'M', '2', '9', 'Q']}
+			translations={{
+				inputLabel: (index, length) => `Character ${index + 1} of ${length}`
+			}}
+		/>
 	</Card>
 	<Card title="States">
 		<div class="grid gap-6 sm:grid-cols-3">

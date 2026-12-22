@@ -1,6 +1,8 @@
 /**
  * Browser tests of `PinInput`, on its docs page: the label keeps its line height and sits 6 px
  * above the fields; each field is a 40 px square drawn with the field recipe, its text `text-md`;
+ * two groups are parted by a line, and the fields narrow in a row too short for their squares;
+ * a code pasted into groups drops its hyphen;
  * a hint sits under the fields; a code typed before the page hydrates (into the first field, as
  * nothing moves the focus yet) is spread over the fields by hydration and reaches the bound value.
  * @module
@@ -29,6 +31,44 @@ test('each field is a 40 px square drawn with the field recipe', async ({ page }
 	// `text-md`: 0.875rem.
 	expect(await styleOf(cell, 'font-size')).toBe('14px');
 	await expectFieldRecipe(cell);
+});
+
+test('two groups are parted by a line, and their fields narrow to the room they have', async ({
+	page
+}) => {
+	await openDocsPage(page, 'pin-input');
+	const field = cardTitled(page, 'Groups').locator('[data-slot=pin-input]');
+	const cells = field.locator('[data-part=input]');
+	const line = await boxOf(field.locator('[data-slot=pin-input-separator]'));
+	const fourth = await boxOf(cells.nth(3));
+	const fifth = await boxOf(cells.nth(4));
+	// The row's 8 px gap on each side of the line.
+	expect(line.x - (fourth.x + fourth.width)).toBeCloseTo(8, 1);
+	expect(fifth.x - (line.x + line.width)).toBeCloseTo(8, 1);
+	expect(fourth.width).toBe(40);
+
+	await field.evaluate((element) => {
+		element.style.width = '336px';
+	});
+	// 336 px less the 8 px line and 8 gaps of 8 px, shared by 8 fields.
+	expect((await boxOf(cells.first())).width).toBeCloseTo(33, 1);
+	expect((await boxOf(cells.first())).height).toBe(40);
+});
+
+test('a code pasted with its hyphen fills the groups', async ({ page }) => {
+	await openDocsPage(page, 'pin-input');
+	const cells = cardTitled(page, 'Groups').locator('[data-part=input]');
+	await cells.first().focus();
+	await cells.first().evaluate((cell) => {
+		const clipboardData = new DataTransfer();
+		clipboardData.setData('text/plain', ' P4R8-ZW3N ');
+		cell.dispatchEvent(
+			new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+		);
+	});
+	for (const [index, character] of Array.from('P4R8ZW3N').entries()) {
+		await expect(cells.nth(index)).toHaveValue(character);
+	}
 });
 
 test('a hint sits under the fields', async ({ page }) => {
