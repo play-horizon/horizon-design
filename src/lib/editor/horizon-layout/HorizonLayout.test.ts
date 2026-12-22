@@ -3,8 +3,8 @@
  * maximised, with the view's title and the restore button, named and tooltipped by `restoreLabel`,
  * restoring the layout when pressed, showing the restored view in its tab group and giving that
  * group the focus, and replaced by `restoreButton`; the `translations` it passes on, which name the
- * split handles, the tab lists and the floating panels; and `formatRatio`, which writes a split's
- * ratio.
+ * split handles, the tab lists and the floating panels; `formatRatio`, which writes a split's
+ * ratio; and `focusView`, which shows a view in its tab group and focuses the group.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -28,7 +28,8 @@ function setup(
 		config,
 		views: new SvelteMap<Id, View>([
 			['scene', view('Scene')],
-			['console', view('Console')]
+			['console', view('Console')],
+			['assets', view('Assets')]
 		]),
 		restoreLabel: 'Restore view',
 		translations,
@@ -142,5 +143,33 @@ describe('HorizonLayout', () => {
 			]
 		});
 		expect(getByRole('dialog', { name: 'Console, panneau flottant' })).toBeTruthy();
+	});
+
+	it('shows a view in its tab group and focuses the group with focusView', async () => {
+		const { component, getByRole } = setup({
+			root: {
+				direction: 'horizontal',
+				views: [
+					{ tabs: ['scene'], activeTabIndex: 0 },
+					{ tabs: ['console', 'assets'], activeTabIndex: 1 }
+				],
+				splitPoints: [0.5]
+			}
+		});
+		expect(await component.focusView('console')).toBe(true);
+		expect(document.activeElement).toBe(getByRole('tablist', { name: 'Onglets, Console affiché' }));
+	});
+
+	it('focuses nothing with focusView while a view is maximised', async () => {
+		const { component, getByRole } = setup({ root: split, maximizedView: 'scene' });
+		expect(await component.focusView('console')).toBe(false);
+		expect(document.activeElement).toBe(document.body);
+		expect(getByRole('button', { name: 'Restore view' })).toBeTruthy();
+	});
+
+	it('focuses nothing with focusView when no tab group holds the view', async () => {
+		const { component } = setup({ root: split });
+		expect(await component.focusView('assets')).toBe(false);
+		expect(document.activeElement).toBe(document.body);
 	});
 });
