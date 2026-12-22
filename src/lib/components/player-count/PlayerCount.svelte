@@ -1,11 +1,12 @@
 <!--
 @component
-How many people are playing a game now: a live dot and the count. `inline` (the game page) shows
-the count in bold followed by its label, wrapping onto more lines, the dot on the first, when it
-is wider than what holds it; `overlay` (on game art) is a dark label with the count
-only, its label kept for assistive technology. The app passes the count already formatted by the
-i18n layer (`9,870`, `4.2k`) and the label translated (`playing now`). `live` false shows an idle
-dot, for a game nobody is playing.
+How many people are playing a game now: a live dot and the count. `inline` (the game page) shows the
+count in bold followed by its label, wrapping onto more lines, the dot on the first, when it is
+wider than what holds it; `overlay` (on game art) is a dark label with the count only, its label
+kept for assistive technology. Either is as wide as its content in any layout, a flex column or a
+grid included; `class="w-full"` stretches it. The app passes the count already formatted by the i18n
+layer (`9,870`, `4.2k`) and the label translated (`playing now`). `live` false shows an idle dot,
+for a game nobody is playing.
 -->
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
@@ -35,7 +36,7 @@ dot, for a game nobody is playing.
 
 <span
 	class={cn(
-		'inline-flex shrink-0 tabular-nums',
+		'inline-flex w-fit shrink-0 tabular-nums',
 		variant === 'inline'
 			? 'max-w-full items-start gap-1.75 text-base text-fg'
 			: 'h-5 items-center gap-1.25 rounded-md bg-art-scrim px-1.75 text-xs font-semibold whitespace-nowrap text-on-art',

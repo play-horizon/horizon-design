@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: ToggleGroup. A playground over every prop, then icon items named by their tooltips, items with
-an icon and a label, text items, a column, and an item off. Each pressed item is raised in place;
+an icon and a label, text items, a column, an item off, and a group in a flex column, as wide as its
+items and stretched. Each pressed item is raised in place;
 for one choice, use SegmentGroup.
 -->
 <script lang="ts">
@@ -19,6 +20,11 @@ for one choice, use SegmentGroup.
 		{ value: 'bold', label: 'Bold', icon: bold },
 		{ value: 'italic', label: 'Italic', icon: italic },
 		{ value: 'underline', label: 'Underline', icon: underline }
+	];
+	const servers = [
+		{ value: 'open', label: 'Open' },
+		{ value: 'full', label: 'Full' },
+		{ value: 'private', label: 'Private' }
 	];
 </script>
 
@@ -75,15 +81,7 @@ for one choice, use SegmentGroup.
 			/>
 		</Card>
 		<Card title="Text items" description="No icon, no tooltip.">
-			<ToggleGroup
-				aria-label="Servers"
-				value={['open']}
-				items={[
-					{ value: 'open', label: 'Open' },
-					{ value: 'full', label: 'Full' },
-					{ value: 'private', label: 'Private' }
-				]}
-			/>
+			<ToggleGroup aria-label="Servers" value={['open']} items={servers} />
 		</Card>
 		<Card
 			title="Vertical"
@@ -113,6 +111,17 @@ for one choice, use SegmentGroup.
 					disabled: style.value === 'underline'
 				}))}
 			/>
+		</Card>
+		<Card title="In a column" description="As wide as its items; the class w-full stretches it.">
+			<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+				<ToggleGroup aria-label="Servers (in a column)" value={['open']} items={servers} />
+				<ToggleGroup
+					class="w-full"
+					aria-label="Servers (stretched)"
+					value={['open']}
+					items={servers}
+				/>
+			</div>
 		</Card>
 	</div>
 </div>

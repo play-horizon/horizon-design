@@ -1,7 +1,8 @@
 <!--
 @component
 Docs: PlayerCount. A playground over every prop, then the inline and overlay variants, each live
-and idle, and a long inline label wrapping in a narrow column.
+and idle, a long inline label wrapping in a narrow column, and both variants in a flex column, as wide
+as their content and stretched.
 -->
 <script lang="ts">
 	import { PlayerCount } from '#lib/components/player-count/index.js';
@@ -51,6 +52,13 @@ and idle, and a long inline label wrapping in a narrow column.
 		<div class="flex flex-wrap gap-4">
 			{@render overArt('9,870', 'playing now', true)}
 			{@render overArt('0', 'playing now', false)}
+		</div>
+	</Card>
+	<Card title="In a column" description="As wide as its content; the class w-full stretches it.">
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			<PlayerCount count="988" label="playing now" />
+			<PlayerCount variant="overlay" count="988" label="playing now" />
+			<PlayerCount variant="overlay" class="w-full" count="988" label="playing now" />
 		</div>
 	</Card>
 </div>

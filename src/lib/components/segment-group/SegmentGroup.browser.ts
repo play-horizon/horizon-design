@@ -10,7 +10,9 @@
  * a column when vertical, which Up and Down move along, its segments as high as a row's, and the
  * underline's bar on its left edge; and what follows a label or an icon (`itemEnd`) stays inside its
  * segment, the others keeping their width; and the raised segment follows the chosen one as another
- * grows before it, as another goes away, and as the group's own width moves them all.
+ * grows before it, as another goes away, and as the group's own width moves them all; and
+ * a group is as wide as its segments, and a column as high, in a flex row, a flex column or a grid
+ * that would stretch it, unless its classes say otherwise.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -19,7 +21,9 @@ import {
 	cardTitled,
 	colourRgb,
 	hasControlRing,
+	insetsOf,
 	isNear,
+	layOutStretching,
 	openDocsPage,
 	styleOf,
 	tokenRgb
@@ -282,4 +286,64 @@ test('the raised segment follows the chosen one as the segments move without a c
 	await isUnder(map);
 	await grid.click();
 	await isUnder(grid);
+});
+
+/**
+ * The space around a group's segments: the default track's border and padding at `md`, 1 + 3 px,
+ * and the underline's 1 px border, under a row or left of a column.
+ */
+const insets = {
+	default: { left: 4, top: 4, right: 4, bottom: 4 },
+	row: { left: 0, top: 0, right: 0, bottom: 1 },
+	column: { left: 1, top: 0, right: 0, bottom: 0 }
+};
+
+test('a row is as wide as its segments in a flex column or a grid', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const column = page.getByTestId('column');
+	const groups = column.locator('[data-slot=segment-group]');
+	for (const layout of ['column', 'grid'] as const) {
+		await layOutStretching(column, layout);
+		// Each variant, natural then with `w-full`, in a parent of 320 px.
+		for (const [index, expected] of [insets.default, insets.row].entries()) {
+			const natural = groups.nth(2 * index);
+			const segments = natural.locator('[data-slot=segment-group-item]');
+			const around = await insetsOf(natural, segments.first(), segments.last());
+			expect(around.left, layout).toBeCloseTo(expected.left, 1);
+			expect(around.right, layout).toBeCloseTo(expected.right, 1);
+			expect((await boxOf(natural)).width, layout).toBeLessThan(320);
+			expect((await boxOf(groups.nth(2 * index + 1))).width, layout).toBe(320);
+		}
+	}
+});
+
+test('a class of flex-1 gives a row what is left of a flex row', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const column = page.getByTestId('column');
+	await layOutStretching(column, 'row');
+	const group = column.locator('[data-slot=segment-group]').first();
+	await group.evaluate((element) => {
+		element.classList.add('flex-1');
+		element.parentElement?.replaceChildren(element);
+	});
+	expect((await boxOf(group)).width).toBe(320);
+});
+
+test('a column is as wide and as high as its segments, whatever stretches it', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const groups = cardTitled(page, 'Vertical').locator('[data-slot=segment-group]');
+	// The card's own row stretches nothing: each group is as wide there as its widest segment. The
+	// segments fill a wider group, so the space around them wouldn't tell.
+	const widths = [(await boxOf(groups.nth(0))).width, (await boxOf(groups.nth(1))).width];
+	for (const layout of ['row', 'column', 'grid'] as const) {
+		await layOutStretching(groups.first().locator('..'), layout);
+		for (const [index, expected] of [insets.default, insets.column].entries()) {
+			const segments = groups.nth(index).locator('[data-slot=segment-group-item]');
+			const around = await insetsOf(groups.nth(index), segments.first(), segments.last());
+			for (const side of ['left', 'top', 'right', 'bottom'] as const) {
+				expect(around[side], `${layout}, ${side}`).toBeCloseTo(expected[side], 1);
+			}
+			expect((await boxOf(groups.nth(index))).width, layout).toBeCloseTo(widths[index], 1);
+		}
+	}
 });

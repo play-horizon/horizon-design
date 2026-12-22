@@ -3,7 +3,8 @@
  * track is an `md` control high, its buttons inset by its border and padding and rounded
  * concentrically with it; the track is sunken and the voted button raised on it as a surface, the
  * look of every segmented track; and the keyboard draws the kit's control ring on a button, with
- * its tooltip.
+ * its tooltip; and the track is as wide and as high as its buttons in a flex row, a flex column or a
+ * grid that would stretch it, unless its classes say otherwise.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -12,7 +13,9 @@ import {
 	cardTitled,
 	colourRgb,
 	hasControlRing,
+	insetsOf,
 	isNear,
+	layOutStretching,
 	openDocsPage,
 	styleOf,
 	tokenRgb
@@ -83,4 +86,23 @@ test('a sunken track, the vote raised as a surface, the control ring', async ({ 
 	await expect(up).toBeFocused();
 	expect(await hasControlRing(up)).toBe(true);
 	await expect(page.getByRole('tooltip', { name: 'Vote up' })).toBeVisible();
+});
+
+test('the track is as wide and as high as its buttons, whatever stretches it', async ({ page }) => {
+	await openDocsPage(page, 'vote-buttons');
+	const column = page.getByTestId('column');
+	const [natural, stretched] = [0, 1].map((nth) =>
+		column.locator('[data-slot=vote-buttons]').nth(nth)
+	);
+	const buttons = natural.getByRole('button');
+	for (const layout of ['row', 'column', 'grid'] as const) {
+		await layOutStretching(column, layout);
+		// The track's border and padding, 1 + 3 px, then the 22 px high buttons.
+		const around = await insetsOf(natural, buttons.first(), buttons.last());
+		for (const side of ['left', 'top', 'right', 'bottom'] as const) {
+			expect(around[side], `${layout}, ${side}`).toBeCloseTo(4, 1);
+		}
+		expect((await boxOf(natural)).height, layout).toBe(30);
+	}
+	expect((await boxOf(stretched)).width).toBe(320);
 });

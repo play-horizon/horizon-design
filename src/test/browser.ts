@@ -2,7 +2,8 @@
  * Helpers of the browser tests (`*.browser.ts`, run by Playwright against the built docs site):
  * opening a component's docs page in a given theme, with motion reduced so every transition ends at
  * once, resizing the window and scrolling the page so that no later step meets a resize or a scroll
- * still on its way, reading an element's box, style and text contrast, reading the colour really
+ * still on its way, laying elements out in a parent that stretches them,
+ * reading an element's box, style and text contrast and the space around its content, reading the colour really
  * painted at a point (to check a focus ring is drawn, not clipped), telling which focus ring an
  * element draws at given ring tokens, and putting a page under the touch density to measure its
  * targets.
@@ -108,6 +109,47 @@ export async function boxOf(locator: Locator): Promise<{
 	const box = await locator.boundingBox();
 	if (!box) throw new Error(`${locator} has no box: it isn't rendered`);
 	return box;
+}
+
+/**
+ * The space, in CSS pixels, between each side of `outer`'s border box and what it holds, from
+ * `first` (at its left and top) to `last` (at its right and bottom; `first` itself by default).
+ */
+export async function insetsOf(
+	outer: Locator,
+	first: Locator,
+	last: Locator = first
+): Promise<{ left: number; top: number; right: number; bottom: number }> {
+	const [box, start, end] = await Promise.all([boxOf(outer), boxOf(first), boxOf(last)]);
+	return {
+		left: start.x - box.x,
+		top: start.y - box.y,
+		right: box.x + box.width - (end.x + end.width),
+		bottom: box.y + box.height - (end.y + end.height)
+	};
+}
+
+/**
+ * Lays the element's children out in a flex row or column, or in a grid of one column, 320 px wide
+ * and 400 px high, each of them stretched by the layout: what tells a child that keeps its content's
+ * size from one that takes its parent's.
+ */
+export function layOutStretching(
+	parent: Locator,
+	layout: 'row' | 'column' | 'grid'
+): Promise<void> {
+	return parent.evaluate((element: HTMLElement, layout) => {
+		Object.assign(element.style, {
+			display: layout === 'grid' ? 'grid' : 'flex',
+			flexFlow: `${layout === 'grid' ? 'row' : layout} nowrap`,
+			alignItems: 'stretch',
+			// The parent's own classes, or a flex column it sits in, would set its size otherwise.
+			flex: 'none',
+			maxWidth: 'none',
+			width: '320px',
+			height: '400px'
+		});
+	}, layout);
 }
 
 /**

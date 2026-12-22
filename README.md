@@ -448,6 +448,13 @@ variants).
 
 ## Components
 
+A small component whose natural size is its content's (`SegmentGroup`, `ToggleGroup`, `VoteButtons`,
+`ThemeSwitch`, `Badge`, `Announcement`, `PlayerCount`, `Kbd` and `CircularProgress`) keeps that size
+in any layout: a flex column or a grid, which stretches its items by default, doesn't widen it. To
+stretch one, give it `class="w-full"`. A `Button`, a `Toggle` and a `NavLink` follow their layout
+instead, so the buttons of a stacked form or the links of a column are all as wide as it; give one
+`class="w-fit"` to keep it as wide as its text.
+
 ### Actions
 
 | Component                                                                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -742,6 +749,25 @@ Confluence, and built on native HTML5 drag and drop, which Electron's Chromium s
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+## Upgrading from 4.2.1
+
+4.2.2 changes what an app may see:
+
+- **`SegmentGroup`, `ToggleGroup`, `VoteButtons`, `ThemeSwitch`, `Badge`, `Announcement`,
+  `PlayerCount`, `Kbd` and `CircularProgress` are as wide as their content in a flex column or a
+  grid**, which stretched them to its own width (and `CircularProgress`'s ring to its middle). In a
+  flex row, a vertical `SegmentGroup` or `ToggleGroup`, `VoteButtons`, `ThemeSwitch`,
+  `Announcement` and `Kbd` no longer take the row's height either. One that was stretched on
+  purpose, such as an `underline` group whose line runs across a panel, now says so with
+  `class="w-full"`, or with `w-auto` when it has margins of its own: `w-auto` (or `h-auto`) gives the
+  size back to the layout, as before. `self-stretch` and `justify-self-stretch` no longer do it. A
+  `self-start` or a `w-fit` that kept one from stretching can go.
+- **A group that scrolls (`overflow-x-auto`) in a flex column or a grid narrower than its segments
+  needs `class="w-auto"`**: it scrolled because its parent set its width, and it is now as wide as
+  its segments. A vertical one that scrolls in a flex row or a grid needs `h-auto`.
+- **One placed by both sides (`absolute inset-x-4`) is as wide as its content**, no longer as the
+  space between them, unless its class is `w-auto`.
 
 ## Upgrading from 4.2.0
 

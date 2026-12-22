@@ -72,6 +72,12 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
   (`--focus-ring-width`, `--focus-ring-offset`) as `focusRing`'s do, and nothing shows on hover
   alone: what a hover reveals, keyboard focus reveals too (`src/lib/focus/hover-only.test.ts`
   checks the classes).
+- A component whose natural size is its content's (an `inline-flex` root with a box of its own, such
+  as a badge or a segmented track) sets it on its root, `w-fit` (and `h-fit` when nothing else sets
+  its height), before the caller's `class`: as a flex or grid item its `inline-flex` counts for
+  nothing, and its parent would stretch it. `layOutStretching` (`src/test/browser.ts`) lays it out
+  in such parents for its browser test. A button or a link (`Button`, `Toggle`, `NavLink`) is left to
+  its parent.
 - Every prop is documented in the component's source (a doc comment on its type), every file starts
   with a header saying what it is for, and the README's row of the component says what it does.
 - Every behaviour has a test next to the component (`<Name>.test.ts`, or `<Name>.svelte.test.ts`

@@ -2,8 +2,8 @@
 @component
 Docs: SegmentGroup. A playground over every prop, both variants at every size, segments with an
 icon before their label or an icon alone (named by a tooltip), people and a count after a label or
-an icon, both variants as columns, a segment off, and the underline variant switching the views of
-a page.
+an icon, both variants as columns, a segment off, the underline variant switching the views of a
+page, and both variants in a flex column, as wide as their segments and stretched.
 -->
 <script lang="ts">
 	import { AvatarStack } from '#lib/components/avatar-stack/index.js';
@@ -185,5 +185,27 @@ a page.
 	>
 		<SegmentGroup variant="underline" aria-label="Game page" items={views} bind:value={view} />
 		<p class="mt-3 text-sm text-fg-2">{viewText}</p>
+	</Card>
+	<Card
+		title="In a column"
+		description="As wide as its segments; the class w-full stretches it, the underline's line with it."
+	>
+		<div class="flex w-80 max-w-full flex-col gap-3" data-testid="column">
+			{#each variants as variant (variant)}
+				<SegmentGroup
+					{variant}
+					defaultValue="day"
+					aria-label="Period ({variant})"
+					items={periods}
+				/>
+				<SegmentGroup
+					{variant}
+					class="w-full"
+					defaultValue="day"
+					aria-label="Period ({variant}, stretched)"
+					items={periods}
+				/>
+			{/each}
+		</div>
 	</Card>
 </div>

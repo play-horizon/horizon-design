@@ -6,7 +6,8 @@ vote is raised, the look of every segmented track of the kit. Pressing it again 
 starts its accessible name, before the count. The app passes the counts formatted by the i18n layer
 and the labels translated; `disabled` when the account may not vote, with the reason said next to
 the buttons: the buttons are dimmed and refuse presses, but stay focusable (`aria-disabled`), so
-their tooltips still name them. A vote doesn't change the buttons' size.
+their tooltips still name them. A vote doesn't change the buttons' size. The track is as wide as its
+buttons in any layout, a flex column or a grid included; `class="w-full"` stretches it.
 -->
 <script lang="ts" module>
 	/** An account's vote: up, down, or none. */
@@ -76,7 +77,12 @@ their tooltips still name them. A vote doesn't change the buttons' size.
 <div
 	role="group"
 	aria-label={labels.group}
-	class={cn('inline-flex', segmentedTrack.track, segmentedTrack.sizes.md.track, className)}
+	class={cn(
+		'inline-flex h-fit w-fit',
+		segmentedTrack.track,
+		segmentedTrack.sizes.md.track,
+		className
+	)}
 	data-slot="vote-buttons"
 >
 	{#each buttons as { choice, Icon } (choice)}

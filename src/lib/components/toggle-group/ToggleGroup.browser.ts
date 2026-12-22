@@ -3,7 +3,8 @@
  * as an `md` control, sunken, and a pressed item raised on it as a surface; an icon-only item is
  * square, 4 px inside the track and rounded concentrically with it, and the keyboard draws the
  * kit's control ring on it; the arrow keys reach an item that is off, which shows its tooltip and
- * refuses presses.
+ * refuses presses; and the group is as wide as its items, and a column as high, in a flex row, a flex
+ * column or a grid that would stretch it, unless its classes say otherwise.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -12,7 +13,9 @@ import {
 	cardTitled,
 	colourRgb,
 	hasControlRing,
+	insetsOf,
 	isNear,
+	layOutStretching,
 	openDocsPage,
 	styleOf,
 	tokenRgb
@@ -110,4 +113,39 @@ test('a vertical group is a column, which Up and Down move along', async ({ page
 	await expect(friends).toBeFocused();
 	await page.keyboard.press('ArrowUp');
 	await expect(online).toBeFocused();
+});
+
+test('a row is as wide as its items in a flex column or a grid', async ({ page }) => {
+	await openDocsPage(page, 'toggle-group');
+	const column = page.getByTestId('column');
+	const [natural, stretched] = [0, 1].map((nth) =>
+		column.locator('[data-slot=toggle-group]').nth(nth)
+	);
+	const items = natural.locator('[data-slot=toggle-group-item]');
+	for (const layout of ['column', 'grid'] as const) {
+		await layOutStretching(column, layout);
+		// The track's border and padding, 1 + 3 px, then the items.
+		const around = await insetsOf(natural, items.first(), items.last());
+		expect(around.left, layout).toBeCloseTo(4, 1);
+		expect(around.right, layout).toBeCloseTo(4, 1);
+		expect((await boxOf(natural)).width, layout).toBeLessThan(320);
+		expect((await boxOf(stretched)).width, layout).toBe(320);
+	}
+});
+
+test('a column is as wide and as high as its items, whatever stretches it', async ({ page }) => {
+	await openDocsPage(page, 'toggle-group');
+	const group = cardTitled(page, 'Vertical').locator('[data-slot=toggle-group]');
+	const items = group.locator('[data-slot=toggle-group-item]');
+	// Outside a flex or grid parent, the group is as wide as its widest item. The items fill a wider
+	// group, so the space around them wouldn't tell.
+	const { width } = await boxOf(group);
+	for (const layout of ['row', 'column', 'grid'] as const) {
+		await layOutStretching(group.locator('..'), layout);
+		const around = await insetsOf(group, items.first(), items.last());
+		for (const side of ['left', 'top', 'right', 'bottom'] as const) {
+			expect(around[side], `${layout}, ${side}`).toBeCloseTo(4, 1);
+		}
+		expect((await boxOf(group)).width, layout).toBeCloseTo(width, 1);
+	}
 });

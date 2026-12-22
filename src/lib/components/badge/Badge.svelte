@@ -3,8 +3,9 @@
 A small label for state the user must notice: a status, an unread or error count, a restriction
 badge. Metadata (tags, a kind, a role) is muted text, not a badge. `variant` sets its colour
 (neutral, primary, success, warning, danger, info, accent, and a game editor's server and local
-modes); `size` its height (md 20 px, sm 17 px). It is never wider than what holds it: a long text,
-such as a translation, is cut short with an ellipsis, the icon kept whole.
+modes); `size` its height (md 20 px, sm 17 px). It is as wide as its content in any layout, a flex
+column or a grid included (`class="w-full"` stretches it), and never wider than what holds it: a
+long text, such as a translation, is cut short with an ellipsis, the icon kept whole.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -52,7 +53,7 @@ such as a translation, is cut short with an ellipsis, the icon kept whole.
 
 <span
 	class={cn(
-		'inline-flex max-w-full shrink-0 items-center rounded-md border font-semibold whitespace-nowrap [&>svg]:shrink-0',
+		'inline-flex w-fit max-w-full shrink-0 items-center rounded-md border font-semibold whitespace-nowrap [&>svg]:shrink-0',
 		variants[variant],
 		sizes[size],
 		className
