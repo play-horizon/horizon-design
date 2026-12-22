@@ -7,6 +7,7 @@
  */
 import type { HTMLAttributes } from 'svelte/elements';
 import type { Tooltip } from '@ark-ui/svelte/tooltip';
+import { overlayPositioning } from '#lib/overlay/positioning.js';
 
 /** How long the pointer rests on a trigger before its tooltip shows, in milliseconds. */
 export const tooltipOpenDelay = 200;
@@ -20,13 +21,13 @@ export type TooltipPositioning = NonNullable<Tooltip.RootProps['positioning']>;
 /**
  * The positioning options of a tooltip shown on the `placement` side of its trigger: `positioning`
  * (the app's, which wins) over the kit's, which hide the tooltip while its trigger is scrolled out
- * of sight.
+ * of sight, and clear of the edges the app reserves.
  */
 export function tooltipPositioning(
 	placement: TooltipPositioning['placement'],
 	positioning?: TooltipPositioning
 ): TooltipPositioning {
-	return { placement, hideWhenDetached: true, ...positioning };
+	return overlayPositioning({ placement, hideWhenDetached: true, ...positioning });
 }
 
 const partAttributes = new Set(['data-scope', 'data-part', 'data-state']);

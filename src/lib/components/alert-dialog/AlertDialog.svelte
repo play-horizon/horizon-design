@@ -118,7 +118,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Dialog.Positioner class="fixed inset-0 z-70 flex items-center justify-center p-4">
+		<Dialog.Positioner class="fixed overlay-inset z-70 flex items-center justify-center p-4">
 			<Dialog.Content
 				class={cn(
 					'relative w-full max-w-md overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',

@@ -89,9 +89,9 @@ that is swiped away.
 		} = $props();
 
 	const sides: Record<Side, string> = {
-		top: 'inset-x-0 top-0 border-b data-[state=open]:animate-sheet-enter-top data-[state=closed]:animate-sheet-exit-top max-h-[80vh] w-full rounded-b-xl',
+		top: 'inset-x-0 top-0 border-b data-[state=open]:animate-sheet-enter-top data-[state=closed]:animate-sheet-exit-top max-h-[calc(80vh-var(--overlay-inset-top)-var(--overlay-inset-bottom))] w-full rounded-b-xl',
 		bottom:
-			'inset-x-0 bottom-0 border-t data-[state=open]:animate-sheet-enter-bottom data-[state=closed]:animate-sheet-exit-bottom max-h-[80vh] w-full rounded-t-xl',
+			'inset-x-0 bottom-0 border-t data-[state=open]:animate-sheet-enter-bottom data-[state=closed]:animate-sheet-exit-bottom max-h-[calc(80vh-var(--overlay-inset-top)-var(--overlay-inset-bottom))] w-full rounded-t-xl',
 		left: 'inset-y-0 left-0 border-r data-[state=open]:animate-sheet-enter-left data-[state=closed]:animate-sheet-exit-left h-full w-full max-w-sm rounded-r-xl',
 		right:
 			'inset-y-0 right-0 border-l data-[state=open]:animate-sheet-enter-right data-[state=closed]:animate-sheet-exit-right h-full w-full max-w-sm rounded-l-xl'
@@ -129,7 +129,7 @@ that is swiped away.
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Dialog.Positioner class="fixed inset-0 z-70 overflow-hidden">
+		<Dialog.Positioner class="fixed overlay-inset z-70 overflow-hidden">
 			<Dialog.Content
 				class={cn(
 					'absolute flex flex-col overflow-hidden border-border-strong shadow-lg inset-shadow-highlight outline-none',

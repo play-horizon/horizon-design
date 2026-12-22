@@ -12,6 +12,7 @@ open; it keeps the content of the trigger it was on while it closes.
 	import { SvelteSet } from 'svelte/reactivity';
 	import { HoverCard } from '@ark-ui/svelte/hover-card';
 	import { cn } from '#lib/utils.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import HoverCardPanel from './HoverCardPanel.svelte';
 	import { HoverCardOpening, setHoverCardOpening } from './opening.svelte.js';
 	import { setHoverCardGroup } from './group.js';
@@ -26,6 +27,7 @@ open; it keeps the content of the trigger it was on while it closes.
 		openDelay,
 		focusOpenDelay,
 		ids: appIds,
+		positioning,
 		...rest
 	}: {
 		/** The triggers (`HoverCardTrigger`s), laid out as the app needs, such as a grid of cards. */
@@ -54,7 +56,12 @@ open; it keeps the content of the trigger it was on while it closes.
 		 */
 		ids?: Omit<ArkIds, 'trigger'> & { trigger?: (value: string) => string };
 		/**
-		 * Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. `lazyMount` is
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
+		/**
+		 * Other props of Ark's `HoverCard.Root`, such as `closeDelay`. `lazyMount` is
 		 * on unless set to `false`: the card is created as it first opens, not with the page.
 		 */
 		[key: string]: unknown;
@@ -91,6 +98,7 @@ open; it keeps the content of the trigger it was on while it closes.
 	ids={{ ...appIds, trigger: triggerId }}
 	openDelay={opening.openDelay}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	{@render children()}

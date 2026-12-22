@@ -13,6 +13,7 @@ ring; closed with the keyboard, with one.
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import { menuContentClass } from './menu-content';
 
 	let {
@@ -26,6 +27,7 @@ ring; closed with the keyboard, with one.
 		open = $bindable(),
 		onOpenChange,
 		ids: appIds,
+		positioning,
 		...rest
 	}: OverlayTriggerContent & {
 		/** Classes of the trigger button, such as `buttonVariants(…)`. */
@@ -43,7 +45,12 @@ ring; closed with the keyboard, with one.
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof Menu.Root>['ids'];
 		/**
-		 * Other props of Ark's `Menu.Root`, such as `onSelect` or `positioning`. `lazyMount` is on
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
+		/**
+		 * Other props of Ark's `Menu.Root`, such as `onSelect`. `lazyMount` is on
 		 * unless set to `false`: the items are created as the menu first opens, not with the page.
 		 */
 		[key: string]: unknown;
@@ -70,6 +77,7 @@ ring; closed with the keyboard, with one.
 		onOpenChange?.(details);
 	}}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	<OverlayTrigger

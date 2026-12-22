@@ -27,6 +27,7 @@ kit's focus ring inside it while the keyboard moves it.
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import { LastInput } from '#lib/focus/last-input.svelte.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
@@ -58,6 +59,7 @@ kit's focus ring inside it while the keyboard moves it.
 		class: className = '',
 		ids: appIds,
 		defaultInputValue,
+		positioning,
 		...rest
 	}: {
 		/** The field's height, radius, padding and text size. */
@@ -93,6 +95,11 @@ kit's focus ring inside it while the keyboard moves it.
 		ids?: ComponentProps<typeof Combobox.Root>['ids'];
 		/** The field's first text (Ark's), unless the user typed before the page hydrated. */
 		defaultInputValue?: string;
+		/**
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
 		/**
 		 * Other props of Ark's `Combobox.Root`, such as `value`, `onValueChange` and `multiple`.
 		 * `lazyMount` is on unless set to `false`: the list is created as it first opens, not with
@@ -155,6 +162,7 @@ kit's focus ring inside it while the keyboard moves it.
 	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="combobox"
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 	defaultInputValue={typed ?? defaultInputValue}
 >

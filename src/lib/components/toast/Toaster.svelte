@@ -2,7 +2,8 @@
 @component
 Shows the toasts of a toaster made with `createToaster`, stacked at the window's edge, in a live
 region named by `label`. The toaster's `placement` and `offsets` position the stack, which is at
-most 24 rem wide and narrows to fit the window between the offsets.
+most 24 rem wide and narrows to fit the window between the offsets. The offsets are measured from
+the edges the app reserves (`--overlay-inset-top` and the other three).
 -->
 <script lang="ts">
 	import { Toaster } from '@ark-ui/svelte';
@@ -40,7 +41,9 @@ most 24 rem wide and narrows to fit the window between the offsets.
 	{toaster}
 	aria-label={label}
 	class={cn(
-		'pointer-events-none w-[calc(100%_-_var(--viewport-offset-left)_-_var(--viewport-offset-right))] max-w-sm',
+		'pointer-events-none w-[calc(100%_-_var(--viewport-offset-left)_-_var(--viewport-offset-right)_-_var(--overlay-inset-left)_-_var(--overlay-inset-right))] max-w-sm',
+		// Ark sets the region's own insets inline, from the toaster's offsets: the margins add to them.
+		'mt-(--overlay-inset-top) mr-(--overlay-inset-right) mb-(--overlay-inset-bottom) ml-(--overlay-inset-left)',
 		className
 	)}
 	{...rest}

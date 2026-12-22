@@ -22,6 +22,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import { iconButtonVariants, type ButtonSize } from '../button/button-variants';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
@@ -48,6 +49,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		openOnClick = false,
 		translations,
 		ids: appIds,
+		positioning,
 		...rest
 	}: {
 		/** Classes merged onto the root. */
@@ -93,6 +95,11 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof DatePicker.Root>['ids'];
 		/**
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
+		/**
 		 * Other props of Ark's `DatePicker.Root`: `selectionMode` (`single`, `multiple` or
 		 * `range`), `locale`, `min` and `max`. `lazyMount` is on unless set to `false`: the calendar is
 		 * created as it first opens, not with the page.
@@ -125,6 +132,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		onValueChange?.(details);
 	}}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	<DatePicker.Label class="text-sm font-medium text-fg">{label}</DatePicker.Label>

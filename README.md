@@ -122,6 +122,8 @@ the same, and never write a colour literal.
   of a touch target: 3 rem.
 - **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
   `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
+- **Reserved edges:** `--overlay-inset-top`, `-right`, `-bottom` and `-left`, 0 each: what overlays
+  keep clear of the window's edges (see [Reserved edges](#reserved-edges)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
   edge on raised surfaces; each theme has its own.
 - **Motion:** `ease-standard`, `ease-emphasized`; `--duration-fast` (0.15 s), `--duration-base`
@@ -355,6 +357,37 @@ What doesn't follow it, being in px:
   `Checkbox`'s check, `AngleSlider`, `CircularProgress`, `Ring` and `QrCode`'s `size` and
   thickness.
 - `ImageCropper`'s handles.
+
+## Reserved edges
+
+An app may keep a margin around its whole interface, such as on a TV that crops the picture's
+edges. Four custom properties tell the kit how much of the window to keep clear, each edge on its
+own, in any length unit; they are 0 unless the app sets them on `:root`. A percentage isn't a length
+and counts as 0: write `vh` or `vw` for a share of the window.
+
+```css
+:root {
+	--overlay-inset-top: 2vh;
+	--overlay-inset-right: 3vw;
+	--overlay-inset-bottom: 4vh;
+	--overlay-inset-left: 3vw;
+}
+```
+
+Everything the kit places over the page stays inside them:
+
+- `Select`, `Combobox`, `DatePicker`, `ColorPicker`, `Menu`, `ContextMenu`, `Popover`, `HoverCard`,
+  `HoverCardGroup` and the tooltips flip, shift and take their available height and width from what
+  is left, their `overflowPadding` (8 px unless `positioning` sets it) kept inside the edges. A
+  change shows as the overlay is next placed: as it opens, as the page scrolls or as the window
+  changes size.
+- `Dialog`, `AlertDialog`, `CommandPalette` and a `Tour`'s dialog steps are centred in what is left,
+  and `Sheet` and `Drawer` slide from the reserved edge. Their scrim still covers the window.
+- `Toaster`, `Float` and `ActionBar` add them to their own distance from the edges.
+
+What doesn't follow them: a `Tour`'s step anchored to its target, whose placement Ark doesn't let
+the kit set; `FloatingPanel`, which the user moves (Ark's `getBoundaryEl` keeps it inside an
+element); and `Sidebar` and `BottomNavigation`, which are part of the app's own layout.
 
 ## Text
 
@@ -771,6 +804,9 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   overlay, or needs a component inside it mounted before it opens, passes `lazyMount={false}`.
 - **The options of `Select`, `Combobox` and `Listbox` no longer give Ark's item context**
   (`Select.ItemContext`…) to what `itemEnd` and `renderItem` draw: both receive the option.
+- **`positioning` is a documented prop of every anchored overlay**, as it was of `Tooltip`; it
+  already reached Ark. The kit adds the [reserved edges](#reserved-edges) to its `overflowPadding`,
+  8 px by default, as before when the app reserves none.
 - **The option or item the keyboard highlights has a focus ring** inside it, in `Select`,
   `Combobox`, `Menu`, `ContextMenu` and `CommandPalette`, as in `Listbox`: its fill alone was hard to
   tell from the list, and from the chosen option's tint. Under the pointer nothing changes.
@@ -1511,8 +1547,9 @@ The browser tests need Playwright's Chromium once: `pnpm exec playwright install
   positions, radii, focus rings) and any helper module. `src/test/` holds the tests' shared
   setup and helpers.
 - `src/lib/editor/`: the editor kit's components, exported as `horizon-design/editor`.
-- `src/lib/styles/`: the stylesheet's parts (fonts, scale, base, motion, frosted), imported by
-  `src/lib/horizon-design.css`; `src/lib/generated/` holds the generated token files (gitignored).
+- `src/lib/styles/`: the stylesheet's parts (fonts, scale, base, motion, frosted, overlay
+  insets), imported by `src/lib/horizon-design.css`; `src/lib/generated/` holds the generated token
+  files (gitignored).
 - `src/lib/theme.svelte.ts` and `src/lib/motion/`: the theme controller and page motion.
 - `src/lib/focus/`: focus handling shared by the overlays: `QuietFocusReturn` gives the focus
   back without a ring when an overlay is closed with the pointer.

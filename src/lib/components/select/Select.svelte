@@ -26,6 +26,7 @@ with the keyboard, with one.
 	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import { cn } from '#lib/utils.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
 	import SelectOption from './SelectOption.svelte';
@@ -44,6 +45,7 @@ with the keyboard, with one.
 		value = $bindable(),
 		onValueChange,
 		onOpenChange,
+		positioning,
 		...rest
 	}: {
 		/** Classes added to the root, around the label and the field. */
@@ -77,6 +79,11 @@ with the keyboard, with one.
 		/** Called with the new state when the list opens or closes. */
 		onOpenChange?: (details: SelectOpenChangeDetails) => void;
 		/**
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
+		/**
 		 * Other props of Ark's `Select.Root`. `lazyMount` is on unless set to `false`: the list is
 		 * created as it first opens, not with the page.
 		 */
@@ -108,6 +115,7 @@ with the keyboard, with one.
 	}}
 	class={cn('flex min-w-0 flex-col gap-1.5', className)}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	<Select.Label class={cn('text-sm font-medium', hideLabel && 'sr-only')} data-slot="select-label">

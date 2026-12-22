@@ -112,10 +112,10 @@ button). The footer, a band on the surface colour, wraps its buttons when they d
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Dialog.Positioner class="fixed inset-0 z-70 flex items-center justify-center p-4">
+		<Dialog.Positioner class="fixed overlay-inset z-70 flex items-center justify-center p-4">
 			<Dialog.Content
 				class={cn(
-					'relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+					'relative flex max-h-[calc(92vh-var(--overlay-inset-top)-var(--overlay-inset-bottom))] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}

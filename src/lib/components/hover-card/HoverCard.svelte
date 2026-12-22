@@ -16,6 +16,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 	import { HoverCard } from '@ark-ui/svelte/hover-card';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import HoverCardButton from './HoverCardButton.svelte';
 	import HoverCardPanel from './HoverCardPanel.svelte';
 	import { HoverCardOpening, setHoverCardOpening } from './opening.svelte.js';
@@ -56,6 +57,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 		openDelay,
 		focusOpenDelay,
 		ids: appIds,
+		positioning,
 		...rest
 	}: Trigger & {
 		/** The card's content. */
@@ -77,7 +79,12 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 		 */
 		ids?: ComponentProps<typeof HoverCard.Root>['ids'];
 		/**
-		 * Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. `lazyMount` is
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
+		/**
+		 * Other props of Ark's `HoverCard.Root`, such as `closeDelay`. `lazyMount` is
 		 * on unless set to `false`: the card is created as it first opens, not with the page.
 		 */
 		[key: string]: unknown;
@@ -107,6 +114,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 	ids={asTrigger ? appIds : { ...appIds, trigger: buttonId }}
 	openDelay={opening.openDelay}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	{#if asTrigger}

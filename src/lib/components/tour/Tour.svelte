@@ -98,7 +98,7 @@ button).
 		<!-- A tooltip step's positioner gets Ark's inline `z-index: var(--z-index)`, which stays
 		     unset: the important z-index keeps the step above the backdrop. -->
 		<Tour.Positioner
-			class="z-90! flex items-center justify-center data-[type=dialog]:fixed data-[type=dialog]:inset-0 data-[type=tooltip]:absolute"
+			class="z-90! flex items-center justify-center data-[type=dialog]:fixed data-[type=dialog]:overlay-inset data-[type=tooltip]:absolute"
 			data-slot="tour-positioner"
 		>
 			<Tour.Content

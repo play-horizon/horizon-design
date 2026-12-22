@@ -86,7 +86,7 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Dialog.Positioner class="fixed inset-0 z-70 flex items-start justify-center px-4 pt-16">
+		<Dialog.Positioner class="fixed overlay-inset z-70 flex items-start justify-center px-4 pt-16">
 			<Dialog.Content
 				aria-label={label}
 				class={cn(

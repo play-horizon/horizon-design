@@ -100,7 +100,7 @@ button).
 		<Drawer.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Drawer.Positioner class="fixed inset-0 z-70 flex justify-end overflow-hidden">
+		<Drawer.Positioner class="fixed overlay-inset z-70 flex justify-end overflow-hidden">
 			<Drawer.Content
 				class={cn(
 					'relative flex h-full w-full max-w-sm flex-col overflow-hidden rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
