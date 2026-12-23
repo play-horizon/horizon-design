@@ -4,7 +4,8 @@ An icon-only button with a tooltip that names it: `label` is both the tooltip's 
 button's accessible name, so the two never differ. `variant` sets its look as `Button`'s does,
 and `size` its square size (xs 22 px to lg 40 px). `disabled` turns it off while it stays
 focusable and hoverable (`aria-disabled`), so its tooltip still says what it is: dimmed, it
-ignores clicks and key presses, and its form isn't submitted. It can be another component's
+ignores clicks and key presses, and its form isn't submitted. `side` places the tooltip, and
+`positioning` takes Ark's other options, as `Tooltip`'s does. It can be another component's
 part, such as an overlay's close button, through that part's `asChild`: the id and `data-slot`
 it receives are the button's, and its tooltip finds it by that id.
 -->
@@ -14,6 +15,7 @@ it receives are the button's, and its tooltip finds it by that id.
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { withFocusableDisabled } from '#lib/focus/focusable-disabled.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
+	import type { TooltipPositioning } from '../tooltip/tooltip-behaviour.svelte.js';
 	import {
 		iconButtonVariants,
 		type ButtonSize,
@@ -25,6 +27,7 @@ it receives are the button's, and its tooltip finds it by that id.
 		variant = 'ghost',
 		size = 'md',
 		side = 'top',
+		positioning,
 		class: className = '',
 		disabled = false,
 		type = 'button',
@@ -40,6 +43,11 @@ it receives are the button's, and its tooltip finds it by that id.
 		size?: ButtonSize;
 		/** The side of the button the tooltip shows on. */
 		side?: 'top' | 'bottom' | 'left' | 'right';
+		/**
+		 * Ark's positioning options of the tooltip, over the kit's, such as a smaller
+		 * `overflowPadding` in a small window; a `placement` wins over `side`.
+		 */
+		positioning?: TooltipPositioning;
 		/** Classes merged onto the button. */
 		class?: ClassValue | null;
 		/** Turns the button off, keeping it focusable so its tooltip still names it. */
@@ -67,7 +75,11 @@ it receives are the button's, and its tooltip finds it by that id.
 	}
 </script>
 
-<Tooltip content={label} positioning={{ placement: side }} triggerId={id ?? undefined}>
+<Tooltip
+	content={label}
+	positioning={{ placement: side, ...positioning }}
+	triggerId={id ?? undefined}
+>
 	{#snippet trigger(props)}
 		<button
 			data-slot="icon-button"
