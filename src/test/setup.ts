@@ -2,13 +2,13 @@
  * Test setup for jsdom: the browser APIs the components use and jsdom lacks. `matchMedia`
  * answers from `mediaState` (tests flip `prefers-color-scheme` and `prefers-reduced-motion` with
  * `setMedia`), `ResizeObserver` and `IntersectionObserver` do nothing, nor does an element's
- * `scrollTo` (jsdom has no layout), a canvas has no context (jsdom draws nothing), and
- * `checkVisibility` reads the computed `display` and `visibility`. The tooltips' code, which loads
- * on demand, is loaded once before the tests: its first import takes real time, which the fake
- * clock would not wait for, while a later one is a resolved promise it flushes. Components are
- * unmounted after each test by the testing library's own setup (`svelteTesting` in
- * vite.config.ts), and a test that ran on the fake clock (`vi.useFakeTimers()`) leaves the real
- * one to the next.
+ * `scrollTo`, and `elementFromPoint` finds nothing (jsdom has no layout), a canvas has no context
+ * (jsdom draws nothing), and `checkVisibility` reads the computed `display` and `visibility`. The
+ * tooltips' code, which loads on demand, is loaded once before the tests: its first import takes
+ * real time, which the fake clock would not wait for, while a later one is a resolved promise it
+ * flushes. Components are unmounted after each test by the testing library's own setup
+ * (`svelteTesting` in vite.config.ts), and a test that ran on the fake clock
+ * (`vi.useFakeTimers()`) leaves the real one to the next.
  * @module
  */
 import { afterEach, vi } from 'vitest';
@@ -65,6 +65,10 @@ globalThis.IntersectionObserver = class {
 
 // jsdom has no layout, so nothing scrolls: Ark scrolls a select's opening list to its top.
 Element.prototype.scrollTo = () => {};
+
+// Without a layout no element is under a point, for which a browser answers `null`. Ark's toasts
+// ask, once they have settled, whether the pointer that was on them still is.
+document.elementFromPoint = () => null;
 
 // jsdom draws nothing: a canvas has no context (as a browser without one answers), where jsdom
 // would report each call as not implemented.

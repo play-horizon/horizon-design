@@ -1,7 +1,7 @@
 <!--
 @component
-Docs: IconButton. A playground over every prop, every variant and size side by side, and the
-disabled state, which keeps its tooltip.
+Docs: IconButton. A playground over every prop, every variant and size side by side, a tooltip
+placed with Ark's options, and the disabled state, which keeps its tooltip.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -9,7 +9,7 @@ disabled state, which keeps its tooltip.
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import MingcuteSettings3Line from '~icons/mingcute/settings-3-line';
 	import Playground from '../playground/Playground.svelte';
-	import { boolean, choice, text } from '../playground/controls';
+	import { boolean, choice, number, text } from '../playground/controls';
 
 	const variants = [
 		'default',
@@ -31,6 +31,7 @@ disabled state, which keeps its tooltip.
 			variant: choice(variants, 'ghost'),
 			size: choice(sizes, 'md'),
 			side: choice(['top', 'bottom', 'left', 'right']),
+			gutter: number(8, { min: 0, max: 32, step: 2 }),
 			disabled: boolean()
 		}}
 	>
@@ -40,6 +41,7 @@ disabled state, which keeps its tooltip.
 				variant={values.variant}
 				size={values.size}
 				side={values.side}
+				positioning={{ gutter: values.gutter }}
 				disabled={values.disabled}
 			>
 				<MingcuteSettings3Line aria-hidden="true" />
@@ -62,6 +64,19 @@ disabled state, which keeps its tooltip.
 					<MingcuteSettings3Line aria-hidden="true" />
 				</IconButton>
 			{/each}
+		</div>
+	</Card>
+	<Card
+		title="Tooltip position"
+		description="positioning takes Ark's options, such as the room left between the button and its tooltip."
+	>
+		<div class="flex flex-wrap items-center gap-2">
+			<IconButton label="Settings, 8 px away">
+				<MingcuteSettings3Line aria-hidden="true" />
+			</IconButton>
+			<IconButton label="Settings, 16 px away" positioning={{ gutter: 16 }}>
+				<MingcuteSettings3Line aria-hidden="true" />
+			</IconButton>
 		</div>
 	</Card>
 	<Card

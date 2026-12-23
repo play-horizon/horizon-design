@@ -3,18 +3,20 @@
  * toward it as it hides rather than vanishing; shown on keyboard focus, it stays as the focus
  * scrolls its trigger into view, and hides while its trigger is out of sight; shown under the
  * pointer, it closes when the page scrolls, a trigger focused by a click too, but not on a trigger
- * the keyboard focused. Its code (Ark's tooltip machine and the positioning) loads only once the
- * pointer rests on a trigger, in one import for every tooltip of the page, and never on a tap; a
- * trigger a hover transform grows while that code loads opens its tooltip once it has.
+ * the keyboard focused; the pointer goes through it to what it covers, unless it is interactive. Its
+ * code (Ark's tooltip machine and the positioning) loads only once the pointer rests on a trigger,
+ * in one import for every tooltip of the page, and never on a tap; a trigger a hover transform grows
+ * while that code loads opens its tooltip once it has.
  * Animations are frozen at their start (Chrome DevTools Protocol),
  * so the one a tooltip plays is read however long the test takes.
  * @module
  */
-import { expect, test, type Page, type Response } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
 import {
 	boxOf,
 	cardTitled,
 	openDocsPage,
+	pointTo,
 	resizeWindow,
 	scrollIntoView,
 	scrollPageALittle,
@@ -184,6 +186,41 @@ test('a tooltip the pointer opens on a trigger the keyboard focused stays when t
 	await expect(tooltip).toBeVisible();
 	await scrollPageALittle(page);
 	await expect(tooltip).toHaveAttribute('data-state', 'open');
+});
+
+/**
+ * Whether the pointer, at the middle of `tooltip`, meets the tooltip (or the element that places
+ * it) rather than the page under it.
+ */
+function takesPointer(tooltip: Locator): Promise<boolean> {
+	return tooltip.evaluate((element) => {
+		const { left, top, width, height } = element.getBoundingClientRect();
+		const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+		if (!hit) throw new Error('The middle of the tooltip is outside the window');
+		return hit.closest('[data-scope=tooltip][data-part=positioner]') !== null;
+	});
+}
+
+test('the pointer goes through a tooltip, unless it is interactive', async ({ page }) => {
+	await openDocsPage(page, 'tooltip');
+	const playground = page.locator('[data-slot=playground]');
+	const trigger = playground.getByRole('button', { name: 'Hover me' });
+	const tooltip = page.getByRole('tooltip', {
+		name: 'Tooltips give a short hint about a control.'
+	});
+	await pointTo(trigger);
+	// Ark lets the pointer through any tooltip it hasn't placed yet.
+	await expect(tooltip).toHaveAttribute('data-placement', 'top');
+	await expect(tooltip).toBeInViewport();
+	expect(await takesPointer(tooltip)).toBe(false);
+
+	await page.mouse.move(0, 0);
+	await expect(tooltip).toBeHidden();
+	await playground.getByRole('switch', { name: 'interactive', exact: true }).click({ force: true });
+	await pointTo(trigger);
+	await expect(tooltip).toHaveAttribute('data-placement', 'top');
+	await expect(tooltip).toBeInViewport();
+	expect(await takesPointer(tooltip)).toBe(true);
 });
 
 /**
