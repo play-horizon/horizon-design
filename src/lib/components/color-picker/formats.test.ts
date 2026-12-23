@@ -1,11 +1,12 @@
 /**
- * Tests of the colour formats: each format written from known colours (hand-converted), two
- * colours compared in a format, and the hex a person types read back, opaque when it gives no alpha.
+ * Tests of the colour formats: each format written from known colours (hand-converted), with and
+ * without its alpha, a colour made opaque, two colours compared in a format, and the hex a person
+ * types read back, opaque when it gives no alpha.
  * @module
  */
 import { describe, expect, it } from 'vitest';
 import { parseColor } from '@ark-ui/svelte';
-import { formatColor, isSameColor, parseHex } from './formats';
+import { formatColor, isSameColor, parseHex, toOpaque } from './formats';
 
 describe('formatColor', () => {
 	it('writes an opaque colour with FF as its alpha', () => {
@@ -24,6 +25,21 @@ describe('formatColor', () => {
 		expect(formatColor(translucent, 'hexa')).toBe('#FF000080');
 		expect(formatColor(translucent, 'rgba')).toBe('rgba(255, 0, 0, 0.5)');
 		expect(formatColor(translucent, 'hsla')).toBe('hsla(0, 100%, 50%, 0.5)');
+	});
+
+	it('leaves the alpha out of every format without opacity', () => {
+		const blue = parseColor('#3b82f680');
+		expect(formatColor(blue, 'hexa', false)).toBe('#3B82F6');
+		expect(formatColor(blue, 'rgba', false)).toBe('rgb(59, 130, 246)');
+		expect(formatColor(blue, 'hsla', false)).toBe('hsl(217, 91%, 60%)');
+		expect(formatColor(blue, 'hsba', false)).toBe('hsb(217, 76%, 96%)');
+	});
+});
+
+describe('toOpaque', () => {
+	it('gives the colour an alpha of 1, and leaves its channels', () => {
+		expect(toOpaque(parseColor('#3b82f680')).toString('hexa')).toBe('#3B82F6FF');
+		expect(toOpaque(parseColor('hsba(0, 100%, 50%, 0)')).toString('hexa')).toBe('#800000FF');
 	});
 });
 

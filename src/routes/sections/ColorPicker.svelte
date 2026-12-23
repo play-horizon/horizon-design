@@ -2,7 +2,8 @@
 @component
 Docs: ColorPicker. A playground over every prop (the formats written under the controls, each with
 its copy button, the preset swatches, or none), and every variant side by side: all formats with
-presets, hex and RGBA only, two presets, no formats and no presets, and a disabled picker.
+presets, hex and RGBA only, two presets, no formats and no presets, no opacity, and a disabled
+picker.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -59,6 +60,7 @@ presets, hex and RGBA only, two presets, no formats and no presets, and a disabl
 			label: text('Material colour'),
 			formats: choice(['hex, rgba, hsla', 'hex, rgba', 'all four', 'none']),
 			presets: number(8, { min: 0, max: 10 }),
+			opacity: boolean(true),
 			disabled: boolean(),
 			readOnly: boolean()
 		}}
@@ -71,6 +73,7 @@ presets, hex and RGBA only, two presets, no formats and no presets, and a disabl
 					defaultValue={parseColor('#737efa')}
 					formats={formatSets[values.formats]}
 					swatches={presets.slice(0, values.presets)}
+					opacity={values.opacity}
 					disabled={values.disabled}
 					readOnly={values.readOnly}
 					onValueChangeEnd={(details) => (committed = details.value.toString('hexa'))}
@@ -106,6 +109,12 @@ presets, hex and RGBA only, two presets, no formats and no presets, and a disabl
 				defaultValue={parseColor('#ffffff')}
 				formats={formatSets['hex, rgba']}
 				swatches={presets.slice(6, 8)}
+			/>
+			<ColorPicker
+				label="No opacity"
+				{labels}
+				defaultValue={parseColor('#14b8a6')}
+				opacity={false}
 			/>
 			<ColorPicker label="Disabled" {labels} defaultValue={parseColor('#8b5cf6')} disabled />
 		</div>

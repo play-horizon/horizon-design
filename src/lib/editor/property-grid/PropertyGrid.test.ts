@@ -2,13 +2,14 @@
  * Tests of `PropertyGrid` against the example schema (`src/routes/property-schema.ts`), a
  * hand-written module of the shape a schema generator writes, passed as it is: each type's editor
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
- * worked out by hand; a colour typed as hex), optionals set and emptied, enums of both shapes and their variants' fields,
- * layers, lists, the app's own kinds handed to `custom`, mixed values, a disabled grid, the
- * translated texts, the marks at a row's end, and the field's tooltip.
+ * worked out by hand; a colour typed as hex, and one without opacity), optionals set and emptied,
+ * enums of both shapes and their variants' fields, layers, lists, the app's own kinds handed to
+ * `custom`, mixed values, a disabled grid, the translated texts, the marks at a row's end, and the
+ * field's tooltip.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, within } from '@testing-library/svelte';
+import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { createRawSnippet } from 'svelte';
 import { components, types, values } from '../../../routes/property-schema';
@@ -186,6 +187,26 @@ describe('PropertyGrid', () => {
 	it('commits a colour typed as hex', async () => {
 		const { row, onChange } = setup('Lamp');
 		const hex = row('Colour').getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		hex.value = '#00ff00';
+		await fireEvent.change(hex);
+		expect(onChange.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
+	});
+
+	it('edits a colour whose opacity means nothing without it, and commits it opaque', async () => {
+		const [colour] = componentNamed('Lamp').fields.filter((field) => field.name === 'colour');
+		const onChange = vi.fn();
+		const { getByRole, queryByLabelText } = render(PropertyGrid, {
+			fields: [{ ...colour, type: { kind: 'color', opacity: false } }],
+			types,
+			value: { colour: { r: 1, g: 0, b: 0, a: 0.5 } },
+			labels,
+			onChange
+		});
+		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		expect(hex.value).toBe('#FF0000');
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		await waitFor(() => getByRole('slider', { name: 'Hue' }));
+		expect(queryByLabelText('Opacity')).toBeNull();
 		hex.value = '#00ff00';
 		await fireEvent.change(hex);
 		expect(onChange.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
