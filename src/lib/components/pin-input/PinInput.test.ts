@@ -1,11 +1,14 @@
 /**
  * Tests of `PinInput`: one field per character of `count`, each named by Ark's translations, and
- * Ark's `defaultValue` filling the first ones; `groupSize` parting the fields into groups.
+ * Ark's `defaultValue` filling the first ones; `groupSize` parting the fields into groups; a hint
+ * describing the fields.
  * @module
  */
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/svelte';
 import PinInput from './PinInput.svelte';
+import PinInputInField from './PinInputInField.test.svelte';
 
 describe('PinInput', () => {
 	it('shows one named field per character, filled from defaultValue', () => {
@@ -37,6 +40,30 @@ describe('PinInput', () => {
 		expect([...row.children].map((child) => (child.matches(separators) ? '-' : 'x')).join('')).toBe(
 			'xxxx-xxxx'
 		);
+	});
+
+	it('is described by its hint', () => {
+		const children = createRawSnippet(() => ({ render: () => '<p>As in the email.</p>' }));
+		const { getByRole } = render(PinInput, { label: 'Code', translations, children });
+		const hint = getByRole('group').getAttribute('aria-describedby');
+		expect(document.getElementById(hint!)?.textContent).toBe('As in the email.');
+	});
+
+	it('is described by nothing without a hint', () => {
+		const { getByRole } = render(PinInput, { label: 'Code', translations });
+		expect(getByRole('group').hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	it('is described by the texts of its Field, then by its hint', () => {
+		const { container } = render(PinInputInField, { translations });
+		const described = container
+			.querySelector('[data-part=control]')!
+			.getAttribute('aria-describedby')!
+			.split(' ');
+		expect(described.map((id) => document.getElementById(id)?.textContent?.trim())).toEqual([
+			'8 characters.',
+			'As in the email.'
+		]);
 	});
 
 	it('is one group without groupSize', () => {
