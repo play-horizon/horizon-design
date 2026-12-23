@@ -104,11 +104,10 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
 - Commit subjects are `TYPE: summary` under 50 characters, with one of `FEAT`, `FIX`, `DOCS`,
   `STYLE`, `REFACTOR`, `PERF`, `TEST`, `BUILD`, `CI`, `CHORE`: `FIX: close the select menu on
 Escape`. Add a body only when the change needs explaining.
-- A change that bumps the version does it in its **last** commit, `CHORE: bump version to X.Y.Z`:
-  a fix found after it is folded into the commit it belongs to, or put before the bump, never after
-  it. Check with `git log -1 --format=%s` before pushing.
-- A breaking change (a removed or renamed component, prop or export, a changed default) bumps the
-  major version, and the README's "Upgrading" section lists everything code written for the last
+- Leave `version` in `package.json` as it is: maintainers choose it when they release
+  ([Releases](#releases)).
+- A breaking change (a removed or renamed component, prop or export, a changed default) says so in
+  the pull request, and the README's "Upgrading" section lists everything code written for the last
   release may need to change.
 - The pull request template asks what changed, what breaks, how it was tested and for screenshots
   of visual changes in both themes. Every pull request is reviewed by a maintainer before it is
@@ -117,10 +116,16 @@ Escape`. Add a body only when the change needs explaining.
 
 ## Releases
 
-Merging to `main` releases: when `package.json` holds a version that has no `v<version>` tag yet,
-CI (`.github/workflows/ci.yml`) checks the code, packs the library, publishes it to npm with
-trusted publishing (no npm token is stored) and creates the GitHub release and its tag. A version
-already tagged publishes nothing. Once CI passes on `main`, the docs site deploys to GitHub Pages
+A maintainer releases what `main` holds with a pull request of its own, whose only commit,
+`CHORE: bump version to X.Y.Z`, sets `version` in `package.json`. The version follows
+[semantic versioning](https://semver.org) relative to the last release, over everything merged since:
+a patch for fixes, docs and CI, a minor version for new features, a major version for breaking
+changes.
+
+When `package.json` on `main` holds a version that has no `v<version>` tag yet, CI
+(`.github/workflows/ci.yml`) checks the code, packs the library, publishes it to npm with trusted
+publishing (no npm token is stored) and creates the GitHub release and its tag. A version already
+tagged publishes nothing. Once CI passes on `main`, the docs site deploys to GitHub Pages
 (`.github/workflows/deploy-pages.yml`).
 
 ## Scheduled checks

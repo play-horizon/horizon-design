@@ -24,4 +24,4 @@ change (also listed in the README's "Upgrading" section). "None" if there are no
 - [ ] The docs page's playground and variant cards show the change, axe clean in both themes
 - [ ] Every icon-only button has a tooltip with the same text as its accessible name
 - [ ] No colour literal: theme tokens only; every text a prop or a snippet
-- [ ] A version bump, if any, is the last commit (`CHORE: bump version to X.Y.Z`)
+- [ ] `version` in `package.json` is unchanged (maintainers set it when they release)
