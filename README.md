@@ -569,6 +569,12 @@ button is a 26 px `IconButton` named by `closeLabel`, on the title's first line.
 on the surface colour under a border, its buttons at the end. A panel focuses its first field as
 it opens (else itself, never its close button), and a popup zooms in from what opened it.
 
+What an overlay shows is created as it first opens, then stays in the page while it is closed: a
+page full of closed menus and dialogs costs their triggers alone. The lists of `Select` and
+`Combobox` and the popovers of `DatePicker` and `ColorPicker` do the same. It is Ark's `lazyMount`,
+on by default: `lazyMount={false}` creates the content with the page, for code that needs it there
+before it opens.
+
 | Component                                                                       | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`AlertDialog`](https://play-horizon.github.io/horizon-design/alert-dialog)     | A confirmation dialog for a destructive or irreversible action: a title, a description, Cancel and the confirming action, named by `cancelLabel` and `actionLabel`, required. Cancel takes the focus; the confirming button calls `onAction`, required, and closes it; `open` binds. Its trigger is `trigger`, or an icon, `triggerIcon`, named by its required `triggerLabel`; the buttons sit in a footer band. Without a `title`, `label` names it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -749,6 +755,18 @@ Confluence, and built on native HTML5 drag and drop, which Electron's Chromium s
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+## Upgrading from 4.3.1
+
+5.0.0 changes what an app may see or test:
+
+- **The content of a closed overlay isn't in the page until it first opens**: `Menu`,
+  `ContextMenu`, `Popover`, `HoverCard`, `HoverCardGroup`, `Dialog`, `AlertDialog`, `Sheet`,
+  `Drawer`, `FloatingPanel`, the lists of `Select` and `Combobox` and the popovers of `DatePicker`
+  and `ColorPicker`. It was there from the start, hidden. Code that looks for an element of a closed
+  overlay, or needs a component inside it mounted before it opens, passes `lazyMount={false}`.
+- **The options of `Select`, `Combobox` and `Listbox` no longer give Ark's item context**
+  (`Select.ItemContext`…) to what `itemEnd` and `renderItem` draw: both receive the option.
 
 ## Upgrading from 4.2.1
 

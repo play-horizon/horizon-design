@@ -141,7 +141,7 @@ describe('HoverCard', () => {
 		expect(document.activeElement).toBe(link);
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(link.dataset.state).toBe('closed');
-		expect(document.getElementById('preview')?.dataset.state).toBe('closed');
+		expect(document.getElementById('preview')).toBeNull();
 	});
 
 	it('opens the card on keyboard focus of the link, after its delay, and closes it on blur', async () => {

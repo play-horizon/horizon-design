@@ -74,7 +74,10 @@ actions elsewhere too (a menu button, a toolbar).
 		frosted?: boolean;
 		/** Called with the new state when the menu opens or closes. */
 		onOpenChange?: (details: MenuOpenChangeDetails) => void;
-		/** Other props of Ark's `Menu.Root`, such as `onSelect`. */
+		/**
+		 * Other props of Ark's `Menu.Root`, such as `onSelect`. `lazyMount` is on unless set to
+		 * `false`: the items are created as the menu first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -142,6 +145,7 @@ actions elsewhere too (a menu button, a toolbar).
 <Menu.Root
 	onOpenChange={changeOpen}
 	finalFocusEl={() => (returnFocusTo?.isConnected ? returnFocusTo : null)}
+	lazyMount
 	{...rest}
 >
 	<Menu.ContextTrigger data-slot="context-menu-trigger">

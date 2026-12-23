@@ -23,12 +23,11 @@ with the keyboard, with one.
 	} from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import MingcuteDownLine from '~icons/mingcute/down-line';
-	import MingcuteCheckLine from '~icons/mingcute/check-line';
 	import { cn } from '#lib/utils.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
-	import { optionStateClasses } from '../listbox/option-classes.js';
+	import SelectOption from './SelectOption.svelte';
 	import type { SelectItem } from './select-item';
 
 	let {
@@ -76,7 +75,10 @@ with the keyboard, with one.
 		onValueChange?: (details: SelectValueChangeDetails<SelectItem>) => void;
 		/** Called with the new state when the list opens or closes. */
 		onOpenChange?: (details: SelectOpenChangeDetails) => void;
-		/** Other props of Ark's `Select.Root`. */
+		/**
+		 * Other props of Ark's `Select.Root`. `lazyMount` is on unless set to `false`: the list is
+		 * created as it first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -104,6 +106,7 @@ with the keyboard, with one.
 		onOpenChange?.(details);
 	}}
 	class={cn('flex min-w-0 flex-col gap-1.5', className)}
+	lazyMount
 	{...rest}
 >
 	<Select.Label class={cn('text-sm font-medium', hideLabel && 'sr-only')} data-slot="select-label">
@@ -133,34 +136,12 @@ with the keyboard, with one.
 				data-slot="select-content"
 			>
 				{#each items as item, index (item.value)}
-					{@const textId = itemEnd ? `${componentId}-text-${index}` : undefined}
 					<!-- An option is named by its content: with an `itemEnd`, by its text alone. -->
-					<Select.Item
+					<SelectOption
 						{item}
-						aria-labelledby={textId}
-						class={cn(
-							'relative flex w-full cursor-default items-center rounded-lg py-1.5 pr-8 pl-2 text-sm text-fg transition-colors outline-none touch:min-h-touch-target',
-							optionStateClasses
-						)}
-						data-slot="select-item"
-					>
-						<span class="absolute right-2 flex size-3.5 items-center justify-center">
-							<Select.ItemIndicator>
-								<MingcuteCheckLine class="size-4 text-primary" aria-hidden="true" />
-							</Select.ItemIndicator>
-						</span>
-						<Select.ItemText id={textId} class="min-w-0 wrap-break-word">
-							{item.label}
-						</Select.ItemText>
-						{#if itemEnd}
-							<span
-								class="ml-auto flex shrink-0 items-center gap-1 pl-2 empty:hidden"
-								data-slot="select-item-end"
-							>
-								{@render itemEnd(item)}
-							</span>
-						{/if}
-					</Select.Item>
+						textId={itemEnd ? `${componentId}-text-${index}` : undefined}
+						{itemEnd}
+					/>
 				{/each}
 			</Select.Content>
 		</Select.Positioner>

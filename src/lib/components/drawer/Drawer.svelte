@@ -62,7 +62,8 @@ button).
 			ids?: ComponentProps<typeof Drawer.Root>['ids'];
 			/**
 			 * Other props of Ark's `Drawer.Root`, such as `onExitComplete`, or `initialFocusEl` to focus
-			 * another element first.
+			 * another element first. `lazyMount` is on unless set to `false`: the panel is created as it
+			 * first opens, not with the page.
 			 */
 			[key: string]: unknown;
 		} = $props();
@@ -83,6 +84,7 @@ button).
 		open = details.open;
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger

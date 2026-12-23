@@ -42,7 +42,10 @@ ring; closed with the keyboard, with one.
 		onOpenChange?: (details: MenuOpenChangeDetails) => void;
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof Menu.Root>['ids'];
-		/** Other props of Ark's `Menu.Root`, such as `onSelect` or `positioning`. */
+		/**
+		 * Other props of Ark's `Menu.Root`, such as `onSelect` or `positioning`. `lazyMount` is on
+		 * unless set to `false`: the items are created as the menu first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -66,6 +69,7 @@ ring; closed with the keyboard, with one.
 		if (!details.open) focusReturn.arm();
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger

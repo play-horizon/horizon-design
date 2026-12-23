@@ -94,7 +94,8 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		ids?: ComponentProps<typeof DatePicker.Root>['ids'];
 		/**
 		 * Other props of Ark's `DatePicker.Root`: `selectionMode` (`single`, `multiple` or
-		 * `range`), `locale`, `min` and `max`.
+		 * `range`), `locale`, `min` and `max`. `lazyMount` is on unless set to `false`: the calendar is
+		 * created as it first opens, not with the page.
 		 */
 		[key: string]: unknown;
 	} = $props();
@@ -123,6 +124,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		value = details.value;
 		onValueChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<DatePicker.Label class="text-sm font-medium text-fg">{label}</DatePicker.Label>

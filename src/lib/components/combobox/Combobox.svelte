@@ -26,13 +26,12 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import MingcuteDownLine from '~icons/mingcute/down-line';
-	import MingcuteCheckLine from '~icons/mingcute/check-line';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
 	import { handFocusToMachine } from '../input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
-	import { optionStateClasses } from '../listbox/option-classes.js';
 	import Tooltip from '../tooltip/Tooltip.svelte';
+	import ComboboxOption from './ComboboxOption.svelte';
 
 	// The open button sits as far from the end as the text from the start: the size's side padding.
 	const triggerInsets: Record<FieldSize, string> = {
@@ -92,7 +91,11 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 		ids?: ComponentProps<typeof Combobox.Root>['ids'];
 		/** The field's first text (Ark's), unless the user typed before the page hydrated. */
 		defaultInputValue?: string;
-		/** Other props of Ark's `Combobox.Root`, such as `value`, `onValueChange` and `multiple`. */
+		/**
+		 * Other props of Ark's `Combobox.Root`, such as `value`, `onValueChange` and `multiple`.
+		 * `lazyMount` is on unless set to `false`: the list is created as it first opens, not with
+		 * the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -142,6 +145,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	translations={arkTranslations}
 	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="combobox"
+	lazyMount
 	{...rest}
 	defaultInputValue={typed ?? defaultInputValue}
 >
@@ -179,19 +183,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 					{emptyText}
 				</Combobox.Empty>
 				{#each matches as item (item.value)}
-					<Combobox.Item
-						{item}
-						class={cn(
-							'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors touch:min-h-touch-target',
-							optionStateClasses
-						)}
-						data-slot="combobox-item"
-					>
-						<Combobox.ItemText>{item.label}</Combobox.ItemText>
-						<Combobox.ItemIndicator class="ml-auto">
-							<MingcuteCheckLine class="size-4 text-primary" aria-hidden="true" />
-						</Combobox.ItemIndicator>
-					</Combobox.Item>
+					<ComboboxOption {item} />
 				{/each}
 			</Combobox.Content>
 		</Combobox.Positioner>

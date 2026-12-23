@@ -80,7 +80,11 @@ that is swiped away.
 			onOpenChange?: (details: DialogOpenChangeDetails) => void;
 			/** Ark's `ids`, merged with the ids the kit gives the trigger and the content, which win. */
 			ids?: ComponentProps<typeof Dialog.Root>['ids'];
-			/** Other props of Ark's `Dialog.Root`, such as `initialFocusEl` to focus another element. */
+			/**
+			 * Other props of Ark's `Dialog.Root`, such as `initialFocusEl` to focus another element.
+			 * `lazyMount` is on unless set to `false`: the panel is created as it first opens, not with
+			 * the page.
+			 */
 			[key: string]: unknown;
 		} = $props();
 
@@ -109,6 +113,7 @@ that is swiped away.
 		open = details.open;
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	<OverlayTrigger

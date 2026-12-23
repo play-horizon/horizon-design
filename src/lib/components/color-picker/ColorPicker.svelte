@@ -123,7 +123,10 @@ the thumbs and the swatches.
 		readOnly?: boolean;
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof ColorPicker.Root>['ids'];
-		/** Other props of Ark's `ColorPicker.Root`, such as `defaultValue` and `name`. */
+		/**
+		 * Other props of Ark's `ColorPicker.Root`, such as `defaultValue` and `name`. `lazyMount` is on
+		 * unless set to `false`: the popover is created as it first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -277,6 +280,7 @@ the thumbs and the swatches.
 		if (!details.open) endChoice();
 		onOpenChange?.(details);
 	}}
+	lazyMount
 	{...rest}
 >
 	{#if label}

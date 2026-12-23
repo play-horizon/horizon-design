@@ -34,9 +34,7 @@ keyboard highlights it), and a chosen option is tinted with its icon primary, wi
 		type ListboxValueChangeDetails
 	} from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
-	import MingcuteCheckLine from '~icons/mingcute/check-line';
-	import Tooltip from '../tooltip/Tooltip.svelte';
-	import { optionStateClasses } from './option-classes.js';
+	import Option from './ListboxOption.svelte';
 
 	type Props = {
 		/** Whether choosing the chosen option again unchooses it. */
@@ -86,8 +84,8 @@ keyboard highlights it), and a chosen option is tinted with its icon primary, wi
 
 	const collection = $derived(createListCollection({ items }));
 
-	// Each option is also its tooltip's trigger, so both find it by the same id; the list points at
-	// the highlighted option by that id too.
+	// An icon-only option is also its tooltip's trigger, so both find it by the same id; the list
+	// points at the highlighted option by that id too.
 	const id = $props.id();
 	const itemId = (itemValue: string | number) => `${id}-item-${itemValue}`;
 </script>
@@ -113,57 +111,7 @@ keyboard highlights it), and a chosen option is tinted with its icon primary, wi
 		class="max-h-60 overflow-auto rounded-xl border border-border bg-sunken p-1 outline-none data-[orientation=horizontal]:flex data-[orientation=horizontal]:gap-1"
 	>
 		{#each items as item (item.value)}
-			{#if iconOnly}
-				<!-- Ark keeps the highlighted value after a click and after the list loses the focus; its
-				     item state counts the highlight only under keyboard focus, so the tooltip follows that. -->
-				<Listbox.Context>
-					{#snippet render(listbox)}
-						<Tooltip
-							content={item.label}
-							triggerId={itemId(item.value)}
-							open={listbox().getItemState({ item }).highlighted || undefined}
-						>
-							{#snippet trigger(props)}
-								<Listbox.Item
-									{...props}
-									{item}
-									aria-label={item.label}
-									class={cn(
-										'hit-area relative flex size-control-md items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset data-[state=checked]:text-primary [&_svg]:size-4',
-										optionStateClasses,
-										'data-highlighted:bg-surface'
-									)}
-									data-slot="listbox-item"
-								>
-									{@render item.icon?.()}
-								</Listbox.Item>
-							{/snippet}
-						</Tooltip>
-					{/snippet}
-				</Listbox.Context>
-			{:else}
-				<Listbox.Item
-					{item}
-					class={cn(
-						'hit-area relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset touch:min-h-touch-target touch:min-w-touch-target [&_svg]:size-4 [&_svg]:shrink-0',
-						optionStateClasses,
-						'data-highlighted:bg-surface'
-					)}
-					data-slot="listbox-item"
-				>
-					{@render item.icon?.()}
-					<Listbox.ItemText>
-						{#if renderItem}
-							{@render renderItem(item)}
-						{:else}
-							{item.label}
-						{/if}
-					</Listbox.ItemText>
-					<Listbox.ItemIndicator class="ml-auto">
-						<MingcuteCheckLine class="text-primary" aria-hidden="true" />
-					</Listbox.ItemIndicator>
-				</Listbox.Item>
-			{/if}
+			<Option {item} {iconOnly} {renderItem} />
 		{/each}
 	</Listbox.Content>
 </Listbox.Root>

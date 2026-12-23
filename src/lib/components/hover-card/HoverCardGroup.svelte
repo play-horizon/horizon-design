@@ -53,7 +53,10 @@ open; it keeps the content of the trigger it was on while it closes.
 		 * navigation library knows the element by.
 		 */
 		ids?: Omit<ArkIds, 'trigger'> & { trigger?: (value: string) => string };
-		/** Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. */
+		/**
+		 * Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. `lazyMount` is
+		 * on unless set to `false`: the card is created as it first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -84,7 +87,12 @@ open; it keeps the content of the trigger it was on while it closes.
 	}
 </script>
 
-<HoverCard.Root ids={{ ...appIds, trigger: triggerId }} openDelay={opening.openDelay} {...rest}>
+<HoverCard.Root
+	ids={{ ...appIds, trigger: triggerId }}
+	openDelay={opening.openDelay}
+	lazyMount
+	{...rest}
+>
 	{@render children()}
 	<HoverCard.Context>
 		{#snippet render(hoverCard)}

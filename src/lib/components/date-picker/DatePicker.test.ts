@@ -122,7 +122,8 @@ describe('DatePicker', () => {
 			translations
 		});
 		await fireEvent.click(closed.getByRole('textbox', { name: 'Release date' }));
-		expect(content()?.getAttribute('data-state')).toBe('closed');
+		await vi.runAllTimersAsync();
+		expect(content()).toBeNull();
 		closed.unmount();
 
 		const { getByRole } = render(DatePicker, {

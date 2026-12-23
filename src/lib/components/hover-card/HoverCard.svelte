@@ -76,7 +76,10 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 		 * button, the kit gives the button its own id, which its tooltip shares.
 		 */
 		ids?: ComponentProps<typeof HoverCard.Root>['ids'];
-		/** Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. */
+		/**
+		 * Other props of Ark's `HoverCard.Root`, such as `closeDelay` or `positioning`. `lazyMount` is
+		 * on unless set to `false`: the card is created as it first opens, not with the page.
+		 */
 		[key: string]: unknown;
 	} = $props();
 
@@ -103,6 +106,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 <HoverCard.Root
 	ids={asTrigger ? appIds : { ...appIds, trigger: buttonId }}
 	openDelay={opening.openDelay}
+	lazyMount
 	{...rest}
 >
 	{#if asTrigger}
