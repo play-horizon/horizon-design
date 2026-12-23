@@ -162,7 +162,19 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 		}
 	}));
 
-	const visible = $derived(api().getVisibleNodes());
+	// Walked here rather than read from Ark's api, which changes with each move of the focus too:
+	// every arrow key would walk the whole tree. The walk doesn't enter a closed branch.
+	const visible = $derived.by(() => {
+		const expanded = new Set(expandedValue);
+		const entries: Entry[] = [];
+		collection.visit({
+			onEnter: (node, indexPath) => {
+				entries.push({ node, indexPath });
+				return expanded.has(collection.getNodeValue(node)) ? undefined : 'skip';
+			}
+		});
+		return entries;
+	});
 	const focusIndex = $derived(
 		shownFocus === null
 			? 0

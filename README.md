@@ -804,6 +804,8 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   overlay, or needs a component inside it mounted before it opens, passes `lazyMount={false}`.
 - **The options of `Select`, `Combobox` and `Listbox` no longer give Ark's item context**
   (`Select.ItemContext`…) to what `itemEnd` and `renderItem` draw: both receive the option.
+- **The month and year views of `Calendar` and `DatePicker` are empty while they are hidden**: their
+  cells were there from the start.
 - **`positioning` is a documented prop of every anchored overlay**, as it was of `Tooltip`; it
   already reached Ark. The kit adds the [reserved edges](#reserved-edges) to its `overflowPadding`,
   8 px by default, as before when the app reserves none.

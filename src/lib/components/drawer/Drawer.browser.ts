@@ -59,6 +59,8 @@ test('a long title wraps before the close button', async ({ page }) => {
 	const drawer = page.getByRole('dialog', { name: /^Players in this world/ });
 	await expect(drawer).toBeVisible();
 	const heading = drawer.getByRole('heading');
+	// Measured as it slides in, the title would be further out than the button read after it.
+	await restingBoxOf(drawer);
 	const title = await boxOf(heading);
 	const close = await boxOf(drawer.getByRole('button', { name: 'Close' }).first());
 	const lineHeight = parseFloat(await styleOf(heading, 'line-height'));
