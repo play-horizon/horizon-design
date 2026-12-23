@@ -1,7 +1,7 @@
 /*
- * horizon-layout 2.1.1's default theme (`src/lib/horizon-layout.css` at its tag v2.1.1), adapted to
+ * horizon-layout 2.1.4's default theme (`src/lib/horizon-layout.css` at its tag v2.1.4), adapted to
  * horizon-design. It keeps the library's rules, in its order, so that upgrading horizon-layout is a
- * diff of the library's new default theme against 2.1.1's, applied here, with these deliberate
+ * diff of the library's new default theme against 2.1.4's, applied here, with these deliberate
  * differences kept:
  *
  * - The `--hl-*` variables take horizon-design's tokens, set on the layout's root
@@ -18,7 +18,9 @@
  *   every title, `.horizon-layout-tabgroup__tab-title::after`, which keeps a tab's width as it
  *   becomes active) and topped by a 2px `--primary` bar
  *   (`.horizon-layout-tabgroup__tab--active::after`); the focus ring is square. The library's
- *   light-theme tab rules (`.light .horizon-layout-tabgroup__tab…`) are dropped.
+ *   light-theme tab rules (`.light .horizon-layout-tabgroup__tab…`) are dropped. With
+ *   forced colors, that bar takes the system highlight, where the library draws a line under the
+ *   title.
  * - The split ratio label has the small radius, the strong border and the small elevation, and no
  *   backdrop blur: its fill is opaque, and horizon-design blurs nothing by default.
  * - A floating group's tab group has the strong border.
@@ -517,6 +519,17 @@ body:has(> .horizon-layout__popout) {
 
 .horizon-layout-floating .horizon-layout-tabgroup__tab {
 	cursor: default;
+}
+
+/* Use the system highlight for indicators that would otherwise blend into Canvas. */
+@media (forced-colors: active) {
+	.horizon-layout-tabgroup__tab--active::after,
+	.horizon-layout-tabgroup__tab-drop-hint--hover,
+	.horizon-layout-split__resizer-handle:hover::before,
+	.horizon-layout-split__resizer-handle--active::before,
+	.horizon-layout-split__resizer-handle:focus-visible::before {
+		background: Highlight;
+	}
 }
 
 @keyframes hl-fade-in {

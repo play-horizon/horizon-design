@@ -2,6 +2,7 @@
  * Browser tests of `HorizonLayout`, on its docs page: a tab keeps its width as it becomes active
  * (its title set bolder), a click on a tab draws no focus ring while Tab does, and a maximised
  * view shows under a 32 px bar holding its title and the restore button, which covers none of it.
+ * With forced colors, the active tab's bar and a focused split handle show in the highlight colour.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -59,4 +60,25 @@ test('a maximised view shows under its bar, which covers none of it', async ({ p
 	expect(view.y).toBe(barBox.y + barBox.height);
 	const layout = await boxOf(card.locator('[data-slot=horizon-layout]'));
 	expect(view.y + view.height).toBe(layout.y + layout.height);
+});
+
+test('forced colors mark the active tab and a focused handle', async ({ page }) => {
+	await page.emulateMedia({ forcedColors: 'active' });
+	await openDocsPage(page, 'horizon-layout');
+	const layout = page.locator('[data-slot=horizon-layout]').first();
+	const highlight = await layout.evaluate((element) => {
+		const probe = element.appendChild(document.createElement('i'));
+		probe.style.cssText = 'forced-color-adjust: none; color: Highlight';
+		const colour = getComputedStyle(probe).color;
+		probe.remove();
+		return colour;
+	});
+	const backgroundOf = (part: Locator, pseudo: string) =>
+		part.evaluate((element, name) => getComputedStyle(element, name).backgroundColor, pseudo);
+	const activeTab = layout.locator('.horizon-layout-tabgroup__tab--active').first();
+	expect(await backgroundOf(activeTab, '::after')).toBe(highlight);
+	const handle = layout.getByRole('separator').first();
+	expect(await backgroundOf(handle, '::before')).not.toBe(highlight);
+	await handle.focus();
+	await expect.poll(() => backgroundOf(handle, '::before')).toBe(highlight);
 });
