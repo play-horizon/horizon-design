@@ -32,6 +32,7 @@ the thumbs and the swatches.
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import { formatColor, isSameColor, parseHex, round, type ColorFormat } from './formats';
 	import { sliderSteps, stepChannel } from './slider-keys';
 	import { fieldVariants } from '../input/field-variants.js';
@@ -53,6 +54,7 @@ the thumbs and the swatches.
 		disabled = false,
 		readOnly = false,
 		ids: appIds,
+		positioning,
 		...rest
 	}: {
 		/** Classes merged onto the root. */
@@ -123,6 +125,11 @@ the thumbs and the swatches.
 		readOnly?: boolean;
 		/** Ark's `ids`, merged with the ids the kit gives the buttons it adds a tooltip to, which win. */
 		ids?: ComponentProps<typeof ColorPicker.Root>['ids'];
+		/**
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
 		/**
 		 * Other props of Ark's `ColorPicker.Root`, such as `defaultValue` and `name`. `lazyMount` is on
 		 * unless set to `false`: the popover is created as it first opens, not with the page.
@@ -281,6 +288,7 @@ the thumbs and the swatches.
 		onOpenChange?.(details);
 	}}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	{#if label}

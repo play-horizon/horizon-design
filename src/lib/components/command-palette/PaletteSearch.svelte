@@ -104,6 +104,11 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 		// devices, by its label alone, a command never being a selected value.
 		translations: { resultsCount: () => '', noResults: '', loading: '' }
 	}));
+
+	// 26.25 rem, less where the edges the app reserves leave less room in a short window: the search
+	// field and the space around the palette take 8 rem.
+	const maxHeight =
+		'max-h-[max(26.25rem-var(--overlay-inset-top)-var(--overlay-inset-bottom),min(26.25rem,100vh-8rem-var(--overlay-inset-top)-var(--overlay-inset-bottom)))]';
 </script>
 
 <div
@@ -145,7 +150,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	onmousedown={(event) => event.preventDefault()}
 	data-keyboard-modality={lastInput.keyboard || undefined}
 	onpointermove={lastInput.onpointermove}
-	class="group/options max-h-105 outline-none"
+	class={['group/options outline-none', maxHeight]}
 	style="height: {Math.min(results.length * rowHeight, 420)}px"
 >
 	{#snippet row(command, index)}

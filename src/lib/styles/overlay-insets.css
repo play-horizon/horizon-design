@@ -1,0 +1,37 @@
+/* The edges of the window the app keeps clear, such as those a TV crops: everything the kit places
+   against the window stays inside them. Each edge has its own length, 0 unless the app sets it on
+   `:root`, in any length unit (`2vh`, `1rem`, a `calc()` of them), not as a percentage, which would
+   count as 0: registered as lengths, so script reads them in pixels (`overlay/positioning.ts`, for
+   the overlays anchored to an element).
+
+   `overlay-inset` stretches an absolute or fixed element between them, as `inset-0` does between
+   the window's edges: the dialogs' positioners. */
+
+@property --overlay-inset-top {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+@property --overlay-inset-right {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+@property --overlay-inset-bottom {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+@property --overlay-inset-left {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+@utility overlay-inset {
+	inset: var(--overlay-inset-top) var(--overlay-inset-right) var(--overlay-inset-bottom)
+		var(--overlay-inset-left);
+}

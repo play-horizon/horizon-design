@@ -18,6 +18,7 @@ actions elsewhere too (a menu button, a toolbar).
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import { menuContentClass } from '../menu/menu-content';
 	import MenuGroup from '../menu/MenuGroup.svelte';
 	import MenuGroupLabel from '../menu/MenuGroupLabel.svelte';
@@ -54,6 +55,7 @@ actions elsewhere too (a menu button, a toolbar).
 		class: className = '',
 		frosted = false,
 		onOpenChange,
+		positioning,
 		...rest
 	}: {
 		/**
@@ -74,6 +76,11 @@ actions elsewhere too (a menu button, a toolbar).
 		frosted?: boolean;
 		/** Called with the new state when the menu opens or closes. */
 		onOpenChange?: (details: MenuOpenChangeDetails) => void;
+		/**
+		 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+		 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+		 */
+		positioning?: OverlayPositioning;
 		/**
 		 * Other props of Ark's `Menu.Root`, such as `onSelect`. `lazyMount` is on unless set to
 		 * `false`: the items are created as the menu first opens, not with the page.
@@ -146,6 +153,7 @@ actions elsewhere too (a menu button, a toolbar).
 	onOpenChange={changeOpen}
 	finalFocusEl={() => (returnFocusTo?.isConnected ? returnFocusTo : null)}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	<Menu.ContextTrigger data-slot="context-menu-trigger">

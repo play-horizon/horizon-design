@@ -19,6 +19,7 @@ else its content (never the close button). `open` binds whether it is open; with
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
+	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
 	import IconButton from '../icon-button/IconButton.svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 
@@ -51,6 +52,7 @@ else its content (never the close button). `open` binds whether it is open; with
 		open = $bindable(),
 		onOpenChange,
 		ids: appIds,
+		positioning,
 		...rest
 	}: Naming &
 		OverlayTriggerContent & {
@@ -81,6 +83,11 @@ else its content (never the close button). `open` binds whether it is open; with
 			 */
 			ids?: ComponentProps<typeof Popover.Root>['ids'];
 			/**
+			 * Ark's positioning options, over the kit's; the overlay stays clear of the edges the app
+			 * reserves (`--overlay-inset-top` and the other three) whatever they are.
+			 */
+			positioning?: OverlayPositioning;
+			/**
 			 * Other props of Ark's `Popover.Root`, such as `initialFocusEl` to focus another element
 			 * first, or `autoFocus={false}` to leave the focus on the trigger. `lazyMount` is on unless
 			 * set to `false`: the panel is created as it first opens, not with the page.
@@ -106,6 +113,7 @@ else its content (never the close button). `open` binds whether it is open; with
 		onOpenChange?.(details);
 	}}
 	lazyMount
+	positioning={overlayPositioning(positioning)}
 	{...rest}
 >
 	<OverlayTrigger
