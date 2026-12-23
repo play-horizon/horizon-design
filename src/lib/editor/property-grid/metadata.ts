@@ -14,7 +14,7 @@
  * | `string`, `label` | a string (a label is a short name, on one line) |
  * | `vec3` | `{ x, y, z }` |
  * | `quat` | `{ x, y, z, w }`, a unit quaternion, edited as Euler angles in degrees |
- * | `color` | `{ r, g, b, a }`, sRGB channels and alpha from 0 to 1 |
+ * | `color` | `{ r, g, b, a }`, sRGB channels and alpha from 0 to 1 (alpha always 1 once edited, when the type says `opacity: false`) |
  * | `optional` | the inner type's value, or `null` |
  * | `list` | an array of the element type's values |
  * | `named` struct | an object holding each field's value under the field's `name` |
@@ -26,7 +26,9 @@
 /** A field's type, as the grid edits it. */
 export type TypeMetadata =
 	| { readonly kind: 'bool' | 'count' | 'float' | 'string' | 'label' | 'text' }
-	| { readonly kind: 'vec3' | 'quat' | 'color' | 'layers' | 'object' | 'image' }
+	| { readonly kind: 'vec3' | 'quat' | 'layers' | 'object' | 'image' }
+	/** `opacity: false` says the colour's opacity means nothing: it is edited without it, opaque. */
+	| { readonly kind: 'color'; readonly opacity?: boolean }
 	| { readonly kind: 'typeDescription' | 'encodedValue' }
 	| { readonly kind: 'asset'; readonly asset: string }
 	| { readonly kind: 'document'; readonly document: string }

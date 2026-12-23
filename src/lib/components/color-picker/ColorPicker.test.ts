@@ -6,8 +6,10 @@
  * `formats` with a copy button, the presets are named in tooltips, the chosen one pressed, or left
  * out when there are none, a disabled picker marks its label and its control and keeps its trigger
  * focusable, the names of its icon-only controls (the trigger, the swatches) are required by
- * the types, and each way of choosing a colour (a typed hex, the keys of the area and the sliders,
- * a swatch, a typed opacity, a drag) reports its end once, after its last change.
+ * the types, each way of choosing a colour (a typed hex, the keys of the area and the sliders, a
+ * swatch, a typed opacity, a drag) reports its end once, after its last change, and a picker without
+ * opacity has no alpha control and shows, takes and reports opaque colours alone. A colour that turns
+ * black keeps its hue when the app stores it as hex.
  * @module
  */
 import { tick, type ComponentProps } from 'svelte';
@@ -16,6 +18,7 @@ import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { parseColor } from '@ark-ui/svelte';
 import ColorPicker from './ColorPicker.svelte';
 import RightToLeftColorPicker from './ColorPicker.test.svelte';
+import HexColorPicker from './HexColorPicker.test.svelte';
 import { expectTooltip } from '../../../test/tooltip';
 
 const labels = {
@@ -295,6 +298,121 @@ describe('ColorPicker', () => {
 		await fireEvent.keyDown(hue, { key: 'ArrowRight' });
 		expect(hue.getAttribute('aria-valuetext')).toBe('9 degrees');
 	});
+
+	describe('without opacity', () => {
+		it('has no opacity slider or field, and writes the colour without its alpha', async () => {
+			const { getByRole, getAllByLabelText, queryByLabelText } = await openRecorded({
+				opacity: false,
+				defaultValue: parseColor('#ff000080')
+			});
+			expect(queryByLabelText('Opacity')).toBeNull();
+			expect(getByRole('slider', { name: 'Hue' })).toBeTruthy();
+			const hexes = getAllByLabelText('Hex') as HTMLInputElement[];
+			expect(hexes.map((field) => field.value)).toEqual(['#FF0000', '#FF0000']);
+			const values = getByRole('list', { name: 'Colour values' }).querySelectorAll('input');
+			expect([...values].map((field) => field.value)).toEqual([
+				'#FF0000',
+				'rgb(255, 0, 0)',
+				'hsl(0, 100%, 50%)'
+			]);
+		});
+
+		it('reports a translucent first colour changed as opaque', async () => {
+			const { getByRole, calls } = await openRecorded({
+				opacity: false,
+				defaultValue: parseColor('#33669980')
+			});
+			await fireEvent.keyDown(getByRole('slider', { name: 'Hue' }), { key: 'PageUp' });
+			expect(calls).toEqual(['change #335599FF', 'end #335599FF']);
+		});
+
+		it('reads its first colour once', async () => {
+			const { rerender, getAllByLabelText } = render(ColorPicker, {
+				labels,
+				opacity: false,
+				defaultValue: parseColor('#336699')
+			});
+			await rerender({ defaultValue: parseColor('#ff0000') });
+			expect((getAllByLabelText('Hex')[0] as HTMLInputElement).value).toBe('#336699');
+		});
+
+		it('shows and reports opaque colours once the opacity is turned off, after a reset too', async () => {
+			const form = document.body.appendChild(document.createElement('form'));
+			const { rerender, getByRole, getAllByLabelText, calls } = await openRecorded(
+				{ defaultValue: parseColor('#33669980'), name: 'colour' },
+				form
+			);
+			await rerender({ opacity: false });
+			const written = () => new FormData(form).get('colour');
+			expect(written()).toBe('rgba(51, 102, 153, 1)');
+			await fireEvent.keyDown(getByRole('slider', { name: 'Hue' }), { key: 'PageUp' });
+			expect(calls).toEqual(['change #335599FF', 'end #335599FF']);
+
+			// The reset gives back the first colour, and with it the alpha the machine started with.
+			calls.length = 0;
+			form.reset();
+			await waitFor(() => expect(written()).toBe('rgba(51, 102, 153, 1)'));
+			expect(calls).toEqual(['change #336699FF']);
+			expect((getAllByLabelText('Hex')[0] as HTMLInputElement).value).toBe('#336699');
+			await fireEvent.keyDown(getByRole('slider', { name: 'Hue' }), { key: 'PageUp' });
+			expect(written()).toBe('rgba(51, 85, 153, 1)');
+			form.remove();
+		});
+
+		it('reports every colour opaque, whatever alpha it was given', async () => {
+			const { getByRole, getAllByLabelText, calls } = await openRecorded({
+				opacity: false,
+				defaultValue: undefined,
+				value: parseColor('#33669980'),
+				swatches: ['#ff000080']
+			});
+			await fireEvent.keyDown(getByRole('slider', { name: 'Hue' }), { key: 'PageUp' });
+			expect(calls).toEqual(['change #335599FF', 'end #335599FF']);
+
+			calls.length = 0;
+			const [field] = getAllByLabelText('Hex') as HTMLInputElement[];
+			field.value = '#22c55e40';
+			await fireEvent.change(field);
+			expect(field.value).toBe('#22C55E');
+			expect(calls).toEqual(['change #22C55EFF', 'end #22C55EFF']);
+
+			calls.length = 0;
+			const swatch = getByRole('button', { name: 'Use #ff000080' });
+			await fireEvent.click(swatch);
+			expect(calls).toEqual(['change #FF0000FF', 'end #FF0000FF']);
+			await waitFor(() => expect(swatch.getAttribute('aria-pressed')).toBe('true'));
+		});
+
+		it('reports nothing for the current colour typed with an alpha', async () => {
+			const { getAllByLabelText, calls } = await openRecorded({ opacity: false });
+			const [field] = getAllByLabelText('Hex') as HTMLInputElement[];
+			field.value = '#33669980';
+			await fireEvent.change(field);
+			expect(field.value).toBe('#336699');
+			expect(calls).toEqual([]);
+		});
+	});
+
+	it.each([true, false])(
+		'keeps the hue of a colour that turns black, stored as hex by the app (opacity: %s)',
+		async (opacity) => {
+			// #010203: hue 210, brightness 1.2 %, which two steps of 1 % bring to 0.
+			const { getByRole, getAllByLabelText } = render(HexColorPicker, {
+				labels,
+				hex: '#010203',
+				opacity
+			});
+			await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+			const area = await waitFor(() => getByRole('slider', { name: 'Saturation and brightness' }));
+			await fireEvent.keyDown(area, { key: 'ArrowDown' });
+			await fireEvent.keyDown(area, { key: 'ArrowDown' });
+			const [field] = getAllByLabelText('Hex') as HTMLInputElement[];
+			expect(field.value).toBe(opacity ? '#000000FF' : '#000000');
+			expect(getByRole('slider', { name: 'Hue' }).getAttribute('aria-valuetext')).toBe(
+				'210 degrees'
+			);
+		}
+	);
 
 	it('takes no key when it is read-only', async () => {
 		const onValueChange = vi.fn();

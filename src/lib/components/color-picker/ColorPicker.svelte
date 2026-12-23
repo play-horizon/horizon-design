@@ -1,26 +1,29 @@
 <!--
 @component
-Picks a colour: a hex field and a swatch trigger opening an area, hue and alpha sliders and
-fields (Ark ColorPicker). The hex field and the trigger are medium controls (30 px), the fields of
-the popover small ones (26 px), every field drawn by the field recipe (`fieldVariants`). The hex
-fields show 8 digits, the alpha always written (`FF` when opaque), and take 3, 4, 6 or 8 digits
-(opaque without alpha digits). Under the controls, the colour is written in each of `formats` at
-once (hex, `rgba()` and `hsla()` by default), each value in a `Clipboard` that copies it, and under
-them the `swatches`, preset colours of 24 px that wrap onto as many lines as they need, the chosen
-one ringed in the text colour and pressed (`aria-pressed`), each named in a tooltip; no swatches,
-no row. `labels` names every control for assistive technology and gives the values the sliders
-announce, rounded; the trigger is named by `labels.trigger`, its tooltip's text, and the visible
-`label` names the hex field. Disabled, the field, the trigger and the label are dimmed; the trigger
-stays focusable (`aria-disabled`), so its tooltip still names it. `onValueChange` reports every
-change as it happens, and `onValueChangeEnd` each finished one, once, however the colour was chosen
-(Ark's machine reports it for its drags and its opacity field alone). The keyboard focus draws the
-field ring (`focusRing.field`) on the hex and alpha fields, and the control ring on the trigger,
-the thumbs and the swatches.
+Picks a colour: a hex field and a swatch trigger opening an area, hue and alpha sliders and fields
+(Ark ColorPicker). The hex field and the trigger are medium controls (30 px), the fields of the
+popover small ones (26 px), every field drawn by the field recipe (`fieldVariants`). The hex fields
+show 8 digits, the alpha always written (`FF` when opaque), and take 3, 4, 6 or 8 digits (opaque
+without alpha digits). With `opacity={false}`, the picker is for a colour whose opacity means
+nothing: it has no alpha slider or field, writes every colour it shows without its alpha (6 hex
+digits), and shows, takes and reports each one opaque, whatever the alpha it is given. Under the
+controls, the colour is written in each of `formats` at once (hex, `rgba()` and `hsla()` by
+default), each value in a `Clipboard` that copies it, and under them the `swatches`, preset colours
+of 24 px that wrap onto as many lines as they need, the chosen one ringed in the text colour and
+pressed (`aria-pressed`), each named in a tooltip; no swatches, no row. `labels` names every control
+for assistive technology and gives the values the sliders announce, rounded; the trigger is named by
+`labels.trigger`, its tooltip's text, and the visible `label` names the hex field. Disabled, the
+field, the trigger and the label are dimmed; the trigger stays focusable (`aria-disabled`), so its
+tooltip still names it. `onValueChange` reports every change as it happens, and `onValueChangeEnd`
+each finished one, once, however the colour was chosen (Ark's machine reports it for its drags and
+its opacity field alone). The keyboard focus draws the field ring (`focusRing.field`) on the hex and
+alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 -->
 <script lang="ts">
-	import { onMount, type ComponentProps } from 'svelte';
+	import { onMount, untrack, type ComponentProps } from 'svelte';
 	import {
 		ColorPicker,
+		parseColor,
 		type ColorPickerColor as Color,
 		type ColorPickerOpenChangeDetails,
 		type ColorPickerValueChangeDetails,
@@ -33,7 +36,7 @@ the thumbs and the swatches.
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
 	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
-	import { formatColor, isSameColor, parseHex, round, type ColorFormat } from './formats';
+	import { formatColor, isSameColor, parseHex, round, toOpaque, type ColorFormat } from './formats';
 	import { sliderSteps, stepChannel } from './slider-keys';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
@@ -46,6 +49,8 @@ the thumbs and the swatches.
 		label = '',
 		labels,
 		value = $bindable(),
+		defaultValue,
+		opacity = true,
 		onValueChange,
 		onValueChangeEnd,
 		onOpenChange,
@@ -82,7 +87,7 @@ the thumbs and the swatches.
 			 * `${hue} degrees`.
 			 */
 			hueValue: (hue: number) => string;
-			/** The alpha slider and field, such as "Opacity". */
+			/** The alpha slider and field, such as "Opacity"; not shown with `opacity={false}`. */
 			alpha: string;
 			/**
 			 * The alpha slider's announced value, from the alpha from 0 to 1 to two decimals, such as
@@ -105,6 +110,13 @@ the thumbs and the swatches.
 		};
 		/** The colour (bindable), from `parseColor`; when unset, `defaultValue` gives the first one. */
 		value?: Color;
+		/** The first colour when `value` is unset, from `parseColor`. */
+		defaultValue?: Color;
+		/**
+		 * Whether the colour's opacity can be chosen. Without it, the colour is always opaque: the
+		 * alpha of the one given, of a swatch or of a typed hex counts for nothing.
+		 */
+		opacity?: boolean;
 		/** Called with the new colour while it changes. */
 		onValueChange?: (details: ColorPickerValueChangeDetails) => void;
 		/**
@@ -131,7 +143,7 @@ the thumbs and the swatches.
 		 */
 		positioning?: OverlayPositioning;
 		/**
-		 * Other props of Ark's `ColorPicker.Root`, such as `defaultValue` and `name`. `lazyMount` is on
+		 * Other props of Ark's `ColorPicker.Root`, such as `name` and `required`. `lazyMount` is on
 		 * unless set to `false`: the popover is created as it first opens, not with the page.
 		 */
 		[key: string]: unknown;
@@ -139,6 +151,31 @@ the thumbs and the swatches.
 
 	type Api = ReturnType<UseColorPickerContext>;
 	type Format = Api['format'];
+
+	/** `color` as the picker holds it: opaque when its opacity can't be chosen. */
+	function held(color: Color): Color {
+		return opacity ? color : toOpaque(color);
+	}
+
+	/** The first colour, read once, as Ark reads it. */
+	const firstColor = untrack(() => defaultValue);
+
+	/**
+	 * The machine's `value`. Without opacity the first colour is held here too: the machine would
+	 * keep its alpha when `opacity` is turned off later. Ark writes the machine's own colour here
+	 * after each change, which keeps the hue of a grey when the app stores its colours as hex.
+	 */
+	let given = $derived.by(() => {
+		const color = value ?? (opacity ? undefined : firstColor);
+		return color && held(color);
+	});
+
+	/** `details` as the picker reports them: opaque when the opacity can't be chosen. */
+	function reported(details: ColorPickerValueChangeDetails): ColorPickerValueChangeDetails {
+		if (opacity || details.value.getChannelValue('alpha') === 1) return details;
+		const color = held(details.value);
+		return { value: color, valueAsString: color.toString(color.getFormat()) };
+	}
 
 	/** The colour in the HSB or HSL form the area and the sliders work in, chosen as Ark does. */
 	function toAreaColor(color: Color, format: Format): Color {
@@ -232,12 +269,12 @@ the thumbs and the swatches.
 	 * otherwise puts the current one back.
 	 */
 	function commitHex(input: HTMLInputElement, api: Api) {
-		const currentHex = formatColor(api.value, 'hexa');
+		const currentHex = formatColor(api.value, 'hexa', opacity);
 		const typed = parseHex(input.value);
-		const typedText = typed ? formatColor(typed, 'hexa') : currentHex;
+		const typedText = typed ? formatColor(typed, 'hexa', opacity) : currentHex;
 		typedHex = undefined;
 		input.value = typedText;
-		if (typed && typedText !== currentHex) choose(api, typed);
+		if (typed && typedText !== currentHex) choose(api, held(typed));
 	}
 </script>
 
@@ -256,7 +293,7 @@ the thumbs and the swatches.
 				class={fieldVariants({ size, className: 'font-mono' })}
 				data-slot="color-picker-hex"
 				data-hydration-key={id}
-				value={(id === hexId ? typedHex : undefined) ?? formatColor(api().value, 'hexa')}
+				value={(id === hexId ? typedHex : undefined) ?? formatColor(api().value, 'hexa', opacity)}
 				{disabled}
 				readonly={readOnly}
 				onchange={(event) => commitHex(event.currentTarget, api())}
@@ -271,17 +308,20 @@ the thumbs and the swatches.
 <ColorPicker.Root
 	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="color-picker"
-	{value}
+	bind:value={() => given, (color) => (given = color && held(color))}
+	{defaultValue}
 	{disabled}
 	{readOnly}
 	ids={{ ...appIds, trigger: triggerId, label: labelId }}
-	onValueChange={(details) => {
+	onValueChange={(changed) => {
+		// A form's reset gives back the first colour, whatever its alpha.
+		const details = reported(changed);
 		value = details.value;
 		typedHex = undefined;
 		if (choice) choice.last = details;
 		onValueChange?.(details);
 	}}
-	onValueChangeEnd={(details) => endChoice(details)}
+	onValueChangeEnd={(details) => endChoice(reported(details))}
 	onOpenChange={(details) => {
 		// Closed during a drag, by Escape, the machine forgets the drag without ending it.
 		if (!details.open) endChoice();
@@ -376,42 +416,46 @@ the thumbs and the swatches.
 							/>
 						</ColorPicker.ChannelSlider>
 
-						<ColorPicker.ChannelSlider
-							channel="alpha"
-							class="hit-area h-3 w-full rounded-full touch:mt-4.5"
-							onpointerdowncapture={() => startDrag(api)}
-						>
-							<ColorPicker.TransparencyGrid class="rounded-full" />
-							<ColorPicker.ChannelSliderTrack class="h-full w-full rounded-full" />
-							<ColorPicker.ChannelSliderThumb
-								aria-label={labels.alpha}
-								aria-valuetext={labels.alphaValue(round(area.getChannelValue('alpha'), 2))}
-								onkeydown={(event: KeyboardEvent) => pressSliderKey(event, api(), 'alpha')}
-								class={cn(
-									'size-4 -translate-1/2 rounded-full border-2 border-paper shadow-md',
-									focusRing.control
-								)}
-							/>
-						</ColorPicker.ChannelSlider>
+						{#if opacity}
+							<ColorPicker.ChannelSlider
+								channel="alpha"
+								class="hit-area h-3 w-full rounded-full touch:mt-4.5"
+								onpointerdowncapture={() => startDrag(api)}
+							>
+								<ColorPicker.TransparencyGrid class="rounded-full" />
+								<ColorPicker.ChannelSliderTrack class="h-full w-full rounded-full" />
+								<ColorPicker.ChannelSliderThumb
+									aria-label={labels.alpha}
+									aria-valuetext={labels.alphaValue(round(area.getChannelValue('alpha'), 2))}
+									onkeydown={(event: KeyboardEvent) => pressSliderKey(event, api(), 'alpha')}
+									class={cn(
+										'size-4 -translate-1/2 rounded-full border-2 border-paper shadow-md',
+										focusRing.control
+									)}
+								/>
+							</ColorPicker.ChannelSlider>
+						{/if}
 					{/snippet}
 				</ColorPicker.Context>
 
 				<div class="flex gap-2">
 					{@render hexField('sm')}
-					<ColorPicker.Context>
-						{#snippet render(api)}
-							<!-- The machine's own handlers run after these. -->
-							<ColorPicker.ChannelInput
-								channel="alpha"
-								aria-label={labels.alpha}
-								class={fieldVariants({ size: 'sm', className: 'w-16 shrink-0 font-mono' })}
-								onkeydown={(event: KeyboardEvent) => {
-									if (event.key === 'Enter') takeOpacity(event, api());
-								}}
-								onfocusout={(event: FocusEvent) => takeOpacity(event, api())}
-							/>
-						{/snippet}
-					</ColorPicker.Context>
+					{#if opacity}
+						<ColorPicker.Context>
+							{#snippet render(api)}
+								<!-- The machine's own handlers run after these. -->
+								<ColorPicker.ChannelInput
+									channel="alpha"
+									aria-label={labels.alpha}
+									class={fieldVariants({ size: 'sm', className: 'w-16 shrink-0 font-mono' })}
+									onkeydown={(event: KeyboardEvent) => {
+										if (event.key === 'Enter') takeOpacity(event, api());
+									}}
+									onfocusout={(event: FocusEvent) => takeOpacity(event, api())}
+								/>
+							{/snippet}
+						</ColorPicker.Context>
+					{/if}
 				</div>
 
 				{#if formats.length > 0}
@@ -423,7 +467,7 @@ the thumbs and the swatches.
 								data-slot="color-picker-formats"
 							>
 								{#each formats as format (format)}
-									{@const text = formatColor(api().value, format)}
+									{@const text = formatColor(api().value, format, opacity)}
 									<li class="min-w-0">
 										<Clipboard
 											value={text}
@@ -453,13 +497,14 @@ the thumbs and the swatches.
 							>
 								{#each swatches as color (color)}
 									{@const name = labels.swatch(color)}
+									{@const swatch = held(parseColor(color))}
 									<Tooltip content={name}>
 										{#snippet trigger(props)}
 											<ColorPicker.SwatchTrigger
 												{...props}
-												value={color}
+												value={swatch}
 												aria-label={name}
-												aria-pressed={api().getSwatchTriggerState({ value: color }).checked}
+												aria-pressed={api().getSwatchTriggerState({ value: swatch }).checked}
 												class={cn(
 													'hit-area size-6 shrink-0 rounded-md border border-border shadow-sm ring-offset-2 ring-offset-raised transition-transform hover:scale-110 data-[state=checked]:ring-2 data-[state=checked]:ring-fg',
 													focusRing.control,
@@ -467,7 +512,7 @@ the thumbs and the swatches.
 												)}
 												data-slot="color-picker-swatch"
 											>
-												<ColorPicker.Swatch value={color} class="size-full rounded-md" />
+												<ColorPicker.Swatch value={swatch} class="size-full rounded-md" />
 											</ColorPicker.SwatchTrigger>
 										{/snippet}
 									</Tooltip>

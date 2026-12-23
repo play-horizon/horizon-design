@@ -147,6 +147,7 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 	<ColorPicker
 		value={toPickerColor(value as RgbaColor)}
 		labels={grid.labels.color}
+		opacity={type.opacity}
 		disabled={grid.disabled}
 		formats={[]}
 		onValueChangeEnd={(details) => change(fromPickerColor(details.value))}
