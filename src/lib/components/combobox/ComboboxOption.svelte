@@ -6,11 +6,13 @@ options it leaves and reaches, not every option of the list (`OptionProps`).
 -->
 <script lang="ts" module>
 	import { cn } from '#lib/utils.js';
+	import { highlightRing } from '#lib/focus/highlight-ring.js';
 	import { optionStateClasses } from '../listbox/option-classes.js';
 
 	const optionClass = cn(
 		'relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors touch:min-h-touch-target',
-		optionStateClasses
+		optionStateClasses,
+		highlightRing
 	);
 </script>
 

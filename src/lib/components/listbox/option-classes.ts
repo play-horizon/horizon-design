@@ -2,7 +2,8 @@
  * The states of an option in a list to choose from, the same in `Listbox`, `Select` and
  * `Combobox`: the chosen option is tinted primary beside its check, the highlighted option (the one
  * the pointer or the keyboard is on) takes the hover fill, and a disabled option is dimmed. Each
- * component lays its options out itself and adds these classes.
+ * component lays its options out itself and adds these classes, and the ring of the option the
+ * keyboard highlights (`highlightRing` in the lists that open).
  * @module
  */
 

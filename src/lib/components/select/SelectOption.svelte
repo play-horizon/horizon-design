@@ -7,11 +7,13 @@ option of the list (`OptionProps`).
 -->
 <script lang="ts" module>
 	import { cn } from '#lib/utils.js';
+	import { highlightRing } from '#lib/focus/highlight-ring.js';
 	import { optionStateClasses } from '../listbox/option-classes.js';
 
 	const optionClass = cn(
 		'relative flex w-full cursor-default items-center rounded-lg py-1.5 pr-8 pl-2 text-sm text-fg transition-colors outline-none touch:min-h-touch-target',
-		optionStateClasses
+		optionStateClasses,
+		highlightRing
 	);
 </script>
 

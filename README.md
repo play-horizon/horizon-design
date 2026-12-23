@@ -228,6 +228,10 @@ row it renders itself) draw exactly the kit's rings instead of copying them:
 | `stretched` | A link or button whose `::after` covers a card (its target) | The control ring, drawn around that `::after`                                              |
 | `row`       | Rows of lists, trees and menus                              | A primary ring of `--focus-ring-width` inside the row, so a scroller never clips it        |
 
+The option or item the keyboard highlights in an open `Select`, `Combobox`, `Menu`, `ContextMenu` or
+`CommandPalette` has the row ring too, though the focus stays on the list or its field. It goes as
+soon as the pointer moves over the list, which highlights with a fill alone.
+
 The width and the offset are tokens, `--focus-ring-width` and `--focus-ring-offset`, 2 px each by
 default, used by every kind, by the rings the components draw themselves (a checkbox's, a
 segment's, a star's, a link box's, a highlighted option's) and by the browser's outline on any
@@ -767,6 +771,9 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   overlay, or needs a component inside it mounted before it opens, passes `lazyMount={false}`.
 - **The options of `Select`, `Combobox` and `Listbox` no longer give Ark's item context**
   (`Select.ItemContext`…) to what `itemEnd` and `renderItem` draw: both receive the option.
+- **The option or item the keyboard highlights has a focus ring** inside it, in `Select`,
+  `Combobox`, `Menu`, `ContextMenu` and `CommandPalette`, as in `Listbox`: its fill alone was hard to
+  tell from the list, and from the chosen option's tint. Under the pointer nothing changes.
 
 ## Upgrading from 4.2.1
 

@@ -5,7 +5,8 @@ kit (`fieldVariants`) at its `size`; `value` binds the chosen values (without it
 `defaultValue` sets the first ones) and `placeholder` shows while none is chosen. `label`,
 required, names the field; `hideLabel` keeps it for assistive technology only. Ark's `invalid`
 turns the field's border danger. In the list, the chosen options are tinted primary beside their
-check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
+check, and the highlighted option (under the pointer or the keyboard) takes the hover fill, with the
+kit's focus ring inside it while the keyboard moves it.
 A value or placeholder too long for the field is cut short with an ellipsis, without widening
 what holds the field; the list is at most 28rem wide (long options wrap), and scrolls when it is
 taller than the room the viewport leaves; it zooms in from the field. `itemEnd` draws something
@@ -130,9 +131,11 @@ with the keyboard, with one.
 		<Select.Positioner>
 			<Select.Content
 				class={cn(
-					'z-80 max-h-(--available-height) max-w-[min(var(--available-width),28rem)] min-w-(--reference-width) origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+					'group/options z-80 max-h-(--available-height) max-w-[min(var(--available-width),28rem)] min-w-(--reference-width) origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					contentClass
 				)}
+				data-keyboard-modality={focusReturn.keyboard || undefined}
+				onpointermove={focusReturn.onpointermove}
 				data-slot="select-content"
 			>
 				{#each items as item, index (item.value)}

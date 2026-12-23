@@ -12,7 +12,8 @@ open), Ark announces it: by its label alone, unless `translations` gives `highli
 then says in the app's language that the option is already chosen. Ark's `invalid` turns the field's
 border danger and `disabled` dims it; the list scrolls when it is taller than the room the viewport
 leaves, and zooms in from the field. In the list, the chosen options are tinted primary beside their
-check, and the highlighted option (under the pointer or the keyboard) takes the hover fill.
+check, and the highlighted option (under the pointer or the keyboard) takes the hover fill, with the
+kit's focus ring inside it while the keyboard moves it.
 -->
 <script lang="ts">
 	import { onMount, untrack, type ComponentProps } from 'svelte';
@@ -25,6 +26,7 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	} from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
+	import { LastInput } from '#lib/focus/last-input.svelte.js';
 	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
@@ -135,7 +137,14 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 		query = details.reason === 'input-change' ? details.inputValue : '';
 		onInputValueChange?.(details);
 	}
+
+	const lastInput = new LastInput();
 </script>
+
+<svelte:document
+	onpointerdowncapture={lastInput.onpointerdown}
+	onkeydowncapture={lastInput.onkeydown}
+/>
 
 <Combobox.Root
 	{collection}
@@ -176,7 +185,9 @@ check, and the highlighted option (under the pointer or the keyboard) takes the 
 	<Portal>
 		<Combobox.Positioner>
 			<Combobox.Content
-				class="z-80 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
+				class="group/options z-80 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
+				data-keyboard-modality={lastInput.keyboard || undefined}
+				onpointermove={lastInput.onpointermove}
 				data-slot="combobox-content"
 			>
 				<Combobox.Empty class="px-2.5 py-4 text-center text-sm text-muted">
