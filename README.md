@@ -190,6 +190,7 @@ Transitions or the system asks for reduced motion (`prefersReducedMotion()` says
 Under reduced motion the base styles also end every other transition and animation at once, with
 no delay, so content a component animates in (such as `Swap`'s) shows as soon as it changes;
 `Spinner` alone keeps turning, slowly, so a wait still shows.
+While a page slides, what lies outside it, such as the navigation, still takes clicks.
 Mark the element that slides with `data-slide-region` and start the slide from SvelteKit's
 `onNavigate`, with the app's own order of screens:
 
