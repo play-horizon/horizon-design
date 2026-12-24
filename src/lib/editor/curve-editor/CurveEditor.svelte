@@ -24,6 +24,7 @@ drawn again when the theme changes. Under the touch density, each handle and but
 target.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import { cn } from '#lib/utils.js';
@@ -97,9 +98,12 @@ target.
 	const valueStep = $derived((max - min) / 100);
 	const bounds = $derived({ min, max, gap });
 
+	let editor: HTMLElement | undefined;
 	let selected = $state(0);
 	const selectedIndex = $derived(Math.min(selected, value.length - 1));
 	const selectedPoint = $derived(value[selectedIndex]);
+	/** What the fields show, which they read once more as the last point's removal removes them. */
+	const shownPoint = $derived(selectedPoint ?? { at: 0, value: min });
 	const place = $derived(value.length < maxPoints ? newStopPlace(value, gap) : null);
 
 	function update(next: CurvePoint[]) {
@@ -135,9 +139,26 @@ target.
 
 	function remove(index: number) {
 		if (disabled || value.length <= minPoints) return;
-		selected = Math.max(0, index - 1);
+		// The one that takes its place, or the last.
+		selected = Math.max(0, Math.min(index, value.length - 2));
 		keys.remove(index, value.length);
 		commit(value.toSpliced(index, 1));
+	}
+
+	/**
+	 * Removes the point whose handle has the focus, then gives the focus to the handle of the point
+	 * now selected (the add button when none is left): it would go with the handle.
+	 */
+	async function removeFocused(index: number) {
+		remove(index);
+		await tick();
+		editor
+			?.querySelector<HTMLElement>(
+				value.length > 0
+					? '[data-slot=curve-editor-point][data-selected]'
+					: '[data-slot=curve-editor-add]'
+			)
+			?.focus();
 	}
 
 	/** The share of the line and the value under a pointer, in the plot `area`. */
@@ -201,7 +222,7 @@ target.
 		};
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
-			remove(index);
+			removeFocused(index);
 			return;
 		}
 		const target = moves[event.key];
@@ -272,13 +293,15 @@ target.
 </script>
 
 <div
+	bind:this={editor}
 	role="group"
 	aria-label={labels.curve}
 	data-slot="curve-editor"
-	class={cn('grid min-w-0 gap-2', className, disabled && 'opacity-50')}
+	class={cn('grid min-w-0 gap-2', className)}
 >
+	<!-- Only the plot is dimmed here: the fields and the buttons dim themselves. -->
 	<div
-		class="relative h-32 rounded-md border border-border bg-sunken"
+		class={cn('relative h-32 rounded-md border border-border bg-sunken', disabled && 'opacity-50')}
 		data-slot="curve-editor-plot"
 	>
 		<!-- The plot's inner area, inset so the handles at its edges, and under the touch density
@@ -320,39 +343,37 @@ target.
 			{/each}
 		</div>
 	</div>
-	<div class="flex min-w-0 items-center gap-1.5" data-slot="curve-editor-point-fields">
+	<div class="flex min-w-0 flex-wrap items-center gap-1.5" data-slot="curve-editor-point-fields">
 		{#if selectedPoint}
 			<NumberField
 				class="w-20 shrink-0"
-				value={selectedPoint.at}
+				value={shownPoint.at}
 				label={labels.at}
 				step={gap}
 				min={selectedIndex > 0 ? value[selectedIndex - 1].at + gap : 0}
 				max={selectedIndex < value.length - 1 ? value[selectedIndex + 1].at - gap : 1}
 				formatOptions={{ style: 'percent', maximumFractionDigits: 1 }}
 				{disabled}
-				onValueCommit={(at) => commit(moved(selectedIndex, { at, value: selectedPoint.value }))}
+				onValueCommit={(at) => commit(moved(selectedIndex, { at, value: shownPoint.value }))}
 			/>
 			<NumberField
-				class="min-w-0 flex-1"
-				value={selectedPoint.value}
+				class="min-w-0 grow basis-20"
+				value={shownPoint.value}
 				label={labels.value}
 				step={valueStep}
 				{min}
 				{max}
 				{formatOptions}
 				{disabled}
-				onValueCommit={(next) =>
-					commit(moved(selectedIndex, { at: selectedPoint.at, value: next }))}
+				onValueCommit={(next) => commit(moved(selectedIndex, { at: shownPoint.at, value: next }))}
 			/>
-		{:else}
-			<span class="flex-1"></span>
 		{/if}
 		<IconButton
 			label={labels.add}
 			size="sm"
 			disabled={disabled || !place}
-			class="touch:size-touch-target"
+			class="ml-auto touch:size-touch-target"
+			data-slot="curve-editor-add"
 			onclick={() => place && insert(place.at)}
 		>
 			<MingcuteAddLine aria-hidden="true" />

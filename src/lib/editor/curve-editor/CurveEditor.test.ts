@@ -2,12 +2,13 @@
  * Tests of `CurveEditor`: each point a named 2D slider announcing its place and value, moved by
  * the arrows (and committed) within its neighbours and the range, the selected point following
  * the focus, its place and value typed in, a point added on the curve in the widest gap and
- * removed (by button or Delete), the bounds on the number of points, and a disabled editor.
- * Expected values worked out by hand.
+ * removed (by button or Delete, which gives the focus to the point then selected), the bounds on
+ * the number of points, a disabled editor, and the names its icon-only buttons require. Expected
+ * values worked out by hand.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import CurveEditor from './CurveEditor.svelte';
@@ -126,6 +127,28 @@ describe('CurveEditor', () => {
 		expect(bound()).toHaveLength(2);
 	});
 
+	it('gives the focus to the point then selected once Delete removes the focused one', async () => {
+		const three = [...twoPoints, { at: 1, value: 0 }];
+		const { getAllByRole, getByRole, queryAllByRole } = render(CurveEditor, {
+			labels,
+			min: 0,
+			max: 10,
+			minPoints: 0,
+			value: three
+		});
+		const user = userEvent.setup();
+		getByRole('slider', { name: 'Point 2' }).focus();
+		await user.keyboard('{Delete}');
+		expect(getAllByRole('slider')).toHaveLength(2);
+		// The one after it takes its place, and its name; removed as the last, it gives way to the first.
+		expect(document.activeElement).toBe(getByRole('slider', { name: 'Point 2' }));
+		await user.keyboard('{Delete}');
+		expect(document.activeElement).toBe(getByRole('slider', { name: 'Point 1' }));
+		await user.keyboard('{Delete}');
+		expect(queryAllByRole('slider')).toHaveLength(0);
+		expect(document.activeElement).toBe(getByRole('button', { name: 'Add a point' }));
+	});
+
 	it('adds no point past the most points', () => {
 		const { getByRole } = setup(twoPoints, { maxPoints: 2 });
 		expect(getByRole('button', { name: 'Add a point' }).getAttribute('aria-disabled')).toBe('true');
@@ -145,5 +168,16 @@ describe('CurveEditor', () => {
 		await fireEvent.click(getByRole('button', { name: 'Add a point' }));
 		// The range is 0 to 10.
 		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.5, value: 5 }]);
+	});
+
+	it('requires the names of its icon-only buttons', () => {
+		const { add, ...withoutAdd } = labels;
+		const { remove, ...withoutRemove } = labels;
+		// @ts-expect-error the add button's name, its tooltip, is required.
+		const noAdd: ComponentProps<typeof CurveEditor> = { min: 0, max: 1, labels: withoutAdd };
+		// @ts-expect-error the remove button's name, its tooltip, is required.
+		const noRemove: ComponentProps<typeof CurveEditor> = { min: 0, max: 1, labels: withoutRemove };
+		expect([add, remove]).toEqual(['Add a point', 'Remove the point']);
+		expect([noAdd.labels.remove, noRemove.labels.add]).toEqual(['Remove the point', 'Add a point']);
 	});
 });

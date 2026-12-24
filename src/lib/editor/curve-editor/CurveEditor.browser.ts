@@ -3,10 +3,12 @@
  * 25 % 1.5 and 100 % 0): each handle is centred on its point; the canvas draws the curve in the
  * primary colour between two points; a handle dragged on the plot moves its point and commits it,
  * while a press that moves nothing commits nothing; a double click on the plot adds a point there;
- * and the keyboard focus draws the control ring on a handle. Expected places worked out by hand.
+ * in a narrow place the buttons go under the fields; the keyboard focus draws the control ring on a
+ * handle; and a disabled editor dims its plot, its fields and its buttons by half, once. Expected
+ * places worked out by hand.
  * @module
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	boxOf,
 	focusRingOf,
@@ -85,6 +87,56 @@ test('a double click on the plot adds a point there', async ({ page }) => {
 	await expect(page.locator('[data-slot=curve-editor-committed]')).toHaveText(
 		'0% 0.50 · 25% 1.50 · 75% 2.00 · 100% 0.00'
 	);
+});
+
+test('a disabled editor dims its plot, its fields and its buttons by half, once', async ({
+	page
+}) => {
+	await openDocsPage(page, 'curve-editor');
+	await page.getByText('disabled', { exact: true }).click();
+	const { root } = await editor(page);
+	/** How opaque an element is drawn: its opacity times that of every element around it. */
+	const drawnOpacity = (locator: Locator) =>
+		locator.evaluate((element) => {
+			let opacity = 1;
+			for (let at: Element | null = element; at; at = at.parentElement) {
+				opacity *= Number(getComputedStyle(at).opacity);
+			}
+			return opacity;
+		});
+	for (const part of [
+		root.getByRole('slider').first(),
+		root.locator('[data-field-frame]').first(),
+		root.locator('[data-field-frame]').last(),
+		root.getByRole('button', { name: 'Add a point' }),
+		root.getByRole('button', { name: 'Remove the point' })
+	]) {
+		await expect.poll(() => drawnOpacity(part)).toBe(0.5);
+	}
+});
+
+test('in a narrow place, the buttons go under the fields', async ({ page }) => {
+	await openDocsPage(page, 'curve-editor');
+	const { root } = await editor(page);
+	await root.evaluate((element) => (element.style.width = '176px'));
+	const [at, value] = [
+		root.locator('[data-field-frame]').first(),
+		root.locator('[data-field-frame]').last()
+	];
+	const add = root.getByRole('button', { name: 'Add a point' });
+	const remove = root.getByRole('button', { name: 'Remove the point' });
+	const edge = await boxOf(root);
+	const [atBox, valueBox, addBox, removeBox] = [
+		await boxOf(at),
+		await boxOf(value),
+		await boxOf(add),
+		await boxOf(remove)
+	];
+	// 80 px, a gap of 6 px, then what is left of the 176.
+	expect([atBox.width, valueBox.width]).toEqual([80, 90]);
+	expect(valueBox.y).toBe(atBox.y);
+	expect(addBox.y).toBe(atBox.y + 26 + 6);
+	expect(removeBox.x + removeBox.width).toBe(edge.x + 176);
 });
 
 test('the keyboard focus draws the control ring on a handle', async ({ page }) => {
