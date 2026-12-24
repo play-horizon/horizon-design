@@ -746,6 +746,7 @@ from its tokens. The kit depends on none of the three: each theme is plain data 
 
 - **Monaco** (code): `createMonacoTheme(theme)` gives Monaco's theme data for a theme of the kit,
   in the tokens' hex values (Monaco takes no CSS variables), with the code colours (`code-*`).
+  It covers the editor, its widgets and the peek view that lists references and definitions.
   Define one per theme and switch with `theme.resolved`:
 
   ```ts
