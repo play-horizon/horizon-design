@@ -50,7 +50,9 @@ name, icon and margins are smaller.
 			<div class="absolute top-4 left-4 @lg:left-6">{@render top()}</div>
 		{/if}
 	</div>
-	<div class="-mt-24 flex items-end gap-4 px-4 @lg:px-6">
+	<!-- As high as the part of the banner it covers, even without an icon: the banner would lie over
+	     the page's actions otherwise. -->
+	<div class="-mt-24 flex min-h-24 items-end gap-4 px-4 @lg:px-6">
 		{#if icon}
 			<img
 				src={icon}
