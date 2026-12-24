@@ -862,6 +862,8 @@ And in the other components:
   `danger`, `oklch(0.683 0.205 25.6)` (as text on its own tint over `raised`, a `danger` button in a
   dialog, it is 4.56:1, from 4.496:1), and the light theme's `muted`, `oklch(0.495 0.041 259)`, and
   `code-number`, `oklch(0.522 0.129 55)`.
+- **`ColorPicker` hides the input that carries its value in a form** from assistive technology, which
+  read a second field, without a name.
 
 ## Upgrading from 5.1.0
 

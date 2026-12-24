@@ -539,5 +539,6 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 			</ColorPicker.Content>
 		</ColorPicker.Positioner>
 	</Portal>
-	<ColorPicker.HiddenInput />
+	<!-- It carries the value in a form; the hex field and the trigger are what is read and focused. -->
+	<ColorPicker.HiddenInput aria-hidden="true" />
 </ColorPicker.Root>
