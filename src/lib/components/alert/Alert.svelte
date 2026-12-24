@@ -3,7 +3,8 @@
 An inline message (a banner): a neutral, info, success, warning or error tint, an icon centred on
 its first line and drawn in the tint's colour (the neutral one an info icon in the muted text
 colour, so stacked alerts line up), a title and a description. A long word wraps rather than
-overflowing it.
+overflowing it. What `children` holds, such as a `Button`, keeps its own width, up to
+the text's.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -30,7 +31,10 @@ overflowing it.
 		description?: string;
 		/** Replaces the variant's icon; drawn in `currentColor`, it takes the tint's colour. */
 		icon?: Snippet;
-		/** More content under the description, such as an action. */
+		/**
+		 * More content under the description, such as an action, at its own width, up to the
+		 * text's: `w-full` on it fills the alert.
+		 */
 		children?: Snippet;
 		/** Classes merged onto the alert. */
 		class?: string;
@@ -88,8 +92,12 @@ overflowing it.
 			<MingcuteCloseCircleLine class="size-4" aria-hidden="true" />
 		{/if}
 	</div>
-	<!-- A long word (a link, a file name) wraps instead of running out of the alert. -->
-	<div class="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
+	<!-- A long word (a link, a file name) wraps instead of running out of the alert, and what
+	     `children` holds, at its own width, is never wider than the text: one that truncates does.
+	     `:where` lets a child's own maximum width win. -->
+	<div
+		class="flex min-w-0 flex-1 flex-col items-start gap-0.5 wrap-anywhere [:where(&>*)]:max-w-full"
+	>
 		{#if title}
 			<p class="font-semibold tracking-tight" data-slot="alert-title">
 				{title}
