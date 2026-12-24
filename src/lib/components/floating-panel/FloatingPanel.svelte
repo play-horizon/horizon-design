@@ -114,7 +114,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 		>
 			<FloatingPanel.Content
 				class={cn(
-					'relative flex flex-col overflow-hidden rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
+					'relative flex flex-col overflow-clip rounded-xl border border-border-strong shadow-lg inset-shadow-highlight data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}

@@ -2,7 +2,8 @@
  * Browser tests of `Dialog`, on its docs page: in a narrow window the footer's buttons wrap and
  * stay inside the dialog; the footer is the overlays' band; the close button is a 26 px square on
  * the title's first line; opened with the keyboard, the dialog focuses its first field, else its
- * content, and no tooltip shows; closed under reduced motion, it goes; and `DialogClose`'s icon is
+ * content, and no tooltip shows; closed under reduced motion, it goes;
+ * long content scrolls in its body alone; and `DialogClose`'s icon is
  * drawn in the muted text colour at full opacity, as the description is (the token test holds that
  * colour to 4.5:1 on the surface).
  * @module
@@ -10,6 +11,7 @@
 import { expect, test } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage, styleOf, restingBoxOf } from '../../../test/browser.js';
 import { expectCloseOnTitle, expectFooterBand } from '../../../test/overlay.js';
+import { expectOnlyBodyScrolls } from '../../../test/scrolling.js';
 
 test('a long footer wraps inside a narrow dialog', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
@@ -79,4 +81,20 @@ test('closed under reduced motion, it goes', async ({ page }) => {
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
+});
+
+test('long content scrolls in the body, the title staying in view', async ({ page }) => {
+	await page.setViewportSize({ width: 800, height: 500 });
+	await openDocsPage(page, 'dialog');
+	await cardTitled(page, 'Long content')
+		.getByRole('button', { name: 'Choose the notifications' })
+		.click();
+	const dialog = page.getByRole('dialog', { name: 'Notifications' });
+	await expect(dialog).toBeVisible();
+	await expectOnlyBodyScrolls(
+		dialog,
+		dialog.locator('[data-slot=dialog-body]'),
+		dialog.getByRole('switch', { name: 'Notify me of event 40' })
+	);
+	await expect(dialog.getByText('Notifications', { exact: true })).toBeInViewport();
 });

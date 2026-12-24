@@ -852,6 +852,12 @@ And in the other components:
   describes the control to assistive technology after the texts of the `Field` around it, if any.
 - **The images of `GameCard` and `AssetCard` load as they come near the view** (`loading="lazy"`), so
   a long list no longer loads them all at once.
+- **Only the body of a `Dialog`, a `Drawer`, a `Sheet` or a `FloatingPanel` scrolls**: focusing a
+  checkbox or a switch low in a long body could scroll the title out of view for good. The parts of
+  `Sidebar`, `Table`, `ScrollArea`, `FacetedSearch` and `ConsolePanel` that scroll now hold what is
+  visually hidden in them too: they are `relative`. Something the app places `absolute` in one of
+  them is placed from it, no longer from what holds it, and something `sticky` or `absolute` that
+  comes before one of them and overlaps it needs a `z-index` to stay on top.
 
 ## Upgrading from 5.1.0
 

@@ -131,8 +131,10 @@ sidebar is collapsed (`TooltipOnDemand`).
 		</div>
 	{/if}
 	<nav aria-label={label} class="flex min-h-0 flex-1 flex-col">
+		<!-- `relative`, so a visually hidden text in it scrolls with it rather than stretching what
+		     holds it. -->
 		<div
-			class="flex flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-2.5 pb-3"
+			class="relative flex flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto px-2.5 pb-3"
 			data-slot="sidebar-content"
 		>
 			{@render children?.()}

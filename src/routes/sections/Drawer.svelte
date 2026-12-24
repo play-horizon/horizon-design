@@ -3,19 +3,24 @@
 Docs: Drawer, the touch panel swiped away. A playground over its texts, parts, surface and closing
 behaviour, then a filters drawer with a footer (which focuses its first field as it opens), one
 opened by an icon, a drawer opened from outside (`bind:open`) with `DrawerClose`'s icon form, a
-frosted one, and one whose long title wraps clear of the close button.
+frosted one, one whose long title wraps clear of the close button, and one whose long content
+scrolls.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { Checkbox } from '#lib/components/checkbox/index.js';
 	import { Drawer, DrawerClose } from '#lib/components/drawer/index.js';
+	import { Switch } from '#lib/components/switch/index.js';
 	import MingcuteFilterLine from '~icons/mingcute/filter-line';
 	import MingcuteUserLine from '~icons/mingcute/user-3-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, text } from '../playground/controls';
 
 	let friendsOpen = $state(false);
+
+	// Enough of them to scroll in any window.
+	const notifications = Array.from({ length: 40 }, (_, index) => `Notify me of event ${index + 1}`);
 </script>
 
 <div class="grid gap-4">
@@ -127,6 +132,20 @@ frosted one, and one whose long title wraps clear of the close button.
 		>
 			{#snippet trigger()}Open a drawer with a long title{/snippet}
 			<p class="text-sm text-muted">12 players in this world.</p>
+		</Drawer>
+	</Card>
+	<Card title="Long content" description="The body scrolls, under the title.">
+		<Drawer
+			closeLabel="Close"
+			title="Notifications"
+			triggerClass={buttonVariants({ variant: 'default' })}
+		>
+			{#snippet trigger()}Choose the notifications{/snippet}
+			<div class="grid gap-3">
+				{#each notifications as notification (notification)}
+					<Switch label={notification} />
+				{/each}
+			</div>
 		</Drawer>
 	</Card>
 </div>

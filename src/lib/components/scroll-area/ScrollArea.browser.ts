@@ -1,11 +1,13 @@
 /**
  * Browser tests of `ScrollArea`, on its docs page: content wider than the region shows a
- * horizontal scrollbar kept 8 px from the region's sides, and no vertical one, and the keyboard
- * reaches the region and scrolls it sideways, drawing its focus ring 2 px inside it.
+ * horizontal scrollbar kept 8 px from the region's sides, and no vertical one, the keyboard
+ * reaches the region and scrolls it sideways, drawing its focus ring 2 px inside it, and visually
+ * hidden content scrolls with it.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import { expectHoldsHiddenContent } from '../../../test/scrolling.js';
 
 test('wide content shows a horizontal scrollbar, 8 px from the sides', async ({ page }) => {
 	await openDocsPage(page, 'scroll-area');
@@ -32,4 +34,9 @@ test('the keyboard reaches wide content and scrolls it sideways', async ({ page 
 	expect(await styleOf(viewport, 'box-shadow')).toContain('0px 0px 0px 2px inset');
 	await page.keyboard.press('ArrowRight');
 	await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('hidden content scrolls with the region', async ({ page }) => {
+	await openDocsPage(page, 'scroll-area');
+	await expectHoldsHiddenContent(page.locator('[data-slot=scroll-area-viewport]').first());
 });

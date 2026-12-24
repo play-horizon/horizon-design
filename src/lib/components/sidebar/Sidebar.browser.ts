@@ -4,7 +4,8 @@
  * collapsed sidebar's header keeps to its width, and its one tooltip names the entry under the
  * pointer, then the next one, beside it; that tooltip closes when the page scrolls, though another
  * entry was focused by a press, and stays on an entry the keyboard focused; closing as the entry
- * it is on goes, it keeps that entry's text while it zooms out.
+ * it is on goes, it keeps that entry's text while it zooms out; and visually hidden content scrolls
+ * with the entries.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -18,6 +19,7 @@ import {
 	scrollPageALittle,
 	styleOf
 } from '../../../test/browser.js';
+import { expectHoldsHiddenContent } from '../../../test/scrolling.js';
 
 test('a long entry is cut short, and its count stays inside the entry', async ({ page }) => {
 	await openDocsPage(page, 'sidebar');
@@ -151,4 +153,9 @@ test('the tooltip keeps the text of the entry that goes while it zooms out', asy
 	await expect(account).toHaveCount(0);
 	await expect(content).toHaveAttribute('data-state', 'closed');
 	await expect(content).toHaveText('Account');
+});
+
+test('hidden content scrolls with the entries', async ({ page }) => {
+	await openDocsPage(page, 'sidebar');
+	await expectHoldsHiddenContent(page.locator('[data-slot=sidebar-content]').first());
 });

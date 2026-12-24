@@ -103,7 +103,7 @@ button).
 		<Drawer.Positioner class="fixed overlay-inset z-70 flex justify-end overflow-hidden">
 			<Drawer.Content
 				class={cn(
-					'relative flex h-full w-full max-w-sm flex-col overflow-hidden rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
+					'relative flex h-full w-full max-w-sm min-w-0 flex-col overflow-clip rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}

@@ -3,7 +3,7 @@
 Docs: Dialog. A playground over its texts (and the label that names it without a title), parts and
 closing behaviour, then a confirmation dialog, one whose footer wraps, a dialog opened by an icon
 trigger, one that focuses its first field, a dialog opened from outside (`bind:open`), the icon
-form of `DialogClose`, and a frosted dialog over game art.
+form of `DialogClose`, a frosted dialog over game art, and one whose long content scrolls.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
@@ -11,6 +11,7 @@ form of `DialogClose`, and a frosted dialog over game art.
 	import { Dialog, DialogClose } from '#lib/components/dialog/index.js';
 	import { Field } from '#lib/components/field/index.js';
 	import { Input } from '#lib/components/input/index.js';
+	import { Switch } from '#lib/components/switch/index.js';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import MingcuteSettings3Line from '~icons/mingcute/settings-3-line';
 	import MingcuteWindowsLine from '~icons/mingcute/windows-line';
@@ -19,6 +20,9 @@ form of `DialogClose`, and a frosted dialog over game art.
 	import { art } from '../examples';
 
 	let renameOpen = $state(false);
+
+	// Enough of them to scroll in any window.
+	const notifications = Array.from({ length: 40 }, (_, index) => `Notify me of event ${index + 1}`);
 </script>
 
 <div class="grid gap-4">
@@ -189,5 +193,19 @@ form of `DialogClose`, and a frosted dialog over game art.
 				{/snippet}
 			</Dialog>
 		</div>
+	</Card>
+	<Card title="Long content" description="The body scrolls, under the title.">
+		<Dialog
+			closeLabel="Close"
+			title="Notifications"
+			triggerClass={buttonVariants({ variant: 'default' })}
+		>
+			{#snippet trigger()}Choose the notifications{/snippet}
+			<div class="grid gap-3">
+				{#each notifications as notification (notification)}
+					<Switch label={notification} />
+				{/each}
+			</div>
+		</Dialog>
 	</Card>
 </div>

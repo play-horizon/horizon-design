@@ -125,8 +125,10 @@ while any option is chosen. Every text is passed in, translated.
 
 <div class={cn('@container flex min-h-0 flex-col', className)} data-slot="faceted-search">
 	<div class="grid min-h-0 flex-1 gap-6 @min-[40rem]:grid-cols-[13rem_minmax(0,1fr)]">
+		<!-- `relative`, so a visually hidden text in it scrolls with it rather than stretching what
+		     holds it. -->
 		<aside
-			class="flex flex-wrap gap-x-8 gap-y-5 @min-[40rem]:min-h-0 @min-[40rem]:flex-col @min-[40rem]:flex-nowrap @min-[40rem]:overflow-y-auto"
+			class="relative flex flex-wrap gap-x-8 gap-y-5 @min-[40rem]:min-h-0 @min-[40rem]:flex-col @min-[40rem]:flex-nowrap @min-[40rem]:overflow-y-auto"
 			data-slot="faceted-search-facets"
 		>
 			{#each facets as facet (facet.id)}

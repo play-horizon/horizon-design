@@ -132,7 +132,7 @@ that is swiped away.
 		<Dialog.Positioner class="fixed overlay-inset z-70 overflow-hidden">
 			<Dialog.Content
 				class={cn(
-					'absolute flex flex-col overflow-hidden border-border-strong shadow-lg inset-shadow-highlight outline-none',
+					'absolute flex flex-col overflow-clip border-border-strong shadow-lg inset-shadow-highlight outline-none',
 					sides[side],
 					frosted ? 'frosted' : 'bg-raised',
 					className

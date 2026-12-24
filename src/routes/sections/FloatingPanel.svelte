@@ -2,18 +2,23 @@
 @component
 Docs: FloatingPanel. A playground over its texts, surface, size and how it moves and resizes,
 then a resizable panel, one opened by an icon named by its label, a fixed-size one opened from
-outside (`bind:open`), a frosted one, and one whose long title wraps beside the close button.
+outside (`bind:open`), a frosted one, one whose long title wraps beside the close button, and one
+whose long content scrolls.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { FloatingPanel } from '#lib/components/floating-panel/index.js';
+	import { Switch } from '#lib/components/switch/index.js';
 	import MingcuteLayoutLine from '~icons/mingcute/layout-line';
 	import MingcuteSettings3Line from '~icons/mingcute/settings-3-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, number, text } from '../playground/controls';
 
 	let layersOpen = $state(false);
+
+	// Enough of them to scroll in any window.
+	const notifications = Array.from({ length: 40 }, (_, index) => `Notify me of event ${index + 1}`);
 </script>
 
 <div class="grid gap-4">
@@ -117,6 +122,21 @@ outside (`bind:open`), a frosted one, and one whose long title wraps beside the 
 			>
 				{#snippet trigger()}Open the properties{/snippet}
 				<p class="text-sm text-muted">Position, rotation and scale.</p>
+			</FloatingPanel>
+		</Card>
+		<Card title="Long content" description="The body scrolls, under the title.">
+			<FloatingPanel
+				closeLabel="Close"
+				title="Notifications"
+				defaultSize={{ width: 300, height: 220 }}
+				triggerClass={buttonVariants({ variant: 'default' })}
+			>
+				{#snippet trigger()}Choose the notifications{/snippet}
+				<div class="grid gap-3">
+					{#each notifications as notification (notification)}
+						<Switch label={notification} />
+					{/each}
+				</div>
 			</FloatingPanel>
 		</Card>
 	</div>
