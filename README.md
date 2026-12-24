@@ -111,7 +111,8 @@ the same, and never write a colour literal.
 | Overlays             | `scrim`                                                                                                                                                                                                                                                                                                                                             |
 
 - **Theme:** dark is the default; `data-theme="light"` on `<html>` (or on any element, for a
-  light island) switches to light. `color-scheme` follows.
+  light island) switches to light. `color-scheme` follows, and the browser's own scrollbars take the
+  theme's colours.
 - **Type scale:** `text-2xs` (10.5 px) to `text-4xl` (34 px) for apps, 13 px body; `text-display-sm`,
   `text-display` and `text-display-lg` for marketing headlines. Horizon Sans (semi-expanded; see
   [Fonts](#fonts)) and Lilex for code.
@@ -802,6 +803,9 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
 - **The edges of a Svelte Flow graph stand out more**: `horizon-design/xyflow.css` draws them in
   `faint`, at 3:1 or more on the canvas, where `border-strong` was hard to see in the dark theme. An
   app that sets `--xy-edge-stroke` itself sees no change.
+- **The browser's own scrollbars take the theme's colours**: the base styles set `scrollbar-color`,
+  a `faint` thumb over a transparent track. Chromium ignores an app's `::-webkit-scrollbar` colours
+  and widths where it is set; `scrollbar-color: auto` on the element gives them back.
 
 ## Upgrading from 5.2.1
 
