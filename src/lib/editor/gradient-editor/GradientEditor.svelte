@@ -17,12 +17,12 @@ ended, a stop added or removed, a point typed in), for an edit that goes into a 
 or a key that moves nothing, and a colour change that ends where it started, commit nothing.
 Disabled, nothing changes the gradient. `minStops` (1) and `maxStops` bound how many stops there
 are. `labels` names the gradient, each stop, the
-point field and the buttons, and holds the colour picker's names. Under the touch density, each
-stop and button is a 48 px target.
+point field and the buttons, and holds the colour picker's names. In a narrow place, the point and
+the buttons go under the colour. Under the touch density, each stop and button is a 48 px target.
 -->
 <script lang="ts">
 	import { Slider } from '@ark-ui/svelte/slider';
-	import type { ComponentProps } from 'svelte';
+	import { tick, type ComponentProps } from 'svelte';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import { cn } from '#lib/utils.js';
@@ -78,12 +78,17 @@ stop and button is a 48 px target.
 		onValueCommit?: (value: GradientStop[]) => void;
 	} = $props();
 
+	/** The colour of a stop added to an empty gradient. */
+	const white = { r: 1, g: 1, b: 1, a: 1 };
 	/** The slider's step and the stops' least distance: 1 %. */
 	const step = 0.01;
 
+	let editor: HTMLElement | undefined;
 	let selected = $state(0);
 	const selectedIndex = $derived(Math.min(selected, value.length - 1));
 	const selectedStop = $derived(value[selectedIndex]);
+	/** What the fields show, which they read once more as the last stop's removal removes them. */
+	const shownStop = $derived(selectedStop ?? { at: 0, color: white });
 	const place = $derived(value.length < maxStops ? newStopPlace(value, step) : null);
 
 	function update(next: GradientStop[]) {
@@ -124,7 +129,7 @@ stop and button is a 48 px target.
 	/** Adds a stop in the widest gap, in the gradient's colour there (white on an empty one). */
 	function add() {
 		if (disabled || !place) return;
-		const color = value.length > 0 ? colorAt(value, place.at) : { r: 1, g: 1, b: 1, a: 1 };
+		const color = value.length > 0 ? colorAt(value, place.at) : white;
 		selected = place.index;
 		keys.insert(place.index, value.length);
 		commit(value.toSpliced(place.index, 0, { at: place.at, color }));
@@ -132,9 +137,26 @@ stop and button is a 48 px target.
 
 	function remove(index: number) {
 		if (disabled || value.length <= minStops) return;
-		selected = Math.max(0, index - 1);
+		// The one that takes its place, or the last.
+		selected = Math.max(0, Math.min(index, value.length - 2));
 		keys.remove(index, value.length);
 		commit(value.toSpliced(index, 1));
+	}
+
+	/**
+	 * Removes the stop whose thumb has the focus, then gives the focus to the thumb of the stop now
+	 * selected (the add button when none is left): it would go with the thumb.
+	 */
+	async function removeFocused(index: number) {
+		remove(index);
+		await tick();
+		editor
+			?.querySelector<HTMLElement>(
+				value.length > 0
+					? '[data-slot=gradient-editor-stop][data-selected]'
+					: '[data-slot=gradient-editor-add]'
+			)
+			?.focus();
 	}
 
 	/** The selected stop's point can go up to its neighbours, 1 % short of them. */
@@ -145,6 +167,7 @@ stop and button is a 48 px target.
 </script>
 
 <div
+	bind:this={editor}
 	role="group"
 	aria-label={labels.gradient}
 	data-slot="gradient-editor"
@@ -168,7 +191,7 @@ stop and button is a 48 px target.
 		class="touch-none px-2 select-none data-disabled:opacity-50"
 		data-slot="gradient-editor-slider"
 	>
-		<Slider.Control class="relative flex items-center touch:min-h-touch-target">
+		<Slider.Control class="relative flex min-h-6 items-center touch:min-h-touch-target">
 			<!-- The checkerboard of two tokens, under the gradient, shows its transparency. -->
 			<Slider.Track
 				class="relative h-5 w-full overflow-hidden rounded-md border border-border-strong [background:conic-gradient(var(--sunken)_25%,var(--border)_0_50%,var(--sunken)_0_75%,var(--border)_0)_0_0/0.5rem_0.5rem]"
@@ -190,7 +213,7 @@ stop and button is a 48 px target.
 					onkeydown={(event: KeyboardEvent) => {
 						if (event.key !== 'Delete' && event.key !== 'Backspace') return;
 						event.preventDefault();
-						remove(index);
+						removeFocused(index);
 					}}
 				>
 					<!-- The stop's colour, opaque, so a clear stop still shows its hue. -->
@@ -203,11 +226,12 @@ stop and button is a 48 px target.
 			{/each}
 		</Slider.Control>
 	</Slider.Root>
-	<div class="flex min-w-0 items-center gap-1.5" data-slot="gradient-editor-stop-fields">
+	<div class="flex min-w-0 flex-wrap items-center gap-1.5" data-slot="gradient-editor-stop-fields">
 		{#if selectedStop}
 			<ColorPicker
-				class="min-w-0 flex-1"
-				value={toPickerColor(selectedStop.color)}
+				class="min-w-0 grow basis-32"
+				size="sm"
+				value={toPickerColor(shownStop.color)}
 				labels={labels.color}
 				formats={[]}
 				{disabled}
@@ -218,7 +242,7 @@ stop and button is a 48 px target.
 			/>
 			<NumberField
 				class="w-20 shrink-0"
-				value={selectedStop.at}
+				value={shownStop.at}
 				label={labels.position}
 				{step}
 				min={positionBounds.min}
@@ -227,14 +251,13 @@ stop and button is a 48 px target.
 				{disabled}
 				onValueCommit={(at) => commit(setStop(selectedIndex, { at }))}
 			/>
-		{:else}
-			<span class="flex-1"></span>
 		{/if}
 		<IconButton
 			label={labels.add}
 			size="sm"
 			disabled={disabled || !place}
-			class="touch:size-touch-target"
+			class="ml-auto touch:size-touch-target"
+			data-slot="gradient-editor-add"
 			onclick={add}
 		>
 			<MingcuteAddLine aria-hidden="true" />
