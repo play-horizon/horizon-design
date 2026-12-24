@@ -9,7 +9,8 @@ The list is a listbox: the arrows, Page Up and Page Down, Home and End choose an
 a press; `selectedId` binds the chosen entry, and `onSelect` reports each choice, so the app can
 preview the document as it was there. The chosen entry is filled with the hover tint, its dot in the
 primary colour; with `actions`, the chosen entry's title and its actions (such as a Restore button)
-show in a bar under the list. `label` names the list, and `emptyText` shows while there is no
+show in a bar under the list, `actions` being given the title's id too, so a button can say which
+entry it acts on. `label` names the list, and `emptyText` shows while there is no
 entry. Under the touch density, every row is at least a touch target high.
 -->
 <script module lang="ts">
@@ -56,8 +57,12 @@ entry. Under the touch density, every row is at least a touch target high.
 		itemHeight?: number;
 		/** Drawn on the line at an entry, in a 20 px circle, in place of the dot. */
 		marker?: Snippet<[TimelineEntry]>;
-		/** The chosen entry's actions, shown with its title in a bar under the list. */
-		actions?: Snippet<[TimelineEntry]>;
+		/**
+		 * The chosen entry's actions, shown with its title in a bar under the list. The second
+		 * argument is the title's id, for a button's `aria-describedby`: it says which entry a
+		 * Restore button restores.
+		 */
+		actions?: Snippet<[TimelineEntry, string]>;
 		/** Called with the entry chosen by the keyboard or a press. */
 		onSelect?: (entry: TimelineEntry) => void;
 	} = $props();
@@ -184,8 +189,8 @@ entry. Under the touch density, every row is at least a touch target high.
 			class="flex shrink-0 items-center gap-2 border-t border-border p-2"
 			data-slot="timeline-actions"
 		>
-			<span class="min-w-0 flex-1 truncate text-fg-2">{selected.title}</span>
-			{@render actions(selected)}
+			<span id="{id}-chosen-title" class="min-w-0 flex-1 truncate text-fg-2">{selected.title}</span>
+			{@render actions(selected, `${id}-chosen-title`)}
 		</div>
 	{/if}
 </div>

@@ -1,6 +1,6 @@
 /**
  * Tests of `NotificationCenter`: the heading's level, the empty state, unread notifications and "mark all as read",
- * each notification's actions, and the focus kept in the centre once "mark all as read" goes.
+ * each notification's actions, described by its text, and the focus kept in the centre once "mark all as read" goes.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -55,6 +55,27 @@ describe('NotificationCenter', () => {
 		expect(getByRole('button', { name: 'Accept i' })).toBeTruthy();
 		await fireEvent.click(getByRole('button', { name: 'Mark all as read' }));
 		expect(onMarkAllRead).toHaveBeenCalledOnce();
+	});
+
+	it("gives the actions the id of the notification's text, a link's too", () => {
+		const actions = createRawSnippet((item: () => NotificationEntry, titleId: () => string) => ({
+			render: () =>
+				`<button type="button" aria-describedby="${titleId()}">Open ${item().id}</button>`
+		}));
+		const spaced = { ...items[0], id: 'a "b" c' };
+		const { getAllByRole } = render(NotificationCenter, {
+			...texts,
+			items: [spaced, items[1]],
+			actions
+		});
+		const described = getAllByRole('button').map(
+			(button) =>
+				document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent
+		);
+		expect(described.map((text) => text?.trim())).toEqual([
+			'sam_j invites you to Neon Drift',
+			'Harbor Tycoon was published'
+		]);
 	});
 
 	it('gives the focus to the heading once "mark all as read" goes', async () => {

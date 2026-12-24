@@ -3,7 +3,8 @@
 The notification centre: a heading of `headingLevel` (2 by default, a part of the page; 1 where the
 centre is the page) with "Mark all as read", then the account's notifications,
 newest first, each with its image (a game's icon), its text, its time and, while unread, a dot.
-`actions` renders a notification's buttons (Accept and Decline for an invitation); a notification
+`actions` renders a notification's buttons (Accept and Decline for an invitation), given the id of
+its text too, so each button says which notification it acts on; a notification
 with an `href` is a link, tinted while hovered. With no notification, `emptyText` shows instead.
 The app passes every text translated and every time formatted. "Mark all as read" goes once
 nothing is unread: if it had the focus, the heading takes it, so the focus stays in the centre.
@@ -62,14 +63,22 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 		 * language puts before it.
 		 */
 		unreadLabel: string;
-		/** A notification's buttons. */
-		actions?: Snippet<[NotificationEntry]>;
+		/**
+		 * A notification's buttons. The second argument is the id of the notification's text: as each
+		 * button's `aria-describedby`, it tells one notification's Accept from another's.
+		 */
+		actions?: Snippet<[NotificationEntry, string]>;
 		/** Classes added to the centre's `<section>`. */
 		class?: string;
 	} = $props();
 
 	const anyUnread = $derived(items.some((item) => item.unread));
 	const headingId = $props.id();
+
+	// Encoded, since an `aria-describedby` parts its ids at the spaces.
+	function titleId(item: NotificationEntry): string {
+		return `${headingId}-title-${encodeURIComponent(item.id)}`;
+	}
 
 	// "Mark all as read" is removed once nothing is unread, and a removed button drops the focus to
 	// the page's body: when it had the focus, the heading takes it once the button is gone. The
@@ -145,6 +154,7 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 							{#if item.href}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- the app passes an href it has already resolved -->
 								<a
+									id={titleId(item)}
 									href={item.href}
 									class="outline-none after:absolute after:inset-0 focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary focus-visible:after:ring-inset"
 								>
@@ -152,14 +162,16 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{:else}
-								{item.title}
+								<span id={titleId(item)}>{item.title}</span>
 							{/if}
 							{#if item.unread}<span class="sr-only">{unreadLabel}</span>{/if}
 						</p>
 						{#if item.body}<p class="mt-0.5 text-xs text-muted">{item.body}</p>{/if}
 						<p class="mt-0.5 text-xs text-muted">{item.time}</p>
 						{#if actions}
-							<div class="relative z-1 mt-2 flex flex-wrap gap-1.5">{@render actions(item)}</div>
+							<div class="relative z-1 mt-2 flex flex-wrap gap-1.5">
+								{@render actions(item, titleId(item))}
+							</div>
 						{/if}
 					</div>
 					{#if item.unread}

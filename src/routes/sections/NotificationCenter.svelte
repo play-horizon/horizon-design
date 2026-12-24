@@ -48,10 +48,10 @@ publish status with a link, a read notification, and the empty state.
 	}
 </script>
 
-{#snippet invitationButtons(item: NotificationEntry)}
+{#snippet invitationButtons(item: NotificationEntry, titleId: string)}
 	{#if item.id === 'invite'}
-		<Button size="xs" variant="primary">Accept</Button>
-		<Button size="xs">Decline</Button>
+		<Button size="xs" variant="primary" aria-describedby={titleId}>Accept</Button>
+		<Button size="xs" aria-describedby={titleId}>Decline</Button>
 	{/if}
 {/snippet}
 
@@ -100,10 +100,19 @@ publish status with a link, a read notification, and the empty state.
 				unreadLabel="unread"
 				onMarkAllRead={() => (items = markAllRead(items))}
 			>
-				{#snippet actions(item)}
+				{#snippet actions(item, titleId)}
 					{#if item.id === 'invite'}
-						<Button size="xs" variant="primary" onclick={() => answer(item.id)}>Accept</Button>
-						<Button size="xs" onclick={() => answer(item.id)}>Decline</Button>
+						<Button
+							size="xs"
+							variant="primary"
+							aria-describedby={titleId}
+							onclick={() => answer(item.id)}
+						>
+							Accept
+						</Button>
+						<Button size="xs" aria-describedby={titleId} onclick={() => answer(item.id)}>
+							Decline
+						</Button>
 					{/if}
 				{/snippet}
 			</NotificationCenter>

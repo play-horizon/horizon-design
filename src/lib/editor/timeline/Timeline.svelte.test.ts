@@ -1,7 +1,7 @@
 /**
  * Tests of `Timeline`: each entry's title and detail in a named listbox, the keyboard and a press
  * choosing an entry (reported once, `selectedId` bound), the chosen entry's actions in the bar
- * under the list, the app's marker in place of the dot, and the text of an empty history.
+ * under the list, described by its title, the app's marker in place of the dot, and the text of an empty history.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -20,8 +20,8 @@ function setup(props: Partial<{ entries: TimelineEntry[]; selectedId: string | n
 	const onSelect = vi.fn();
 	// State, so the timeline sees the choice it binds, as a parent's `bind:selectedId` does.
 	let bound = $state<string | null>(props.selectedId ?? null);
-	const actions = createRawSnippet<[TimelineEntry]>((entry) => ({
-		render: () => `<button>Restore ${entry().id}</button>`
+	const actions = createRawSnippet<[TimelineEntry, string]>((entry, titleId) => ({
+		render: () => `<button aria-describedby="${titleId()}">Restore ${entry().id}</button>`
 	}));
 	const result = render(Timeline, {
 		entries,
@@ -73,7 +73,9 @@ describe('Timeline', () => {
 		expect(queryByRole('button', { name: /^Restore/ })).toBeNull();
 		await fireEvent.click(within(list()).getAllByRole('option')[1].querySelector('span')!);
 		expect(onSelect).toHaveBeenCalledExactlyOnceWith(entries[1]);
-		expect(getByRole('button', { name: 'Restore 2' })).toBeTruthy();
+		const restore = getByRole('button', { name: 'Restore 2' });
+		const title = document.getElementById(restore.getAttribute('aria-describedby') ?? '');
+		expect(title?.textContent).toBe('Added Spawner');
 		expect(document.querySelector('[data-slot=timeline-actions]')?.textContent).toContain(
 			'Added Spawner'
 		);

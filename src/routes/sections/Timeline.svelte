@@ -70,8 +70,12 @@ Then an empty history.
 							<Avatar size="xs" fallback={person.initials} personId={person.id} />
 						{/if}
 					{/snippet}
-					{#snippet actions(entry)}
-						<Button size="xs" onclick={() => (status = `Restored ${entry.title} (${entry.id})`)}>
+					{#snippet actions(entry, titleId)}
+						<Button
+							size="xs"
+							aria-describedby={titleId}
+							onclick={() => (status = `Restored ${entry.title} (${entry.id})`)}
+						>
 							Restore
 						</Button>
 					{/snippet}
