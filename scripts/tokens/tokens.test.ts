@@ -140,23 +140,27 @@ describe('the sRGB gamut', () => {
 	});
 });
 
-/** `color` (translucent or not) laid over the opaque `backdrop`, as the screen shows it. */
+/**
+ * `color` (translucent or not) laid over the opaque `backdrop`, as the screen shows it: each channel
+ * of the backdrop and of the result one of 256 levels, which moves a contrast by some hundredths.
+ */
 function over(color: string, backdrop: string): Color {
 	const top = new Color(color).to('srgb');
 	const under = new Color(backdrop).to('srgb');
+	const level = (channel: number) => Math.round(channel * 255) / 255;
 	const alpha = top.alpha;
 	return new Color(
 		'srgb',
 		// A channel is null only for a missing (`none`) component, which no token has: read it as 0.
-		top.coords.map(
-			(channel, index) => (channel ?? 0) * alpha + (under.coords[index] ?? 0) * (1 - alpha)
+		top.coords.map((channel, index) =>
+			level((channel ?? 0) * alpha + level(under.coords[index] ?? 0) * (1 - alpha))
 		) as [number, number, number]
 	);
 }
 
-/** The WCAG 2 contrast of `text` on `fill` (laid over `backdrop` when translucent). */
+/** The WCAG 2 contrast of the opaque `text` on `fill` (laid over `backdrop` when translucent). */
 function contrast(text: string, fill: string, backdrop = fill): number {
-	return new Color(text).contrast(over(fill, backdrop), 'WCAG21');
+	return over(text, backdrop).contrast(over(fill, backdrop), 'WCAG21');
 }
 
 describe('contrast', () => {

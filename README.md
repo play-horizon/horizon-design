@@ -858,6 +858,10 @@ And in the other components:
   visually hidden in them too: they are `relative`. Something the app places `absolute` in one of
   them is placed from it, no longer from what holds it, and something `sticky` or `absolute` that
   comes before one of them and overlaps it needs a `z-index` to stay on top.
+- **Three colours moved a hair, to keep 4.5:1 once the screen rounds them**: the dark theme's
+  `danger`, `oklch(0.683 0.205 25.6)` (as text on its own tint over `raised`, a `danger` button in a
+  dialog, it is 4.56:1, from 4.496:1), and the light theme's `muted`, `oklch(0.495 0.041 259)`, and
+  `code-number`, `oklch(0.522 0.129 55)`.
 
 ## Upgrading from 5.1.0
 
