@@ -2,7 +2,7 @@
 @component
 Docs: GameCard. A playground over its variant, its link, button or plain display, its art and
 every slot, then the large Continue playing cards with their Play action, a row of cards with
-live counts and tags, cards with editing avatars, a status line, and no thumbnail, and a plain
+live counts and tags, cards with editing avatars, a status line, and no thumbnail (a game icon), and a plain
 card that leads nowhere, and cards whose long name truncates.
 -->
 <script lang="ts">
@@ -150,6 +150,9 @@ card that leads nowhere, and cards whose long name truncates.
 		<div class="grid grid-cols-3 gap-4">
 			<GameCard name="Quiet Woods" thumbnail={art.woods}>
 				{#snippet meta()}Developer{/snippet}
+			</GameCard>
+			<GameCard class="col-span-2" variant="feature" name="Rooftop trials">
+				{#snippet meta()}Not published{/snippet}
 			</GameCard>
 		</div>
 	</div>

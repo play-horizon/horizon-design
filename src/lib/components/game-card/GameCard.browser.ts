@@ -1,6 +1,6 @@
 /**
  * Browser tests of `GameCard`, on its docs page: a long name truncates inside a card that keeps
- * its width, in both variants, the keyboard focus ring of a `feature` card is drawn around it
+ * its width, in both variants, the icon in place of a missing thumbnail is centred in the art, the keyboard focus ring of a `feature` card is drawn around it
  * (its art clips itself, not the ring), and a card that leads somewhere lifts its art (the whole
  * card, for `feature`) 2 px under the pointer and under the keyboard's focus alike.
  * @module
@@ -36,6 +36,19 @@ test('a long name truncates, and the card keeps the width of its cell', async ({
 		expect(nameBox.x + nameBox.width, variant).toBeLessThanOrEqual(cardBox.x + cardBox.width);
 		const truncated = await name.evaluate((element) => element.scrollWidth > element.clientWidth);
 		expect(truncated, variant).toBe(true);
+	}
+});
+
+test('the icon in place of a missing thumbnail is centred in the art', async ({ page }) => {
+	await openDocsPage(page, 'game-card');
+	const cards = page.locator('[data-slot=game-card]').filter({ hasText: 'Rooftop trials' });
+	await expect(cards).toHaveCount(2);
+	for (const card of await cards.all()) {
+		const art = await boxOf(card.locator('[data-slot=game-card-art]'));
+		const icon = await boxOf(card.locator('[data-slot=game-card-art] > svg'));
+		expect(icon.width).toBe(32);
+		expect(icon.x + icon.width / 2).toBeCloseTo(art.x + art.width / 2, 0);
+		expect(icon.y + icon.height / 2).toBeCloseTo(art.y + art.height / 2, 0);
 	}
 });
 
