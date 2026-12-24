@@ -23,6 +23,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		useNumberInput,
 		type NumberInputValueChangeDetails
 	} from '@ark-ui/svelte/number-input';
+	import { useFieldContext } from '@ark-ui/svelte/field';
 	import { useLocaleContext } from '@ark-ui/svelte/locale';
 	import { onMount } from 'svelte';
 	import { cn } from '#lib/utils.js';
@@ -67,7 +68,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		formatOptions?: Intl.NumberFormatOptions;
 		/** Turns the field off. */
 		disabled?: boolean;
-		/** Shows the value without letting it change. */
+		/** Shows the value as text with no box, without letting it change. */
 		readOnly?: boolean;
 		/** Shows no value, and `placeholder`, until the field is typed in. */
 		mixed?: boolean;
@@ -86,6 +87,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	// A value is written in the locale the field reads with, so a field the focus only passes
 	// through reads back the text it was given, and changes nothing.
 	const locale = useLocaleContext();
+	const field = useFieldContext();
 	const formatter = $derived(new Intl.NumberFormat(locale().locale, formatOptions));
 
 	// The text being typed, kept as typed rather than as the number it parses to, which would
@@ -119,8 +121,9 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		step,
 		min,
 		max,
-		// An empty field holds no value to be out of range; Ark would take it as 0.
-		invalid: text === '' ? false : undefined,
+		// An empty field holds no value to be out of range; Ark would take it as 0. The key is there
+		// only then: any value of it, `undefined` too, replaces the state of the `Field` around.
+		...(text === '' && !field?.()?.invalid && { invalid: false }),
 		formatOptions,
 		disabled,
 		readOnly,
@@ -159,7 +162,16 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	class={cn('min-w-0', className)}
 >
 	<NumberInput.Control
-		class={fieldVariants({ size: 'sm', frame: true, className: 'gap-0 overflow-hidden px-0' })}
+		class={fieldVariants({
+			size: 'sm',
+			frame: true,
+			// Read-only, a number is text with no box, as `Editable`'s; the focus still rings it.
+			className: cn(
+				'gap-0 overflow-hidden px-0',
+				readOnly &&
+					'border-transparent bg-transparent hover:border-transparent has-[input:disabled]:border-transparent'
+			)
+		})}
 		data-field-frame
 		onpointerdown={focusInputOnFramePress}
 	>

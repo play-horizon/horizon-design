@@ -2,9 +2,10 @@
  * Browser tests of `Vector3Input`, on its docs page, in both themes: the three fields share the
  * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
  * field ring on the field holding it; dragging an axis letter sideways scrubs its value and
- * commits it; the axis letters keep 4.5:1 on the field; a number too long
- * for its field ends with an ellipsis; and a number typed before the page hydrates
- * survives hydration and reaches the value, and is committed when the field was left before it.
+ * commits it; the axis letters keep 4.5:1 on the field; a read-only vector has no
+ * boxes, disabled too, only its text and the focus's ring; a number too long for its field ends with an ellipsis;
+ * and a number typed before the page hydrates survives hydration and reaches the value, and is
+ * committed when the field was left before it.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -50,6 +51,28 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		for (const letter of await letters.all()) {
 			expect(await contrastOf(letter)).toBeGreaterThanOrEqual(4.5);
 		}
+	});
+
+	test(`a read-only vector shows text with no boxes, at 4.5:1 (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'vector3-input', theme);
+		await page.getByText('readOnly', { exact: true }).click();
+		const group = page.getByRole('group', { name: 'Position' }).first();
+		const frame = group.locator('[data-field-frame]').first();
+		const field = group.getByRole('spinbutton', { name: 'X' });
+		await expect(field).toHaveAttribute('readonly');
+		await frame.hover();
+		await expect.poll(() => styleOf(frame, 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
+		expect(await styleOf(frame, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+		expect(await styleOf(frame, 'opacity')).toBe('1');
+		expect((await boxOf(frame)).height).toBe(26);
+		for (const text of [field, group.locator('[data-slot=number-field-scrubber]').first()]) {
+			expect(await contrastOf(text)).toBeGreaterThanOrEqual(4.5);
+		}
+		await field.focus();
+		await expect.poll(() => focusRingOf(frame)).toBe('field');
+		await page.getByText('disabled', { exact: true }).click();
+		await expect(field).toBeDisabled();
+		await expect.poll(() => styleOf(frame, 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
 	});
 }
 
