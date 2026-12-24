@@ -1,13 +1,14 @@
 /**
  * Tests of `AssetPreview`: a picture's skeleton, load and failure; a sound's play and pause button,
- * length, position slider and failure (and an autoplay refusal, which isn't one); a model's
- * renderer mounted on the canvas, sized, turned by the keyboard and, on the fake clock, by itself
- * (not under reduced motion), its failure, and its view destroyed with the preview, even one that
- * arrives after. Expected angles worked out by hand.
+ * length (unknown at first or not), position slider and failure (and an autoplay refusal, which
+ * isn't one), and the names its button requires; a model's renderer mounted on the canvas, sized,
+ * turned by the keyboard and, on the fake clock, by itself (not under reduced motion), its failure,
+ * and its view destroyed with the preview, even one that arrives after. Expected angles worked out
+ * by hand.
  * @module
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import { setMedia } from '../../../test/setup';
 import AssetPreview from './AssetPreview.svelte';
@@ -97,7 +98,7 @@ describe('AssetPreview of a sound', () => {
 	it('shows the length and the position, and seeks with the slider', async () => {
 		const { audio, getByRole, container } = setup();
 		Object.defineProperty(audio, 'duration', { configurable: true, value: 3 });
-		await fireEvent.loadedMetadata(audio);
+		await fireEvent.durationChange(audio);
 		audio.currentTime = 1.5;
 		await fireEvent.timeUpdate(audio);
 		const text = (slot: string) =>
@@ -111,6 +112,25 @@ describe('AssetPreview of a sound', () => {
 		expect(audio.currentTime).toBe(3);
 	});
 
+	it('shows no length and leaves the slider off while it is unknown, until the browser finds it', async () => {
+		const { audio, getByRole, container } = setup();
+		const length = () => container.querySelector('[data-slot=asset-preview-length]')?.textContent;
+		// What the browser gives for a file whose server gives no size.
+		Object.defineProperty(audio, 'duration', { configurable: true, value: Infinity });
+		await fireEvent.durationChange(audio);
+		audio.currentTime = 2;
+		await fireEvent.timeUpdate(audio);
+		const slider = getByRole('slider', { name: 'Position' });
+		expect(slider.getAttribute('aria-disabled')).toBe('true');
+		expect(slider.getAttribute('aria-valuenow')).toBe('0');
+		expect(length()).toBeUndefined();
+		Object.defineProperty(audio, 'duration', { configurable: true, value: 3 });
+		await fireEvent.durationChange(audio);
+		expect(slider.getAttribute('aria-disabled')).not.toBe('true');
+		expect(slider.getAttribute('aria-valuenow')).toBe('2');
+		expect(length()?.trim()).toBe('3.0 s');
+	});
+
 	it('says so when the file fails, but not when playing is refused or interrupted', async () => {
 		const play = vi.spyOn(HTMLMediaElement.prototype, 'play');
 		const { audio, getByRole, queryByText, getByText } = setup();
@@ -122,6 +142,18 @@ describe('AssetPreview of a sound', () => {
 		}
 		await fireEvent.error(audio);
 		expect(getByText("The preview couldn't load.")).toBeTruthy();
+	});
+
+	it('requires the names of its icon-only button', () => {
+		const source = { kind: 'audio', src: '/rain.ogg' } as const;
+		const { play, ...withoutPlay } = labels;
+		const { pause, ...withoutPause } = labels;
+		// @ts-expect-error the play button's name, its tooltip, is required.
+		const noPlay: ComponentProps<typeof AssetPreview> = { source, labels: withoutPlay };
+		// @ts-expect-error the pause button's name, its tooltip, is required.
+		const noPause: ComponentProps<typeof AssetPreview> = { source, labels: withoutPause };
+		expect([play, pause]).toEqual(['Play', 'Pause']);
+		expect([noPlay.labels.pause, noPause.labels.play]).toEqual(['Pause', 'Play']);
 	});
 });
 

@@ -2,8 +2,8 @@
 @component
 `AssetPreview` of a sound: the browser's own audio element plays the asset's file (Ogg Opus, as
 it is), with the kit's controls instead of the browser's: a play and pause button, the position,
-a slider that shows and sets it, and the length, both formatted by the app. The failure
-text shows if the file can't load or play.
+a slider that shows and sets it, and the length, both formatted by the app. While the length isn't
+known, it isn't shown and the slider is off. The failure text shows if the file can't load or play.
 -->
 <script lang="ts">
 	import MingcutePlayFill from '~icons/mingcute/play-fill';
@@ -47,6 +47,7 @@ text shows if the file can't load or play.
 	let playing = $state(false);
 	let failed = $state(false);
 	let current = $state(0);
+	/** The sound's length, in seconds; 0 while it isn't known. */
 	let duration = $state(0);
 
 	async function toggle() {
@@ -72,7 +73,12 @@ text shows if the file can't load or play.
 	{@attach load}
 	preload="metadata"
 	data-slot="asset-preview-audio"
-	onloadedmetadata={(event) => (duration = event.currentTarget.duration)}
+	ondurationchange={(event) => {
+		// A file whose length the browser doesn't know yet (its server gives neither its size nor
+		// parts of it) is infinitely long until it has played through.
+		const { duration: seconds } = event.currentTarget;
+		duration = Number.isFinite(seconds) ? seconds : 0;
+	}}
 	ontimeupdate={(event) => (current = event.currentTarget.currentTime)}
 	onplay={() => (playing = true)}
 	onpause={() => (playing = false)}
@@ -106,7 +112,7 @@ text shows if the file can't load or play.
 				class="min-w-0 flex-1"
 				label={labels.position}
 				hideLabel
-				value={[current]}
+				value={[duration ? current : 0]}
 				min={0}
 				max={duration || 1}
 				step={0.1}
@@ -117,9 +123,11 @@ text shows if the file can't load or play.
 					if (audio) audio.currentTime = current;
 				}}
 			/>
-			<span class="shrink-0 text-xs text-muted tabular-nums" data-slot="asset-preview-length">
-				{labels.time(duration)}
-			</span>
+			{#if duration}
+				<span class="shrink-0 text-xs text-muted tabular-nums" data-slot="asset-preview-length">
+					{labels.time(duration)}
+				</span>
+			{/if}
 		</div>
 	</div>
 {/if}
