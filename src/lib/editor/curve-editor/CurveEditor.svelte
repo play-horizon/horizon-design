@@ -5,9 +5,10 @@ over a fade), set by points (`CurvePoint`: where it is, from 0 to 1, and its val
 between them and flat beyond the end points. The curve is drawn on a plot whose height spans `min`
 to `max`, over a grid of quarters, its area filled; each point is a handle on it.
 
-A handle is dragged anywhere on the plot, or moved with the arrows: left and right along the line by
-1 % (10 % with Shift), up and down by a hundredth of the range (a tenth with Shift). A point never
-passes its neighbours, so the points stay in order, at least 1 % apart, and its value stays inside
+A handle is dragged anywhere on the plot, or moved with the keyboard: the left and right arrows move
+it along the line by 1 % (10 % with Shift), as do Page Up and Page Down by 10 %, Home and End as far
+as its neighbours let it, and the up and down arrows by a hundredth of the range (a tenth with
+Shift). A point never passes its neighbours, so the points stay in order, at least 1 % apart, and its value stays inside
 the range. Delete on a handle removes its point, and a double click on the plot adds one there (the
 first point of an empty curve goes halfway up the range). The point last pressed or focused is the
 selected one, filled in the primary colour: under the plot, its place (in percent) and its value are
@@ -16,7 +17,7 @@ selected one.
 
 `value` binds the points, in order; `onValueChange` reports every change as it happens (a drag), and
 `onValueCommit` each finished one (a drag ended, an arrow press, a point added or removed, a field
-typed in), for an edit that goes into a history; a press that moves nothing commits nothing.
+typed in), for an edit that goes into a history; a press or a key that moves nothing commits nothing.
 Disabled, nothing changes the curve. `minPoints` (1) and `maxPoints` bound how many points there
 are. Each handle is a 2D slider, named by `labels.point`, announced by `labels.pointValue` with
 `labels.pointRoleDescription` as its role. The plot is a canvas, drawn in the theme's tokens and
@@ -218,7 +219,11 @@ target.
 			ArrowLeft: { at: point.at - gap * times, value: point.value },
 			ArrowRight: { at: point.at + gap * times, value: point.value },
 			ArrowDown: { at: point.at, value: point.value - valueStep * times },
-			ArrowUp: { at: point.at, value: point.value + valueStep * times }
+			ArrowUp: { at: point.at, value: point.value + valueStep * times },
+			PageDown: { at: point.at - gap * 10, value: point.value },
+			PageUp: { at: point.at + gap * 10, value: point.value },
+			Home: { at: 0, value: point.value },
+			End: { at: 1, value: point.value }
 		};
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
@@ -228,7 +233,8 @@ target.
 		const target = moves[event.key];
 		if (!target) return;
 		event.preventDefault();
-		commit(moved(index, target));
+		const next = moved(index, target);
+		if (next[index].at !== point.at || next[index].value !== point.value) commit(next);
 	}
 
 	/**

@@ -1,6 +1,6 @@
 /**
  * Tests of `CurveEditor`: each point a named 2D slider announcing its place and value, moved by
- * the arrows (and committed) within its neighbours and the range, the selected point following
+ * the keyboard (and committed when it moves) within its neighbours and the range, the selected point following
  * the focus, its place and value typed in, a point added on the curve in the widest gap and
  * removed (by button or Delete, which gives the focus to the point then selected), the bounds on
  * the number of points, a disabled editor, and the names its icon-only buttons require. Expected
@@ -70,6 +70,26 @@ describe('CurveEditor', () => {
 		// A hundredth of the range from 0 to 10, ten of them with Shift.
 		await fireEvent.keyDown(point(0), { key: 'ArrowUp', shiftKey: true });
 		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.26, value: 3 }, twoPoints[1]]);
+	});
+
+	it('moves a point along the line with Page Up, Page Down, Home and End', async () => {
+		const { point, onValueCommit, bound } = setup(twoPoints);
+		await fireEvent.keyDown(point(1), { key: 'PageUp' });
+		expect(bound()[1].at).toBeCloseTo(0.85, 12);
+		await fireEvent.keyDown(point(1), { key: 'PageDown' });
+		expect(bound()[1].at).toBeCloseTo(0.75, 12);
+		await fireEvent.keyDown(point(1), { key: 'End' });
+		expect(bound()[1]).toEqual({ at: 1, value: 4 });
+		// 1 % after the first point, at 25 %.
+		await fireEvent.keyDown(point(1), { key: 'Home' });
+		expect(bound()[1]).toEqual({ at: 0.26, value: 4 });
+		expect(onValueCommit).toHaveBeenCalledTimes(4);
+	});
+
+	it('commits nothing for a key that moves nothing', async () => {
+		const { point, onValueCommit } = setup([{ at: 0, value: 10 }, twoPoints[1]]);
+		for (const key of ['Home', 'ArrowLeft', 'ArrowUp']) await fireEvent.keyDown(point(0), { key });
+		expect(onValueCommit).not.toHaveBeenCalled();
 	});
 
 	it('keeps a point short of its neighbour and inside the range', async () => {
