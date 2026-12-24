@@ -5,7 +5,8 @@ optionally its source, time, location and details), one per row of a virtual lis
 of lines costs one screenful. A row shows the level's icon (none for a plain log line), the time,
 the source in its own column, as muted text, the message on one line, cut with an ellipsis, in the
 level's colour (an error's in the danger colour, a warning's in the warning colour), and the
-location at its end.
+location at its end. In a narrow panel, the location then the source shrink to leave the message its
+room, and the toolbar wraps.
 
 A toolbar above the list filters the lines: a search field (the message, the source and the
 location, ignoring case) and a toggle per level, each with the level's count of lines, which shows
@@ -42,6 +43,7 @@ text. Under the touch density, every row is at least a touch target high.
 </script>
 
 <script lang="ts">
+	import { tick } from 'svelte';
 	import MingcuteCloseCircleFill from '~icons/mingcute/close-circle-fill';
 	import MingcuteWarningFill from '~icons/mingcute/warning-fill';
 	import MingcuteInformationFill from '~icons/mingcute/information-fill';
@@ -148,8 +150,10 @@ text. Under the touch density, every row is at least a touch target high.
 		return `${id}-line-${encodeURIComponent(line.id)}`;
 	}
 
-	function choose(index: number) {
+	async function choose(index: number) {
 		chosenId = shown[index]?.id ?? null;
+		// Once the line shows whole under the list, which takes its height from the list.
+		await tick();
 		list?.scrollToIndex(index);
 	}
 
@@ -199,7 +203,7 @@ text. Under the touch density, every row is at least a touch target high.
 	class={cn('flex min-h-0 flex-col text-xs', className)}
 >
 	<div
-		class="flex shrink-0 items-center gap-1 border-b border-border p-1"
+		class="flex shrink-0 flex-wrap items-center gap-1 border-b border-border p-1"
 		data-slot="console-toolbar"
 	>
 		<Input
@@ -208,36 +212,38 @@ text. Under the touch density, every row is at least a touch target high.
 			type="search"
 			aria-label={labels.search}
 			placeholder={labels.search}
-			class="max-w-60 min-w-0 flex-1 text-xs"
+			class="max-w-60 min-w-0 grow basis-20 text-xs"
 		>
 			{#snippet start()}
 				<MingcuteSearchLine class="size-3.5 shrink-0 text-muted" aria-hidden="true" />
 			{/snippet}
 		</Input>
-		{#each allLevels as level (level)}
-			{@const Icon = levelIcon[level]}
-			<Tooltip content={labels.level(level, counts[level])}>
-				{#snippet trigger(props)}
-					<Toggle
-						{...props}
-						size="xs"
-						variant="ghost"
-						aria-label={labels.level(level, counts[level])}
-						pressed={levels.includes(level)}
-						onPressedChange={(pressed: boolean) =>
-							(levels = pressed
-								? allLevels.filter((other) => other === level || levels.includes(other))
-								: levels.filter((other) => other !== level))}
-						class="gap-1 px-1.5 tabular-nums touch:min-w-touch-target"
-						data-slot="console-level"
-						data-level={level}
-					>
-						<Icon class={cn('size-3.5', levelColour[level])} aria-hidden="true" />
-						{counts[level]}
-					</Toggle>
-				{/snippet}
-			</Tooltip>
-		{/each}
+		<div class="flex flex-wrap items-center gap-1" data-slot="console-levels">
+			{#each allLevels as level (level)}
+				{@const Icon = levelIcon[level]}
+				<Tooltip content={labels.level(level, counts[level])}>
+					{#snippet trigger(props)}
+						<Toggle
+							{...props}
+							size="xs"
+							variant="ghost"
+							aria-label={labels.level(level, counts[level])}
+							pressed={levels.includes(level)}
+							onPressedChange={(pressed: boolean) =>
+								(levels = pressed
+									? allLevels.filter((other) => other === level || levels.includes(other))
+									: levels.filter((other) => other !== level))}
+							class="gap-1 px-1.5 tabular-nums touch:min-w-touch-target"
+							data-slot="console-level"
+							data-level={level}
+						>
+							<Icon class={cn('size-3.5', levelColour[level])} aria-hidden="true" />
+							{counts[level]}
+						</Toggle>
+					{/snippet}
+				</Tooltip>
+			{/each}
+		</div>
 		{#if onClear}
 			<IconButton
 				label={labels.clear}
@@ -295,13 +301,13 @@ text. Under the touch density, every row is at least a touch target high.
 						<span class="shrink-0 text-muted tabular-nums">{line.time}</span>
 					{/if}
 					{#if line.source}
-						<span class="w-16 shrink-0 truncate text-muted">{line.source}</span>
+						<span class="w-16 truncate text-muted">{line.source}</span>
 					{/if}
-					<span class={cn('min-w-0 flex-1 truncate', levelColour[line.level])}>
+					<span class={cn('min-w-24 flex-1 truncate', levelColour[line.level])}>
 						{line.message.split('\n', 1)[0]}
 					</span>
 					{#if line.location}
-						<span class="max-w-1/3 shrink-0 truncate text-muted">{line.location}</span>
+						<span class="max-w-1/3 shrink-10 truncate text-muted">{line.location}</span>
 					{/if}
 				</div>
 			{/snippet}
@@ -317,17 +323,29 @@ text. Under the touch density, every row is at least a touch target high.
 	</div>
 	{#if chosen}
 		<div
-			class="grid max-h-40 shrink-0 gap-1.5 overflow-auto border-t border-border p-2"
+			class="grid max-h-40 shrink-0 grid-cols-1 gap-1.5 overflow-auto border-t border-border p-2"
 			data-slot="console-details"
 		>
-			<p class={cn('font-mono whitespace-pre-wrap select-text', levelColour[chosen.level])}>
+			<p
+				class={cn(
+					'font-mono wrap-anywhere whitespace-pre-wrap select-text',
+					levelColour[chosen.level]
+				)}
+			>
 				{chosen.message}
 			</p>
 			{#if chosen.details}
-				<pre class="font-mono whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
+				<pre
+					class="font-mono wrap-anywhere whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
 			{/if}
 			{#if chosen.location && onOpenLocation}
-				<Button size="xs" variant="ghost" class="justify-self-start" onclick={() => open(chosen)}>
+				<!-- As high as its text, which wraps: a long location shows whole too. -->
+				<Button
+					size="xs"
+					variant="ghost"
+					class="h-auto min-h-control-xs justify-self-start text-start wrap-anywhere whitespace-normal"
+					onclick={() => open(chosen)}
+				>
 					{labels.openLocation(chosen.location)}
 				</Button>
 			{/if}
