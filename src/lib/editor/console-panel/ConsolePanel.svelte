@@ -17,8 +17,10 @@ The list is a listbox: the arrows, Page Up and Page Down, Home and End choose a 
 press. Under the list, the chosen line shows whole: its message, its details (a stack trace) in
 the code font, both selectable, and with `onOpenLocation`, a button that opens its location; Enter
 on a line, or a double click, opens it too. While the list is scrolled to its end, it stays there
-as lines arrive, so the newest line shows; scrolled up, it stays where it is. `labels` holds every
-text. Under the touch density, every row is at least a touch target high.
+as lines arrive, so the newest line shows. A chosen line stays in view, whatever arrives and however
+the filters change, until it is scrolled out, unless it was the last of `lines`: the list then follows
+the next ones. Once `lines` is emptied, the list starts again at its end.
+`labels` holds every text. Under the touch density, every row is at least a touch target high.
 -->
 <script module lang="ts">
 	/** The levels of a console line, from the plainest. */
@@ -43,7 +45,7 @@ text. Under the touch density, every row is at least a touch target high.
 </script>
 
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import MingcuteCloseCircleFill from '~icons/mingcute/close-circle-fill';
 	import MingcuteWarningFill from '~icons/mingcute/warning-fill';
 	import MingcuteInformationFill from '~icons/mingcute/information-fill';
@@ -150,11 +152,74 @@ text. Under the touch density, every row is at least a touch target high.
 		return `${id}-line-${encodeURIComponent(line.id)}`;
 	}
 
+	/** The list's element, which scrolls. */
+	let view: HTMLElement | undefined;
+	/** Whether the list was at its end when last measured: it then stays there. */
+	let isAtEnd = true;
+	/** Whether the chosen line stays in view: unless it was the last of all, until scrolled out. */
+	let isChosenKept = false;
+	/** The view's height when last settled: 0 while the panel is hidden. */
+	let settledHeight = 0;
+
+	/** Whether `element` is scrolled to its end, within the pixel the browser rounds heights to. */
+	function isScrolledToEnd(element: HTMLElement): boolean {
+		return element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
+	}
+
+	/**
+	 * Scrolls the list to where it belongs, once its lines, their height or its own height changed:
+	 * at its end if it was there, but never past a chosen line that is kept.
+	 */
+	function settle() {
+		if (lines.length === 0) {
+			isAtEnd = true;
+			isChosenKept = false;
+		}
+		if (!view) return;
+		settledHeight = view.clientHeight;
+		// Hidden, it has no position. Shown again, it is resized, which settles it.
+		if (settledHeight === 0) return;
+		if (isAtEnd) view.scrollTop = view.scrollHeight;
+		if (isChosenKept && chosenIndex >= 0) list?.scrollToIndex(chosenIndex);
+		isAtEnd = isScrolledToEnd(view);
+	}
+
+	$effect(() => {
+		void [shown, rowHeight];
+		untrack(settle);
+	});
+
+	/** Settles the list as it is resized, and measures where each scroll leaves it. */
+	function trackView(element: HTMLElement) {
+		view = element;
+		const measure = () => {
+			// Resized since it was settled: the observer settles it next, from what was true before.
+			// Hidden, it has nothing to measure.
+			if (element.clientHeight !== settledHeight || settledHeight === 0) return;
+			isAtEnd = isScrolledToEnd(element);
+			// A view shorter than a row holds none whole, scrolled or not.
+			if (chosenIndex < 0 || settledHeight < rowHeight) return;
+			const top = chosenIndex * rowHeight - element.scrollTop;
+			const isInView = top >= -1 && top + rowHeight <= element.clientHeight + 1;
+			isChosenKept = isChosenKept && isInView;
+		};
+		const observer = new ResizeObserver(settle);
+		observer.observe(element);
+		element.addEventListener('scroll', measure);
+		return () => {
+			observer.disconnect();
+			element.removeEventListener('scroll', measure);
+			view = undefined;
+		};
+	}
+
 	async function choose(index: number) {
 		chosenId = shown[index]?.id ?? null;
+		isChosenKept = chosenId !== lines.at(-1)?.id;
+		isAtEnd = !isChosenKept;
 		// Once the line shows whole under the list, which takes its height from the list.
 		await tick();
-		list?.scrollToIndex(index);
+		settle();
 	}
 
 	function open(line: ConsoleLine | undefined) {
@@ -177,23 +242,6 @@ text. Under the touch density, every row is at least a touch target high.
 		if (next === null) return;
 		event.preventDefault();
 		choose(next);
-	}
-
-	// Whether the list is scrolled to its end, where it stays as lines arrive.
-	let atEnd = true;
-
-	/**
-	 * Keeps the list at its end as lines arrive, while it was there: run again with each change of
-	 * the lines shown, which it reads.
-	 */
-	function followEnd(element: HTMLElement) {
-		void shown.length;
-		if (atEnd) element.scrollTop = element.scrollHeight;
-		const track = () => {
-			atEnd = element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
-		};
-		element.addEventListener('scroll', track);
-		return () => element.removeEventListener('scroll', track);
 	}
 </script>
 
@@ -258,7 +306,7 @@ text. Under the touch density, every row is at least a touch target high.
 	<div class="relative min-h-0 flex-1">
 		<VirtualList
 			bind:this={list}
-			{@attach followEnd}
+			{@attach trackView}
 			items={shown}
 			itemHeight={rowHeight}
 			key={(line) => line.id}
