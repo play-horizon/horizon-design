@@ -4,6 +4,16 @@
    `data-slide="forward|backward"`. Both last --duration-page (0.32 s); with reduced motion the
    helpers skip the transition and these rules turn every view transition off. */
 
+/* A click outside the page that slides, such as on the navigation, still reaches its target: what a
+   transition captures takes no pointer, so a slide leaves the root out, and the pointer goes
+   through the transition, which is drawn over the whole window. */
+:root[data-slide] {
+	view-transition-name: none;
+}
+::view-transition {
+	pointer-events: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation-duration: var(--duration-page);

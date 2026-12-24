@@ -1,8 +1,8 @@
 /**
  * Browser tests of the docs site's shell (`+layout.svelte`): the skip link moves the focus to the
  * page, which a click doesn't focus; a phone gets the sidebar behind a menu button, and no page
- * scrolls sideways on it; the sidebar shows the current page's entry; and a search with no match
- * says so.
+ * scrolls sideways on it; a link clicked while a page slides opens its page; the sidebar shows the
+ * current page's entry; and a search with no match says so.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -52,6 +52,30 @@ for (const id of pageOrder) {
 		expect(await main.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 	});
 }
+
+test('a link clicked while a page slides opens its page', async ({ page }) => {
+	await openDocsPage(page, 'action-bar');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	// The slide is held at its first frame, so the click falls inside it whatever the machine's load.
+	await page.addStyleTag({
+		content: `::view-transition-group(hd-slide), ::view-transition-old(hd-slide),
+			::view-transition-new(hd-slide) { animation-play-state: paused !important; }`
+	});
+	const sidebar = page.getByRole('navigation', { name: 'Components' });
+	const next = await boxOf(sidebar.getByRole('link', { name: 'Clipboard' }));
+	await sidebar.getByRole('link', { name: 'Button Group' }).click();
+	await page.waitForFunction(() =>
+		document
+			.getAnimations()
+			.some(
+				({ effect }) =>
+					effect instanceof KeyframeEffect && effect.pseudoElement?.includes('hd-slide')
+			)
+	);
+	await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+	await expect(page).toHaveURL(/\/clipboard$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clipboard');
+});
 
 test("the sidebar scrolls the current page's entry into view", async ({ page }) => {
 	await openDocsPage(page, 'virtual-tree');
