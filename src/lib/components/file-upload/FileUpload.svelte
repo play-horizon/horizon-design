@@ -65,7 +65,7 @@ dimmed, and its files can't be removed.
 </script>
 
 <FileUpload.Root
-	class={cn('flex flex-col gap-1.5', className)}
+	class={cn('relative flex flex-col gap-1.5', className)}
 	data-slot="file-upload"
 	{accept}
 	{maxFiles}

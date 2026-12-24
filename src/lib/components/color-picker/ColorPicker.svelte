@@ -306,7 +306,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 {/snippet}
 
 <ColorPicker.Root
-	class={cn('flex flex-col gap-1.5', className)}
+	class={cn('relative flex flex-col gap-1.5', className)}
 	data-slot="color-picker"
 	bind:value={() => given, (color) => (given = color && held(color))}
 	{defaultValue}

@@ -113,7 +113,7 @@ with the keyboard, with one.
 		if (!details.open) focusReturn.arm();
 		onOpenChange?.(details);
 	}}
-	class={cn('flex min-w-0 flex-col gap-1.5', className)}
+	class={cn('relative flex min-w-0 flex-col gap-1.5', className)}
 	lazyMount
 	positioning={overlayPositioning(positioning)}
 	{...rest}
