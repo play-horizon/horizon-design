@@ -1,12 +1,15 @@
 /**
  * Tests of `xyflow.css`, the kit's theme for Svelte Flow: it sets exactly the colour variables
  * Svelte Flow 2 reads (the list below is copied by hand from its `style.css`), and every value it
- * gives is one of the kit's own variables, defined in the stylesheet, or `transparent`.
+ * gives is one of the kit's own variables, defined in the stylesheet, or `transparent`. An edge
+ * stands out from the canvas in both themes.
  * @module
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import Color from 'colorjs.io';
 import { describe, expect, it } from 'vitest';
+import { tokenValues, type ColorToken } from '../generated/tokens';
 
 const library = resolve(import.meta.dirname, '..');
 const read = (path: string) => readFileSync(resolve(library, path), 'utf8');
@@ -70,6 +73,16 @@ describe('xyflow.css', () => {
 			for (const variable of used) expect(defined, `${name}: ${variable}`).toContain(variable);
 			// Nothing but the variables, widths and keywords: no colour of its own.
 			expect(value.replace(/var\(--[a-z0-9-]+\)/g, ''), name).toMatch(/^[a-z0-9 .]*$/);
+		}
+	});
+
+	it('draws an edge at 3:1 or more on the canvas', () => {
+		const token = (variable: string) =>
+			/^var\(--([a-z0-9-]+)\)$/.exec(theme.get(variable) ?? '')?.[1] as ColorToken;
+		for (const values of Object.values(tokenValues)) {
+			const edge = new Color(values[token('--xy-edge-stroke')].hex);
+			const canvas = new Color(values[token('--xy-background-color')].hex);
+			expect(edge.contrast(canvas, 'WCAG21')).toBeGreaterThanOrEqual(3);
 		}
 	});
 });
