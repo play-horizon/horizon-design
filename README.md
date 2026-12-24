@@ -759,7 +759,8 @@ from its tokens. The kit depends on none of the three: each theme is plain data 
 
 - **xyflow** (node graphs): `horizon-design/xyflow.css` sets every colour, border, radius and
   shadow Svelte Flow reads (its `--xy-*` variables) from the tokens, so a graph follows the theme
-  by itself. Import it after Svelte Flow's own stylesheet:
+  by itself; an edge has a contrast of 3:1 or more on the canvas. Import it after Svelte Flow's own
+  stylesheet:
 
   ```ts
   import '@xyflow/svelte/dist/style.css';
@@ -794,6 +795,12 @@ Confluence, and built on native HTML5 drag and drop, which Electron's Chromium s
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+## Upgrading from 5.3.0
+
+- **The edges of a Svelte Flow graph stand out more**: `horizon-design/xyflow.css` draws them in
+  `faint`, at 3:1 or more on the canvas, where `border-strong` was hard to see in the dark theme. An
+  app that sets `--xy-edge-stroke` itself sees no change.
 
 ## Upgrading from 5.2.1
 

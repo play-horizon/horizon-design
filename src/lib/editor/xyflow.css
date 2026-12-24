@@ -20,7 +20,7 @@
 	--xy-handle-background-color: var(--fg-2);
 	--xy-handle-border-color: var(--surface);
 
-	--xy-edge-stroke: var(--border-strong);
+	--xy-edge-stroke: var(--faint);
 	--xy-edge-stroke-selected: var(--primary);
 	--xy-edge-label-color: var(--fg);
 	--xy-edge-label-background-color: var(--raised);
