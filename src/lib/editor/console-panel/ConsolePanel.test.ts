@@ -2,11 +2,12 @@
  * Tests of `ConsolePanel`: each line's row (its message's first line, source, time and location),
  * the levels' counts and toggles, the search over the message, the source and the location, the
  * keyboard and the pointer choosing a line, which then shows whole, its location opened (Enter, a
- * double click, the button), the clear button, and the texts of an empty console and of filters
- * that leave no line.
+ * double click, the button), the clear button, the texts of an empty console and of filters that
+ * leave no line, and the names its icon-only buttons require.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'svelte';
 import { fireEvent, render, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import ConsolePanel, { type ConsoleLine } from './ConsolePanel.svelte';
@@ -135,5 +136,16 @@ describe('ConsolePanel', () => {
 	it('says so while there is no line', () => {
 		const { getByText } = setup({ lines: [] });
 		expect(getByText('No output yet.')).toBeTruthy();
+	});
+
+	it('requires the names of its icon-only buttons', () => {
+		const { level, ...withoutLevel } = labels;
+		const { clear, ...withoutClear } = labels;
+		// @ts-expect-error the level toggles' names, their tooltips, are required.
+		const noLevel: ComponentProps<typeof ConsolePanel> = { lines, labels: withoutLevel };
+		// @ts-expect-error the clear button's name, its tooltip, is required.
+		const noClear: ComponentProps<typeof ConsolePanel> = { lines, labels: withoutClear };
+		expect([level('log', 1), clear]).toEqual(['1 log', 'Clear the console']);
+		expect([noLevel.labels.list, noClear.labels.list]).toEqual(['Output', 'Output']);
 	});
 });

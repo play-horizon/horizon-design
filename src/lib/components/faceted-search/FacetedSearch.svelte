@@ -1,6 +1,6 @@
 <!--
 @component
-Search with facets, for Discover and the store: a search field and an optional sort at the top,
+Search with facets: a search field and an optional sort at the top,
 the facets in a column at the side (each a group of checkboxes, with optional counts), and the
 results, which the app renders in `children`. Below 40rem of its own width (a container query, so
 it follows the room it is given, not the window), the facets go above the results, side by side

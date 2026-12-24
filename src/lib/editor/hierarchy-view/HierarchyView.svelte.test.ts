@@ -277,6 +277,14 @@ describe('HierarchyView', () => {
 		expect(cursor()).toBe('light');
 	});
 
+	it('takes the focus itself once its last object is deleted', async () => {
+		const { focusTree, press, lastData, tree } = setup({ data: [{ id: 'cube', name: 'Cube' }] });
+		await focusTree();
+		await press('Delete');
+		expect(lastData()).toEqual([]);
+		expect(document.activeElement).toBe(tree);
+	});
+
 	it('follows a new data after a change of its own', async () => {
 		const { focusTree, press, rerender, queryByText, onDataChange } = setup();
 		await focusTree();

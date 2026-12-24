@@ -5,9 +5,10 @@ over a fade), set by points (`CurvePoint`: where it is, from 0 to 1, and its val
 between them and flat beyond the end points. The curve is drawn on a plot whose height spans `min`
 to `max`, over a grid of quarters, its area filled; each point is a handle on it.
 
-A handle is dragged anywhere on the plot, or moved with the arrows: left and right along the line by
-1 % (10 % with Shift), up and down by a hundredth of the range (a tenth with Shift). A point never
-passes its neighbours, so the points stay in order, at least 1 % apart, and its value stays inside
+A handle is dragged anywhere on the plot, or moved with the keyboard: the left and right arrows move
+it along the line by 1 % (10 % with Shift), as do Page Up and Page Down by 10 %, Home and End as far
+as its neighbours let it, and the up and down arrows by a hundredth of the range (a tenth with
+Shift). A point never passes its neighbours, so the points stay in order, at least 1 % apart, and its value stays inside
 the range. Delete on a handle removes its point, and a double click on the plot adds one there (the
 first point of an empty curve goes halfway up the range). The point last pressed or focused is the
 selected one, filled in the primary colour: under the plot, its place (in percent) and its value are
@@ -16,7 +17,7 @@ selected one.
 
 `value` binds the points, in order; `onValueChange` reports every change as it happens (a drag), and
 `onValueCommit` each finished one (a drag ended, an arrow press, a point added or removed, a field
-typed in), for an edit that goes into a history; a press that moves nothing commits nothing.
+typed in), for an edit that goes into a history; a press or a key that moves nothing commits nothing.
 Disabled, nothing changes the curve. `minPoints` (1) and `maxPoints` bound how many points there
 are. Each handle is a 2D slider, named by `labels.point`, announced by `labels.pointValue` with
 `labels.pointRoleDescription` as its role. The plot is a canvas, drawn in the theme's tokens and
@@ -24,6 +25,7 @@ drawn again when the theme changes. Under the touch density, each handle and but
 target.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import { cn } from '#lib/utils.js';
@@ -97,9 +99,12 @@ target.
 	const valueStep = $derived((max - min) / 100);
 	const bounds = $derived({ min, max, gap });
 
+	let editor: HTMLElement | undefined;
 	let selected = $state(0);
 	const selectedIndex = $derived(Math.min(selected, value.length - 1));
 	const selectedPoint = $derived(value[selectedIndex]);
+	/** What the fields show, which they read once more as the last point's removal removes them. */
+	const shownPoint = $derived(selectedPoint ?? { at: 0, value: min });
 	const place = $derived(value.length < maxPoints ? newStopPlace(value, gap) : null);
 
 	function update(next: CurvePoint[]) {
@@ -135,9 +140,26 @@ target.
 
 	function remove(index: number) {
 		if (disabled || value.length <= minPoints) return;
-		selected = Math.max(0, index - 1);
+		// The one that takes its place, or the last.
+		selected = Math.max(0, Math.min(index, value.length - 2));
 		keys.remove(index, value.length);
 		commit(value.toSpliced(index, 1));
+	}
+
+	/**
+	 * Removes the point whose handle has the focus, then gives the focus to the handle of the point
+	 * now selected (the add button when none is left): it would go with the handle.
+	 */
+	async function removeFocused(index: number) {
+		remove(index);
+		await tick();
+		editor
+			?.querySelector<HTMLElement>(
+				value.length > 0
+					? '[data-slot=curve-editor-point][data-selected]'
+					: '[data-slot=curve-editor-add]'
+			)
+			?.focus();
 	}
 
 	/** The share of the line and the value under a pointer, in the plot `area`. */
@@ -197,17 +219,22 @@ target.
 			ArrowLeft: { at: point.at - gap * times, value: point.value },
 			ArrowRight: { at: point.at + gap * times, value: point.value },
 			ArrowDown: { at: point.at, value: point.value - valueStep * times },
-			ArrowUp: { at: point.at, value: point.value + valueStep * times }
+			ArrowUp: { at: point.at, value: point.value + valueStep * times },
+			PageDown: { at: point.at - gap * 10, value: point.value },
+			PageUp: { at: point.at + gap * 10, value: point.value },
+			Home: { at: 0, value: point.value },
+			End: { at: 1, value: point.value }
 		};
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
-			remove(index);
+			removeFocused(index);
 			return;
 		}
 		const target = moves[event.key];
 		if (!target) return;
 		event.preventDefault();
-		commit(moved(index, target));
+		const next = moved(index, target);
+		if (next[index].at !== point.at || next[index].value !== point.value) commit(next);
 	}
 
 	/**
@@ -272,13 +299,15 @@ target.
 </script>
 
 <div
+	bind:this={editor}
 	role="group"
 	aria-label={labels.curve}
 	data-slot="curve-editor"
-	class={cn('grid min-w-0 gap-2', className, disabled && 'opacity-50')}
+	class={cn('grid min-w-0 gap-2', className)}
 >
+	<!-- Only the plot is dimmed here: the fields and the buttons dim themselves. -->
 	<div
-		class="relative h-32 rounded-md border border-border bg-sunken"
+		class={cn('relative h-32 rounded-md border border-border bg-sunken', disabled && 'opacity-50')}
 		data-slot="curve-editor-plot"
 	>
 		<!-- The plot's inner area, inset so the handles at its edges, and under the touch density
@@ -320,39 +349,37 @@ target.
 			{/each}
 		</div>
 	</div>
-	<div class="flex min-w-0 items-center gap-1.5" data-slot="curve-editor-point-fields">
+	<div class="flex min-w-0 flex-wrap items-center gap-1.5" data-slot="curve-editor-point-fields">
 		{#if selectedPoint}
 			<NumberField
 				class="w-20 shrink-0"
-				value={selectedPoint.at}
+				value={shownPoint.at}
 				label={labels.at}
 				step={gap}
 				min={selectedIndex > 0 ? value[selectedIndex - 1].at + gap : 0}
 				max={selectedIndex < value.length - 1 ? value[selectedIndex + 1].at - gap : 1}
 				formatOptions={{ style: 'percent', maximumFractionDigits: 1 }}
 				{disabled}
-				onValueCommit={(at) => commit(moved(selectedIndex, { at, value: selectedPoint.value }))}
+				onValueCommit={(at) => commit(moved(selectedIndex, { at, value: shownPoint.value }))}
 			/>
 			<NumberField
-				class="min-w-0 flex-1"
-				value={selectedPoint.value}
+				class="min-w-0 grow basis-20"
+				value={shownPoint.value}
 				label={labels.value}
 				step={valueStep}
 				{min}
 				{max}
 				{formatOptions}
 				{disabled}
-				onValueCommit={(next) =>
-					commit(moved(selectedIndex, { at: selectedPoint.at, value: next }))}
+				onValueCommit={(next) => commit(moved(selectedIndex, { at: shownPoint.at, value: next }))}
 			/>
-		{:else}
-			<span class="flex-1"></span>
 		{/if}
 		<IconButton
 			label={labels.add}
 			size="sm"
 			disabled={disabled || !place}
-			class="touch:size-touch-target"
+			class="ml-auto touch:size-touch-target"
+			data-slot="curve-editor-add"
 			onclick={() => place && insert(place.at)}
 		>
 			<MingcuteAddLine aria-hidden="true" />

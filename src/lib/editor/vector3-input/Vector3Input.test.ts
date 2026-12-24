@@ -3,12 +3,13 @@
  * changing the bound vector as it goes and committing once on Enter or as the focus leaves, a
  * field the focus only passes through committing nothing (even a value it shows rounded), the
  * arrows stepping and the bounds applied on commit, mixed axes shown empty with the placeholder,
- * and disabled and read-only fields.
+ * the invalid state (out of range, or the field's around it, but not an empty axis's), and disabled and read-only fields.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import InvalidField from './Vector3Input.test.svelte';
 import Vector3Input, { type Vector3 } from './Vector3Input.svelte';
 
 const labels = { x: 'X', y: 'Y', z: 'Z' };
@@ -148,6 +149,22 @@ describe('Vector3Input', () => {
 		await user.type(y, '7');
 		await user.keyboard('{Enter}');
 		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 1, y: 7, z: 3 }, 'y');
+	});
+
+	it('looks invalid when out of range, but not while empty', async () => {
+		const user = userEvent.setup();
+		const { field } = setup({ value: { x: 7, y: 2, z: 3 }, min: 1, max: 5 });
+		expect(field('X').getAttribute('aria-invalid')).toBe('true');
+		expect(field('Y').getAttribute('aria-invalid')).toBeNull();
+		await user.clear(field('Y'));
+		expect(field('Y').getAttribute('aria-invalid')).toBeNull();
+	});
+
+	it('is invalid inside an invalid field, an empty axis too', () => {
+		const { getByRole } = render(InvalidField);
+		for (const name of ['X', 'Y', 'Z']) {
+			expect(getByRole('spinbutton', { name }).getAttribute('aria-invalid')).toBe('true');
+		}
 	});
 
 	it('turns every field off when disabled, and keeps them read-only when asked', async () => {

@@ -5,7 +5,8 @@ optionally its source, time, location and details), one per row of a virtual lis
 of lines costs one screenful. A row shows the level's icon (none for a plain log line), the time,
 the source in its own column, as muted text, the message on one line, cut with an ellipsis, in the
 level's colour (an error's in the danger colour, a warning's in the warning colour), and the
-location at its end.
+location at its end. In a narrow panel, the location then the source shrink to leave the message its
+room, and the toolbar wraps.
 
 A toolbar above the list filters the lines: a search field (the message, the source and the
 location, ignoring case) and a toggle per level, each with the level's count of lines, which shows
@@ -16,8 +17,10 @@ The list is a listbox: the arrows, Page Up and Page Down, Home and End choose a 
 press. Under the list, the chosen line shows whole: its message, its details (a stack trace) in
 the code font, both selectable, and with `onOpenLocation`, a button that opens its location; Enter
 on a line, or a double click, opens it too. While the list is scrolled to its end, it stays there
-as lines arrive, so the newest line shows; scrolled up, it stays where it is. `labels` holds every
-text. Under the touch density, every row is at least a touch target high.
+as lines arrive, so the newest line shows. A chosen line stays in view, whatever arrives and however
+the filters change, until it is scrolled out, unless it was the last of `lines`: the list then follows
+the next ones. Once `lines` is emptied, the list starts again at its end.
+`labels` holds every text. Under the touch density, every row is at least a touch target high.
 -->
 <script module lang="ts">
 	/** The levels of a console line, from the plainest. */
@@ -42,6 +45,7 @@ text. Under the touch density, every row is at least a touch target high.
 </script>
 
 <script lang="ts">
+	import { tick, untrack } from 'svelte';
 	import MingcuteCloseCircleFill from '~icons/mingcute/close-circle-fill';
 	import MingcuteWarningFill from '~icons/mingcute/warning-fill';
 	import MingcuteInformationFill from '~icons/mingcute/information-fill';
@@ -148,9 +152,74 @@ text. Under the touch density, every row is at least a touch target high.
 		return `${id}-line-${encodeURIComponent(line.id)}`;
 	}
 
-	function choose(index: number) {
+	/** The list's element, which scrolls. */
+	let view: HTMLElement | undefined;
+	/** Whether the list was at its end when last measured: it then stays there. */
+	let isAtEnd = true;
+	/** Whether the chosen line stays in view: unless it was the last of all, until scrolled out. */
+	let isChosenKept = false;
+	/** The view's height when last settled: 0 while the panel is hidden. */
+	let settledHeight = 0;
+
+	/** Whether `element` is scrolled to its end, within the pixel the browser rounds heights to. */
+	function isScrolledToEnd(element: HTMLElement): boolean {
+		return element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
+	}
+
+	/**
+	 * Scrolls the list to where it belongs, once its lines, their height or its own height changed:
+	 * at its end if it was there, but never past a chosen line that is kept.
+	 */
+	function settle() {
+		if (lines.length === 0) {
+			isAtEnd = true;
+			isChosenKept = false;
+		}
+		if (!view) return;
+		settledHeight = view.clientHeight;
+		// Hidden, it has no position. Shown again, it is resized, which settles it.
+		if (settledHeight === 0) return;
+		if (isAtEnd) view.scrollTop = view.scrollHeight;
+		if (isChosenKept && chosenIndex >= 0) list?.scrollToIndex(chosenIndex);
+		isAtEnd = isScrolledToEnd(view);
+	}
+
+	$effect(() => {
+		void [shown, rowHeight];
+		untrack(settle);
+	});
+
+	/** Settles the list as it is resized, and measures where each scroll leaves it. */
+	function trackView(element: HTMLElement) {
+		view = element;
+		const measure = () => {
+			// Resized since it was settled: the observer settles it next, from what was true before.
+			// Hidden, it has nothing to measure.
+			if (element.clientHeight !== settledHeight || settledHeight === 0) return;
+			isAtEnd = isScrolledToEnd(element);
+			// A view shorter than a row holds none whole, scrolled or not.
+			if (chosenIndex < 0 || settledHeight < rowHeight) return;
+			const top = chosenIndex * rowHeight - element.scrollTop;
+			const isInView = top >= -1 && top + rowHeight <= element.clientHeight + 1;
+			isChosenKept = isChosenKept && isInView;
+		};
+		const observer = new ResizeObserver(settle);
+		observer.observe(element);
+		element.addEventListener('scroll', measure);
+		return () => {
+			observer.disconnect();
+			element.removeEventListener('scroll', measure);
+			view = undefined;
+		};
+	}
+
+	async function choose(index: number) {
 		chosenId = shown[index]?.id ?? null;
-		list?.scrollToIndex(index);
+		isChosenKept = chosenId !== lines.at(-1)?.id;
+		isAtEnd = !isChosenKept;
+		// Once the line shows whole under the list, which takes its height from the list.
+		await tick();
+		settle();
 	}
 
 	function open(line: ConsoleLine | undefined) {
@@ -174,23 +243,6 @@ text. Under the touch density, every row is at least a touch target high.
 		event.preventDefault();
 		choose(next);
 	}
-
-	// Whether the list is scrolled to its end, where it stays as lines arrive.
-	let atEnd = true;
-
-	/**
-	 * Keeps the list at its end as lines arrive, while it was there: run again with each change of
-	 * the lines shown, which it reads.
-	 */
-	function followEnd(element: HTMLElement) {
-		void shown.length;
-		if (atEnd) element.scrollTop = element.scrollHeight;
-		const track = () => {
-			atEnd = element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
-		};
-		element.addEventListener('scroll', track);
-		return () => element.removeEventListener('scroll', track);
-	}
 </script>
 
 <div
@@ -199,7 +251,7 @@ text. Under the touch density, every row is at least a touch target high.
 	class={cn('flex min-h-0 flex-col text-xs', className)}
 >
 	<div
-		class="flex shrink-0 items-center gap-1 border-b border-border p-1"
+		class="flex shrink-0 flex-wrap items-center gap-1 border-b border-border p-1"
 		data-slot="console-toolbar"
 	>
 		<Input
@@ -208,36 +260,38 @@ text. Under the touch density, every row is at least a touch target high.
 			type="search"
 			aria-label={labels.search}
 			placeholder={labels.search}
-			class="max-w-60 min-w-0 flex-1 text-xs"
+			class="max-w-60 min-w-0 grow basis-20 text-xs"
 		>
 			{#snippet start()}
 				<MingcuteSearchLine class="size-3.5 shrink-0 text-muted" aria-hidden="true" />
 			{/snippet}
 		</Input>
-		{#each allLevels as level (level)}
-			{@const Icon = levelIcon[level]}
-			<Tooltip content={labels.level(level, counts[level])}>
-				{#snippet trigger(props)}
-					<Toggle
-						{...props}
-						size="xs"
-						variant="ghost"
-						aria-label={labels.level(level, counts[level])}
-						pressed={levels.includes(level)}
-						onPressedChange={(pressed: boolean) =>
-							(levels = pressed
-								? allLevels.filter((other) => other === level || levels.includes(other))
-								: levels.filter((other) => other !== level))}
-						class="gap-1 px-1.5 tabular-nums touch:min-w-touch-target"
-						data-slot="console-level"
-						data-level={level}
-					>
-						<Icon class={cn('size-3.5', levelColour[level])} aria-hidden="true" />
-						{counts[level]}
-					</Toggle>
-				{/snippet}
-			</Tooltip>
-		{/each}
+		<div class="flex flex-wrap items-center gap-1" data-slot="console-levels">
+			{#each allLevels as level (level)}
+				{@const Icon = levelIcon[level]}
+				<Tooltip content={labels.level(level, counts[level])}>
+					{#snippet trigger(props)}
+						<Toggle
+							{...props}
+							size="xs"
+							variant="ghost"
+							aria-label={labels.level(level, counts[level])}
+							pressed={levels.includes(level)}
+							onPressedChange={(pressed: boolean) =>
+								(levels = pressed
+									? allLevels.filter((other) => other === level || levels.includes(other))
+									: levels.filter((other) => other !== level))}
+							class="gap-1 px-1.5 tabular-nums touch:min-w-touch-target"
+							data-slot="console-level"
+							data-level={level}
+						>
+							<Icon class={cn('size-3.5', levelColour[level])} aria-hidden="true" />
+							{counts[level]}
+						</Toggle>
+					{/snippet}
+				</Tooltip>
+			{/each}
+		</div>
 		{#if onClear}
 			<IconButton
 				label={labels.clear}
@@ -252,7 +306,7 @@ text. Under the touch density, every row is at least a touch target high.
 	<div class="relative min-h-0 flex-1">
 		<VirtualList
 			bind:this={list}
-			{@attach followEnd}
+			{@attach trackView}
 			items={shown}
 			itemHeight={rowHeight}
 			key={(line) => line.id}
@@ -295,13 +349,13 @@ text. Under the touch density, every row is at least a touch target high.
 						<span class="shrink-0 text-muted tabular-nums">{line.time}</span>
 					{/if}
 					{#if line.source}
-						<span class="w-16 shrink-0 truncate text-muted">{line.source}</span>
+						<span class="w-16 truncate text-muted">{line.source}</span>
 					{/if}
-					<span class={cn('min-w-0 flex-1 truncate', levelColour[line.level])}>
+					<span class={cn('min-w-24 flex-1 truncate', levelColour[line.level])}>
 						{line.message.split('\n', 1)[0]}
 					</span>
 					{#if line.location}
-						<span class="max-w-1/3 shrink-0 truncate text-muted">{line.location}</span>
+						<span class="max-w-1/3 shrink-10 truncate text-muted">{line.location}</span>
 					{/if}
 				</div>
 			{/snippet}
@@ -317,17 +371,29 @@ text. Under the touch density, every row is at least a touch target high.
 	</div>
 	{#if chosen}
 		<div
-			class="grid max-h-40 shrink-0 gap-1.5 overflow-auto border-t border-border p-2"
+			class="grid max-h-40 shrink-0 grid-cols-1 gap-1.5 overflow-auto border-t border-border p-2"
 			data-slot="console-details"
 		>
-			<p class={cn('font-mono whitespace-pre-wrap select-text', levelColour[chosen.level])}>
+			<p
+				class={cn(
+					'font-mono wrap-anywhere whitespace-pre-wrap select-text',
+					levelColour[chosen.level]
+				)}
+			>
 				{chosen.message}
 			</p>
 			{#if chosen.details}
-				<pre class="font-mono whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
+				<pre
+					class="font-mono wrap-anywhere whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
 			{/if}
 			{#if chosen.location && onOpenLocation}
-				<Button size="xs" variant="ghost" class="justify-self-start" onclick={() => open(chosen)}>
+				<!-- As high as its text, which wraps: a long location shows whole too. -->
+				<Button
+					size="xs"
+					variant="ghost"
+					class="h-auto min-h-control-xs justify-self-start text-start wrap-anywhere whitespace-normal"
+					onclick={() => open(chosen)}
+				>
 					{labels.openLocation(chosen.location)}
 				</Button>
 			{/if}

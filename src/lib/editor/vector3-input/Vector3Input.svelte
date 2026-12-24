@@ -13,7 +13,8 @@ change once, when the field loses the focus or on Enter, for an edit that goes i
 axis whose text isn't a number yet ("-", "") changes nothing. `labels` names each field and its
 letter (`x`, `y`, `z`), and `label`, when given, names the group. An axis in `mixed` (several
 objects with different values) shows no value and `mixedText` as its placeholder, until it is
-typed in. Under the touch density, each field is 48 px high.
+typed in. `readOnly` shows the values as text with no boxes, as `Editable` does. Under the touch
+density, each field is 48 px high.
 -->
 <script module lang="ts">
 	/** A 3D vector. */
@@ -65,7 +66,7 @@ typed in. Under the touch density, each field is 48 px high.
 		formatOptions?: Intl.NumberFormatOptions;
 		/** Turns every field off. */
 		disabled?: boolean;
-		/** Shows the values without letting them change. */
+		/** Shows the values as text with no boxes, without letting them change. */
 		readOnly?: boolean;
 		/** The axes whose value differs between the objects edited together, shown empty. */
 		mixed?: Partial<Record<Axis, boolean>>;

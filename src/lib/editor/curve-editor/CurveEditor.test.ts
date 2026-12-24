@@ -1,13 +1,14 @@
 /**
  * Tests of `CurveEditor`: each point a named 2D slider announcing its place and value, moved by
- * the arrows (and committed) within its neighbours and the range, the selected point following
+ * the keyboard (and committed when it moves) within its neighbours and the range, the selected point following
  * the focus, its place and value typed in, a point added on the curve in the widest gap and
- * removed (by button or Delete), the bounds on the number of points, and a disabled editor.
- * Expected values worked out by hand.
+ * removed (by button or Delete, which gives the focus to the point then selected), the bounds on
+ * the number of points, a disabled editor, and the names its icon-only buttons require. Expected
+ * values worked out by hand.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import CurveEditor from './CurveEditor.svelte';
@@ -71,6 +72,26 @@ describe('CurveEditor', () => {
 		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.26, value: 3 }, twoPoints[1]]);
 	});
 
+	it('moves a point along the line with Page Up, Page Down, Home and End', async () => {
+		const { point, onValueCommit, bound } = setup(twoPoints);
+		await fireEvent.keyDown(point(1), { key: 'PageUp' });
+		expect(bound()[1].at).toBeCloseTo(0.85, 12);
+		await fireEvent.keyDown(point(1), { key: 'PageDown' });
+		expect(bound()[1].at).toBeCloseTo(0.75, 12);
+		await fireEvent.keyDown(point(1), { key: 'End' });
+		expect(bound()[1]).toEqual({ at: 1, value: 4 });
+		// 1 % after the first point, at 25 %.
+		await fireEvent.keyDown(point(1), { key: 'Home' });
+		expect(bound()[1]).toEqual({ at: 0.26, value: 4 });
+		expect(onValueCommit).toHaveBeenCalledTimes(4);
+	});
+
+	it('commits nothing for a key that moves nothing', async () => {
+		const { point, onValueCommit } = setup([{ at: 0, value: 10 }, twoPoints[1]]);
+		for (const key of ['Home', 'ArrowLeft', 'ArrowUp']) await fireEvent.keyDown(point(0), { key });
+		expect(onValueCommit).not.toHaveBeenCalled();
+	});
+
 	it('keeps a point short of its neighbour and inside the range', async () => {
 		const { point, onValueCommit } = setup([
 			{ at: 0.25, value: 9.5 },
@@ -126,6 +147,28 @@ describe('CurveEditor', () => {
 		expect(bound()).toHaveLength(2);
 	});
 
+	it('gives the focus to the point then selected once Delete removes the focused one', async () => {
+		const three = [...twoPoints, { at: 1, value: 0 }];
+		const { getAllByRole, getByRole, queryAllByRole } = render(CurveEditor, {
+			labels,
+			min: 0,
+			max: 10,
+			minPoints: 0,
+			value: three
+		});
+		const user = userEvent.setup();
+		getByRole('slider', { name: 'Point 2' }).focus();
+		await user.keyboard('{Delete}');
+		expect(getAllByRole('slider')).toHaveLength(2);
+		// The one after it takes its place, and its name; removed as the last, it gives way to the first.
+		expect(document.activeElement).toBe(getByRole('slider', { name: 'Point 2' }));
+		await user.keyboard('{Delete}');
+		expect(document.activeElement).toBe(getByRole('slider', { name: 'Point 1' }));
+		await user.keyboard('{Delete}');
+		expect(queryAllByRole('slider')).toHaveLength(0);
+		expect(document.activeElement).toBe(getByRole('button', { name: 'Add a point' }));
+	});
+
 	it('adds no point past the most points', () => {
 		const { getByRole } = setup(twoPoints, { maxPoints: 2 });
 		expect(getByRole('button', { name: 'Add a point' }).getAttribute('aria-disabled')).toBe('true');
@@ -145,5 +188,16 @@ describe('CurveEditor', () => {
 		await fireEvent.click(getByRole('button', { name: 'Add a point' }));
 		// The range is 0 to 10.
 		expect(onValueCommit).toHaveBeenLastCalledWith([{ at: 0.5, value: 5 }]);
+	});
+
+	it('requires the names of its icon-only buttons', () => {
+		const { add, ...withoutAdd } = labels;
+		const { remove, ...withoutRemove } = labels;
+		// @ts-expect-error the add button's name, its tooltip, is required.
+		const noAdd: ComponentProps<typeof CurveEditor> = { min: 0, max: 1, labels: withoutAdd };
+		// @ts-expect-error the remove button's name, its tooltip, is required.
+		const noRemove: ComponentProps<typeof CurveEditor> = { min: 0, max: 1, labels: withoutRemove };
+		expect([add, remove]).toEqual(['Add a point', 'Remove the point']);
+		expect([noAdd.labels.remove, noRemove.labels.add]).toEqual(['Remove the point', 'Add a point']);
 	});
 });

@@ -1,13 +1,14 @@
 /**
  * Tests of `GradientEditor`: each stop a named thumb announcing its point, moved by the arrows
  * and never past its neighbour, the selected stop following the focus, its point typed in, a stop
- * added in the widest gap in the gradient's colour there and removed (by button or Delete), the
- * selected stop's colour typed as hex and committed once, the bounds on the number of stops, and a
- * disabled editor. Expected values worked out by hand.
+ * added in the widest gap in the gradient's colour there and removed (by button or Delete, which
+ * gives the focus to the stop then selected), the selected stop's colour typed as hex and committed
+ * once, the bounds on the number of stops, a disabled editor, and the names its icon-only buttons
+ * require. Expected values worked out by hand.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import GradientEditor from './GradientEditor.svelte';
@@ -190,6 +191,26 @@ describe('GradientEditor', () => {
 		expect(bound()).toHaveLength(2);
 	});
 
+	it('gives the focus to the stop then selected once Delete removes the focused one', async () => {
+		const three: GradientStop[] = [...twoStops, { at: 1, color: red }];
+		const { getAllByRole, getByRole, queryAllByRole } = render(GradientEditor, {
+			labels,
+			minStops: 0,
+			value: three
+		});
+		const user = userEvent.setup();
+		getByRole('slider', { name: 'Stop 2' }).focus();
+		await user.keyboard('{Delete}');
+		expect(getAllByRole('slider')).toHaveLength(2);
+		// The one after it takes its place, and its name; removed as the last, it gives way to the first.
+		expect(document.activeElement).toBe(getByRole('slider', { name: 'Stop 2' }));
+		await user.keyboard('{Delete}');
+		expect(document.activeElement).toBe(getByRole('slider', { name: 'Stop 1' }));
+		await user.keyboard('{Delete}');
+		expect(queryAllByRole('slider')).toHaveLength(0);
+		expect(document.activeElement).toBe(getByRole('button', { name: 'Add a stop' }));
+	});
+
 	it('adds no stop past the most stops', () => {
 		const { getByRole } = setup(twoStops, { maxStops: 2 });
 		const add = getByRole('button', { name: 'Add a stop' }) as HTMLButtonElement;
@@ -210,5 +231,16 @@ describe('GradientEditor', () => {
 		expect(onValueCommit).toHaveBeenLastCalledWith([
 			{ at: 0.5, color: { r: 1, g: 1, b: 1, a: 1 } }
 		]);
+	});
+
+	it('requires the names of its icon-only buttons', () => {
+		const { add, ...withoutAdd } = labels;
+		const { remove, ...withoutRemove } = labels;
+		// @ts-expect-error the add button's name, its tooltip, is required.
+		const noAdd: ComponentProps<typeof GradientEditor> = { labels: withoutAdd };
+		// @ts-expect-error the remove button's name, its tooltip, is required.
+		const noRemove: ComponentProps<typeof GradientEditor> = { labels: withoutRemove };
+		expect([add, remove]).toEqual(['Add a stop', 'Remove the stop']);
+		expect([noAdd.labels.remove, noRemove.labels.add]).toEqual(['Remove the stop', 'Add a stop']);
 	});
 });

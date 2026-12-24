@@ -2,8 +2,9 @@
  * Browser tests of `GradientEditor`, on its docs page: each stop's thumb is centred on its point
  * along the bar; the bar paints the gradient (at a quarter of its width, halfway between the first
  * two stops' colours, worked out by hand); a thumb dragged along the bar moves its stop and commits
- * it, while a press that moves nothing commits nothing; and the keyboard focus draws the control
- * ring on a thumb.
+ * it, while a press that moves nothing commits nothing; the thumbs are as high as the slider; the
+ * selected stop's colour, point and buttons are one height, the last two under the colour in a
+ * narrow place; and the keyboard focus draws the control ring on a thumb.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -57,6 +58,36 @@ test('a press on a thumb that moves nothing commits nothing', async ({ page }) =
 	await expect(page.locator('[data-slot=gradient-editor-committed]')).toHaveText(
 		'Nothing committed'
 	);
+});
+
+test("the selected stop's fields and buttons are 26 px high", async ({ page }) => {
+	await openDocsPage(page, 'gradient-editor');
+	for (const part of [
+		editor(page).locator('[data-slot=color-picker-hex]'),
+		editor(page).locator('[data-slot=color-picker] [data-part=trigger]'),
+		editor(page).locator('[data-field-frame]'),
+		editor(page).getByRole('button', { name: 'Add a stop' })
+	]) {
+		expect((await boxOf(part)).height).toBe(26);
+	}
+});
+
+test('in a narrow place, the point and the buttons go under the colour', async ({ page }) => {
+	await openDocsPage(page, 'gradient-editor');
+	await editor(page).evaluate((element) => (element.style.width = '176px'));
+	const colour = await boxOf(editor(page).locator('[data-slot=color-picker]'));
+	const position = await boxOf(editor(page).locator('[data-field-frame]'));
+	const remove = await boxOf(editor(page).getByRole('button', { name: 'Remove the stop' }));
+	expect(colour.width).toBe(176);
+	expect([position.x, position.y, position.width]).toEqual([colour.x, colour.y + 26 + 6, 80]);
+	expect([remove.x + remove.width, remove.y]).toEqual([colour.x + 176, position.y]);
+});
+
+test("the thumbs stay inside the slider's height", async ({ page }) => {
+	await openDocsPage(page, 'gradient-editor');
+	const slider = await boxOf(editor(page).locator('[data-slot=gradient-editor-slider]'));
+	const thumb = await boxOf(editor(page).getByRole('slider').first());
+	expect([thumb.y, thumb.height]).toEqual([slider.y, slider.height]);
 });
 
 test('the keyboard focus draws the control ring on a thumb', async ({ page }) => {

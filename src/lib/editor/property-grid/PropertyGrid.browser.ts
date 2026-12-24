@@ -1,10 +1,12 @@
 /**
  * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
  * control high (26 px), 48 px under the touch density; the labels and the values share two
- * columns, a nested field's label indented by 0.75 rem; the labels keep 4.5:1; a field's tooltip
- * shows its description under the pointer, and while its editor holds the keyboard's focus, which
- * draws the field ring; a committed change reaches the app with its path; and a row's marks sit at
- * its right end, can outline it with the rows nested under it, and leave the other rows as they are.
+ * columns, a nested field's label indented by 0.75 rem; a colour's field is as high as a number's;
+ * the labels keep 4.5:1; a field's tooltip shows its description under the pointer, after the
+ * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
+ * focus, which draws the field ring; a committed change reaches the app with its path; a row's marks sit at its right end, can outline it with the rows nested under it,
+ * and leave the other rows as they are; and removing the row that holds the focus gives it to the
+ * next one, with no error.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -71,12 +73,56 @@ test('labels and values share two columns, a nested label indented one step', as
 	expect(mass.width).toBe(motion.width);
 });
 
+test("a colour's field and button are as high as a number's field", async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const intensity = await boxOf(line(page, 'Lamp', 'Intensity').locator('[data-field-frame]'));
+	expect(intensity.height).toBe(26);
+	const colour = line(page, 'Lamp', 'Colour');
+	for (const part of ['[data-slot=color-picker-hex]', '[data-part=trigger]']) {
+		expect((await boxOf(colour.locator(part))).height).toBe(26);
+	}
+});
+
+test('removing the row that holds the focus raises no error', async ({ page }) => {
+	const errors: Error[] = [];
+	page.on('pageerror', (error) => errors.push(error));
+	await openDocsPage(page, 'property-grid');
+	const remove = page.getByRole('button', { name: /^Remove \d from Tags$/ });
+	const count = await remove.count();
+	expect(count).toBeGreaterThan(1);
+	await remove.last().focus();
+	await page.keyboard.press('Enter');
+	await expect(remove).toHaveCount(count - 1);
+	await expect(remove.last()).toBeFocused();
+	expect(errors).toEqual([]);
+});
+
 test("a field's tooltip shows its description under the pointer", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	await pointTo(line(page, 'Lamp', 'Intensity').locator('[data-slot=property-label]'));
 	const tooltip = openTooltip(page);
-	await expect(tooltip).toBeVisible();
 	await expect(tooltip).toHaveText('How bright the lamp is. Scripts can change it.');
+	await expect(tooltip).toBeInViewport();
+});
+
+test('the tooltip of a label cut short starts with the label', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const label = line(page, 'Spawner', 'Most copies').locator('[data-slot=property-label]');
+	// Two fifths of 140 px, less the mark beside it, hold "Most copies" in no font.
+	await page
+		.locator('[data-slot=property-grid]')
+		.last()
+		.evaluate((element) => (element.style.width = '140px'));
+	await pointTo(label);
+	const tooltip = openTooltip(page);
+	await expect(tooltip).toHaveText(/^Most copies /);
+	// It keeps the label as it fades out, held here at its start.
+	await page.addStyleTag({
+		content: '[data-slot=tooltip-content] { animation-duration: 1000s !important; }'
+	});
+	await page.mouse.move(0, 0);
+	const closing = page.locator('[data-slot=tooltip-content][data-state=closed]');
+	await expect(closing).toHaveText(/^Most copies /);
 });
 
 test("the keyboard's focus on an editor shows the tooltip and the field ring", async ({ page }) => {
@@ -89,6 +135,7 @@ test("the keyboard's focus on an editor shows the tooltip and the field ring", a
 	await expect(openTooltip(page)).toHaveText(
 		'The name shown in the hierarchy. Scripts can change it.'
 	);
+	await expect(openTooltip(page)).toBeInViewport();
 	const frame = line(page, 'Spawner', 'Name').locator('[data-field-frame]');
 	await expect.poll(() => focusRingOf(frame)).toBe('field');
 });

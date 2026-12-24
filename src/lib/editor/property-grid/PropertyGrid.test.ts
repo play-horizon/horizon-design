@@ -3,9 +3,9 @@
  * hand-written module of the shape a schema generator writes, passed as it is: each type's editor
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
  * worked out by hand; a colour typed as hex, and one without opacity), optionals set and emptied,
- * enums of both shapes and their variants' fields, layers, lists, the app's own kinds handed to
- * `custom`, mixed values, a disabled grid, the translated texts, the marks at a row's end, and the
- * field's tooltip.
+ * enums of both shapes and their variants' fields, layers, lists and the focus as their elements go,
+ * the app's own kinds handed to `custom`, mixed values, a disabled grid, the translated texts, the
+ * names its icon-only buttons require, the marks at a row's end, and the field's tooltip.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -335,6 +335,32 @@ describe('PropertyGrid', () => {
 		expect(onChange).toHaveBeenLastCalledWith(['tags'], ['coins', 'level-1', '']);
 	});
 
+	it('gives the focus to the next remove button, then to the add button, as elements go', async () => {
+		const user = userEvent.setup();
+		const { fields } = componentNamed('Spawner');
+		// Applied at once, as an app does.
+		let value: object = { ...values.Spawner, tags: ['a', 'b', 'c'] };
+		const { getByRole, rerender } = render(PropertyGrid, {
+			fields,
+			types,
+			value,
+			labels,
+			onChange: ([field], next) => {
+				value = { ...value, [field]: next };
+				void rerender({ value });
+			}
+		});
+		const button = (name: string) => getByRole('button', { name });
+		button('Remove 2 from Tags').focus();
+		await user.keyboard('{Enter}');
+		// The third element took the second one's place, then the first is the last left.
+		await waitFor(() => expect(document.activeElement).toBe(button('Remove 2 from Tags')));
+		await user.keyboard('{Enter}');
+		await waitFor(() => expect(document.activeElement).toBe(button('Remove 1 from Tags')));
+		await user.keyboard('{Enter}');
+		await waitFor(() => expect(document.activeElement).toBe(button('Add to Tags')));
+	});
+
 	it("hands the app's own kinds to custom, with what it needs", async () => {
 		const editors: CustomEditor[] = [];
 		const custom = createRawSnippet<[CustomEditor]>((editor) => {
@@ -385,6 +411,33 @@ describe('PropertyGrid', () => {
 		expect(spawner.row('Tags').queryAllByRole('textbox')).toHaveLength(0);
 		expect(spawner.row('Tags').queryByRole('button', { name: 'Add to Tags' })).toBeNull();
 		expect(spawner.row('Tags').getByText('Mixed')).toBeTruthy();
+	});
+
+	it('shows a mixed text empty, with the placeholder, and commits what is typed', async () => {
+		const { row, onChange } = setup('Spawner', { mixed: (path) => path.join('.') === 'name' });
+		const text = row('Name').getByRole('textbox') as HTMLInputElement;
+		expect([text.value, text.placeholder]).toEqual(['', 'Mixed']);
+		await fireEvent.change(text, { target: { value: 'North gate' } });
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['name'], 'North gate');
+	});
+
+	it("doesn't mark a mixed number as invalid when 0 is out of its range", () => {
+		// The mass goes from 0.001 up: an empty field isn't a mass of 0.
+		const { row } = setup('Body', { mixed: (path) => path.join('.') === 'mass' });
+		const mass = row('Mass').getByRole('spinbutton');
+		expect(mass).toHaveProperty('value', '');
+		expect(mass.getAttribute('aria-invalid')).toBeNull();
+	});
+
+	it('requires the names of its icon-only buttons', () => {
+		const { add, ...withoutAdd } = labels;
+		const { remove, ...withoutRemove } = labels;
+		// @ts-expect-error the add buttons' names, their tooltips, are required.
+		const noAdd: PropertyGridLabels = withoutAdd;
+		// @ts-expect-error the remove buttons' names, their tooltips, are required.
+		const noRemove: PropertyGridLabels = withoutRemove;
+		expect([add('Tags'), remove('Tags', '1')]).toEqual(['Add to Tags', 'Remove 1 from Tags']);
+		expect([noAdd.mixed, noRemove.mixed]).toEqual(['Mixed', 'Mixed']);
 	});
 
 	it('turns every editor off when disabled, with no add or remove button', () => {

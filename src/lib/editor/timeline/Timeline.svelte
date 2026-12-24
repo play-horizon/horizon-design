@@ -25,7 +25,7 @@ entry. Under the touch density, every row is at least a touch target high.
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
 	import { touchTargetPixels } from '#lib/density.svelte.js';
 	import VirtualList from '../../components/virtual-list/VirtualList.svelte';
@@ -74,13 +74,16 @@ entry. Under the touch density, every row is at least a touch target high.
 		return `${id}-entry-${encodeURIComponent(entry.id)}`;
 	}
 
-	function choose(index: number) {
+	async function choose(index: number) {
 		const entry = entries[index];
 		if (!entry) return;
+		if (entry.id !== selectedId) {
+			selectedId = entry.id;
+			onSelect?.(entry);
+		}
+		// Once the bar of actions shows, which takes its height from the list.
+		await tick();
 		list?.scrollToIndex(index);
-		if (entry.id === selectedId) return;
-		selectedId = entry.id;
-		onSelect?.(entry);
 	}
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {

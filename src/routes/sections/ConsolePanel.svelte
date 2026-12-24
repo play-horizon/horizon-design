@@ -3,7 +3,9 @@
 Docs: ConsolePanel. A console of a running game's output, 200 lines of every level from a server
 and a client, some with a location and a stack trace, in a panel 20 rem high: filter them by text
 and level, choose one to read it whole, open its location (written under the panel), add a line
-(the list follows it while scrolled to its end) or clear the console. Then an empty console.
+(the list follows it while scrolled to its end, as long as a chosen line other than the last stays in
+view; the oldest lines past 250 are dropped) or clear the console. Then an empty console, and a narrow
+one whose line has a long address and a long location.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
@@ -54,8 +56,26 @@ and level, choose one to read it whole, open its location (written under the pan
 		};
 	}
 
+	const longLines: ConsoleLine[] = [
+		{
+			id: 'long',
+			level: 'error',
+			message: `Couldn't load https://assets.example.com/${'0123456789abcdef'.repeat(4)}.glb`,
+			source: 'Server',
+			time: '12:04:31',
+			location: 'Weather and time of day controller, second version:128',
+			details: `at loadAsset_${'0123456789abcdef'.repeat(4)}`
+		}
+	];
+
 	let lines = $state(Array.from({ length: 200 }, (_, index) => exampleLine(index)));
 	let opened = $state('Nothing opened');
+
+	/** Adds the line after the last, and drops the oldest ones past 250. */
+	function addLine() {
+		const next = Number(lines.at(-1)?.id ?? -1) + 1;
+		lines = [...lines, exampleLine(next)].slice(-250);
+	}
 </script>
 
 <div class="grid gap-4">
@@ -74,9 +94,7 @@ and level, choose one to read it whole, open its location (written under the pan
 				/>
 			</div>
 			<div class="flex items-center gap-2">
-				<Button size="sm" onclick={() => (lines = [...lines, exampleLine(lines.length)])}>
-					Add a line
-				</Button>
+				<Button size="sm" onclick={addLine}>Add a line</Button>
 				<p class="text-xs text-muted" data-slot="console-opened">{opened}</p>
 			</div>
 		</div>
@@ -84,6 +102,11 @@ and level, choose one to read it whole, open its location (written under the pan
 	<Card title="No output" description="A console with no line yet.">
 		<div class="h-40 overflow-hidden rounded-xl border border-border">
 			<ConsolePanel class="h-full" lines={[]} {labels} />
+		</div>
+	</Card>
+	<Card title="Long texts" description="A narrow console: choose the line to read it whole.">
+		<div class="h-60 max-w-xs overflow-hidden rounded-xl border border-border">
+			<ConsolePanel class="h-full" lines={longLines} {labels} onOpenLocation={() => {}} />
 		</div>
 	</Card>
 </div>
