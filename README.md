@@ -850,6 +850,8 @@ And in the other components:
   second argument, for the `aria-describedby` of buttons whose text is the same on every entry.
 - **`Select`, `Switch` and `Slider` take a `description`**, a help text drawn as a `Field`'s, which
   describes the control to assistive technology after the texts of the `Field` around it, if any.
+- **The images of `GameCard` and `AssetCard` load as they come near the view** (`loading="lazy"`), so
+  a long list no longer loads them all at once.
 
 ## Upgrading from 5.1.0
 

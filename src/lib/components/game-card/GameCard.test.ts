@@ -1,6 +1,6 @@
 /**
  * Tests of `GameCard`: the card's link or button carries the game's name, its controls stay
- * outside the link, with neither `href` nor `onclick` it is a plain display, and without a
+ * outside the link, its images load lazily, with neither `href` nor `onclick` it is a plain display, and without a
  * thumbnail its art is the sunken fill.
  * @module
  */
@@ -36,6 +36,21 @@ describe('GameCard', () => {
 		expect(card.contains(action)).toBe(false);
 		await fireEvent.click(card);
 		expect(onclick).toHaveBeenCalledOnce();
+	});
+
+	it('loads its images as they come near the view', () => {
+		for (const variant of ['default', 'feature'] as const) {
+			const { container, unmount } = render(GameCard, {
+				name: 'Neon Drift',
+				variant,
+				thumbnail: '/neon.webp',
+				icon: '/neon-icon.webp'
+			});
+			const images = [...container.querySelectorAll('img')];
+			expect(images).toHaveLength(variant === 'feature' ? 2 : 1);
+			for (const image of images) expect(image.getAttribute('loading')).toBe('lazy');
+			unmount();
+		}
 	});
 
 	it('draws a card without a thumbnail on the sunken fill, which stands apart from the page in both themes', () => {

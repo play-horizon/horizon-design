@@ -1,5 +1,5 @@
 /**
- * Tests of `AssetCard`: its name, its kind and its separate actions; a link with `href`, a button
+ * Tests of `AssetCard`: its name, its kind, its thumbnail loaded lazily and its separate actions; a link with `href`, a button
  * with `onclick`, a toggle only when `selectable`, and a plain display with none of them.
  * @module
  */
@@ -46,6 +46,15 @@ describe('AssetCard', () => {
 		expect(action.getByRole('button', { name: 'Ice floor' }).hasAttribute('aria-pressed')).toBe(
 			false
 		);
+	});
+
+	it('loads its thumbnail as it comes near the view', () => {
+		const { container } = render(AssetCard, {
+			name: 'Ice',
+			kind: 'Texture',
+			thumbnail: '/ice.webp'
+		});
+		expect(container.querySelector('img')?.getAttribute('loading')).toBe('lazy');
 	});
 
 	it('is a link with href', () => {
