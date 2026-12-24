@@ -12,8 +12,8 @@ it), which commits as the focus leaves or on Enter; a text field for a `string` 
 committed the same way; a `Vector3Input` for a `vec3`, each axis committed on its own (the path
 ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
 then roll about Z), the whole rotation committed (a mixed rotation shows no angle, and an angle
-typed in commits a whole rotation, its other angles taken from `value`); a `ColorPicker` for a `color`, committed when a
-drag ends; 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
+typed in commits a whole rotation, its other angles taken from `value`); a `ColorPicker` for a
+`color`, committed when a drag ends; 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
 fields under it; a struct's fields under its label, indented; a checkbox that sets or empties an
 optional, the inner type's editor beside it or under it; a list's elements under its label, each
 with a remove button, and an add button on the list's row. The app's own kinds (an object, an
@@ -24,10 +24,15 @@ type's default; an optional, a list's element or a variant whose fields have no 
 an object, an asset…) can't be set, added or chosen here (its checkbox is off, the list has no add
 button, the variant is off in the select): the app adds them through its own controls.
 
+Removing a list's element gives the focus, which would go with its remove button, to the element that
+takes its place, to the last one, or to the add button once none is left, when the app applies the
+change during `onChange`; an app that applies it later gives the focus back itself.
+
 Labels, descriptions and variants come from the metadata in the schema's language, shown through
 `translate`. A field's tooltip, on its label, holds its description, whether scripts can change it
 or only read it, and whether it is editor only; it shows under the pointer, and while the field
-holds the keyboard's focus. Each row is a group named by its label and described by that text.
+holds the keyboard's focus, and starts with the label when the column cuts it short. Each row
+is a group named by its label and described by that text.
 `mixed` says which values differ between the objects edited together: a number, a text and a
 select show `labels.mixed` as their placeholder, a checkbox a dash, and other editors show the
 first object's value with `labels.mixed` beside the label; a mixed list hides its elements, and

@@ -4,9 +4,10 @@ One field of a `PropertyGrid`, or one element of a list field, and everything un
 named by its label, whose first row is the label and the value's editor (`ValueEditor`), and whose
 next rows, indented one step, are a struct's fields, the fields of an enum's chosen variant, a
 list's elements or an optional's struct, each a `PropertyRow` of its own. A field's label carries
-its tooltip (its description, what scripts may do with it, editor only), shown under the pointer
-and while the field holds the keyboard's focus; an element's row ends with its remove button. The
-grid's `rowEnd` marks come last on the first row, and can outline the whole group.
+its tooltip (the label itself when the column cuts it short, its description, what scripts may do
+with it, editor only), shown under the pointer and while the field holds the keyboard's focus; an
+element's row ends with its remove button. The grid's `rowEnd` marks come last on the first row, and
+can outline the whole group.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -55,7 +56,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 	const id = $props.id();
 	const labelId = `${id}-label`;
 	const descriptionId = `${id}-description`;
-	let group = $state<HTMLElement>();
+	let group: HTMLElement | undefined;
 
 	const mixed = $derived(grid.isMixed(path));
 	/** An optional that isn't the app's: a checkbox sets or empties it. */
@@ -87,7 +88,8 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 	/**
 	 * Removes the element at `index`, whose remove button has the focus, then gives the focus to the
 	 * remove button of the element that takes its place, of the last one after the end, or to the add
-	 * button when none is left: it would go with the button.
+	 * button when none is left: it would go with the button. An app that applies the change later
+	 * gives the focus back itself.
 	 */
 	async function removeElement(index: number) {
 		const items = Array.isArray(value) ? value : [];
@@ -166,6 +168,21 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 	// The tooltip shows under the pointer (Ark's), and while the row holds the keyboard's focus.
 	let pointerOpen = $state(false);
 	let keyboardOpen = $state(false);
+	/**
+	 * Whether the column cuts the label short, measured each time the tooltip opens and kept while it
+	 * closes, so its text doesn't change as it fades out.
+	 */
+	let isLabelCut = $state(false);
+
+	function measureLabel() {
+		const labelText = document.getElementById(labelId);
+		isLabelCut = labelText !== null && labelText.scrollWidth > labelText.clientWidth;
+	}
+
+	function pointerOpenChange(details: { open: boolean }) {
+		if (details.open) measureLabel();
+		pointerOpen = details.open;
+	}
 
 	/**
 	 * Opens the tooltip while the row's line holds the keyboard's focus. A press focuses too (a text
@@ -178,6 +195,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 		const release = () => (pressing = false);
 		const focusIn = (event: FocusEvent) => {
 			if (!pressing && event.target instanceof Element && event.target.matches(':focus-visible')) {
+				measureLabel();
 				keyboardOpen = true;
 			}
 		};
@@ -208,6 +226,9 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 </script>
 
 {#snippet tooltipText()}
+	{#if isLabelCut}
+		<span class="block font-semibold">{label}</span>
+	{/if}
 	{#if field.description}
 		<span class="block">{grid.translate(field.description)}</span>
 	{/if}
@@ -237,8 +258,9 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 			{:else}
 				<Tooltip
 					content={tooltipText}
+					triggerId={labelId}
 					open={pointerOpen || keyboardOpen}
-					onOpenChange={(details: { open: boolean }) => (pointerOpen = details.open)}
+					onOpenChange={pointerOpenChange}
 					positioning={{ placement: 'top-start' }}
 				>
 					{#snippet trigger(props)}
