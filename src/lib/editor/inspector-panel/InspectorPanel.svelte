@@ -20,8 +20,9 @@ With `onRemove`, each card's header ends with a remove button (an icon button wh
 accessible name are `removeLabel(card)`), except on cards marked `removable: false`, whose header
 keeps the button's place empty, so the subtitles of every card end at the same line. The panel only
 reports the press: the app removes the card from `cards`. When it does so during `onRemove`, the
-focus, which fell with the card, moves to the header that took its place, or to the one above; an
-app that asks first (a confirmation dialog) gives the focus back itself once it removes the card.
+focus, which fell with the card, moves to the header that took its place, or to the one above, or
+to the empty panel itself, which draws the same ring, once no card is left; an app that asks first (a
+confirmation dialog) gives the focus back itself once it removes the card.
 -->
 <script module lang="ts">
 	/** A card of the inspector: one component of the selected object. */
@@ -106,6 +107,7 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 	/** Tags this panel's drags: its cards take nothing else, and other views ignore them. */
 	const dragType = `${componentId}-card`;
 
+	let panel: HTMLElement | undefined;
 	let draggingId = $state<string | null>(null);
 	/** Where the dragged card would land: above or below the card under the pointer. */
 	let dropTarget = $state.raw<{ id: string; edge: Edge } | null>(null);
@@ -138,14 +140,15 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 	/**
 	 * Reports the removal; if the app removed the card meanwhile (replacing `cards` or changing it in
 	 * place), the focus, which fell with the card's remove button, moves to the header that took its
-	 * place, or to the one above.
+	 * place, or to the one above, or to the panel once it is empty.
 	 */
 	async function removeCard(card: InspectorCard, index: number) {
 		onRemove?.(card);
 		await tick();
 		const ids = cards.map((c) => c.id);
 		if (ids.includes(card.id) || !isFocusLost()) return;
-		focusHeader(ids[index] ?? ids[index - 1]);
+		if (ids.length === 0) panel?.focus();
+		else focusHeader(ids[index] ?? ids[index - 1]);
 	}
 
 	function setCards(next: InspectorCard[]) {
@@ -251,7 +254,15 @@ app that asks first (a confirmation dialog) gives the focus back itself once it 
 	}
 </script>
 
-<div {@attach panelDrop} data-slot="inspector-panel" class={cn('flex flex-col text-sm', className)}>
+<!-- Empty, it is as high as a header, so its ring has a box to be drawn in. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (never a tab stop: the empty panel only takes the focus of its last card) -->
+<div
+	bind:this={panel}
+	{@attach panelDrop}
+	data-slot="inspector-panel"
+	tabindex={cards.length === 0 ? -1 : undefined}
+	class={cn('flex flex-col text-sm', focusRing.row, cards.length === 0 && 'min-h-7', className)}
+>
 	{#each cards as card, i (card.id)}
 		{@const isExpanded = expandedIds.includes(card.id)}
 

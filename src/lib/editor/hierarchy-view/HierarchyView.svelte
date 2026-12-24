@@ -21,7 +21,7 @@ objects are never dropped into themselves.
 Keyboard: the keys of `VirtualTree` (the arrows, typeahead, F2 renames), and Space or Enter adds
 or removes the focused object from the selection (a Space typed inside a name goes to type-to-find),
 Delete or Backspace deletes the selection when the focused object is in it and the focused object
-otherwise, Escape clears the selection, and Shift+arrows move the focused object up, down, out of
+otherwise (the focus goes to the next row, else to the one before, else to the empty tree), Escape clears the selection, and Shift+arrows move the focused object up, down, out of
 its parent, or into the sibling above it as its last child. When a branch closes over the focused
 object, the focus moves to the branch.
 
@@ -29,7 +29,7 @@ object, the focus moves to the branch.
 stay there while the object is renamed, and dim with the row while it is dragged.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { createTreeCollection, type TreeCollection } from '@ark-ui/svelte';
 	import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
@@ -128,6 +128,7 @@ stay there while the object is renamed, and dim with the row while it is dragged
 	/** Tags this hierarchy's drags: its drop targets take nothing else, and other views ignore them. */
 	const dragType = `${componentId}-objects`;
 
+	let view: HTMLElement | undefined;
 	let tree = $state<VirtualTree<AnyNode>>();
 	// Writable: the user's changes override it until the parent passes a new `data`.
 	let treeData = $derived(data);
@@ -217,7 +218,7 @@ stay there while the object is renamed, and dim with the row while it is dragged
 
 	/**
 	 * Deletes the selection when it holds `focused`, otherwise `focused`, with their children,
-	 * and moves the focus to the next row left (or the one before).
+	 * and moves the focus to the next row left (or the one before), or to the tree once it is empty.
 	 */
 	function deleteFrom(focused: string) {
 		const targets = selectedValue.includes(focused) ? selectedValue : [focused];
@@ -228,7 +229,14 @@ stay there while the object is renamed, and dim with the row while it is dragged
 		const kept = selectedValue.filter(isLeft);
 		commit(collection.remove(topmostPaths(targets)));
 		if (kept.length < selectedValue.length) setSelection(kept);
-		if (next !== undefined) tree?.focus(next);
+		if (next === undefined) void focusEmptyTree();
+		else tree?.focus(next);
+	}
+
+	/** Focuses the tree itself, which holds the tab stop while it has no row. */
+	async function focusEmptyTree() {
+		await tick();
+		view?.querySelector<HTMLElement>('[data-slot=virtual-tree]')?.focus();
 	}
 
 	function toggleSelected(value: string) {
@@ -395,6 +403,7 @@ stay there while the object is renamed, and dim with the row while it is dragged
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (a click here lands on the empty space, the rows take theirs: Escape is its keyboard equivalent) -->
 <div
+	bind:this={view}
 	{@attach treeDragAndDrop}
 	data-slot="hierarchy-view"
 	class={cn('size-full', className)}

@@ -172,6 +172,26 @@ describe('InspectorPanel', () => {
 		expect(document.activeElement).toBe(getByRole('button', { name: 'Collider' }));
 	});
 
+	it('takes the focus itself once the last card is removed', async () => {
+		const shown = $state({ cards: [cards[0]] });
+		const { container, getByRole } = render(InspectorPanel, {
+			props: {
+				get cards() {
+					return shown.cards;
+				},
+				onRemove: () => (shown.cards = []),
+				removeLabel: (card: { title: string }) => `Remove ${card.title}`,
+				handleLabel: 'Drag to reorder'
+			}
+		});
+		const remove = getByRole('button', { name: 'Remove Transform' });
+		remove.focus();
+		await fireEvent.click(remove);
+		await tick();
+		const panel = container.querySelector('[data-slot=inspector-panel]');
+		expect(document.activeElement).toBe(panel);
+	});
+
 	it('leaves the focus to an app that removes the card later, after asking', async () => {
 		const shown = $state({ cards: [...cards] });
 		let confirm: (() => void) | undefined;

@@ -2,12 +2,20 @@
  * Browser tests of `InspectorPanel`, on its docs page: long titles and subtitles are cut with an
  * ellipsis and never push the remove button and the handle out of the row, every header is 28 px
  * high with or without a subtitle, a title's descenders aren't clipped, the header's keyboard
- * focus ring is drawn inside it (none after a mouse click), the subtitles of removable and
- * unremovable cards end on one line, and a drag handle shows its tooltip under the pointer.
+ * focus ring is drawn inside it (none after a mouse click), and inside the panel once the keyboard
+ * removed its last card, the subtitles of removable and unremovable cards end on one line, and a drag
+ * handle shows its tooltip under the pointer.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf, pointTo } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	focusRingOf,
+	openDocsPage,
+	styleOf,
+	pointTo
+} from '../../../test/browser.js';
 
 /** The headers of the panel under `scope`. */
 function headersOf(scope: Locator): Locator {
@@ -75,6 +83,19 @@ test('the keyboard focus ring is inside the header, and a click draws none', asy
 	await expect(next).toBeFocused();
 	expect(await styleOf(next, 'box-shadow')).toContain('0px 0px 0px 2px inset');
 	expect(await styleOf(next, 'outline-style')).toBe('none');
+});
+
+test('a panel emptied from the keyboard draws the focus ring', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=inspector-panel]').last();
+	for (const title of ['Third Person Character Controller', 'Audio Source', 'Box Collider']) {
+		await panel.getByRole('button', { name: `Remove ${title}` }).press('Enter');
+		await expect(panel.getByRole('button', { name: title })).toHaveCount(0);
+	}
+	await expect(panel).toBeFocused();
+	expect(await focusRingOf(panel)).toBe('row');
+	// A ring inside the box needs one: a header's height.
+	expect((await boxOf(panel)).height).toBe(28);
 });
 
 test('the subtitles of removable and unremovable cards end on one line', async ({ page }) => {
