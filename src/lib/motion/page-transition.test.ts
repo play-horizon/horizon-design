@@ -19,6 +19,20 @@ function fakeViewTransitions() {
 	return { start, finish: () => finish() };
 }
 
+/** A stand-in for a transition whose animation the browser skips: `ready` rejects. */
+function skippedViewTransition() {
+	const start = vi.fn((update: () => void | Promise<void>) => {
+		const updateCallbackDone = Promise.resolve().then(update);
+		return {
+			updateCallbackDone,
+			finished: updateCallbackDone,
+			ready: Promise.reject(new DOMException('Transition was skipped', 'AbortError')),
+			skipTransition: () => {}
+		};
+	});
+	Object.defineProperty(document, 'startViewTransition', { value: start, configurable: true });
+}
+
 afterEach(() => {
 	Reflect.deleteProperty(document, 'startViewTransition');
 });
@@ -64,6 +78,14 @@ describe('slidePage', () => {
 		expect(document.documentElement.dataset.slide).toBeUndefined();
 	});
 
+	// Vitest fails a run that leaves a rejection unhandled.
+	it('applies the change of a skipped slide, with nothing left unhandled', async () => {
+		skippedViewTransition();
+		const update = vi.fn();
+		await slidePage('forward', update);
+		expect(update).toHaveBeenCalledOnce();
+	});
+
 	it('skips the transition when the system asks for reduced motion', async () => {
 		const fake = fakeViewTransitions();
 		setMedia('(prefers-reduced-motion: reduce)', true);
@@ -86,6 +108,15 @@ describe('crossfadePage', () => {
 		expect(document.documentElement.dataset.crossfade).toBe('');
 		second.finish();
 		await two;
+		expect(document.documentElement.dataset.crossfade).toBeUndefined();
+	});
+
+	// Vitest fails a run that leaves a rejection unhandled.
+	it('applies the change of a skipped crossfade, with nothing left unhandled', async () => {
+		skippedViewTransition();
+		const update = vi.fn();
+		await crossfadePage(update);
+		expect(update).toHaveBeenCalledOnce();
 		expect(document.documentElement.dataset.crossfade).toBeUndefined();
 	});
 

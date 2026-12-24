@@ -6,7 +6,7 @@
  * control ring; a switch alone under the touch density (on itself) has 48 px buttons, each a
  * target of its own, with the ring around the button; and the track is as wide
  * and as high as its buttons in a flex row, a flex column or a grid that would stretch it, unless its
- * classes say otherwise.
+ * classes say otherwise. A crossfade interrupted by another leaves no error.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -126,4 +126,22 @@ test('the track is as wide and as high as its buttons, whatever stretches it', a
 		expect(await boxOf(natural), layout).toMatchObject({ width: 80, height: 30 });
 	}
 	expect((await boxOf(stretched)).width).toBe(320);
+});
+
+test('a crossfade interrupted by another leaves no error', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(`${error.name}: ${error.message}`));
+	await openDocsPage(page, 'theme-switch');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	// Pressed together, two switches start their crossfades together: the second interrupts the
+	// first.
+	await cardTitled(page, 'Sizes').evaluate((card) => {
+		const [first, second] = card.querySelectorAll('[data-slot=theme-switch]');
+		first.querySelector<HTMLElement>('[aria-label=System]')?.click();
+		second.querySelector<HTMLElement>('[aria-label=Light]')?.click();
+	});
+	const root = page.locator('html');
+	await expect(root).toHaveAttribute('data-theme', 'light');
+	await expect(root).not.toHaveAttribute('data-crossfade');
+	expect(errors).toEqual([]);
 });

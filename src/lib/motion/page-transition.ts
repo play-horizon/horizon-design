@@ -26,6 +26,18 @@ function canTransition(): boolean {
 }
 
 /**
+ * Starts a transition into the state `update` produces. The browser skips its animation when the
+ * page is hidden or another transition starts, and `ready` rejects then; `update` still runs, so
+ * there is nothing to report. When `update` itself fails, `updateCallbackDone` and `finished`
+ * carry the error.
+ */
+function startTransition(update: () => void | Promise<void>): ViewTransition {
+	const transition = document.startViewTransition(update);
+	transition.ready.catch(() => {});
+	return transition;
+}
+
+/**
  * Crossfades the whole page into the state `update` produces (synchronously). Other CSS
  * transitions are frozen meanwhile (`data-crossfade` on `<html>`), so the crossfade is the only
  * motion. Resolves when the crossfade has finished.
@@ -37,7 +49,7 @@ export async function crossfadePage(update: () => void): Promise<void> {
 	}
 	const root = document.documentElement;
 	root.dataset.crossfade = '';
-	const transition = document.startViewTransition(update);
+	const transition = startTransition(update);
 	activeCrossfade = transition;
 	try {
 		await transition.finished;
@@ -79,7 +91,7 @@ export async function slidePage(
 	}
 	const root = document.documentElement;
 	root.dataset.slide = direction;
-	const transition = document.startViewTransition(update);
+	const transition = startTransition(update);
 	activeSlide = transition;
 	const clear = () => {
 		// A newer slide may have started meanwhile: leave its direction in place.
