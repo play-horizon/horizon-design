@@ -3,8 +3,8 @@
  * ellipsis and never push the remove button and the handle out of the row, every header is 28 px
  * high with or without a subtitle, a title's descenders aren't clipped, the header's keyboard
  * focus ring is drawn inside it (none after a mouse click), and inside the panel once the keyboard
- * removed its last card, the subtitles of removable and unremovable cards end on one line, and a drag
- * handle shows its tooltip under the pointer.
+ * removed its last card, the subtitles of removable and unremovable cards end on one line, a remove
+ * button is 24 px, and a drag handle shows its tooltip under the pointer.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -111,6 +111,19 @@ test('the subtitles of removable and unremovable cards end on one line', async (
 	}
 	expect(ends[1]).toBe(ends[0]);
 	expect(ends[2]).toBe(ends[0]);
+});
+
+test('a remove button is a 24 px square, its place too', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
+	for (const part of [
+		panel.getByRole('button', { name: /^Remove / }).first(),
+		panel.locator('[data-slot=inspector-panel-remove-placeholder]').first()
+	]) {
+		const box = await boxOf(part);
+		expect(box.width).toBe(24);
+		expect(box.height).toBe(24);
+	}
 });
 
 test('a drag handle shows its tooltip under the pointer', async ({ page }) => {

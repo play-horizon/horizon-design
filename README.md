@@ -833,6 +833,8 @@ This version changes what an app may see in the [editor kit](#editor):
 - **The tooltip of a `PropertyGrid` label shows beside it**; it was drawn above the window, out of
   view. That of a label cut short starts with the whole label.
 - **A read-only `Vector3Input` shows its values as text with no boxes**, as `Editable` does.
+- **The remove buttons of `InspectorPanel` are 24 px squares**, from 22, the smallest target WCAG 2.2
+  asks for; its rows keep their 28 px.
 
 And in the other components:
 

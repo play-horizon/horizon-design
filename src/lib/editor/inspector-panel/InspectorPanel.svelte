@@ -317,6 +317,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 					<IconButton
 						label={removeLabel(card)}
 						size="xs"
+						class="size-6 touch:size-control-xs"
 						side="left"
 						onclick={() => void removeCard(card, i)}
 					>
@@ -325,7 +326,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 				{:else if onRemove}
 					<!-- The remove button's place, kept so the subtitles line up across the cards. -->
 					<span
-						class="size-control-xs shrink-0"
+						class="size-6 shrink-0 touch:size-control-xs"
 						aria-hidden="true"
 						data-slot="inspector-panel-remove-placeholder"
 					></span>
