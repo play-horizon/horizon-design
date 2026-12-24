@@ -9,6 +9,8 @@ and while the field holds the keyboard's focus; an element's row ends with its r
 grid's `rowEnd` marks come last on the first row, and can outline the whole group.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { on } from 'svelte/events';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import MingcuteCodeLine from '~icons/mingcute/code-line';
@@ -53,6 +55,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 	const id = $props.id();
 	const labelId = `${id}-label`;
 	const descriptionId = `${id}-description`;
+	let group = $state<HTMLElement>();
 
 	const mixed = $derived(grid.isMixed(path));
 	/** An optional that isn't the app's: a checkbox sets or empties it. */
@@ -79,6 +82,30 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 		const items = Array.isArray(value) ? value : [];
 		elementKeys.insert(items.length, items.length);
 		grid.change(path, [...items, element]);
+	}
+
+	/**
+	 * Removes the element at `index`, whose remove button has the focus, then gives the focus to the
+	 * remove button of the element that takes its place, of the last one after the end, or to the add
+	 * button when none is left: it would go with the button.
+	 */
+	async function removeElement(index: number) {
+		const items = Array.isArray(value) ? value : [];
+		elementKeys.remove(index, items.length);
+		grid.change(
+			path,
+			items.filter((_, other) => other !== index)
+		);
+		await tick();
+		const removeButtons = group?.querySelectorAll<HTMLElement>(
+			':scope > [data-slot=property-row] > [data-slot=property-line] [data-slot=property-remove]'
+		);
+		const next = removeButtons?.length
+			? removeButtons[Math.min(index, removeButtons.length - 1)]
+			: group?.querySelector<HTMLElement>(
+					':scope > [data-slot=property-line] [data-slot=property-add]'
+				);
+		next?.focus();
 	}
 
 	const children = $derived.by((): Child[] => {
@@ -111,16 +138,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 					path: [...path, index],
 					value: item,
 					label: elementLabel,
-					element: {
-						list: label,
-						remove: () => {
-							elementKeys.remove(index, items.length);
-							grid.change(
-								path,
-								items.filter((_, other) => other !== index)
-							);
-						}
-					}
+					element: { list: label, remove: () => removeElement(index) }
 				};
 			});
 		}
@@ -168,20 +186,19 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 				keyboardOpen = false;
 			}
 		};
-		const listeners = [
-			['pointerdown', press],
-			['pointerup', release],
-			['pointercancel', release],
-			['pointerleave', release],
-			['focusin', focusIn],
-			['focusout', focusOut]
-		] as const;
-		for (const [type, listener] of listeners)
-			line.addEventListener(type, listener as EventListener);
+		// Svelte's `on`, not `addEventListener`: the browser sends `focusout` from the middle of
+		// Svelte's update when that update removes the focused row, where a plain listener can't set
+		// state.
+		const stopListening = [
+			on(line, 'pointerdown', press),
+			on(line, 'pointerup', release),
+			on(line, 'pointercancel', release),
+			on(line, 'pointerleave', release),
+			on(line, 'focusin', focusIn),
+			on(line, 'focusout', focusOut)
+		];
 		return () => {
-			for (const [type, listener] of listeners) {
-				line.removeEventListener(type, listener as EventListener);
-			}
+			for (const stop of stopListening) stop();
 		};
 	}
 
@@ -201,6 +218,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 {/snippet}
 
 <div
+	bind:this={group}
 	role="group"
 	aria-labelledby={labelId}
 	aria-describedby={element ? undefined : descriptionId}
@@ -274,6 +292,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 					size="xs"
 					side="left"
 					class="touch:size-touch-target"
+					data-slot="property-add"
 					onclick={() => addElement(listElement.value)}
 				>
 					<MingcuteAddLine aria-hidden="true" />
@@ -285,6 +304,7 @@ grid's `rowEnd` marks come last on the first row, and can outline the whole grou
 					size="xs"
 					side="left"
 					class="touch:size-touch-target"
+					data-slot="property-remove"
 					onclick={element.remove}
 				>
 					<MingcuteCloseLine aria-hidden="true" />

@@ -115,7 +115,7 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 {:else if type.kind === 'string' || type.kind === 'label'}
 	<Input
 		size="sm"
-		value={typeof value === 'string' ? value : ''}
+		value={mixed || typeof value !== 'string' ? '' : value}
 		aria-label={label}
 		placeholder={mixed ? grid.labels.mixed : undefined}
 		disabled={grid.disabled}
@@ -145,6 +145,7 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 	/>
 {:else if type.kind === 'color'}
 	<ColorPicker
+		size="sm"
 		value={toPickerColor(value as RgbaColor)}
 		labels={grid.labels.color}
 		opacity={type.opacity}
