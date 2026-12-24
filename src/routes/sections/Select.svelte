@@ -1,8 +1,8 @@
 <!--
 @component
-Docs: Select. A playground over every prop (the label, the placeholder, the size, several choices
-and Ark's states and behaviour), then every size, a placeholder, a chosen value, several values, a
-disabled option, the disabled, read-only and invalid states, long text (a placeholder and options
+Docs: Select. A playground over every prop (the label, the description, the placeholder,
+the size, several choices and Ark's states and behaviour), then every size, a placeholder, a chosen
+value, several values, a disabled option, the disabled, read-only and invalid states, long text (a placeholder and options
 too long for the field), and people and a badge at the end of an option.
 -->
 <script lang="ts">
@@ -48,6 +48,7 @@ too long for the field), and people and a badge at the end of an option.
 		description="Horror is a disabled option."
 		controls={{
 			label: text('Genre'),
+			description: text('Players find the game under it.'),
 			placeholder: text('Choose a genre…'),
 			size: choice(sizes, 'md'),
 			multiple: boolean(),
@@ -68,6 +69,7 @@ too long for the field), and people and a badge at the end of an option.
 					items={genres}
 					bind:value={chosen}
 					label={values.label}
+					description={values.description}
 					placeholder={values.placeholder}
 					size={values.size}
 					multiple={values.multiple}

@@ -3,10 +3,11 @@
 A select field with a dropdown list of options (Ark Select), the field drawn as every field of the
 kit (`fieldVariants`) at its `size`; `value` binds the chosen values (without it, Ark's
 `defaultValue` sets the first ones) and `placeholder` shows while none is chosen. `label`,
-required, names the field; `hideLabel` keeps it for assistive technology only. Ark's `invalid`
-turns the field's border danger. In the list, the chosen options are tinted primary beside their
-check, and the highlighted option (under the pointer or the keyboard) takes the hover fill, with the
-kit's focus ring inside it while the keyboard moves it.
+required, names the field; `hideLabel` keeps it for assistive technology only; `description` is a
+help text under the field, which describes it. Ark's `invalid` turns the field's border danger. In
+the list, the chosen options are tinted primary beside their check, and the highlighted option (under
+the pointer or the keyboard) takes the hover fill, with the kit's focus ring inside it while the
+keyboard moves it.
 A value or placeholder too long for the field is cut short with an ellipsis, without widening
 what holds the field; the list is at most 28rem wide (long options wrap), and scrolls when it is
 taller than the room the viewport leaves; it zooms in from the field. `itemEnd` draws something
@@ -27,6 +28,7 @@ with the keyboard, with one.
 	import { cn } from '#lib/utils.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
+	import { useDescribedBy } from '../field/described-by.js';
 	import { fieldVariants } from '../input/field-variants.js';
 	import type { FieldSize } from '../input/sizes.js';
 	import SelectOption from './SelectOption.svelte';
@@ -38,6 +40,7 @@ with the keyboard, with one.
 		items = [],
 		label,
 		hideLabel = false,
+		description,
 		placeholder = '',
 		triggerClass = '',
 		contentClass = '',
@@ -58,6 +61,8 @@ with the keyboard, with one.
 		label: string;
 		/** Keeps `label` for assistive technology only, without showing it. */
 		hideLabel?: boolean;
+		/** A help text under the field, which describes it to assistive technology. */
+		description?: string;
 		/** The text shown while nothing is selected. */
 		placeholder?: string;
 		/** Classes added to the field's button. */
@@ -91,6 +96,8 @@ with the keyboard, with one.
 	} = $props();
 
 	const componentId = $props.id();
+	const descriptionId = `${componentId}-description`;
+	const describedBy = useDescribedBy(() => (description ? descriptionId : undefined));
 	const collection = $derived(createListCollection({ items }));
 
 	const focusReturn = new QuietFocusReturn();
@@ -127,6 +134,7 @@ with the keyboard, with one.
 				size,
 				className: ['justify-between data-placeholder-shown:text-muted', triggerClass]
 			})}
+			aria-describedby={describedBy()}
 			data-slot="select-trigger"
 		>
 			<Select.ValueText {placeholder} class="min-w-0 truncate" />
@@ -135,6 +143,11 @@ with the keyboard, with one.
 			</Select.Indicator>
 		</Select.Trigger>
 	</Select.Control>
+	{#if description}
+		<p id={descriptionId} class="text-xs text-muted" data-slot="select-description">
+			{description}
+		</p>
+	{/if}
 	<Portal>
 		<Select.Positioner>
 			<Select.Content

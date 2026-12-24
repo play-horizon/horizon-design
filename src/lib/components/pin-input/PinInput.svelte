@@ -11,11 +11,11 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import {
 		PinInput,
-		useFieldContext,
 		type PinInputRootProps,
 		type PinInputValueChangeDetails
 	} from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
+	import { useDescribedBy } from '../field/described-by.js';
 	import { fieldVariants } from '../input/field-variants.js';
 	import { handFocusToMachine } from '../input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../input/typed-before-hydration.js';
@@ -68,11 +68,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	} = $props();
 
 	const id = $props.id();
-	// The hint describes the fields, after the texts of the `Field` around them, if any.
-	const field = useFieldContext();
-	const describedBy = $derived(
-		[field?.()?.ariaDescribedby, children && `${id}-hint`].filter(Boolean).join(' ') || undefined
-	);
+	const describedBy = useDescribedBy(() => (children ? `${id}-hint` : undefined));
 
 	const sanitizePasted = $derived(
 		(rest.sanitizeValue as PinInputRootProps['sanitizeValue']) ??
@@ -158,7 +154,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 	{/if}
 	<PinInput.Control
 		class="flex items-center gap-2"
-		aria-describedby={describedBy}
+		aria-describedby={describedBy()}
 		onpastecapture={preparePaste}
 	>
 		{#each indexes as index (index)}

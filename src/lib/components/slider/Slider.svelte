@@ -3,8 +3,8 @@
 A slider to pick a value, or a range with one thumb per value (Ark Slider). `value` binds the
 values; without it, Ark's `defaultValue` sets the first ones, and their count sets the thumbs'.
 `label`, required, names the thumbs, and shows above the track unless `hideLabel` keeps it for
-assistive technology only. Ark's
-`orientation="vertical"` stands it up, 160 px tall or the height of the root's classes;
+assistive technology only; `description` is a help text under the track, which describes the
+thumbs. Ark's `orientation="vertical"` stands it up, 160 px tall or the height of the root's classes;
 `disabled` dims it and `readOnly` keeps its values. A long label wraps, the values staying on one
 line beside it. The thumbs show a grab cursor and a soft ring under the pointer, and the control
 focus ring (`focusRing.control`) on keyboard focus; a click on the label moves the focus to the
@@ -15,11 +15,13 @@ first thumb without it.
 	import { Slider, type SliderValueChangeDetails } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { useDescribedBy } from '../field/described-by.js';
 
 	let {
 		class: className = '',
 		label,
 		hideLabel = false,
+		description,
 		showValue = false,
 		children,
 		value = $bindable(),
@@ -32,6 +34,8 @@ first thumb without it.
 		label: string;
 		/** Keeps `label` for assistive technology only, without showing it. */
 		hideLabel?: boolean;
+		/** A help text under the track, which describes each thumb to assistive technology. */
+		description?: string;
 		/** Shows the values beside the label. */
 		showValue?: boolean;
 		/** Content between the label and the track. */
@@ -43,6 +47,10 @@ first thumb without it.
 		/** Other props of Ark's `Slider.Root`. */
 		[key: string]: unknown;
 	} = $props();
+
+	const id = $props.id();
+	const descriptionId = `${id}-description`;
+	const describedBy = useDescribedBy(() => (description ? descriptionId : undefined));
 
 	/**
 	 * A click on the label focuses the first thumb, as Ark does after it, but without the focus
@@ -109,6 +117,7 @@ first thumb without it.
 				{#each api().value.map((_, index) => index) as index (index)}
 					<Slider.Thumb
 						{index}
+						aria-describedby={describedBy()}
 						class={cn(
 							'block size-4 cursor-grab rounded-full border border-primary bg-paper shadow-sm transition-shadow hover:ring-4 hover:ring-primary/15 active:cursor-grabbing data-disabled:pointer-events-none data-readonly:cursor-default',
 							focusRing.control
@@ -120,4 +129,9 @@ first thumb without it.
 			{/snippet}
 		</Slider.Context>
 	</Slider.Control>
+	{#if description}
+		<p id={descriptionId} class="text-xs text-muted" data-slot="slider-description">
+			{description}
+		</p>
+	{/if}
 </Slider.Root>

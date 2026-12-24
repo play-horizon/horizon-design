@@ -29,6 +29,10 @@ async function reserveEdges(page: Page, bottomInset = '30vh'): Promise<void> {
 
 /** Pins `trigger` in the bottom right corner, just inside the reserved edges. */
 async function pinInCorner(trigger: Locator): Promise<void> {
+	// The playground's controls, beside its preview, may lie in that corner, over it.
+	await trigger.page().addStyleTag({
+		content: '[aria-label="Playground controls"] { visibility: hidden; }'
+	});
 	await trigger.evaluate((element: HTMLElement) =>
 		Object.assign(element.style, {
 			position: 'fixed',

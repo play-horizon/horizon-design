@@ -2,7 +2,8 @@
  * Browser tests of `Switch`, on its docs page: at every size the thumb sits the same distance
  * from the track's edges on, off, top and bottom, and an icon on it is centred; an invalid
  * switch's track edge is danger (and its checked track); a label that wraps keeps its line
- * height, with the track centred on its first line, in the regular weight; under the pointer, a
+ * height, with the track centred on its first line, in the regular weight, and a
+ * description sits under it; under the pointer, a
  * 2 px rim in the stronger border colour rings the track; a switch alone under the touch density
  * (on itself) is a 48 px target, its track and its focus ring unchanged.
  * @module
@@ -104,6 +105,23 @@ test('the label is in the regular weight of an option', async ({ page }) => {
 	await openDocsPage(page, 'switch');
 	const label = cardTitled(page, 'Default').locator('[data-part=label]').first();
 	expect(await styleOf(label, 'font-weight')).toBe('400');
+});
+
+test('a description sits under the label, on its left edge', async ({ page }) => {
+	await openDocsPage(page, 'switch');
+	const example = cardTitled(page, 'Described').locator('[data-slot=switch]');
+	const label = await boxOf(example.locator('[data-part=label]'));
+	const description = await boxOf(example.locator('[data-slot=switch-description]'));
+	const track = await boxOf(example.locator('[data-part=control]'));
+	expect(description.x).toBe(label.x);
+	// `gap-0.5`: 2 px under the label.
+	expect(description.y).toBeCloseTo(label.y + label.height + 2, 1);
+	// The track stays on the label's first line.
+	expect(track.y + track.height / 2).toBeCloseTo(label.y + label.height / 2, 0);
+	await expect(example.getByRole('switch')).toHaveAccessibleName('Show my online status');
+	await expect(example.getByRole('switch')).toHaveAccessibleDescription(
+		'Only the players you follow, and who follow you, see it.'
+	);
 });
 
 test('a switch alone under the touch density is a 48 px target, its track and ring unchanged', async ({
