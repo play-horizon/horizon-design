@@ -3,7 +3,7 @@
 Docs: ColorPicker. A playground over every prop (the formats written under the controls, each with
 its copy button, the preset swatches, or none), and every variant side by side: all formats with
 presets, hex and RGBA only, two presets, no formats and no presets, no opacity, and a disabled
-picker.
+picker; then every size.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -61,6 +61,7 @@ picker.
 			formats: choice(['hex, rgba, hsla', 'hex, rgba', 'all four', 'none']),
 			presets: number(8, { min: 0, max: 10 }),
 			opacity: boolean(true),
+			size: choice(['sm', 'md', 'lg'], 'md'),
 			disabled: boolean(),
 			readOnly: boolean()
 		}}
@@ -69,6 +70,7 @@ picker.
 			<div class="grid w-60 gap-2">
 				<ColorPicker
 					label={values.label}
+					size={values.size}
 					{labels}
 					defaultValue={parseColor('#737efa')}
 					formats={formatSets[values.formats]}
@@ -117,6 +119,19 @@ picker.
 				opacity={false}
 			/>
 			<ColorPicker label="Disabled" {labels} defaultValue={parseColor('#8b5cf6')} disabled />
+		</div>
+	</Card>
+	<Card title="Sizes">
+		<div class="grid items-end gap-6 sm:grid-cols-3">
+			{#each ['sm', 'md', 'lg'] as const as size (size)}
+				<ColorPicker
+					label={size}
+					{size}
+					{labels}
+					defaultValue={parseColor('#22c55e')}
+					formats={[]}
+				/>
+			{/each}
 		</div>
 	</Card>
 </div>

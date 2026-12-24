@@ -2,9 +2,9 @@
  * Browser tests of `ColorPicker`, on its docs page: the hue and alpha thumbs are centred on their
  * tracks, the presets are 24 px squares (eight of them as two) with the chosen one ringed, the
  * values and their copy buttons fit the popover, a disabled picker dims its label, its field and
- * its trigger by half, the hex field and the trigger are medium controls and the popover's fields
- * small ones, and the keyboard draws the field ring on the hex fields and the control ring on the
- * trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's. A
+ * its trigger by half, the hex field and the trigger are controls of the picker's size and the
+ * popover's fields small ones, and the keyboard draws the field ring on the hex fields and the
+ * control ring on the trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's. A
  * hex typed before the page hydrates is committed by hydration when the field was left, and kept as
  * typed while the field still has the focus. A drag in the area, a hex typed as the focus leaves and
  * a hex typed before the page hydrates each report their end.
@@ -107,6 +107,18 @@ test('the hex field and the trigger are 30 px high, the popover fields 26', asyn
 	expect((await boxOf(alpha)).height).toBe(26);
 	// The field recipe: a sunken box with a border and no shadow.
 	expect(await styleOf(alpha, 'box-shadow')).toBe('none');
+});
+
+test('the hex field and the trigger are as high as the size says', async ({ page }) => {
+	await openDocsPage(page, 'color-picker');
+	const pickers = cardTitled(page, 'Sizes').locator('[data-slot=color-picker]');
+	await expect(pickers).toHaveCount(3);
+	for (const [index, height] of [26, 30, 40].entries()) {
+		const picker = pickers.nth(index);
+		expect((await boxOf(picker.locator('[data-slot=color-picker-hex]'))).height).toBe(height);
+		const trigger = await boxOf(picker.locator('[data-part=trigger]'));
+		expect([trigger.width, trigger.height]).toEqual([height, height]);
+	}
 });
 
 test('the keyboard draws the field ring on the hex fields, the control ring elsewhere', async ({

@@ -1,8 +1,9 @@
 <!--
 @component
 Picks a colour: a hex field and a swatch trigger opening an area, hue and alpha sliders and fields
-(Ark ColorPicker). The hex field and the trigger are medium controls (30 px), the fields of the
-popover small ones (26 px), every field drawn by the field recipe (`fieldVariants`). The hex fields
+(Ark ColorPicker). The hex field and the trigger are controls of the picker's `size`, medium (30 px)
+by default, the fields of the popover small ones (26 px), every field drawn by the field recipe
+(`fieldVariants`). The hex fields
 show 8 digits, the alpha always written (`FF` when opaque), and take 3, 4, 6 or 8 digits (opaque
 without alpha digits). With `opacity={false}`, the picker is for a colour whose opacity means
 nothing: it has no alpha slider or field, writes every colour it shows without its alpha (6 hex
@@ -44,9 +45,20 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	import Clipboard from '../clipboard/Clipboard.svelte';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 
+	/**
+	 * Each size's gap between the hex field and the trigger, the trigger's box, with the field's
+	 * radius, and the radius of what it frames.
+	 */
+	const sizes: Record<FieldSize, { gap: string; trigger: string; swatch: string }> = {
+		sm: { gap: 'gap-1.5', trigger: 'size-control-sm rounded-md', swatch: 'rounded-sm' },
+		md: { gap: 'gap-2', trigger: 'size-control-md rounded-lg', swatch: 'rounded-md' },
+		lg: { gap: 'gap-2.5', trigger: 'size-control-lg rounded-lg', swatch: 'rounded-md' }
+	};
+
 	let {
 		class: className = '',
 		label = '',
+		size = 'md',
 		labels,
 		value = $bindable(),
 		defaultValue,
@@ -66,6 +78,8 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		class?: string;
 		/** The visible label above the field, such as "Material colour"; it names the hex field. */
 		label?: string;
+		/** The height of the hex field and of the swatch button. */
+		size?: FieldSize;
 		/** The accessible names of the controls. */
 		labels: {
 			/** The swatch button that opens the picker, such as "Choose a colour". */
@@ -342,8 +356,8 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 			{label}
 		</ColorPicker.Label>
 	{/if}
-	<ColorPicker.Control class="flex items-center gap-2">
-		{@render hexField('md', hexId)}
+	<ColorPicker.Control class={cn('flex items-center', sizes[size].gap)}>
+		{@render hexField(size, hexId)}
 		<Tooltip content={labels.trigger} {triggerId}>
 			{#snippet trigger(props)}
 				<!-- Ark names the trigger by the label; pointing its labelledby at itself names it by
@@ -354,14 +368,15 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 					aria-label={labels.trigger}
 					aria-labelledby={triggerId}
 					class={cn(
-						'hit-area inline-flex size-control-md shrink-0 items-center justify-center rounded-lg border border-border transition-opacity not-aria-disabled:hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+						'hit-area inline-flex shrink-0 items-center justify-center border border-border transition-opacity not-aria-disabled:hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+						sizes[size].trigger,
 						focusRing.control
 					)}
 				>
-					<ColorPicker.TransparencyGrid class="rounded-md" />
+					<ColorPicker.TransparencyGrid class={sizes[size].swatch} />
 					<ColorPicker.Context>
 						{#snippet render(api)}
-							<ColorPicker.Swatch value={api().value} class="size-full rounded-md" />
+							<ColorPicker.Swatch value={api().value} class={cn('size-full', sizes[size].swatch)} />
 						{/snippet}
 					</ColorPicker.Context>
 				</ColorPicker.Trigger>
