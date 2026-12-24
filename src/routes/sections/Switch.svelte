@@ -2,7 +2,7 @@
 @component
 Docs: Switch. A playground over every prop, then every size in both variants, with and without
 thumb icons (sized and centred by the switch), and the disabled states, then the invalid state and
-labels long enough to wrap, the track on their first line, a switch shown alone, named by its
+labels long enough to wrap, the track on their first line, one with a description, a switch shown alone, named by its
 `aria-label`, and one alone under the touch density, a 48 px target.
 -->
 <script lang="ts">
@@ -24,6 +24,7 @@ labels long enough to wrap, the track on their first line, a switch shown alone,
 	<Playground
 		controls={{
 			label: text('Sound'),
+			description: text(''),
 			size: choice(sizes, 'md'),
 			variant: choice(variants),
 			icons: boolean(true),
@@ -36,6 +37,7 @@ labels long enough to wrap, the track on their first line, a switch shown alone,
 		{#snippet example(values)}
 			<Switch
 				label={values.label}
+				description={values.description}
 				size={values.size}
 				variant={values.variant}
 				checked={values.checked}
@@ -80,6 +82,14 @@ labels long enough to wrap, the track on their first line, a switch shown alone,
 					<Switch {size} label="Show my online status to the players I follow" />
 				</div>
 			{/each}
+		</div>
+	</Card>
+	<Card title="Described" description="A description under the label says what the switch does.">
+		<div class="max-w-64">
+			<Switch
+				label="Show my online status"
+				description="Only the players you follow, and who follow you, see it."
+			/>
 		</div>
 	</Card>
 	<Card title="Alone" description="Without a label, an aria-label names the switch.">

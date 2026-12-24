@@ -2,7 +2,8 @@
 @component
 An on/off switch with its label (Ark Switch); `checked` binds its state. Its name is required: the
 `label` text or `children`, in the regular weight of an option, or an `aria-label` for a switch
-shown alone. Under the pointer, a 2 px rim in the stronger border colour (`border-strong`) rings
+shown alone. `description` is a help text under the label, which describes the switch and isn't part
+of its name. Under the pointer, a 2 px rim in the stronger border colour (`border-strong`) rings
 the track.
 Ark's `invalid` turns the track's edge danger (and the checked track). The track is centred on the
 label's first line, so a label that wraps keeps it at its top.
@@ -11,6 +12,7 @@ label's first line, so a label that wraps keeps it at its top.
 	import type { Snippet } from 'svelte';
 	import { Switch } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
+	import { useDescribedBy } from '../field/described-by.js';
 
 	/** A size's track, in pixels, and its label's text size. */
 	type SizeConfig = { width: number; height: number; label: string };
@@ -47,6 +49,8 @@ label's first line, so a label that wraps keeps it at its top.
 		  };
 
 	type Props = Name & {
+		/** A help text under the label, which describes the switch to assistive technology. */
+		description?: string;
 		/** Classes merged onto Ark's `Switch.Root`. */
 		class?: string;
 		/** The control's size. */
@@ -69,12 +73,17 @@ label's first line, so a label that wraps keeps it at its top.
 		variant = 'default',
 		label,
 		'aria-label': ariaLabel,
+		description,
 		checked = $bindable(undefined),
 		checkedContent,
 		uncheckedContent,
 		children,
 		...rest
 	}: Props = $props();
+
+	const id = $props.id();
+	const descriptionId = `${id}-description`;
+	const describedBy = useDescribedBy(() => (description ? descriptionId : undefined));
 
 	// The label's text size is set on the root, so the track's `1lh` is the label's line height: its
 	// top margin centres it on the label's first line.
@@ -145,6 +154,21 @@ label's first line, so a label that wraps keeps it at its top.
 			{/if}
 		</Switch.Thumb>
 	</Switch.Control>
+	{#if description}
+		<!-- Beside the label's element, not in it: what the label holds is the switch's name. -->
+		<span class="grid min-w-0 gap-0.5">
+			{@render name()}
+			<span id={descriptionId} class="text-xs text-muted" data-slot="switch-description">
+				{description}
+			</span>
+		</span>
+	{:else}
+		{@render name()}
+	{/if}
+	<Switch.HiddenInput role="switch" aria-label={ariaLabel} aria-describedby={describedBy()} />
+</Switch.Root>
+
+{#snippet name()}
 	{#if label || children}
 		<Switch.Label>
 			{#if children}
@@ -154,5 +178,4 @@ label's first line, so a label that wraps keeps it at its top.
 			{/if}
 		</Switch.Label>
 	{/if}
-	<Switch.HiddenInput role="switch" aria-label={ariaLabel} />
-</Switch.Root>
+{/snippet}

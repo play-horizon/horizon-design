@@ -3,7 +3,7 @@
 Docs: Sheet. A playground over every prop (the side, the title or the label that names it without
 one, description and footer, the close button and its tooltip, an icon trigger with its required
 label, the surface and Ark's dismissal options), then a sheet from each side, a frosted one, one
-opened by an icon, and one that focuses its first field.
+opened by an icon, one that focuses its first field, and one whose long content scrolls.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
@@ -11,6 +11,7 @@ opened by an icon, and one that focuses its first field.
 	import { Field } from '#lib/components/field/index.js';
 	import { Input } from '#lib/components/input/index.js';
 	import { Sheet } from '#lib/components/sheet/index.js';
+	import { Switch } from '#lib/components/switch/index.js';
 	import MingcuteMenuLine from '~icons/mingcute/menu-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
@@ -18,6 +19,9 @@ opened by an icon, and one that focuses its first field.
 	const sides = ['top', 'right', 'bottom', 'left'] as const;
 
 	let open = $state(false);
+
+	// Enough of them to scroll in any window.
+	const notifications = Array.from({ length: 40 }, (_, index) => `Notify me of event ${index + 1}`);
 </script>
 
 {#snippet closeFooter()}
@@ -120,5 +124,19 @@ opened by an icon, and one that focuses its first field.
 				{/snippet}
 			</Sheet>
 		</div>
+	</Card>
+	<Card title="Long content" description="The body scrolls, under the title.">
+		<Sheet
+			closeLabel="Close"
+			title="Notifications"
+			triggerClass={buttonVariants({ variant: 'default' })}
+		>
+			{#snippet trigger()}Choose the notifications{/snippet}
+			<div class="grid gap-3">
+				{#each notifications as notification (notification)}
+					<Switch label={notification} />
+				{/each}
+			</div>
+		</Sheet>
 	</Card>
 </div>

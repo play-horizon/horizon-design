@@ -1,7 +1,7 @@
 /**
  * Tests of `GameCard`: the card's link or button carries the game's name, its controls stay
- * outside the link, with neither `href` nor `onclick` it is a plain display, and without a
- * thumbnail its art is the sunken fill.
+ * outside the link, its images load lazily, with neither `href` nor `onclick` it is a plain display, and without a
+ * thumbnail its art is a game icon on the sunken fill.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -38,11 +38,31 @@ describe('GameCard', () => {
 		expect(onclick).toHaveBeenCalledOnce();
 	});
 
-	it('draws a card without a thumbnail on the sunken fill, which stands apart from the page in both themes', () => {
+	it('loads its images as they come near the view', () => {
+		for (const variant of ['default', 'feature'] as const) {
+			const { container, unmount } = render(GameCard, {
+				name: 'Neon Drift',
+				variant,
+				thumbnail: '/neon.webp',
+				icon: '/neon-icon.webp'
+			});
+			const images = [...container.querySelectorAll('img')];
+			expect(images).toHaveLength(variant === 'feature' ? 2 : 1);
+			for (const image of images) expect(image.getAttribute('loading')).toBe('lazy');
+			unmount();
+		}
+	});
+
+	it('draws a game icon on the sunken fill in place of a missing thumbnail', () => {
 		for (const variant of ['default', 'feature'] as const) {
 			const { container, unmount } = render(GameCard, { name: 'Rooftop trials', variant });
-			expect(container.querySelector('.aspect-video')?.classList.contains('bg-sunken')).toBe(true);
+			const art = container.querySelector('[data-slot=game-card-art]');
+			expect(art?.classList.contains('bg-sunken')).toBe(true);
+			expect(art?.querySelectorAll('svg[aria-hidden=true]')).toHaveLength(1);
 			unmount();
+			const drawn = render(GameCard, { name: 'Neon Drift', variant, thumbnail: '/neon.webp' });
+			expect(drawn.container.querySelector('svg')).toBeNull();
+			drawn.unmount();
 		}
 	});
 

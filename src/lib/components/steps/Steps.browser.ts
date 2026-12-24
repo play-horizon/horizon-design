@@ -2,11 +2,12 @@
  * Browser tests of `Steps`, on its docs page: completed and current steps take the primary colour,
  * a phone still shows the current step's title and the others' as tooltips, with the keyboard
  * focus ring 2 px outside the trigger, a disabled trigger of a linear flow doesn't light up on
- * hover, and back and next have Button's medium height and disabled opacity.
+ * hover, back and next have Button's medium height and disabled opacity, and next keeps the focus
+ * when it is pressed again once the flow is done.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, cardTitled, openDocsPage, pointTo, styleOf } from '../../../test/browser.js';
 
 test('completed and current steps take the primary colour', async ({ page }) => {
 	await openDocsPage(page, 'steps');
@@ -63,6 +64,24 @@ test('back and next are 30 px high and half opaque when disabled', async ({ page
 	expect((await boxOf(next)).height).toBe(30);
 	expect(await styleOf(back, 'opacity')).toBe('0.5');
 	expect(await styleOf(next, 'opacity')).toBe('1');
+});
+
+test('next keeps the focus, pressed again once the flow is done', async ({ page }) => {
+	await openDocsPage(page, 'steps');
+	const next = cardTitled(page, 'Sign-up').locator('[data-slot=steps-next-trigger]');
+	const press = async () => {
+		await pointTo(next);
+		await page.mouse.down();
+		await page.mouse.up();
+	};
+	for (let step = 1; step <= 3; step++) {
+		await press();
+		await expect(page.getByText(`Current step: ${step}`)).toBeVisible();
+	}
+	await expect(next).toHaveAttribute('aria-disabled', 'true');
+	await press();
+	await expect(next).toBeFocused();
+	await expect(next).toHaveCSS('cursor', 'not-allowed');
 });
 
 test("a phone shows another step's title as its tooltip, the trigger ringed", async ({ page }) => {

@@ -74,7 +74,7 @@ describe('createMonacoTheme', () => {
 				'peekView.border': '#1e53de',
 				'peekViewTitle.background': '#ffffff',
 				'peekViewTitleLabel.foreground': '#0f172a',
-				'peekViewTitleDescription.foreground': '#55647a',
+				'peekViewTitleDescription.foreground': '#54637a',
 				'peekViewResult.background': '#ffffff',
 				'peekViewResult.fileForeground': '#0f172a',
 				'peekViewResult.lineForeground': '#2a354d',

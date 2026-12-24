@@ -1,6 +1,6 @@
 <!--
 @component
-Docs: NotificationCenter. A playground over every prop (its texts, "mark all as read", the
+Docs: NotificationCenter. A playground over every prop (its texts, its heading's level, "mark all as read", the
 notifications' actions and the empty state), then an invitation with Accept and Decline, a
 publish status with a link, a read notification, and the empty state.
 -->
@@ -13,7 +13,7 @@ publish status with a link, a read notification, and the empty state.
 	import { Card } from '#lib/components/card/index.js';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
-	import { boolean, text } from '../playground/controls';
+	import { boolean, choice, text } from '../playground/controls';
 
 	const sample: NotificationEntry[] = [
 		{
@@ -34,6 +34,8 @@ publish status with a link, a read notification, and the empty state.
 		{ id: 'role', title: 'You are now a playtester of Lab Rats', time: '3 days ago', unread: false }
 	];
 
+	const headingLevels = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 } as const;
+
 	let items = $state<NotificationEntry[]>(sample);
 	let playgroundItems = $state<NotificationEntry[]>(sample);
 
@@ -46,10 +48,10 @@ publish status with a link, a read notification, and the empty state.
 	}
 </script>
 
-{#snippet invitationButtons(item: NotificationEntry)}
+{#snippet invitationButtons(item: NotificationEntry, titleId: string)}
 	{#if item.id === 'invite'}
-		<Button size="xs" variant="primary">Accept</Button>
-		<Button size="xs">Decline</Button>
+		<Button size="xs" variant="primary" aria-describedby={titleId}>Accept</Button>
+		<Button size="xs" aria-describedby={titleId}>Decline</Button>
 	{/if}
 {/snippet}
 
@@ -57,6 +59,7 @@ publish status with a link, a read notification, and the empty state.
 	<Playground
 		controls={{
 			heading: text('Notifications'),
+			headingLevel: choice(['1', '2', '3', '4', '5', '6'] as const, '2'),
 			emptyText: text('No notifications.'),
 			markAllLabel: text('Mark all as read'),
 			unreadLabel: text('unread'),
@@ -70,6 +73,7 @@ publish status with a link, a read notification, and the empty state.
 				<NotificationCenter
 					items={values.empty ? [] : playgroundItems}
 					heading={values.heading}
+					headingLevel={headingLevels[values.headingLevel]}
 					emptyText={values.emptyText}
 					markAllLabel={values.markAllLabel}
 					unreadLabel={values.unreadLabel}
@@ -96,10 +100,19 @@ publish status with a link, a read notification, and the empty state.
 				unreadLabel="unread"
 				onMarkAllRead={() => (items = markAllRead(items))}
 			>
-				{#snippet actions(item)}
+				{#snippet actions(item, titleId)}
 					{#if item.id === 'invite'}
-						<Button size="xs" variant="primary" onclick={() => answer(item.id)}>Accept</Button>
-						<Button size="xs" onclick={() => answer(item.id)}>Decline</Button>
+						<Button
+							size="xs"
+							variant="primary"
+							aria-describedby={titleId}
+							onclick={() => answer(item.id)}
+						>
+							Accept
+						</Button>
+						<Button size="xs" aria-describedby={titleId} onclick={() => answer(item.id)}>
+							Decline
+						</Button>
 					{/if}
 				{/snippet}
 			</NotificationCenter>

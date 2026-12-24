@@ -1,13 +1,14 @@
 <!--
 @component
 Docs: Alert. A playground over every prop (the variant, the title and description, a custom icon,
-extra content), then every variant side by side, and alerts with an action, a custom icon, and
-only a title or only a description, and one whose long link wraps in a narrow column. Warnings and
-errors are `alert`s, the others `status`es.
+extra content), then every variant side by side, then alerts with an action, a progress bar of a set
+width, a custom icon, only a title or only a description, and two in a narrow column: a long link
+wraps, and a file name is cut at its end. Warnings and errors are `alert`s, the others `status`es.
 -->
 <script lang="ts">
 	import { Alert } from '#lib/components/alert/index.js';
 	import { Button } from '#lib/components/button/index.js';
+	import { Progress } from '#lib/components/progress/index.js';
 	import MingcuteTimeLine from '~icons/mingcute/time-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
@@ -74,6 +75,12 @@ errors are `alert`s, the others `status`es.
 					<Button size="sm" variant="ghost">Cancel</Button>
 				</div>
 			</Alert>
+			<Alert variant="info" title="A new version is ready">
+				<Button size="sm" class="mt-2">Restart</Button>
+			</Alert>
+			<Alert variant="info" title="Uploading">
+				<Progress label="Upload" hideLabel value={40} class="mt-2 max-w-48" />
+			</Alert>
 			<Alert title="Maintenance tonight" description="Servers restart at 02:00 UTC." icon={clock} />
 			<Alert variant="success" title="Saved" />
 			<Alert variant="warning" description="Only a description, without a title." />
@@ -83,6 +90,13 @@ errors are `alert`s, the others `status`es.
 					title="Upload failed"
 					description="Could not read https://cdn.example.com/uploads/lighthouse-keeper-storm-final-version.glb"
 				/>
+			</div>
+			<div class="max-w-xs" data-testid="truncated">
+				<Alert variant="success" title="Uploaded">
+					<span class="truncate text-sm">
+						lighthouse-keeper-storm-chapter-two-with-rain-and-thunder-final-version.glb
+					</span>
+				</Alert>
 			</div>
 		</div>
 	</ExampleSection>

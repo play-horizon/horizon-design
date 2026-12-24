@@ -1,11 +1,11 @@
 /**
  * Browser tests of `Button`, on its docs page: loading keeps the button's width and its name, with
- * the spinner centred over the hidden content; a long text is cut at the end of the button, never
+ * the spinner centred over the hidden content, and more presses leave it the focus; a long text is cut at the end of the button, never
  * wider than its container; and a press shrinks it only while motion isn't reduced.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, cardTitled, openDocsPage, pointTo, styleOf } from '../../../test/browser.js';
 
 test('loading keeps the width, with the spinner centred', async ({ page }) => {
 	await openDocsPage(page, 'button');
@@ -23,6 +23,28 @@ test('loading keeps the width, with the spinner centred', async ({ page }) => {
 	const spinner = await boxOf(button.locator('[data-slot=spinner]'));
 	expect(spinner.x + spinner.width / 2).toBeCloseTo(loading.x + loading.width / 2, 1);
 	expect(spinner.y + spinner.height / 2).toBeCloseTo(loading.y + loading.height / 2, 1);
+});
+
+test('pressing a loading button again leaves it the focus', async ({ page }) => {
+	await openDocsPage(page, 'button');
+	// A press would shrink a button that is on.
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.getByText('loading', { exact: true }).click();
+	const button = page
+		.getByTestId('playground-example')
+		.first()
+		.getByRole('button', { name: 'Play' });
+	await expect(button).toHaveAttribute('aria-busy', 'true');
+	await button.focus();
+	await pointTo(button);
+	for (const press of ['first', 'second']) {
+		await page.mouse.down();
+		expect(await styleOf(button, 'scale'), press).toBe('1');
+		await expect(button, press).toBeFocused();
+		await page.mouse.up();
+		await expect(button, press).toBeFocused();
+	}
+	await expect(button).toHaveCSS('cursor', 'not-allowed');
 });
 
 test('a long text is cut at the end of its container', async ({ page }) => {

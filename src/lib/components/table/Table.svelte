@@ -41,7 +41,9 @@ button. `rowKey` gives each row's stable key.
 	} = $props();
 </script>
 
-<div class="w-full overflow-auto">
+<!-- `relative`, so a visually hidden text in it scrolls with it rather than stretching what
+     holds it. -->
+<div class="relative w-full overflow-auto" data-slot="table-container">
 	<table class={cn('w-full text-sm', className)} data-slot="table" {...rest}>
 		<thead data-slot="table-header">
 			<!-- The header row is no row of data: it marks no hover. -->

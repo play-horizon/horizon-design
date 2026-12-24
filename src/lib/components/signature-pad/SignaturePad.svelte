@@ -111,7 +111,7 @@ it as it is; in a form, Ark's `name` submits the drawn paths as JSON.
 				<SignaturePad.ClearTrigger
 					hidden={false}
 					{...focusableDisabled(off)}
-					class={buttonVariants({ size: 'sm' })}
+					class={buttonVariants({ size: 'sm', disabled: off })}
 				>
 					{clearLabel}
 				</SignaturePad.ClearTrigger>

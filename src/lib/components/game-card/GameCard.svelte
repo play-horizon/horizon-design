@@ -11,13 +11,15 @@ focus. A long name truncates on one line; the card keeps the width its container
 - `feature` (Continue playing): a larger card with the square `icon`, the name and the `meta`
   line drawn over the bottom of the art, and an `action` (Play) at its bottom right.
 
-The art carries the colour; without a thumbnail, the sunken fill stands in, apart from the page in
+Its images load as they come near the view, so a long list loads those looked at. The art carries
+the colour; without a thumbnail, a game icon stands in on the sunken fill, apart from the page in
 both themes.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
+	import MingcuteGame2Line from '~icons/mingcute/game-2-line';
 
 	let {
 		name,
@@ -38,7 +40,7 @@ both themes.
 		href?: string;
 		/** Called when the card is chosen, when it has no `href`: its name is a button. */
 		onclick?: () => void;
-		/** The 16:9 thumbnail's URL. */
+		/** The 16:9 thumbnail's URL; without it, the art shows a game icon. */
 		thumbnail?: string;
 		/** The square icon's URL, shown by the `feature` variant. */
 		icon?: string;
@@ -110,7 +112,17 @@ both themes.
 			data-slot="game-card-art"
 		>
 			{#if thumbnail}
-				<img src={thumbnail} alt="" class="col-start-1 row-start-1 size-full object-cover" />
+				<img
+					loading="lazy"
+					src={thumbnail}
+					alt=""
+					class="col-start-1 row-start-1 size-full object-cover"
+				/>
+			{:else}
+				<MingcuteGame2Line
+					class="col-start-1 row-start-1 size-8 place-self-center text-faint"
+					aria-hidden="true"
+				/>
 			{/if}
 			<div
 				class="col-start-1 row-start-1 h-2/3 self-end bg-linear-to-t from-art-scrim to-transparent"
@@ -118,6 +130,7 @@ both themes.
 			<div class="col-start-1 row-start-1 flex items-end gap-2.5 self-end p-3">
 				{#if icon}
 					<img
+						loading="lazy"
 						src={icon}
 						alt=""
 						class="size-9 shrink-0 rounded-[22%] object-cover ring-1 ring-on-art/70"
@@ -154,7 +167,14 @@ both themes.
 			data-slot="game-card-art"
 		>
 			{#if thumbnail}
-				<img src={thumbnail} alt="" class="absolute inset-0 size-full object-cover" />
+				<img
+					loading="lazy"
+					src={thumbnail}
+					alt=""
+					class="absolute inset-0 size-full object-cover"
+				/>
+			{:else}
+				<MingcuteGame2Line class="absolute inset-0 m-auto size-8 text-faint" aria-hidden="true" />
 			{/if}
 			{#if overlay}
 				<div class="absolute top-2 left-2 z-2">{@render overlay()}</div>

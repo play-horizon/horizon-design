@@ -2,8 +2,8 @@
 @component
 An asset in a list (a store's listing, an entry of a user's or a game's assets): its square
 thumbnail, its name, then its kind and a `meta` line in muted text (votes, the rig profile; a long
-kind truncates before the meta does), and `actions` (an Add button). Without a thumbnail, `placeholder` (an icon of the kind) is drawn on a
-neutral fill.
+kind truncates before the meta does), and `actions` (an Add button). The thumbnail loads as it comes
+near the view. Without one, `placeholder` (an icon of the kind) is drawn on a neutral fill.
 
 It is interactive only when given something to do: with `href`, its name is a link; with `onclick`,
 a button; with `selectable` too, a toggle whose pressed state is `selected`, for pickers. The link
@@ -77,7 +77,7 @@ buttons. With none of them, it is a plain display.
 		class="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-sunken text-faint [&_svg]:size-8"
 	>
 		{#if thumbnail}
-			<img src={thumbnail} alt="" class="absolute inset-0 size-full object-cover" />
+			<img loading="lazy" src={thumbnail} alt="" class="absolute inset-0 size-full object-cover" />
 		{:else if placeholder}
 			{@render placeholder()}
 		{/if}

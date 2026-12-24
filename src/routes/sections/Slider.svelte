@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: Slider. A playground over every prop (one value or a range, bounds and step, the label, shown
-or hidden, and the shown values, orientation, origin, thumb alignment, the gap between thumbs,
+or hidden, the description and the shown values, orientation, origin, thumb alignment, the gap between thumbs,
 disabled and read-only), then one value and a range, a long label, a vertical pair, a centred
 origin, and the disabled and read-only states side by side.
 -->
@@ -20,6 +20,7 @@ origin, and the disabled and read-only states side by side.
 			thumbs: choice(['one value', 'range'] as const),
 			label: text('Volume'),
 			hideLabel: boolean(),
+			description: text(''),
 			showValue: boolean(true),
 			min: number(0),
 			max: number(100),
@@ -40,6 +41,7 @@ origin, and the disabled and read-only states side by side.
 					defaultValue={values.thumbs === 'range' ? [20, 80] : [40]}
 					label={values.label}
 					hideLabel={values.hideLabel}
+					description={values.description}
 					showValue={values.showValue}
 					min={values.min}
 					max={values.max}
@@ -56,7 +58,12 @@ origin, and the disabled and read-only states side by side.
 	</Playground>
 	<Card title="One value and a range" description="A range has one thumb per value.">
 		<div class="grid gap-6">
-			<Slider bind:value={volume} label="Volume" showValue />
+			<Slider
+				bind:value={volume}
+				label="Volume"
+				description="Music and sounds; voices keep their own volume."
+				showValue
+			/>
 			<Slider defaultValue={[20, 80]} label="Price range" showValue />
 		</div>
 	</Card>

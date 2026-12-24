@@ -1,7 +1,7 @@
 <!--
 @component
 Docs: Button. A playground over every prop, then every variant and size, a link styled as a
-button, the loading state, which keeps the button's width, the disabled state, and long texts cut
+button, the loading state, which keeps the button's width and its focus, the disabled state, and long texts cut
 at the end of a narrow column.
 -->
 <script lang="ts">

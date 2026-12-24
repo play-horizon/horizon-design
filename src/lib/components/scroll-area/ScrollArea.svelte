@@ -51,13 +51,15 @@ focus ring is drawn 2 px inside it, where the region's own clipping can't hide i
 	<ScrollArea.Context>
 		{#snippet render(api)}
 			<!-- In the tab order only while there is something to scroll: the keyboard can then scroll
-			     it even when nothing inside takes the focus. Out of it otherwise, whatever Ark decides. -->
+			     it even when nothing inside takes the focus. Out of it otherwise, whatever Ark decides.
+			     `relative`, so a visually hidden text in it scrolls with it rather than stretching
+			     the root. -->
 			<ScrollArea.Viewport
 				tabindex={api().hasOverflowX || api().hasOverflowY ? 0 : -1}
 				role="region"
 				aria-label={label}
 				class={cn(
-					'size-full scrollbar-none rounded-[inherit] [&::-webkit-scrollbar]:hidden',
+					'relative size-full scrollbar-none rounded-[inherit] [&::-webkit-scrollbar]:hidden',
 					// The row ring, inset: the root clips what overflows it, an outer ring included.
 					focusRing.row
 				)}

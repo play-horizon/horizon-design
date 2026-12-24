@@ -5,8 +5,8 @@
  * arrive, while it is hidden or resized too, but stays where it is once scrolled up; a chosen line
  * other than the last stays in view as lines arrive, are filtered or dropped; a line chosen at the
  * bottom stays in view above the line shown whole, whose longest word wraps; in a narrow panel the
- * toolbar wraps and a line's message keeps 96 px; and the keyboard focus draws the row ring inside
- * the list.
+ * toolbar wraps and a line's message keeps 96 px; the keyboard focus draws the row ring inside the
+ * list; and visually hidden content scrolls with the line shown whole.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -19,6 +19,7 @@ import {
 	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
+import { expectHoldsHiddenContent } from '../../../test/scrolling.js';
 
 function list(page: Page) {
 	return page.getByRole('listbox', { name: 'Output' }).first();
@@ -349,4 +350,10 @@ test('the keyboard focus draws the row ring inside the list', async ({ page }) =
 	await page.keyboard.press('Home');
 	await expect.poll(() => focusRingOf(list(page))).toBe('row');
 	await expect(list(page).getByRole('option', { selected: true })).toContainText('12:04:31');
+});
+
+test('hidden content scrolls with the line shown whole', async ({ page }) => {
+	await openDocsPage(page, 'console-panel');
+	await list(page).getByRole('option').last().click();
+	await expectHoldsHiddenContent(page.locator('[data-slot=console-details]').first());
 });

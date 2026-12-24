@@ -1,7 +1,8 @@
 /**
  * Browser tests of `Alert`, on its docs page: every variant has an icon, drawn in its tint's
  * colour with a contrast of 3:1 at least, so stacked alerts line up; the icon is centred on the
- * title's line, and a long word wraps inside the alert instead of running out of it.
+ * title's line, what it holds keeps its own width, and neither a long word nor a text that
+ * truncates runs out of it.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -30,6 +31,18 @@ test('the icon is centred on the title', async ({ page }) => {
 	}
 });
 
+test('a button in an alert keeps its own width', async ({ page }) => {
+	await openDocsPage(page, 'alert');
+	const alert = page.locator('[data-slot=alert]').filter({ hasText: 'A new version is ready' });
+	const button = alert.getByRole('button', { name: 'Restart' });
+	const { width } = await boxOf(button);
+	const content = await boxOf(button.locator('[data-slot=button-content]'));
+	// `sm`: 9 px of padding and 1 px of border on each side of the text.
+	expect(width).toBeCloseTo(content.width + 20, 0);
+	const text = await boxOf(alert.locator('[data-slot=alert-title]'));
+	expect((await boxOf(button)).x).toBe(text.x);
+});
+
 test('a long word wraps inside the alert', async ({ page }) => {
 	await openDocsPage(page, 'alert');
 	const column = page.getByTestId('long-word');
@@ -43,6 +56,26 @@ test('a long word wraps inside the alert', async ({ page }) => {
 		.locator('[data-slot=alert-description]')
 		.evaluate((element) => element.scrollWidth > element.clientWidth);
 	expect(overflows).toBe(false);
+});
+
+test('a text that truncates is cut inside the alert', async ({ page }) => {
+	await openDocsPage(page, 'alert');
+	const column = page.getByTestId('truncated');
+	const alert = await boxOf(column.locator('[data-slot=alert]'));
+	expect(alert.width).toBe(320);
+	const name = column.getByText('lighthouse-keeper-storm-chapter-two');
+	const box = await boxOf(name);
+	// 1 px of border and 16 px of padding at the alert's end.
+	expect(box.x + box.width).toBeCloseTo(alert.x + alert.width - 17, 0);
+	expect(await name.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+});
+
+test('what an alert holds keeps its own maximum width', async ({ page }) => {
+	await openDocsPage(page, 'alert');
+	const alert = page.locator('[data-slot=alert]').filter({ hasText: 'Uploading' });
+	expect((await boxOf(alert)).width).toBeGreaterThan(300);
+	// max-w-48: 12rem of 16 px.
+	expect((await boxOf(alert.locator('[data-slot=progress]'))).width).toBe(192);
 });
 
 /** The tint's colour token of each variant's icon. */

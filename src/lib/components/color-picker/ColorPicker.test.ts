@@ -9,7 +9,8 @@
  * the types, each way of choosing a colour (a typed hex, the keys of the area and the sliders, a
  * swatch, a typed opacity, a drag) reports its end once, after its last change, and a picker without
  * opacity has no alpha control and shows, takes and reports opaque colours alone. A colour that turns
- * black keeps its hue when the app stores it as hex.
+ * black keeps its hue when the app stores it as hex. The input that carries the colour in a form is
+ * hidden from assistive technology.
  * @module
  */
 import { tick, type ComponentProps } from 'svelte';
@@ -60,6 +61,19 @@ async function openRecorded(
 }
 
 describe('ColorPicker', () => {
+	it('hides the input that carries its value in a form from assistive technology', () => {
+		const { container } = render(ColorPicker, {
+			labels,
+			label: 'Fog',
+			name: 'fog',
+			value: parseColor('#336699')
+		});
+		const carried = container.querySelector<HTMLInputElement>('input[name=fog]');
+		expect(carried?.value).toBe('rgba(51, 102, 153, 1)');
+		expect(carried?.getAttribute('aria-hidden')).toBe('true');
+		expect(carried?.tabIndex).toBe(-1);
+	});
+
 	it('names its controls from labels', async () => {
 		const { getByRole, getAllByLabelText, getByLabelText } = render(ColorPicker, {
 			labels,

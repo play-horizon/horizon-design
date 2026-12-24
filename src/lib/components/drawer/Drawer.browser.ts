@@ -2,12 +2,14 @@
  * Browser tests of `Drawer`, on its docs page: the close button is a 26 px square centred on the
  * title's first line, and a long title wraps before it; the footer is the overlays' band; the
  * panel is rounded on its inner edge as `Sheet` is (14 px); opened with the keyboard, it focuses
- * its first field; and `DrawerClose`'s icon form is a 26 px square too.
+ * its first field; `DrawerClose`'s icon form is a 26 px square too; and long content scrolls in its
+ * body alone.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage, restingBoxOf, styleOf } from '../../../test/browser.js';
 import { expectCloseOnTitle, expectFooterBand } from '../../../test/overlay.js';
+import { expectOnlyBodyScrolls } from '../../../test/scrolling.js';
 
 test('the close button sits on the title’s line, over a footer band', async ({ page }) => {
 	await openDocsPage(page, 'drawer');
@@ -67,4 +69,20 @@ test('a long title wraps before the close button', async ({ page }) => {
 	expect(title.height).toBeGreaterThanOrEqual(2 * lineHeight - 1);
 	expect(title.x + title.width).toBeLessThanOrEqual(close.x);
 	expect(Math.abs(close.y + close.height / 2 - (title.y + lineHeight / 2))).toBeLessThanOrEqual(1);
+});
+
+test('long content scrolls in the body, the title staying in view', async ({ page }) => {
+	await page.setViewportSize({ width: 800, height: 500 });
+	await openDocsPage(page, 'drawer');
+	await cardTitled(page, 'Long content')
+		.getByRole('button', { name: 'Choose the notifications' })
+		.click();
+	const drawer = page.getByRole('dialog', { name: 'Notifications' });
+	await expect(drawer).toBeVisible();
+	await expectOnlyBodyScrolls(
+		drawer,
+		drawer.locator('[data-slot=drawer-body]'),
+		drawer.getByRole('switch', { name: 'Notify me of event 40' })
+	);
+	await expect(drawer.getByText('Notifications', { exact: true })).toBeInViewport();
 });

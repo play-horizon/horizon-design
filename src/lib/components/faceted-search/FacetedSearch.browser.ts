@@ -2,11 +2,12 @@
  * Browser tests of `FacetedSearch`, on its docs page: on a phone (below 40rem of its own width),
  * the facets go above the results, which take the whole width, and the search field and the sort
  * stay inside it; with room, the facets are a 13rem column beside the results, and the search field
- * and the sort share one line.
+ * and the sort share one line; and visually hidden content scrolls with the facets.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import { boxOf, cardTitled, openDocsPage } from '../../../test/browser.js';
+import { expectHoldsHiddenContent } from '../../../test/scrolling.js';
 
 test('on a phone, the facets go above the results, which take the whole width', async ({
 	page
@@ -41,4 +42,9 @@ test('with room, the facets are a column beside the results', async ({ page }) =
 	// `w-44`: 11rem.
 	expect(sort.width).toBe(176);
 	expect(sort.x).toBeGreaterThan(field.x + field.width);
+});
+
+test('hidden content scrolls with the facets', async ({ page }) => {
+	await openDocsPage(page, 'faceted-search');
+	await expectHoldsHiddenContent(page.locator('[data-slot=faceted-search-facets]').first());
 });

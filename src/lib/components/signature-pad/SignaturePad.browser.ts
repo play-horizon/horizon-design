@@ -1,14 +1,14 @@
 /**
  * Browser tests of `SignaturePad`, on its docs page: the clear button keeps its place while the
- * pad is empty, so the first stroke moves nothing, and keeps focus once it has cleared the pad by
- * keyboard; a click on the label focuses the pad without a focus ring, even right after keyboard
+ * pad is empty, so the first stroke moves nothing, and keeps focus once it has cleared the pad, by
+ * keyboard or by a double click; a click on the label focuses the pad without a focus ring, even right after keyboard
  * focus; and the label sits 6 px above the pad. Keyboard focus on the pad draws the field's ring
  * (its border primary, a 3 px halo), and the clear button is a 26 px `Button` with the controls'
  * focus ring.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, openDocsPage, pointTo, styleOf } from '../../../test/browser.js';
 import { tokenColour } from '../../../test/token.js';
 
 /** The playground's pad. */
@@ -42,6 +42,23 @@ test('the first stroke moves nothing, and clearing by keyboard keeps focus', asy
 	await expect(clear).toHaveAttribute('aria-disabled', 'true');
 	await expect(clear).toBeFocused();
 	expect((await boxOf(pad)).height).toBe(empty.height);
+});
+
+test('a double click on clear leaves it the focus', async ({ page }) => {
+	await openDocsPage(page, 'signature-pad');
+	const pad = playgroundPad(page);
+	const clear = pad.locator('[data-part=clear-trigger]');
+	await drawStroke(page, pad.locator('[data-part=control]'));
+	await expect(clear).not.toHaveAttribute('aria-disabled');
+
+	await pointTo(clear);
+	await page.mouse.down();
+	await page.mouse.up();
+	await expect(clear).toHaveAttribute('aria-disabled', 'true');
+	await page.mouse.down();
+	await page.mouse.up();
+	await expect(clear).toBeFocused();
+	await expect(clear).toHaveCSS('cursor', 'not-allowed');
 });
 
 test('a click on the label focuses the pad without a focus ring', async ({ page }) => {

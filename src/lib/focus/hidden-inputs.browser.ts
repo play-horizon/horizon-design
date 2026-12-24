@@ -12,6 +12,7 @@ const controls = [
 	{ id: 'checkbox', holder: '[data-scope=checkbox][data-part=root]', input: 'input' },
 	{ id: 'switch', holder: '[data-scope=switch][data-part=root]', input: 'input' },
 	{ id: 'radio-group', holder: '[data-scope=radio-group][data-part=item]', input: 'input' },
+	{ id: 'segment-group', holder: '[data-scope=segment-group][data-part=item]', input: 'input' },
 	{ id: 'file-upload', holder: '[data-scope=file-upload][data-part=root]', input: '[type=file]' },
 	{ id: 'pin-input', holder: '[data-scope=pin-input][data-part=root]', input: ':scope > input' },
 	{

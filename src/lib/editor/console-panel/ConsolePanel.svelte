@@ -370,8 +370,10 @@ the next ones. Once `lines` is emptied, the list starts again at its end.
 		{/if}
 	</div>
 	{#if chosen}
+		<!-- `relative`, so a visually hidden text in it scrolls with it rather than stretching what
+		     holds it. -->
 		<div
-			class="grid max-h-40 shrink-0 grid-cols-1 gap-1.5 overflow-auto border-t border-border p-2"
+			class="relative grid max-h-40 shrink-0 grid-cols-1 gap-1.5 overflow-auto border-t border-border p-2"
 			data-slot="console-details"
 		>
 			<p
