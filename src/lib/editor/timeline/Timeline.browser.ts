@@ -2,7 +2,8 @@
  * Browser tests of `Timeline`, on its docs page (1,000 entries in a panel 20 rem high), in both
  * themes: rows are 44 px, 48 px under the touch density; titles and details keep 4.5:1, a chosen
  * entry's too; the line runs through the dots; a press chooses an entry and shows its actions
- * under the list; and the keyboard focus draws the row ring inside the list.
+ * under the list, itself still in view above them; and the keyboard focus draws the row ring inside
+ * the list.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -68,6 +69,22 @@ test('a press chooses an entry, and shows its actions under the list', async ({ 
 	await expect(page.locator('[data-slot=timeline-status]')).toHaveText(
 		'Restored Renamed Gate to Exit gate (999)'
 	);
+});
+
+test('an entry chosen at the bottom of the list stays in view above its actions', async ({
+	page
+}) => {
+	await openDocsPage(page, 'timeline');
+	// The panel is 320 px high and a row 44: the seventh ends at 308, where the actions' bar comes.
+	const seventh = list(page).getByRole('option').nth(6);
+	await seventh.click();
+	await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible();
+	await expect
+		.poll(async () => {
+			const [row, view] = [await boxOf(seventh), await boxOf(list(page))];
+			return row.y + row.height <= view.y + view.height;
+		})
+		.toBe(true);
 });
 
 test('the keyboard focus draws the row ring inside the list', async ({ page }) => {
