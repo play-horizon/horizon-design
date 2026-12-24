@@ -115,6 +115,9 @@ test('the keyboard draws the control focus ring around it, a press none', async 
 		const centre = await centreOf(slider);
 		await page.mouse.click(centre.x + 30, centre.y);
 		await expect(thumb).toBeFocused();
+		// Ark focuses the thumb again in the frame after the press: a Tab pressed before it would
+		// lose the focus to the thumb.
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 		expect(await focusRingOf(thumb)).toBeNull();
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('Shift+Tab');
