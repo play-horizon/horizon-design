@@ -1,6 +1,7 @@
 <!--
 @component
-The notification centre: a heading with "Mark all as read", then the account's notifications,
+The notification centre: a heading of `headingLevel` (2 by default, a part of the page; 1 where the
+centre is the page) with "Mark all as read", then the account's notifications,
 newest first, each with its image (a game's icon), its text, its time and, while unread, a dot.
 `actions` renders a notification's buttons (Accept and Decline for an invitation); a notification
 with an `href` is a link, tinted while hovered. With no notification, `emptyText` shows instead.
@@ -36,6 +37,7 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 	let {
 		items,
 		heading,
+		headingLevel = 2,
 		emptyText,
 		markAllLabel,
 		onMarkAllRead,
@@ -47,6 +49,8 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 		items: readonly NotificationEntry[];
 		/** The centre's heading, such as "Notifications". */
 		heading: string;
+		/** The heading's level: 2 for a part of the page, 1 where the centre is the page itself. */
+		headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
 		/** Shown when there is no notification. */
 		emptyText: string;
 		/** The "mark all as read" button's text; the button shows while one is unread. */
@@ -96,7 +100,15 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 	data-slot="notification-center"
 >
 	<header class="flex items-center gap-2 border-b border-border px-4 py-3">
-		<h2 id={headingId} tabindex="-1" class="text-md font-bold">{heading}</h2>
+		<svelte:element
+			this={`h${headingLevel}`}
+			id={headingId}
+			tabindex="-1"
+			class="text-md font-bold"
+			data-slot="notification-center-heading"
+		>
+			{heading}
+		</svelte:element>
 		{#if anyUnread && onMarkAllRead}
 			<Button
 				variant="ghost"

@@ -1,5 +1,5 @@
 /**
- * Tests of `NotificationCenter`: the empty state, unread notifications and "mark all as read",
+ * Tests of `NotificationCenter`: the heading's level, the empty state, unread notifications and "mark all as read",
  * each notification's actions, and the focus kept in the centre once "mark all as read" goes.
  * @module
  */
@@ -21,6 +21,14 @@ const items: NotificationEntry[] = [
 ];
 
 describe('NotificationCenter', () => {
+	it('has a heading of level 2, or of the level given', async () => {
+		const { getByRole, rerender } = render(NotificationCenter, { ...texts, items: [] });
+		expect(getByRole('heading', { name: 'Notifications', level: 2 })).toBeTruthy();
+		await rerender({ headingLevel: 1 });
+		expect(getByRole('heading', { name: 'Notifications', level: 1 })).toBeTruthy();
+		expect(getByRole('region', { name: 'Notifications' })).toBeTruthy();
+	});
+
 	it('says so when there is no notification', () => {
 		const { getByText, queryByRole } = render(NotificationCenter, { ...texts, items: [] });
 		expect(getByText('You are all caught up.')).toBeTruthy();
