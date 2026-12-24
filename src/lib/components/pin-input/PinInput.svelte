@@ -140,7 +140,7 @@ sets the first ones. Ark's `translations.inputLabel` names each field ("Digit 2 
 
 <PinInput.Root
 	{translations}
-	class={cn('flex flex-col gap-1.5', className)}
+	class={cn('relative flex flex-col gap-1.5', className)}
 	data-slot="pin-input"
 	{count}
 	{value}

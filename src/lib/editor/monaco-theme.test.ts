@@ -1,6 +1,6 @@
 /**
  * Tests of `createMonacoTheme`: the base theme, the token rules' hex colours without their '#',
- * and the editor colours, tints included, for each theme. The expected values are the tokens'
+ * and the editor and peek view colours, tints included, for each theme. The expected values are the tokens'
  * hex values in `src/lib/generated/tokens.ts`, written out by hand.
  * @module
  */
@@ -48,5 +48,44 @@ describe('createMonacoTheme', () => {
 			'scrollbarSlider.background': '#606c8040',
 			'editor.lineHighlightBorder': '#f9fafc00'
 		});
+	});
+
+	it.each([
+		{
+			theme: 'dark' as const,
+			colors: {
+				'peekView.border': '#5e90fe',
+				'peekViewTitle.background': '#171e32',
+				'peekViewTitleLabel.foreground': '#f1f5f9',
+				'peekViewTitleDescription.foreground': '#8a9bb6',
+				'peekViewResult.background': '#171e32',
+				'peekViewResult.fileForeground': '#f1f5f9',
+				'peekViewResult.lineForeground': '#c8d2de',
+				'peekViewResult.selectionBackground': '#598dff21',
+				'peekViewResult.selectionForeground': '#f1f5f9',
+				'peekViewResult.matchHighlightBackground': '#5e90fe4d',
+				'peekViewEditor.background': '#111624',
+				'peekViewEditor.matchHighlightBackground': '#5e90fe4d'
+			}
+		},
+		{
+			theme: 'light' as const,
+			colors: {
+				'peekView.border': '#1e53de',
+				'peekViewTitle.background': '#ffffff',
+				'peekViewTitleLabel.foreground': '#0f172a',
+				'peekViewTitleDescription.foreground': '#55647a',
+				'peekViewResult.background': '#ffffff',
+				'peekViewResult.fileForeground': '#0f172a',
+				'peekViewResult.lineForeground': '#2a354d',
+				'peekViewResult.selectionBackground': '#265de917',
+				'peekViewResult.selectionForeground': '#0f172a',
+				'peekViewResult.matchHighlightBackground': '#1e53de4d',
+				'peekViewEditor.background': '#f9fafc',
+				'peekViewEditor.matchHighlightBackground': '#1e53de4d'
+			}
+		}
+	])('gives the peek view the $theme tokens', ({ theme, colors }) => {
+		expect(createMonacoTheme(theme).colors).toMatchObject(colors);
 	});
 });
