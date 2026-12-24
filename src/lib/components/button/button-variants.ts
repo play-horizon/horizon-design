@@ -18,6 +18,14 @@ const base = cn(
 );
 
 /**
+ * A button that is off while it stays focusable (`aria-disabled`): the not-allowed pointer, and no
+ * press. It still takes the pointer, for its tooltip and so a press leaves the focus on it: one
+ * that went through would reach what is behind, and the focus with it.
+ */
+const focusableOff =
+	'active:scale-100 aria-disabled:pointer-events-auto aria-disabled:cursor-not-allowed';
+
+/**
  * Each look: its colours at rest, then under the pointer (`hover`), apart so a button that is off
  * while it stays focusable and hoverable (`aria-disabled`) can leave the hover out.
  */
@@ -87,6 +95,7 @@ export function buttonVariants({
 	variant = 'default',
 	size = 'md',
 	pill = false,
+	disabled = false,
 	className = ''
 }: {
 	/** The look. */
@@ -95,13 +104,19 @@ export function buttonVariants({
 	size?: ButtonSize;
 	/** Fully rounded ends. */
 	pill?: boolean;
+	/**
+	 * Draws a button that is off but stays focusable, as a loading `Button`: give the element
+	 * `aria-disabled="true"` too. It is dimmed, with the not-allowed pointer, and neither a hover
+	 * nor a press changes it. One with the native `disabled` doesn't need it.
+	 */
+	disabled?: boolean;
 	/** Classes merged last, so they win over the button's own. */
 	className?: ClassValue | null;
 } = {}): string {
 	return cn(
 		base,
 		variants[variant].rest,
-		variants[variant].hover,
+		disabled ? focusableOff : variants[variant].hover,
 		sizes[size],
 		pill && 'rounded-full',
 		className
@@ -136,9 +151,7 @@ export function iconButtonVariants({
 	return cn(
 		base,
 		variants[variant].rest,
-		disabled
-			? 'active:scale-100 aria-disabled:pointer-events-auto aria-disabled:cursor-not-allowed'
-			: variants[variant].hover,
+		disabled ? focusableOff : variants[variant].hover,
 		iconSizes[size],
 		className
 	);

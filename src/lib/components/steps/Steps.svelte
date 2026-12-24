@@ -118,7 +118,10 @@ flow.
 	<button
 		{...attributes}
 		{...focusableDisabled(Boolean(disabled))}
-		class={buttonVariants({ variant: slot === 'steps-next-trigger' ? 'primary' : 'default' })}
+		class={buttonVariants({
+			variant: slot === 'steps-next-trigger' ? 'primary' : 'default',
+			disabled: Boolean(disabled)
+		})}
 		data-slot={slot}
 	>
 		{label}

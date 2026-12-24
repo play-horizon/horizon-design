@@ -6,11 +6,13 @@ shows text, with optional icons: an icon-only button is an `IconButton`. It is n
 its container: a longer text is cut at its end (in a `<span class="truncate">`, with an
 ellipsis). A press shrinks it for a moment, unless motion is reduced. `loading` shows a spinner
 over the content, which it hides without taking it away (the button keeps its width, and its
-accessible name), disables it and sets `aria-busy`.
+accessible name), sets `aria-busy` and turns the button off as a disabled `IconButton` is: with
+`aria-disabled`, so it keeps the focus while its presses do nothing.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
+	import { withFocusableDisabled } from '#lib/focus/focusable-disabled.js';
 	import Spinner from '../spinner/Spinner.svelte';
 	import { buttonVariants, type ButtonSize, type ButtonVariant } from './button-variants';
 
@@ -30,15 +32,15 @@ accessible name), disables it and sets `aria-busy`.
 		/** The height. */
 		size?: ButtonSize;
 		/**
-		 * Shows a spinner over the hidden content, so the width doesn't change, and disables the
-		 * button while an action runs.
+		 * Shows a spinner over the hidden content, so the width doesn't change, while an action runs:
+		 * the button keeps the focus, is `aria-disabled` and ignores its presses.
 		 */
 		loading?: boolean;
 		/** Fully rounded ends. */
 		pill?: boolean;
 		/** Classes merged onto the button: a string, or an array or object as Svelte's `class` takes. */
 		class?: ClassValue | null;
-		/** Turns the button off. */
+		/** Turns the button off, out of the Tab order, `loading` or not. */
 		disabled?: boolean;
 		/** The button's type in a form; `button` by default, so it never submits by accident. */
 		type?: 'button' | 'submit' | 'reset';
@@ -50,16 +52,25 @@ accessible name), disables it and sets `aria-busy`.
 		/** Other attributes of the button, such as `onclick` and `aria-label`. */
 		[key: string]: unknown;
 	} = $props();
+
+	// The native `disabled` would drop the focus of the button just pressed to the page's body.
+	const attributes = $derived(loading ? withFocusableDisabled(rest, true) : rest);
 </script>
 
 <button
-	class={buttonVariants({ variant, size, pill, className: ['relative', className] })}
+	class={buttonVariants({
+		variant,
+		size,
+		pill,
+		disabled: loading,
+		className: ['relative', className]
+	})}
 	data-slot="button"
 	data-variant={variant}
 	{type}
 	aria-busy={loading || undefined}
-	disabled={loading || disabled}
-	{...rest}
+	{...attributes}
+	{disabled}
 >
 	<!-- The content stays in the layout and in the accessibility tree while loading, only
 	     transparent, so the button keeps its width and its name. It may shrink below its text's
