@@ -2,10 +2,11 @@
 @component
 The editor kit's compact number field (Ark NumberInput): a small field of the kit
 (`fieldVariants`, 26 px, 48 px under the touch density) with no step buttons, the number in
-the code font, an optional scrubber at its start (a short text, such as an axis letter, that
-scrubs the value by `step` when dragged sideways) and an optional unit at its end. The arrows step
-the value (ten steps with Shift, a tenth with Alt). `Vector3Input` and `PropertyGrid`
-draw their numbers with it; it isn't exported.
+the code font (one too long for the field ends with an ellipsis while the field hasn't the focus),
+an optional scrubber at its start (a short text, such as an axis letter, that scrubs the value by
+`step` when dragged sideways) and an optional unit at its end. The arrows step the value (ten steps
+with Shift, a tenth with Alt). `Vector3Input` and `PropertyGrid` draw their numbers with it; it
+isn't exported.
 
 The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) with
 `formatOptions`, which is also how a typed text is read. While the field is typed in, its text
@@ -118,6 +119,8 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		step,
 		min,
 		max,
+		// An empty field holds no value to be out of range; Ark would take it as 0.
+		invalid: text === '' ? false : undefined,
 		formatOptions,
 		disabled,
 		readOnly,
@@ -178,7 +181,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 			aria-label={label}
 			placeholder={mixed ? placeholder : undefined}
 			class={cn(
-				'h-full min-w-0 flex-1 bg-transparent font-mono text-xs tabular-nums outline-none placeholder:font-sans placeholder:text-muted disabled:cursor-not-allowed',
+				'h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-ellipsis tabular-nums outline-none placeholder:font-sans placeholder:text-muted disabled:cursor-not-allowed',
 				scrubber ? 'pr-1.5' : 'px-2',
 				unit && 'pr-0'
 			)}

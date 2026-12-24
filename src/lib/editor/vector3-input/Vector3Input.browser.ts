@@ -2,16 +2,19 @@
  * Browser tests of `Vector3Input`, on its docs page, in both themes: the three fields share the
  * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
  * field ring on the field holding it; dragging an axis letter sideways scrubs its value and
- * commits it; the axis letters keep 4.5:1 on the field; and a number typed before the page hydrates
+ * commits it; the axis letters keep 4.5:1 on the field; a number too long
+ * for its field ends with an ellipsis; and a number typed before the page hydrates
  * survives hydration and reaches the value, and is committed when the field was left before it.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import {
 	boxOf,
+	cardTitled,
 	contrastOf,
 	focusRingOf,
 	openDocsPage,
+	styleOf,
 	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
@@ -49,6 +52,15 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		}
 	});
 }
+
+test('a number too long for its field ends with an ellipsis', async ({ page }) => {
+	await openDocsPage(page, 'vector3-input');
+	// 1520.75, in a third of a 14 rem column.
+	const x = cardTitled(page, 'In an inspector').getByRole('spinbutton', { name: 'X' }).first();
+	const [text, field] = await x.evaluate((input) => [input.scrollWidth, input.clientWidth]);
+	expect(text).toBeGreaterThan(field);
+	expect(await styleOf(x, 'text-overflow')).toBe('ellipsis');
+});
 
 test('the keyboard focus draws the field ring on the field', async ({ page }) => {
 	await openDocsPage(page, 'vector3-input');
