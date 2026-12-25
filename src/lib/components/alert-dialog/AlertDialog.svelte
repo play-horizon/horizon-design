@@ -12,6 +12,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 	import { Dialog, type DialogOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
+	import { followsApp } from '#lib/overlay/open.js';
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
@@ -97,7 +98,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 	ids={{ ...appIds, trigger: triggerId }}
 	role="alertdialog"
 	aria-label={title ? undefined : label}
-	{open}
+	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
 		open = details.open;
 		onOpenChange?.(details);

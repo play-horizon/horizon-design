@@ -802,6 +802,14 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 6.0.1
+
+- **`Dialog`, `AlertDialog`, `Sheet` and `Popover` stay open when the app refuses to close them**: a
+  setter of `bind:open` that keeps `open` at `true`, to ask "Discard your changes?" first for example,
+  keeps the overlay open on Escape, a click outside and its close button, where it closed anyway. An
+  app that turned these off to ask first (`closeOnEscape`, `closeOnInteractOutside`, a close button of
+  its own) can drop that.
+
 ## Upgrading from 6.0.0
 
 - **`ColorPicker`'s `label` names its swatch button too**, before `labels.trigger` ("Material colour
