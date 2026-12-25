@@ -16,6 +16,7 @@ else its content (never the close button). `open` binds whether it is open; with
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
+	import { followsApp } from '#lib/overlay/open.js';
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
@@ -107,7 +108,7 @@ else its content (never the close button). `open` binds whether it is open; with
 <Popover.Root
 	ids={{ ...appIds, trigger: triggerId, content: contentId }}
 	initialFocusEl={firstFieldOrContent(contentId)}
-	{open}
+	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
 		open = details.open;
 		onOpenChange?.(details);
