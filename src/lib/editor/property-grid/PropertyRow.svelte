@@ -150,6 +150,10 @@ can outline the whole group.
 
 	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
 	const onRow = $derived(isSet && !(named?.kind === 'struct') && shown.kind !== 'list');
+	/** What names the row's editor: a list's colours, whose names count them, start with the list's. */
+	const editorLabel = $derived(
+		element && shown.kind === 'color' ? `${element.list} ${label}` : label
+	);
 	/** An optional's new value, when its checkbox sets it; `null` when none can be made. */
 	const optionalDefault = $derived(
 		optional ? defaultValue(optional.inner, grid.types, field) : null
@@ -304,7 +308,7 @@ can outline the whole group.
 			{/if}
 			{#if onRow && !(optional && mixed)}
 				<div class="min-w-0 flex-1">
-					<ValueEditor {field} type={shown} {path} {value} {label} />
+					<ValueEditor {field} type={shown} {path} {value} label={editorLabel} />
 				</div>
 			{:else}
 				<div class="flex-1"></div>

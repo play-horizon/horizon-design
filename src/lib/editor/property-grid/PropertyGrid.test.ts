@@ -190,10 +190,38 @@ describe('PropertyGrid', () => {
 
 	it('commits a colour typed as hex', async () => {
 		const { row, onValueChangeEnd } = setup('Lamp');
-		const hex = row('Colour').getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		const hex = row('Colour').getByRole('textbox', { name: 'Colour Hex' }) as HTMLInputElement;
 		hex.value = '#00ff00';
 		await fireEvent.change(hex);
 		expect(onValueChangeEnd.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
+	});
+
+	it("names each colour's hex field by its label, a list's after the list", () => {
+		const [colour] = componentNamed('Lamp').fields.filter((field) => field.name === 'colour');
+		const black = { r: 0, g: 0, b: 0, a: 1 };
+		const { getByRole, getAllByRole } = render(PropertyGrid, {
+			fields: [
+				{ ...colour, name: 'glow', label: 'Glow' },
+				{ ...colour, name: 'rim', label: 'Rim', type: { kind: 'named', name: 'Rim' } },
+				{
+					...colour,
+					name: 'shades',
+					label: 'Shades',
+					type: { kind: 'list', element: { kind: 'color', opacity: true } }
+				}
+			],
+			types: {
+				Rim: {
+					kind: 'struct',
+					description: '',
+					fields: [{ ...colour, name: 'edge', label: 'Edge' }]
+				}
+			},
+			value: { glow: black, rim: { edge: black }, shades: [black, black] },
+			labels
+		});
+		const fields = ['Glow Hex', 'Edge Hex', 'Shades 1 Hex', 'Shades 2 Hex'];
+		expect(getAllByRole('textbox')).toEqual(fields.map((name) => getByRole('textbox', { name })));
 	});
 
 	it('edits a colour whose opacity means nothing without it, and commits it opaque', async () => {
@@ -206,7 +234,7 @@ describe('PropertyGrid', () => {
 			labels,
 			onValueChangeEnd
 		});
-		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		const hex = getByRole('textbox', { name: 'Colour Hex' }) as HTMLInputElement;
 		expect(hex.value).toBe('#FF0000');
 		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
 		await waitFor(() => getByRole('slider', { name: 'Hue' }));

@@ -13,7 +13,8 @@ default), each value in a `Clipboard` that copies it, and under them the `swatch
 of 24 px that wrap onto as many lines as they need, the chosen one ringed in the text colour and
 pressed (`aria-pressed`), each named in a tooltip; no swatches, no row. `labels` names every control
 for assistive technology and gives the values the sliders announce, rounded; the trigger is named by
-`labels.trigger`, its tooltip's text, and the visible `label` names the hex field. Disabled, the
+`labels.trigger`, its tooltip's text. `label` names the hex fields, so each says which colour it is;
+it shows above the field unless `hideLabel` keeps it for assistive technology only. Disabled, the
 field, the trigger and the label are dimmed; the trigger stays focusable (`aria-disabled`), so its
 tooltip still names it. `onValueChange` reports every change as it happens, and `onValueChangeEnd`
 each finished one, once, however the colour was chosen (Ark's machine reports it for its drags and
@@ -58,6 +59,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	let {
 		class: className = '',
 		label = '',
+		hideLabel = false,
 		size = 'md',
 		labels,
 		value = $bindable(),
@@ -76,8 +78,13 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	}: {
 		/** Classes merged onto the root. */
 		class?: string;
-		/** The visible label above the field, such as "Material colour"; it names the hex field. */
+		/**
+		 * The label above the field, such as "Material colour"; it names the hex fields, before
+		 * `labels.hex` ("Material colour Hex").
+		 */
 		label?: string;
+		/** Keeps `label` for assistive technology only, without showing it. */
+		hideLabel?: boolean;
 		/** The height of the hex field and of the swatch button. */
 		size?: FieldSize;
 		/** The accessible names of the controls. */
@@ -108,7 +115,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 			 * `${Math.round(alpha * 100)}%`.
 			 */
 			alphaValue: (alpha: number) => string;
-			/** The hex fields, such as "Hex". */
+			/** The hex fields, after `label`, such as "Hex". */
 			hex: string;
 			/** A preset swatch, its name and its tooltip, from its colour string, such as `Use ${color}`. */
 			swatch: (color: string) => string;
@@ -191,17 +198,28 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		return { value: color, valueAsString: color.toString(color.getFormat()) };
 	}
 
+	/** Takes and reports a change of the colour. */
+	function change(changed: ColorPickerValueChangeDetails) {
+		// A form's reset gives back the first colour, whatever its alpha.
+		const details = reported(changed);
+		value = details.value;
+		typedHex = undefined;
+		if (choice) choice.last = details;
+		onValueChange?.(details);
+	}
+
 	/** The colour in the HSB or HSL form the area and the sliders work in, chosen as Ark does. */
 	function toAreaColor(color: Color, format: Format): Color {
 		return color.toFormat(format.startsWith('hsl') ? 'hsla' : 'hsba');
 	}
 
 	// The trigger's id, shared by Ark's color picker and its tooltip, which both find it by id; the
-	// label's and the hex field's, which name the field.
+	// label's and the hex fields', which name the fields.
 	const componentId = $props.id();
 	const triggerId = `${componentId}-trigger`;
 	const labelId = `${componentId}-label`;
 	const hexId = `${componentId}-hex`;
+	const popoverHexId = `${componentId}-popover-hex`;
 
 	// The text typed into the hex field before hydration is read once, as the component starts, and
 	// kept as typed until the field's change event or Enter commits it, or the colour changes
@@ -247,13 +265,24 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		endInstantChoice(api);
 	}
 
-	/** Moves a slider by a key, whose default the machine then leaves alone. */
+	/**
+	 * Moves a slider by a key, whose default the machine then leaves alone. The colour is held as the
+	 * slider gives it, like a drag's: `api.setValue` would write it in `api.format`, where a grey has
+	 * no hue.
+	 */
 	function pressSliderKey(event: KeyboardEvent, api: Api, channel: 'hue' | 'alpha') {
 		if (disabled || readOnly || api.dragging) return;
 		const steps = sliderSteps(event, locale().dir === 'rtl');
 		if (steps === undefined) return;
 		event.preventDefault();
-		choose(api, stepChannel(toAreaColor(api.value, api.format), channel, steps, api.format));
+		const color = toAreaColor(api.value, api.format);
+		const moved = stepChannel(color, channel, steps, api.format);
+		if (moved.isEqual(color)) return;
+		startChoice(api);
+		change({ value: moved, valueAsString: moved.toString(api.format) });
+		// After the app took the change, as Ark does: what it stores may have lost the hue.
+		given = held(moved);
+		endInstantChoice(api);
 	}
 
 	/**
@@ -292,15 +321,15 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	}
 </script>
 
-{#snippet hexField(size: FieldSize, id?: string)}
+{#snippet hexField(size: FieldSize, id: string)}
 	<ColorPicker.Context>
 		{#snippet render(api)}
-			<!-- The field under the visible label is named by it, then by `labels.hex`. -->
+			<!-- Named by the label, then by `labels.hex`. -->
 			<input
 				type="text"
 				{id}
 				aria-label={labels.hex}
-				aria-labelledby={id && label ? `${labelId} ${id}` : undefined}
+				aria-labelledby={label ? `${labelId} ${id}` : undefined}
 				spellcheck="false"
 				autocomplete="off"
 				maxlength={9}
@@ -327,14 +356,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	{disabled}
 	{readOnly}
 	ids={{ ...appIds, trigger: triggerId, label: labelId }}
-	onValueChange={(changed) => {
-		// A form's reset gives back the first colour, whatever its alpha.
-		const details = reported(changed);
-		value = details.value;
-		typedHex = undefined;
-		if (choice) choice.last = details;
-		onValueChange?.(details);
-	}}
+	onValueChange={change}
 	onValueChangeEnd={(details) => endChoice(reported(details))}
 	onOpenChange={(details) => {
 		// Closed during a drag, by Escape, the machine forgets the drag without ending it.
@@ -350,7 +372,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		     field instead. -->
 		<ColorPicker.Label
 			for={hexId}
-			class="text-sm font-medium text-fg data-disabled:opacity-50"
+			class={cn('text-sm font-medium text-fg data-disabled:opacity-50', hideLabel && 'sr-only')}
 			onclick={() => document.getElementById(hexId)?.focus()}
 		>
 			{label}
@@ -454,7 +476,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 				</ColorPicker.Context>
 
 				<div class="flex gap-2">
-					{@render hexField('sm')}
+					{@render hexField('sm', popoverHexId)}
 					{#if opacity}
 						<ColorPicker.Context>
 							{#snippet render(api)}

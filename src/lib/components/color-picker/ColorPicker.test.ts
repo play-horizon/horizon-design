@@ -1,6 +1,6 @@
 /**
  * Tests of `ColorPicker`: every control takes its accessible name from `labels` (the trigger its
- * tooltip's text even beside a visible label, which names the hex field), the area and sliders
+ * tooltip's text even beside a label, which names the hex fields, hidden or not), the area and sliders
  * announce their role and rounded values from `labels` rather than from Ark's English, the hex
  * fields show and take 8 digits (FF when no alpha is typed), the colour is written in each of
  * `formats` with a copy button, the presets are named in tooltips, the chosen one pressed, or left
@@ -9,8 +9,8 @@
  * the types, each way of choosing a colour (a typed hex, the keys of the area and the sliders, a
  * swatch, a typed opacity, a drag) reports its end once, after its last change, and a picker without
  * opacity has no alpha control and shows, takes and reports opaque colours alone. A colour that turns
- * black keeps its hue when the app stores it as hex. The input that carries the colour in a form is
- * hidden from assistive technology.
+ * black, and a grey whose hue is turned by the keys, keep their hue when the app stores them as hex.
+ * The input that carries the colour in a form is hidden from assistive technology.
  * @module
  */
 import { tick, type ComponentProps } from 'svelte';
@@ -192,7 +192,7 @@ describe('ColorPicker', () => {
 		expect(button.getAttribute('aria-controls')).toBeTruthy();
 	});
 
-	it('names its trigger by its tooltip text, and the hex field by the visible label', async () => {
+	it('names its trigger by its tooltip text, and the hex field by its label', async () => {
 		vi.useFakeTimers();
 		const { getByRole, getByText } = render(ColorPicker, { label: 'Material colour', labels });
 		const trigger = getByRole('button', { name: 'Choose a colour' });
@@ -200,6 +200,19 @@ describe('ColorPicker', () => {
 		const field = getByRole('textbox', { name: 'Material colour Hex' });
 		await fireEvent.click(getByText('Material colour'));
 		expect(document.activeElement).toBe(field);
+	});
+
+	it.each([false, true])('names both hex fields by its label (hidden: %s)', async (hideLabel) => {
+		const { getByRole, getAllByRole, getByText } = render(ColorPicker, {
+			label: 'Material colour',
+			hideLabel,
+			labels
+		});
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		await waitFor(() =>
+			expect(getAllByRole('textbox', { name: 'Material colour Hex' })).toHaveLength(2)
+		);
+		expect(getByText('Material colour').classList.contains('sr-only')).toBe(hideLabel);
 	});
 
 	it('announces the area and the hue rounded, and the alpha to two decimals', async () => {
@@ -427,6 +440,40 @@ describe('ColorPicker', () => {
 			);
 		}
 	);
+
+	it.each([true, false])(
+		'keeps the hue a grey is turned to by the keys, stored as hex by the app (opacity: %s)',
+		async (opacity) => {
+			const { getByRole, getAllByLabelText } = render(HexColorPicker, {
+				labels,
+				hex: '#808080',
+				opacity
+			});
+			await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+			const hue = await waitFor(() => getByRole('slider', { name: 'Hue' }));
+			const turnedTo = () => hue.getAttribute('aria-valuetext');
+			await fireEvent.keyDown(hue, { key: 'ArrowRight' });
+			expect(turnedTo()).toBe('1 degrees');
+			await fireEvent.keyDown(hue, { key: 'End' });
+			expect(turnedTo()).toBe('360 degrees');
+			for (let press = 0; press < 12; press++) await fireEvent.keyDown(hue, { key: 'PageDown' });
+			expect(turnedTo()).toBe('240 degrees');
+			const [field] = getAllByLabelText('Hex') as HTMLInputElement[];
+			expect(field.value).toBe(opacity ? '#808080FF' : '#808080');
+			// Saturated then, it is a blue: 10 % less red and green than the blue's 128, 115.2.
+			const area = getByRole('slider', { name: 'Saturation and brightness' });
+			await fireEvent.keyDown(area, { key: 'ArrowRight', shiftKey: true });
+			expect(field.value).toBe(opacity ? '#737380FF' : '#737380');
+			expect(turnedTo()).toBe('240 degrees');
+		}
+	);
+
+	it('reports nothing for a key at the end of its slider', async () => {
+		const { getByRole, calls } = await openRecorded({ defaultValue: parseColor('#808080') });
+		await fireEvent.keyDown(getByRole('slider', { name: 'Hue' }), { key: 'ArrowLeft' });
+		await fireEvent.keyDown(getByRole('slider', { name: 'Opacity' }), { key: 'ArrowRight' });
+		expect(calls).toEqual([]);
+	});
 
 	it('takes no key when it is read-only', async () => {
 		const onValueChange = vi.fn();

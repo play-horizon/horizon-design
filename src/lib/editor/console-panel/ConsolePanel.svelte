@@ -16,10 +16,15 @@ the panel only reports the press, and the app empties `lines`.
 The list is a listbox: the arrows, Page Up and Page Down, Home and End choose a line, and so does a
 press. Under the list, the chosen line shows whole: its message, its details (a stack trace) in
 the code font, both selectable, and with `onOpenLocation`, a button that opens its location; Enter
-on a line, or a double click, opens it too. While the list is scrolled to its end, it stays there
-as lines arrive, so the newest line shows. A chosen line stays in view, whatever arrives and however
-the filters change, until it is scrolled out, unless it was the last of `lines`: the list then follows
-the next ones. Once `lines` is emptied, the list starts again at its end.
+on a line, or a double click, opens it too. It takes 160 px at most, and what leaves the list
+two rows and, in a panel whose height is set (by itself or by its parent), half of the height the two
+share, and scrolls inside; a panel too low for two rows and a
+line of it scrolls as a whole.
+
+While the list is scrolled to its end, it stays there as lines arrive, so the newest line shows. A
+chosen line stays in view, whatever arrives and however the filters change, until it is scrolled
+out, unless it was the last of `lines`: the list then follows the next ones. Once `lines` is emptied,
+the list starts again at its end.
 `labels` holds every text. Under the touch density, every row is at least a touch target high.
 -->
 <script module lang="ts">
@@ -148,6 +153,11 @@ the next ones. Once `lines` is emptied, the list starts again at its end.
 	let list = $state<VirtualList<ConsoleLine>>();
 	const rowHeight = $derived(Math.max(itemHeight, (panel && touchTargetPixels(panel)) ?? 0));
 
+	/** The height the list keeps above the line shown whole, in pixels: two rows. */
+	const keptHeight = $derived(2 * rowHeight);
+	/** The least height of the line shown whole: a line of text, its padding and its border, in pixels. */
+	const leastDetails = 33;
+
 	function rowId(line: ConsoleLine): string {
 		return `${id}-line-${encodeURIComponent(line.id)}`;
 	}
@@ -248,7 +258,7 @@ the next ones. Once `lines` is emptied, the list starts again at its end.
 <div
 	bind:this={panel}
 	data-slot="console-panel"
-	class={cn('flex min-h-0 flex-col text-xs', className)}
+	class={cn('flex min-h-0 flex-col overflow-x-hidden overflow-y-auto text-xs', className)}
 >
 	<div
 		class="flex shrink-0 flex-wrap items-center gap-1 border-b border-border p-1"
@@ -303,102 +313,115 @@ the next ones. Once `lines` is emptied, the list starts again at its end.
 			</IconButton>
 		{/if}
 	</div>
-	<div class="relative min-h-0 flex-1">
-		<VirtualList
-			bind:this={list}
-			{@attach trackView}
-			items={shown}
-			itemHeight={rowHeight}
-			key={(line) => line.id}
-			keepIndex={chosenIndex}
-			role="listbox"
-			aria-label={labels.list}
-			aria-activedescendant={chosen ? rowId(chosen) : undefined}
-			tabindex={0}
-			class="absolute inset-0 font-mono"
-			onkeydown={handleKeydown}
-			onclick={(event: MouseEvent) => {
-				const index = rowIndexOf(event);
-				if (index !== null) choose(index);
-			}}
-			ondblclick={(event: MouseEvent) => {
-				const index = rowIndexOf(event);
-				if (index !== null) open(shown[index]);
-			}}
-		>
-			{#snippet row(line, index)}
-				{@const Icon = levelIcon[line.level]}
-				<div
-					id={rowId(line)}
-					role="option"
-					aria-selected={line.id === chosenId}
-					class={cn(
-						'flex h-full cursor-default items-center gap-2 overflow-hidden border-b border-border/50 px-2 select-none',
-						line.id === chosenId ? 'bg-hover' : 'hover:bg-hover/50'
-					)}
-					data-slot="console-line"
-					data-level={line.level}
-					data-index={index}
-				>
-					{#if line.level === 'log'}
-						<span class="size-3.5 shrink-0" aria-hidden="true"></span>
-					{:else}
-						<Icon class={cn('size-3.5 shrink-0', levelColour[line.level])} aria-hidden="true" />
-					{/if}
-					{#if line.time}
-						<span class="shrink-0 text-muted tabular-nums">{line.time}</span>
-					{/if}
-					{#if line.source}
-						<span class="w-16 truncate text-muted">{line.source}</span>
-					{/if}
-					<span class={cn('min-w-24 flex-1 truncate', levelColour[line.level])}>
-						{line.message.split('\n', 1)[0]}
-					</span>
-					{#if line.location}
-						<span class="max-w-1/3 shrink-10 truncate text-muted">{line.location}</span>
-					{/if}
-				</div>
-			{/snippet}
-		</VirtualList>
-		{#if shown.length === 0}
-			<p
-				class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-muted"
-				data-slot="console-empty"
-			>
-				{lines.length === 0 ? labels.empty : labels.noMatch}
-			</p>
-		{/if}
-	</div>
-	{#if chosen}
-		<!-- `relative`, so a visually hidden text in it scrolls with it rather than stretching what
-		     holds it. -->
+	<!-- What the list and the chosen line share. The list keeps half of it, and its two rows, and the
+	     chosen line shrinks to what is left; where only a least height sizes the panel, half of it is
+	     nothing, and the two rows remain. -->
+	<div
+		class="flex flex-1 flex-col"
+		style:min-height="{chosen ? keptHeight + leastDetails : 0}px"
+		data-slot="console-output"
+	>
 		<div
-			class="relative grid max-h-40 shrink-0 grid-cols-1 gap-1.5 overflow-auto border-t border-border p-2"
-			data-slot="console-details"
+			class="relative flex-[1_0_50%]"
+			style:min-height="{chosen ? keptHeight : 0}px"
+			data-slot="console-view"
 		>
-			<p
-				class={cn(
-					'font-mono wrap-anywhere whitespace-pre-wrap select-text',
-					levelColour[chosen.level]
-				)}
+			<VirtualList
+				bind:this={list}
+				{@attach trackView}
+				items={shown}
+				itemHeight={rowHeight}
+				key={(line) => line.id}
+				keepIndex={chosenIndex}
+				role="listbox"
+				aria-label={labels.list}
+				aria-activedescendant={chosen ? rowId(chosen) : undefined}
+				tabindex={0}
+				class="absolute inset-0 font-mono"
+				onkeydown={handleKeydown}
+				onclick={(event: MouseEvent) => {
+					const index = rowIndexOf(event);
+					if (index !== null) choose(index);
+				}}
+				ondblclick={(event: MouseEvent) => {
+					const index = rowIndexOf(event);
+					if (index !== null) open(shown[index]);
+				}}
 			>
-				{chosen.message}
-			</p>
-			{#if chosen.details}
-				<pre
-					class="font-mono wrap-anywhere whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
-			{/if}
-			{#if chosen.location && onOpenLocation}
-				<!-- As high as its text, which wraps: a long location shows whole too. -->
-				<Button
-					size="xs"
-					variant="ghost"
-					class="h-auto min-h-control-xs justify-self-start text-start wrap-anywhere whitespace-normal"
-					onclick={() => open(chosen)}
+				{#snippet row(line, index)}
+					{@const Icon = levelIcon[line.level]}
+					<div
+						id={rowId(line)}
+						role="option"
+						aria-selected={line.id === chosenId}
+						class={cn(
+							'flex h-full cursor-default items-center gap-2 overflow-hidden border-b border-border/50 px-2 select-none',
+							line.id === chosenId ? 'bg-hover' : 'hover:bg-hover/50'
+						)}
+						data-slot="console-line"
+						data-level={line.level}
+						data-index={index}
+					>
+						{#if line.level === 'log'}
+							<span class="size-3.5 shrink-0" aria-hidden="true"></span>
+						{:else}
+							<Icon class={cn('size-3.5 shrink-0', levelColour[line.level])} aria-hidden="true" />
+						{/if}
+						{#if line.time}
+							<span class="shrink-0 text-muted tabular-nums">{line.time}</span>
+						{/if}
+						{#if line.source}
+							<span class="w-16 truncate text-muted">{line.source}</span>
+						{/if}
+						<span class={cn('min-w-24 flex-1 truncate', levelColour[line.level])}>
+							{line.message.split('\n', 1)[0]}
+						</span>
+						{#if line.location}
+							<span class="max-w-1/3 shrink-10 truncate text-muted">{line.location}</span>
+						{/if}
+					</div>
+				{/snippet}
+			</VirtualList>
+			{#if shown.length === 0}
+				<p
+					class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-muted"
+					data-slot="console-empty"
 				>
-					{labels.openLocation(chosen.location)}
-				</Button>
+					{lines.length === 0 ? labels.empty : labels.noMatch}
+				</p>
 			{/if}
 		</div>
-	{/if}
+		{#if chosen}
+			<!-- `relative`, so a visually hidden text in it scrolls with it rather than stretching what
+		     holds it. -->
+			<div
+				class="relative grid max-h-40 min-h-0 grid-cols-1 gap-1.5 overflow-auto border-t border-border p-2"
+				data-slot="console-details"
+			>
+				<p
+					class={cn(
+						'font-mono wrap-anywhere whitespace-pre-wrap select-text',
+						levelColour[chosen.level]
+					)}
+				>
+					{chosen.message}
+				</p>
+				{#if chosen.details}
+					<pre
+						class="font-mono wrap-anywhere whitespace-pre-wrap text-muted select-text">{chosen.details}</pre>
+				{/if}
+				{#if chosen.location && onOpenLocation}
+					<!-- As high as its text, which wraps: a long location shows whole too. -->
+					<Button
+						size="xs"
+						variant="ghost"
+						class="h-auto min-h-control-xs justify-self-start text-start wrap-anywhere whitespace-normal"
+						onclick={() => open(chosen)}
+					>
+						{labels.openLocation(chosen.location)}
+					</Button>
+				{/if}
+			</div>
+		{/if}
+	</div>
 </div>
