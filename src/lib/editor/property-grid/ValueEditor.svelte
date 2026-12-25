@@ -13,7 +13,7 @@ through to its `onValueChange`.
 	import { Select } from '../../components/select/index.js';
 	import NumberField from '../number-field/NumberField.svelte';
 	import Vector3Input, { type Axis, type Vector3 } from '../vector3-input/Vector3Input.svelte';
-	import ColorField from './ColorField.svelte';
+	import ColorField from '../ColorField.svelte';
 	import { propertyGridContext } from './context';
 	import LayersField from './LayersField.svelte';
 	import type { FieldMetadata, PropertyPath, TypeMetadata } from './metadata';
@@ -169,6 +169,7 @@ through to its `onValueChange`.
 {:else if type.kind === 'color'}
 	<ColorField
 		value={value as RgbaColor}
+		{label}
 		labels={grid.labels.color}
 		opacity={type.opacity}
 		disabled={grid.disabled}

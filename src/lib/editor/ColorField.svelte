@@ -1,7 +1,9 @@
 <!--
 @component
-The colour of a `PropertyGrid` row: a small `ColorPicker` over a colour of the kit (`RgbaColor`).
-`onDrag` reports each colour on the way, and `onCommit` the finished one.
+The colour field of `PropertyGrid`'s rows and of `GradientEditor`: a small `ColorPicker` over a colour
+of the kit (`RgbaColor`). `onDrag` reports each colour on the way, and `onCommit` the finished one.
+`label` says which colour it is to assistive technology alone.
+Shown for another item's colour, it is created again (`{#key}`), or it could show the first one's hue.
 
 The picker keeps its own colour while the pointer is held, whatever `value` becomes, since the app may
 write each colour back into `value` later than it was reported, and for as long as `value` looks the
@@ -9,19 +11,25 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
-	import { ColorPicker, type Color } from '../../components/color-picker/index.js';
-	import { fromPickerColor, isSameColor, toPickerColor, type RgbaColor } from '../color';
+	import { ColorPicker, type Color } from '../components/color-picker/index.js';
+	import { fromPickerColor, isSameColor, toPickerColor, type RgbaColor } from './color';
 
 	let {
+		class: className,
 		value,
+		label,
 		labels,
 		opacity,
 		disabled,
 		onDrag,
 		onCommit
 	}: {
+		/** Classes merged onto the picker. */
+		class?: string;
 		/** The colour. */
 		value: RgbaColor;
+		/** Which colour it is, translated: it names the hex fields. */
+		label: string;
 		/** The names of the picker's controls, translated. */
 		labels: ComponentProps<typeof ColorPicker>['labels'];
 		/** Whether the colour's opacity means something. */
@@ -70,8 +78,11 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 />
 
 <ColorPicker
+	class={className}
 	size="sm"
 	value={color}
+	{label}
+	hideLabel
 	{labels}
 	{opacity}
 	{disabled}

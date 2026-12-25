@@ -2,7 +2,8 @@
  * Browser tests of `GradientEditor`, on its docs page: each stop's thumb is centred on its point
  * along the bar; the bar paints the gradient (at a quarter of its width, halfway between the first
  * two stops' colours, worked out by hand); a thumb dragged along the bar moves its stop and commits
- * it, while a press that moves nothing commits nothing; the thumbs are as high as the slider; the
+ * it, while a press that moves nothing commits nothing; a stop's colour dragged through black keeps
+ * its hue, and another stop then shows its own; the thumbs are as high as the slider; the
  * selected stop's colour, point and buttons are one height, the last two under the colour in a
  * narrow place; and the keyboard focus draws the control ring on a thumb.
  * @module
@@ -58,6 +59,48 @@ test('a press on a thumb that moves nothing commits nothing', async ({ page }) =
 	await expect(page.locator('[data-slot=gradient-editor-committed]')).toHaveText(
 		'Nothing committed'
 	);
+});
+
+test("a stop's colour dragged through black keeps its hue, for that stop alone", async ({
+	page
+}) => {
+	await openDocsPage(page, 'gradient-editor');
+	const thumbs = editor(page).locator('[data-slot=gradient-editor-stop]');
+	const hex = editor(page).locator('[data-slot=color-picker-hex]');
+	const value = page.locator('[data-slot=gradient-editor-value]');
+	const committed = page.locator('[data-slot=gradient-editor-committed]');
+	const openPicker = page.locator('[data-slot=color-picker-content][data-state=open]');
+	/** Drags the selected stop's colour under its area, to black, and lets go of it there. */
+	const dragToBlack = async () => {
+		await editor(page).getByRole('button', { name: 'Choose a colour' }).click();
+		const box = await boxOf(openPicker.locator('[data-part=area]'));
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height + 20);
+		return box;
+	};
+	await thumbs.nth(0).click();
+	await hex.fill('#0000ff');
+	await hex.press('Enter');
+	const box = await dragToBlack();
+	await expect(value).toHaveText(/^0% 0\.00 0\.00 0\.00 1\.00 ·/);
+	// Past the area's top right corner, the hue alone.
+	await page.mouse.move(box.x + box.width + 20, box.y - 5);
+	await expect(value).toHaveText(/^0% 0\.00 0\.00 1\.00 1\.00 ·/);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height + 20);
+	await page.mouse.up();
+	await expect(committed).toHaveText(/^0% 0\.00 0\.00 0\.00 1\.00 ·/);
+	const hue = openPicker.getByRole('slider', { name: 'Hue' });
+	await expect(hue).toHaveAttribute('aria-valuetext', '240 degrees');
+
+	// The last stop, given the same black, doesn't take the first one's hue.
+	await page.keyboard.press('Escape');
+	await expect(openPicker).toHaveCount(0);
+	await thumbs.nth(2).click();
+	await hex.fill('#000000');
+	await hex.press('Enter');
+	await editor(page).getByRole('button', { name: 'Choose a colour' }).click();
+	await expect(hue).toHaveAttribute('aria-valuetext', '0 degrees');
 });
 
 test("the selected stop's fields and buttons are 26 px high", async ({ page }) => {

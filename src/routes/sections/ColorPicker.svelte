@@ -58,6 +58,7 @@ picker; then every size.
 		description="Open the picker: the formats are under the sliders, the presets under them."
 		controls={{
 			label: text('Material colour'),
+			hideLabel: boolean(),
 			formats: choice(['hex, rgba, hsla', 'hex, rgba', 'all four', 'none']),
 			presets: number(8, { min: 0, max: 10 }),
 			opacity: boolean(true),
@@ -70,6 +71,7 @@ picker; then every size.
 			<div class="grid w-60 gap-2">
 				<ColorPicker
 					label={values.label}
+					hideLabel={values.hideLabel}
 					size={values.size}
 					{labels}
 					defaultValue={parseColor('#737efa')}

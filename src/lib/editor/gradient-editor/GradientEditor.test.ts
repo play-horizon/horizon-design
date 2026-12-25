@@ -126,9 +126,12 @@ describe('GradientEditor', () => {
 
 	it("commits each stop's typed colour, once", async () => {
 		const { stop, getByRole, onValueCommit, rerender, bound } = setup(twoStops);
-		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
-		hex.value = '#00ff00';
-		await fireEvent.change(hex);
+		const typeGreen = async () => {
+			const hex = getByRole('textbox', { name: /^Stop [12] Hex$/ }) as HTMLInputElement;
+			hex.value = '#00ff00';
+			await fireEvent.change(hex);
+		};
+		await typeGreen();
 		const green = { r: 0, g: 1, b: 0, a: 1 };
 		expect(onValueCommit.mock.calls).toEqual([
 			[
@@ -144,8 +147,7 @@ describe('GradientEditor', () => {
 		// The second stop takes the first one's colour: a change of its own, committed too.
 		stop(1).focus();
 		await tick();
-		hex.value = '#00ff00';
-		await fireEvent.change(hex);
+		await typeGreen();
 		expect(onValueCommit).toHaveBeenCalledTimes(2);
 		expect(onValueCommit).toHaveBeenLastCalledWith([
 			{ at: 0.25, color: green },
@@ -155,7 +157,7 @@ describe('GradientEditor', () => {
 
 	it('commits nothing for a typed colour that is the current one', async () => {
 		const { getByRole, onValueChange, onValueCommit } = setup(twoStops);
-		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		const hex = getByRole('textbox', { name: /^Stop [12] Hex$/ }) as HTMLInputElement;
 		hex.value = 'f00';
 		await fireEvent.change(hex);
 		expect(onValueChange).not.toHaveBeenCalled();
