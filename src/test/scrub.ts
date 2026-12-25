@@ -14,9 +14,22 @@ export async function scrub(
 	steps: number | number[],
 	modifier: { shiftKey?: boolean; altKey?: boolean } = {}
 ) {
+	await pressScrubber(scrubber);
+	await moveScrubber(steps, modifier);
+	await fireEvent.mouseUp(document);
+}
+
+/** Presses `scrubber`, which starts listening in the frame after. */
+export async function pressScrubber(scrubber: Element) {
 	await fireEvent.mouseDown(scrubber, { button: 0 });
-	// The scrubber starts listening in the frame after the press.
 	await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+/** Moves the pointer sideways by `steps` moves with `modifier` held, as {@link scrub} does. */
+export async function moveScrubber(
+	steps: number | number[],
+	modifier: { shiftKey?: boolean; altKey?: boolean } = {}
+) {
 	for (const count of [steps].flat()) {
 		for (let move = 0; move < Math.abs(count); move++) {
 			const event = new MouseEvent('mousemove', { bubbles: true, ...modifier });
@@ -27,5 +40,4 @@ export async function scrub(
 			await fireEvent(document, event);
 		}
 	}
-	await fireEvent.mouseUp(document);
 }

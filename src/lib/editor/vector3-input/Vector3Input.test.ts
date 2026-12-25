@@ -10,7 +10,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { scrub } from '../../../test/scrub.js';
+import { moveScrubber, pressScrubber, scrub } from '../../../test/scrub.js';
 import InvalidField from './Vector3Input.test.svelte';
 import Vector3Input, { type Vector3 } from './Vector3Input.svelte';
 
@@ -198,6 +198,66 @@ describe('Vector3Input', () => {
 		// From the text left, a change is committed again.
 		await scrub(getByText('X'), 2);
 		expect(onValueCommit).toHaveBeenCalledExactlyOnceWith({ x: 1.435, y: 2, z: 3 }, 'x');
+	});
+
+	it.each([
+		['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+		// What Escape does while the pointer is locked.
+		['the browser unlocking the pointer', () => fireEvent(document, new Event('pointerlockchange'))]
+	])('gives a scrub up on %s, and scrubs nothing more until let go', async (_, giveUp) => {
+		const { field, getByText, onValueChange, onValueCommit, bound } = setup();
+		await pressScrubber(getByText('X'));
+		await moveScrubber(2);
+		expect(field('X').value).toBe('1.2');
+		await giveUp();
+		expect(field('X').value).toBe('1');
+		expect(bound()).toEqual({ x: 1, y: 2, z: 3 });
+		expect(onValueChange).toHaveBeenLastCalledWith({ x: 1, y: 2, z: 3 }, 'x', true);
+		await moveScrubber(3);
+		await fireEvent.mouseUp(document);
+		expect(field('X').value).toBe('1');
+		expect(onValueChange).toHaveBeenCalledTimes(3);
+		expect(onValueCommit).not.toHaveBeenCalled();
+		// The next one scrubs again.
+		await scrub(getByText('X'), 1);
+		expect(onValueCommit).toHaveBeenCalledExactlyOnceWith({ x: 1.1, y: 2, z: 3 }, 'x');
+	});
+
+	it('gives a scrub up to the value it started from in an app that snaps what it writes', async () => {
+		const x = { current: 1 };
+		const onValueChange = vi.fn((next: Vector3) => {
+			x.current = Math.round(next.x * 2) / 2;
+			void rerender({ value: { ...next, x: x.current } });
+		});
+		const { getByText, rerender } = render(Vector3Input, {
+			value: { x: 1, y: 2, z: 3 },
+			labels,
+			onValueChange
+		});
+		await pressScrubber(getByText('X'));
+		await moveScrubber(6);
+		expect(x.current).toBe(1.5);
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+		expect(onValueChange).toHaveBeenLastCalledWith({ x: 1, y: 2, z: 3 }, 'x', true);
+	});
+
+	it.each([
+		['another value set meanwhile', 9, 9],
+		['the value it started from, though the app writes the ones on the way late', 1.1, 1]
+	])('gives a scrub up to %s', async (_, set, back) => {
+		const onValueChange = vi.fn();
+		const { getByRole, getByText, rerender } = render(Vector3Input, {
+			value: { x: 1, y: 2, z: 3 },
+			labels,
+			onValueChange
+		});
+		await pressScrubber(getByText('X'));
+		await moveScrubber(3);
+		await rerender({ value: { x: set, y: 2, z: 3 } });
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+		await fireEvent.mouseUp(document);
+		expect(onValueChange).toHaveBeenLastCalledWith({ x: back, y: 2, z: 3 }, 'x', true);
+		expect((getByRole('spinbutton', { name: 'X' }) as HTMLInputElement).value).toBe(String(back));
 	});
 
 	it('changes nothing while the text is no number yet', async () => {

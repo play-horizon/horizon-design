@@ -1,7 +1,7 @@
 /**
  * Tests of the property grid's values: each type's default, an enum's values of both shapes,
  * which kinds go to the app's editor, and a quaternion as Euler angles and back (worked out by hand
- * from the half-angle products).
+ * from the half-angle products), and which quaternions are one rotation.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import type { NamedTypes } from './metadata';
 import {
 	defaultValue,
 	eulerFromQuaternion,
+	isSameRotation,
 	isCustom,
 	quaternionFromEuler,
 	variantName,
@@ -240,5 +241,22 @@ describe('Euler angles', () => {
 	it('reads back the angles it turned', () => {
 		const angles = { x: 30, y: -45, z: 60 };
 		expect(rounded(eulerFromQuaternion(quaternionFromEuler(angles)))).toEqual(angles);
+	});
+});
+
+describe('isSameRotation', () => {
+	const turned = { x: 0, y: 0.6, z: 0, w: 0.8 };
+
+	it('takes a quaternion, its opposite and its single-precision rounding for one rotation', () => {
+		expect(isSameRotation(turned, { x: 0, y: -0.6, z: 0, w: -0.8 })).toBe(true);
+		expect(isSameRotation(turned, { ...turned, y: Math.fround(0.6), w: Math.fround(0.8) })).toBe(
+			true
+		);
+	});
+
+	it('tells rotations a hundredth of a degree apart', () => {
+		const half = (0.01 * Math.PI) / 360;
+		const apart = { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
+		expect(isSameRotation({ x: 0, y: 0, z: 0, w: 1 }, apart)).toBe(false);
 	});
 });

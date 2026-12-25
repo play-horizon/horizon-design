@@ -7,7 +7,10 @@ an optional scrubber at its start (a short text, such as an axis letter, that sc
 `step` when dragged sideways, committed as it is let go) and an optional unit at its end. The arrows
 and the scrubber step the value by ten steps with Shift, and by a tenth with Alt (the scrubber by a
 whole one where `formatOptions` can't write a tenth of it). A press that moves less than 3 px scrubs nothing: it focuses
-the field. `startScrub` lets an element outside, such as the field's label, scrub it too.
+the field. Escape gives the scrub up: the field shows its value again at once, `onValueChange`
+reports the value the scrub started from, or another the app set meanwhile, and nothing is committed (a number typed
+before the scrub and not committed goes with it); the pointer scrubs nothing more until it
+is pressed again. `startScrub` lets an element outside, such as the field's label, scrub it too.
 `Vector3Input` and `PropertyGrid` draw their numbers with it; it isn't exported.
 
 The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) with
@@ -30,6 +33,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	import { useFieldContext } from '@ark-ui/svelte/field';
 	import { useLocaleContext } from '@ark-ui/svelte/locale';
 	import { onMount } from 'svelte';
+	import { on } from 'svelte/events';
 	import { cn } from '#lib/utils.js';
 	import { fieldVariants } from '../../components/input/field-variants.js';
 	import { focusInputOnFramePress } from '../../components/input/frame-press.js';
@@ -85,7 +89,8 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		/**
 		 * Called with each change that is a number, as it happens, and whether the scrubber is being
 		 * dragged: `onValueCommit` then follows as it is let go, unless the drag came back to the value it
-		 * started from or the field was removed meanwhile.
+		 * started from, was given up with Escape (which reports here the value put back) or the field was removed
+		 * meanwhile.
 		 */
 		onValueChange?: (value: number, isDragging: boolean) => void;
 		/** Called with the value once a change is committed (scrubber let go, focus leaves, or Enter). */
@@ -110,16 +115,31 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	const text = $derived(typed ?? (mixed ? '' : written(value)));
 
 	/**
-	 * The change under way: the value it started from, its text (`null` once the app set another
-	 * value meanwhile, which the change then replaces), and the last value reported. Not shown, so not
-	 * reactive.
+	 * The change under way: the value it started from, or the one the app set meanwhile, its text
+	 * (`null` once the app set one, which the change then replaces), the last value reported, and the
+	 * texts of every value it had, as reported and as the app wrote it, which may come into `value` late. Not shown, so not reactive.
 	 */
-	let changing: { from: number; text: string | null; reported: number } | null = null;
+	let changing: {
+		from: number;
+		text: string | null;
+		reported: number;
+		texts: Set<string>;
+	} | null = null;
+
+	/** A change that starts from `value`. */
+	const startedChange = () => ({
+		from: value,
+		text,
+		reported: value,
+		texts: new Set([written(value)])
+	});
 
 	/** `change`, once compared with the app's value. */
 	function compared(change: NonNullable<typeof changing>) {
-		if (![change.from, change.reported].some((own) => written(own) === written(value))) {
+		if (!change.texts.has(written(value))) {
+			change.from = value;
 			change.text = null;
+			change.texts.add(written(value));
 		}
 		return change;
 	}
@@ -150,6 +170,8 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 
 	/** Whether the scrubber is held. Not shown, so not reactive. */
 	let isScrubbing = false;
+	/** Whether the scrub was given up, the scrubber still held: it changes nothing more. */
+	let isGivenUp = false;
 	/** How far the pointer goes sideways before it scrubs, in pixels: a press can shake a little. */
 	const scrubThreshold = 3;
 	/** How far it went since the press, until it passed the threshold. */
@@ -169,6 +191,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 
 	function pressScrubber(event: MouseEvent) {
 		isScrubbing = event.button === 0;
+		isGivenUp = false;
 		travelled = 0;
 	}
 
@@ -178,6 +201,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	 */
 	function readMove(event: MouseEvent) {
 		if (!isScrubbing) return;
+		if (isGivenUp) return event.stopPropagation();
 		if (Math.abs(travelled) < scrubThreshold) {
 			travelled += event.movementX;
 			if (Math.abs(travelled) < scrubThreshold) return event.stopPropagation();
@@ -190,13 +214,33 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		if (!isScrubbing) return;
 		isScrubbing = false;
 		stepsPerMove = 1;
-		commit(numberInput());
+		if (!isGivenUp) commit(numberInput());
+	}
+
+	/** Puts back the value the scrub started from, or the one the app set meanwhile, while the scrubber is still held. */
+	function giveUpScrub() {
+		if (!isScrubbing || isGivenUp) return;
+		isGivenUp = true;
+		const change = changing && compared(changing);
+		typed = null;
+		changing = null;
+		if (change && change.reported !== change.from) onValueChange?.(change.from, true);
+	}
+
+	/** Read before what is open, such as a tooltip, keeps the key for itself. */
+	function giveUpOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') giveUpScrub();
+	}
+
+	/** While the pointer is locked, the browser keeps Escape for itself, and only unlocks it. */
+	function giveUpOnUnlock() {
+		if (!document.pointerLockElement) giveUpScrub();
 	}
 
 	function change(details: NumberInputValueChangeDetails) {
 		// Ark writes the value again as the focus leaves, which changes nothing typed.
 		if (details.value === text) return;
-		changing ??= { from: value, text, reported: value };
+		changing ??= startedChange();
 		typed = details.value;
 		if (Number.isFinite(details.valueAsNumber)) report(compared(changing), details.valueAsNumber);
 	}
@@ -204,7 +248,10 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	/** Reports `next`, or the value the change started from when it is written the same. */
 	function report(change: NonNullable<typeof changing>, next: number) {
 		change.reported = written(next) === change.text ? change.from : next;
+		change.texts.add(written(change.reported));
 		onValueChange?.(change.reported, isScrubbing);
+		// The app may have written it otherwise: snapped, clamped or in single precision.
+		change.texts.add(written(value));
 	}
 
 	function commit(details: Pick<NumberInputValueChangeDetails, 'valueAsNumber'>) {
@@ -250,7 +297,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	 * field the focus had already left, which would have committed it then, committed now.
 	 */
 	function keepTypedBeforeHydration(typedText: string) {
-		changing = { from: value, text, reported: value };
+		changing = startedChange();
 		typed = typedText;
 		typed = numberInput().value;
 		const details = { valueAsNumber: numberInput().valueAsNumber };
@@ -262,13 +309,20 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	const typedBeforeHydration = textsTypedBeforeHydration([hydrationKey])?.[0];
 	if (typedBeforeHydration !== undefined) keepTypedBeforeHydration(typedBeforeHydration);
 
+	// `<svelte:document>` has no type for this event.
+	onMount(() => on(document, 'pointerlockchange', giveUpOnUnlock));
+
 	// A field the user focused before hydration is handed to the machine once it has started (in
 	// `useNumberInput`'s own `onMount`, registered first).
 	onMount(() => handFocusToMachine([hydrationKey]));
 </script>
 
 <!-- The pointer can be let go anywhere on the page. -->
-<svelte:window onmousemovecapture={readMove} onmouseup={endScrub} />
+<svelte:window
+	onmousemovecapture={readMove}
+	onmouseup={endScrub}
+	onkeydowncapture={giveUpOnEscape}
+/>
 
 <NumberInput.RootProvider
 	value={numberInput}
