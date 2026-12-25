@@ -47,6 +47,12 @@ through to its `onValueChange`.
 	} = $props();
 
 	const grid = propertyGridContext();
+	let numberField = $state<NumberField>();
+
+	/** Starts scrubbing the row's number from a press on its label. */
+	export function startScrub(event: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
+		numberField?.startScrub(event);
+	}
 	const mixed = $derived(grid.isMixed(path));
 	const named = $derived(type.kind === 'named' ? grid.types[type.name] : undefined);
 	const axes: Axis[] = ['x', 'y', 'z'];
@@ -99,6 +105,7 @@ through to its `onValueChange`.
 	/>
 {:else if type.kind === 'count'}
 	<NumberField
+		bind:this={numberField}
 		value={Number(value)}
 		{label}
 		step={1}
@@ -109,10 +116,14 @@ through to its `onValueChange`.
 		{mixed}
 		placeholder={grid.labels.mixed}
 		{unit}
+		onValueChange={(next, isDragging) => {
+			if (isDragging) grid.drag(path, next);
+		}}
 		onValueCommit={(next) => change(next)}
 	/>
 {:else if type.kind === 'float'}
 	<NumberField
+		bind:this={numberField}
 		value={Number(value)}
 		{label}
 		step={floatStep}
@@ -122,6 +133,9 @@ through to its `onValueChange`.
 		{mixed}
 		placeholder={grid.labels.mixed}
 		{unit}
+		onValueChange={(next, isDragging) => {
+			if (isDragging) grid.drag(path, next);
+		}}
 		onValueCommit={(next) => change(next)}
 	/>
 {:else if type.kind === 'string' || type.kind === 'label'}

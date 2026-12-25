@@ -3,18 +3,28 @@
  * changing the bound vector as it goes and committing once on Enter or as the focus leaves, a
  * field the focus only passes through committing nothing (even a value it shows rounded), the
  * arrows stepping and the bounds applied on commit, mixed axes shown empty with the placeholder,
+ * a letter dragged with Alt, by a tenth of a step where the format can write one,
  * the invalid state (out of range, or the field's around it, but not an empty axis's), and disabled and read-only fields.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import { scrub } from '../../../test/scrub.js';
 import InvalidField from './Vector3Input.test.svelte';
 import Vector3Input, { type Vector3 } from './Vector3Input.svelte';
 
 const labels = { x: 'X', y: 'Y', z: 'Z' };
 
-function setup(props: Partial<{ value: Vector3; min: number; max: number; step: number }> = {}) {
+function setup(
+	props: Partial<{
+		value: Vector3;
+		min: number;
+		max: number;
+		step: number;
+		formatOptions: Intl.NumberFormatOptions;
+	}> = {}
+) {
 	const onValueChange = vi.fn();
 	const onValueCommit = vi.fn();
 	let bound: Vector3 = props.value ?? { x: 1, y: 2, z: 3 };
@@ -185,4 +195,28 @@ describe('Vector3Input', () => {
 		await fireEvent.pointerDown(frames[2]);
 		expect(document.activeElement).toBe(field('Z'));
 	});
+
+	it.each([
+		[0.5, 0.1, { maximumFractionDigits: 2 }, 2, 0.52],
+		[0.5, 0.1, { maximumFractionDigits: 1 }, 2, 0.7],
+		[0.5, 0.5, { maximumFractionDigits: 2 }, 2, 0.6],
+		[0.5, 0.5, { maximumFractionDigits: 1 }, 2, 1.5],
+		[0.5, 0.1, { style: 'percent' }, 2, 0.52],
+		[0.5, 0.01, { style: 'percent' }, 2, 0.52],
+		[0.5, 0.1, { maximumSignificantDigits: 4 }, 2, 0.52],
+		[500, 0.1, { maximumSignificantDigits: 4 }, 2, 500.2],
+		[-123, 1, { maximumSignificantDigits: 3 }, 2, -121],
+		[-100, 1, { maximumSignificantDigits: 3 }, -2, -102]
+	] as const)(
+		'drags %d with Alt by a tenth of %d where %o can write it, else by a whole step',
+		async (from, step, formatOptions, moves, to) => {
+			const { getByText, onValueCommit } = setup({
+				value: { x: from, y: 0, z: 0 },
+				step,
+				formatOptions
+			});
+			await scrub(getByText('X'), moves, { altKey: true });
+			expect(onValueCommit).toHaveBeenCalledExactlyOnceWith({ x: to, y: 0, z: 0 }, 'x');
+		}
+	);
 });

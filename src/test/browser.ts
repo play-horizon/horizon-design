@@ -638,23 +638,37 @@ export async function pointTo(locator: Locator): Promise<void> {
 }
 
 /**
- * Presses a number field's scrubber (`letter`) and drags it by `steps` steps, to the right when
- * positive, without letting it go (`page.mouse.up()` does). The moves are sent with their movement,
- * which the scrubber reads: under the pointer lock it takes, a moved pointer reports none of its own.
+ * Presses what scrubs a number field (`scrubber`: an axis letter, a number's name) and drags it by
+ * `steps` moves of `pixels` each, to the right when positive, with the modifiers held, without letting
+ * it go (`page.mouse.up()` does). The moves are sent with their movement, which the scrubber reads.
  */
-export async function dragScrubber(page: Page, letter: Locator, steps: number) {
-	const box = await boxOf(letter);
+export async function dragScrubber(
+	page: Page,
+	scrubber: Locator,
+	steps: number,
+	{ pixels = 4, ...modifier }: { pixels?: number; shiftKey?: boolean; altKey?: boolean } = {}
+) {
+	// Headless Chromium has no pointer to lock: it reports the lock as a move to the page's corner,
+	// which would scrub, and a real one doesn't.
+	await page.evaluate(() => (document.body.requestPointerLock = async () => {}));
+	const box = await boxOf(scrubber);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();
-	await expect(letter).toHaveAttribute('data-scrubbing', '');
-	await page.evaluate(async (steps) => {
-		// The scrubber starts listening in the frame after the press.
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		// The first move only starts the drag.
-		for (let move = 0; move <= Math.abs(steps); move++) {
-			document.dispatchEvent(
-				new MouseEvent('mousemove', { movementX: 2 * Math.sign(steps), bubbles: true })
-			);
-		}
-	}, steps);
+	await expect(page.locator('html')).toHaveCSS('cursor', 'ew-resize');
+	await page.evaluate(
+		async ([steps, pixels, modifier]) => {
+			// The scrubber starts listening in the frame after the press.
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			for (let move = 0; move < Math.abs(steps); move++) {
+				document.dispatchEvent(
+					new MouseEvent('mousemove', {
+						movementX: pixels * Math.sign(steps),
+						bubbles: true,
+						...modifier
+					})
+				);
+			}
+		},
+		[steps, pixels, modifier] as const
+	);
 }
