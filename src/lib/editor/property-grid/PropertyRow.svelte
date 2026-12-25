@@ -24,6 +24,7 @@ can outline the whole group.
 	import type { FieldMetadata, PropertyPath, TypeMetadata } from './metadata';
 	import PropertyRow from './PropertyRow.svelte';
 	import ValueEditor from './ValueEditor.svelte';
+	import { isTextCut } from '../cut-text';
 	import { ItemKeys } from '../item-keys';
 	import { defaultValue, isCustom, variantName } from './values';
 
@@ -176,7 +177,7 @@ can outline the whole group.
 
 	function measureLabel() {
 		const labelText = document.getElementById(labelId);
-		isLabelCut = labelText !== null && labelText.scrollWidth > labelText.clientWidth;
+		isLabelCut = labelText !== null && isTextCut(labelText);
 	}
 
 	function pointerOpenChange(details: { open: boolean }) {

@@ -4,7 +4,9 @@
  * high with or without a subtitle, a title's descenders aren't clipped, the header's keyboard
  * focus ring is drawn inside it (none after a mouse click), and inside the panel once the keyboard
  * removed its last card, the subtitles of removable and unremovable cards end on one line, a remove
- * button is 24 px, and a drag handle shows its tooltip under the pointer.
+ * button is 24 px, a drag handle shows its tooltip under the pointer, and a header whose title or
+ * subtitle is cut shows both whole in one, under the pointer and on keyboard focus, which stays open
+ * as the app replaces the cards, and follows a font that loads.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -131,4 +133,73 @@ test('a drag handle shows its tooltip under the pointer', async ({ page }) => {
 	const handle = page.locator('[data-slot=playground] [data-slot=inspector-panel-handle]').first();
 	await pointTo(handle);
 	await expect(page.getByRole('tooltip', { name: 'Drag to reorder' })).toBeVisible();
+});
+
+test('a header whose text is cut shows it whole in a tooltip, under the pointer', async ({
+	page
+}) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=inspector-panel]').last();
+	const tooltip = page.locator('[data-slot=tooltip-content][data-state=open]');
+	const controller = panel.getByRole('button', { name: /^Third Person Character Controller/ });
+	await pointTo(controller);
+	await expect(tooltip).toContainText('Third Person Character Controller');
+	await expect(tooltip).toBeInViewport();
+	// The description it gives the header is the tooltip's.
+	await expect(controller).toHaveAttribute('aria-describedby', /./);
+
+	// The box collider's title fits: the tooltip of the header above closes, and none opens.
+	await pointTo(panel.getByRole('button', { name: /^Box Collider/ }));
+	await expect(controller).not.toHaveAttribute('aria-describedby');
+	await expect(tooltip).toHaveCount(0);
+});
+
+test("a cut header's tooltip stays open, with the new text, as the cards are replaced", async ({
+	page
+}) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=inspector-panel]').last();
+	const tooltip = page.locator('[data-slot=tooltip-content][data-state=open]');
+	await pointTo(panel.getByRole('button', { name: /^Third Person Character Controller/ }));
+	await expect(tooltip).toContainText('height 2 m');
+	// Pressed with no pointer, which stays on the header.
+	await page
+		.getByRole('button', { name: 'Make the character smaller' })
+		.evaluate((button: HTMLElement) => button.click());
+	await expect(tooltip).toContainText('height 1.8 m');
+});
+
+test('a header whose text a font that loads makes too long gets its tooltip', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const header = page
+		.locator('[data-slot=inspector-panel]')
+		.last()
+		.getByRole('button', { name: /^Box Collider/ });
+	// Wider letters, as another font's, leave the element's width as it is.
+	await header.evaluate((element) => {
+		element.style.letterSpacing = '2rem';
+		document.fonts.dispatchEvent(new Event('loadingdone'));
+	});
+	await pointTo(header);
+	await expect(page.locator('[data-slot=tooltip-content][data-state=open]')).toContainText(
+		'Box Collider'
+	);
+});
+
+test('a header whose text is cut shows its tooltip on keyboard focus', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=inspector-panel]').last();
+	const tooltip = page.locator('[data-slot=tooltip-content][data-state=open]');
+	const headers = headersOf(panel);
+	await headers.last().focus();
+	await page.keyboard.press('Home');
+	await expect(headers.first()).toBeFocused();
+	await expect(tooltip).toContainText('Third Person Character Controller');
+	await page.keyboard.press('End');
+	await expect(tooltip).toHaveCount(0);
+	// Wide enough for its texts, the same header has no tooltip.
+	await panel.evaluate((element) => (element.style.width = '1000px'));
+	await page.keyboard.press('Home');
+	await expect(headers.first()).toBeFocused();
+	await expect(tooltip).toHaveCount(0);
 });
