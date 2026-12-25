@@ -1,8 +1,8 @@
 <!--
 @component
 Docs: CurveEditor. A playground over its states (disabled, at most four points) on a size curve
-from 0 to 2 with three points, whose points and last committed change are written under it; then
-a volume fade from 0 to 1, a straight line of two points.
+from 0 to 2 with three points, whose points, last committed change and selected point are written
+under it; then a volume fade from 0 to 1, a straight line of two points.
 -->
 <script lang="ts">
 	import { Card } from '#lib/components/card/index.js';
@@ -27,6 +27,7 @@ a volume fade from 0 to 1, a straight line of two points.
 		{ at: 1, value: 0 }
 	]);
 	let committed = $state('Nothing committed');
+	let selected = $state(0);
 	let fade = $state<CurvePoint[]>([
 		{ at: 0, value: 1 },
 		{ at: 1, value: 0 }
@@ -46,6 +47,7 @@ a volume fade from 0 to 1, a straight line of two points.
 			<div class="grid w-full max-w-sm gap-2">
 				<CurveEditor
 					bind:value={size}
+					bind:selected
 					min={0}
 					max={2}
 					{labels}
@@ -55,6 +57,9 @@ a volume fade from 0 to 1, a straight line of two points.
 				/>
 				<p class="text-xs text-muted" data-slot="curve-editor-value">{describe(size)}</p>
 				<p class="text-xs text-muted" data-slot="curve-editor-committed">{committed}</p>
+				<p class="text-xs text-muted" data-slot="curve-editor-selected">
+					Selected: {labels.point(selected)}
+				</p>
 			</div>
 		{/snippet}
 	</Playground>

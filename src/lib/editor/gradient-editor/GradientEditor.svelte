@@ -15,6 +15,7 @@ colour the gradient has there; opaque white on an empty gradient) and remove the
 colour area under the pointer), and `onValueCommit` each finished one (a drag or a colour change
 ended, a stop added or removed, a point typed in), for an edit that goes into a history; a press
 or a key that moves nothing, and a colour change that ends where it started, commit nothing.
+`selected` binds the index of the selected stop, which an app that makes the editor anew gives back.
 Disabled, nothing changes the gradient. `minStops` (1) and `maxStops` bound how many stops there
 are. `labels` names the gradient, each stop, the
 point field and the buttons, and holds the colour picker's names. In a narrow place, the point and
@@ -38,6 +39,7 @@ the buttons go under the colour. Under the touch density, each stop and button i
 	let {
 		class: className = '',
 		value = $bindable([]),
+		selected = $bindable(0),
 		labels,
 		minStops = 1,
 		maxStops = Infinity,
@@ -49,6 +51,8 @@ the buttons go under the colour. Under the touch density, each stop and button i
 		class?: string;
 		/** The stops, in order of their points (bindable). */
 		value?: GradientStop[];
+		/** The index of the selected stop; one outside the stops selects the nearest (bindable). */
+		selected?: number;
 		/** The editor's texts, translated. */
 		labels: {
 			/** The gradient's name, such as "Colour over life". */
@@ -84,8 +88,7 @@ the buttons go under the colour. Under the touch density, each stop and button i
 	const step = 0.01;
 
 	let editor: HTMLElement | undefined;
-	let selected = $state(0);
-	const selectedIndex = $derived(Math.min(selected, value.length - 1));
+	const selectedIndex = $derived(Math.max(0, Math.min(selected, value.length - 1)));
 	const selectedStop = $derived(value[selectedIndex]);
 	/** What the fields show, which they read once more as the last stop's removal removes them. */
 	const shownStop = $derived(selectedStop ?? { at: 0, color: white });

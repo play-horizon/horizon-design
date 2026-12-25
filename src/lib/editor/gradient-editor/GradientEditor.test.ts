@@ -3,13 +3,13 @@
  * and never past its neighbour, the selected stop following the focus, its point typed in, a stop
  * added in the widest gap in the gradient's colour there and removed (by button or Delete, which
  * gives the focus to the stop then selected), the selected stop's colour typed as hex and committed
- * once, the bounds on the number of stops, a disabled editor, and the names its icon-only buttons
+ * once, the selection bound, the bounds on the number of stops, a disabled editor, and the names its icon-only buttons
  * require. Expected values worked out by hand.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { tick, type ComponentProps } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import GradientEditor from './GradientEditor.svelte';
 import type { GradientStop } from './gradient';
@@ -176,6 +176,69 @@ describe('GradientEditor', () => {
 		expect(stop(1).closest('[data-slot=gradient-editor-stop]')?.hasAttribute('data-selected')).toBe(
 			true
 		);
+	});
+
+	it('binds the selected stop, kept by an editor made anew', async () => {
+		let selected = 1;
+		const props = {
+			labels,
+			value: twoStops,
+			get selected() {
+				return selected;
+			},
+			set selected(next: number) {
+				selected = next;
+			}
+		};
+		const isSelected = (name: string) =>
+			screen
+				.getByRole('slider', { name })
+				.closest('[data-slot=gradient-editor-stop]')
+				?.hasAttribute('data-selected');
+		const { unmount } = render(GradientEditor, props);
+		expect(isSelected('Stop 2')).toBe(true);
+		await fireEvent.focus(screen.getByRole('slider', { name: 'Stop 1' }));
+		expect(selected).toBe(0);
+		await fireEvent.focus(screen.getByRole('slider', { name: 'Stop 2' }));
+		unmount();
+		render(GradientEditor, props);
+		expect(isSelected('Stop 1')).toBe(false);
+		expect(isSelected('Stop 2')).toBe(true);
+	});
+
+	it.each([
+		{ selected: 5, nearest: 1 },
+		{ selected: -1, nearest: 0 }
+	])('selects the nearest stop for the index $selected', async ({ selected, nearest }) => {
+		const onValueCommit = vi.fn();
+		render(GradientEditor, {
+			labels,
+			value: twoStops,
+			selected,
+			onValueCommit
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Remove the stop' }));
+		expect(onValueCommit).toHaveBeenCalledExactlyOnceWith([twoStops[1 - nearest]]);
+	});
+
+	it.each([
+		{ action: 'Add a stop', before: 0, after: 1, takes: 'between the two, in the widest gap' },
+		{ action: 'Remove the stop', before: 0, after: 0, takes: 'the one after it takes its place' },
+		{ action: 'Remove the stop', before: 1, after: 0, takes: 'the one before it is the last' }
+	])('binds the stop "$action" selects: $takes', async ({ action, before, after }) => {
+		let selected = before;
+		render(GradientEditor, {
+			labels,
+			value: twoStops,
+			get selected() {
+				return selected;
+			},
+			set selected(next: number) {
+				selected = next;
+			}
+		});
+		await fireEvent.click(screen.getByRole('button', { name: action }));
+		expect(selected).toBe(after);
 	});
 
 	it('removes the selected stop by button or Delete, down to the fewest stops', async () => {

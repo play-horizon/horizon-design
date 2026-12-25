@@ -2,14 +2,14 @@
  * Tests of `CurveEditor`: each point a named 2D slider announcing its place and value, moved by
  * the keyboard (and committed when it moves) within its neighbours and the range, the selected point following
  * the focus, its place and value typed in, a point added on the curve in the widest gap and
- * removed (by button or Delete, which gives the focus to the point then selected), the bounds on
- * the number of points, a disabled editor, and the names its icon-only buttons require. Expected
- * values worked out by hand.
+ * removed (by button or Delete, which gives the focus to the point then selected), the selection
+ * bound, the bounds on the number of points, a disabled editor, and the names its icon-only buttons
+ * require. Expected values worked out by hand.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
 import { tick, type ComponentProps } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import CurveEditor from './CurveEditor.svelte';
 import type { CurvePoint } from './curve';
@@ -132,6 +132,72 @@ describe('CurveEditor', () => {
 			twoPoints[1]
 		]);
 		expect(point(1).hasAttribute('data-selected')).toBe(true);
+	});
+
+	it('binds the selected point, kept by an editor made anew', async () => {
+		let selected = 1;
+		const props = {
+			labels,
+			min: 0,
+			max: 10,
+			value: twoPoints,
+			get selected() {
+				return selected;
+			},
+			set selected(next: number) {
+				selected = next;
+			}
+		};
+		const isSelected = (name: string) =>
+			screen.getByRole('slider', { name }).hasAttribute('data-selected');
+		const { unmount } = render(CurveEditor, props);
+		expect(isSelected('Point 2')).toBe(true);
+		await fireEvent.focus(screen.getByRole('slider', { name: 'Point 1' }));
+		expect(selected).toBe(0);
+		await fireEvent.focus(screen.getByRole('slider', { name: 'Point 2' }));
+		unmount();
+		render(CurveEditor, props);
+		expect(isSelected('Point 1')).toBe(false);
+		expect(isSelected('Point 2')).toBe(true);
+	});
+
+	it.each([
+		{ selected: 5, nearest: 1 },
+		{ selected: -1, nearest: 0 }
+	])('selects the nearest point for the index $selected', async ({ selected, nearest }) => {
+		const onValueCommit = vi.fn();
+		render(CurveEditor, {
+			labels,
+			min: 0,
+			max: 10,
+			value: twoPoints,
+			selected,
+			onValueCommit
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Remove the point' }));
+		expect(onValueCommit).toHaveBeenCalledExactlyOnceWith([twoPoints[1 - nearest]]);
+	});
+
+	it.each([
+		{ action: 'Add a point', before: 0, after: 1, takes: 'between the two, in the widest gap' },
+		{ action: 'Remove the point', before: 0, after: 0, takes: 'the one after it takes its place' },
+		{ action: 'Remove the point', before: 1, after: 0, takes: 'the one before it is the last' }
+	])('binds the point "$action" selects: $takes', async ({ action, before, after }) => {
+		let selected = before;
+		render(CurveEditor, {
+			labels,
+			min: 0,
+			max: 10,
+			value: twoPoints,
+			get selected() {
+				return selected;
+			},
+			set selected(next: number) {
+				selected = next;
+			}
+		});
+		await fireEvent.click(screen.getByRole('button', { name: action }));
+		expect(selected).toBe(after);
 	});
 
 	it('removes the selected point by button or Delete, down to the fewest points', async () => {
