@@ -20,6 +20,7 @@ through to its `onValueChange`.
 	import type { RgbaColor } from '../color';
 	import {
 		eulerFromQuaternion,
+		isSameRotation,
 		isCustom,
 		quaternionFromEuler,
 		variantName,
@@ -58,22 +59,43 @@ through to its `onValueChange`.
 	const axes: Axis[] = ['x', 'y', 'z'];
 
 	/**
-	 * The drag of one of the rotation's angles: the rotation and the angles it started from, and the
-	 * angles it is at. These are kept, since read back from the rotation the app writes into
+	 * The drag of one of the rotation's angles: the rotation and the angles it started from, or
+	 * those the app set meanwhile, the angles it is at, and the rotations it had, as reported and as
+	 * the app wrote them. The angles are kept, since read back from the rotation the app writes into
 	 * `value` on the way, they would jump to another triple past a quarter turn of pitch. Not
 	 * reactive: only a new `value` needs them.
 	 */
-	let angleDrag: { from: Quaternion; fromAngles: Vector3; at: Vector3 } | null = null;
+	let angleDrag: {
+		from: Quaternion;
+		fromAngles: Vector3;
+		at: Vector3;
+		rotations: Quaternion[];
+	} | null = null;
+	/** The drag that goes on, unless the app set another rotation than its own meanwhile. */
+	const ownDrag = () =>
+		angleDrag?.rotations.some((own) => isSameRotation(own, value as Quaternion)) ? angleDrag : null;
 	const angles = $derived.by(() => {
 		const written = eulerFromQuaternion(value as Quaternion);
-		return angleDrag?.at ?? written;
+		return ownDrag()?.at ?? written;
 	});
 
 	/** Reports a dragged angle's rotation: at the angle it started from, the very one it started from. */
 	function dragAngle(next: Vector3, axis: Axis) {
-		const { from, fromAngles } = angleDrag ?? { from: value as Quaternion, fromAngles: angles };
-		angleDrag = { from, fromAngles, at: next };
-		grid.drag(path, next[axis] === fromAngles[axis] ? from : quaternionFromEuler(next));
+		const start = value as Quaternion;
+		const drag = ownDrag() ?? {
+			from: start,
+			fromAngles: angles,
+			at: next,
+			rotations: [...(angleDrag?.rotations ?? []), start]
+		};
+		const { from, fromAngles, rotations } = drag;
+		const dragged = next[axis] === fromAngles[axis] ? from : quaternionFromEuler(next);
+		drag.at = next;
+		rotations.push(dragged);
+		angleDrag = drag;
+		grid.drag(path, dragged);
+		// The app may have written it otherwise: snapped or in single precision.
+		rotations.push(value as Quaternion);
 	}
 
 	function change(next: unknown, at: PropertyPath = path) {

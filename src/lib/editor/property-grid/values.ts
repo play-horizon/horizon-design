@@ -129,6 +129,15 @@ export interface Quaternion {
 	w: number;
 }
 
+/** Whether two rotations are the same, up to rounding (a quaternion and its opposite are). */
+export function isSameRotation(first: Quaternion, second: Quaternion): boolean {
+	const { x, y, z, w } = second;
+	const sign = first.x * x + first.y * y + first.z * z + first.w * w < 0 ? -1 : 1;
+	return (['x', 'y', 'z', 'w'] as const).every(
+		(part) => Math.abs(first[part] - sign * second[part]) < 1e-6
+	);
+}
+
 /** Euler angles in degrees, about each axis. */
 export interface EulerAngles {
 	x: number;

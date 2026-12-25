@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { createRawSnippet } from 'svelte';
-import { scrub } from '../../../test/scrub.js';
+import { moveScrubber, pressScrubber, scrub } from '../../../test/scrub.js';
 import { components, types, values } from '../../../routes/property-schema';
 import PropertyGrid from './PropertyGrid.svelte';
 import type { CustomEditor, PropertyGridLabels } from './context';
@@ -509,6 +509,70 @@ describe('PropertyGrid', () => {
 			[['mass'], 2.3456]
 		]);
 		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('gives back the very rotation a drag given up with Escape started from', async () => {
+		const from = { x: -1, y: 0, z: 0, w: 0 };
+		const placement = setup('Placement', { value: { ...values.Placement, rotation: from } });
+		const rotation = placement.row('Rotation');
+		const x = rotation.getByRole('spinbutton', { name: 'X' }) as HTMLInputElement;
+		const before = x.value;
+		await pressScrubber(rotation.getByText('X'));
+		await moveScrubber(5);
+		expect(x.value).not.toBe(before);
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+		expect(x.value).toBe(before);
+		await fireEvent.mouseUp(document);
+		expect(placement.onValueChange).toHaveBeenLastCalledWith(['rotation'], from);
+		expect(placement.onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('gives a rotation given up with Escape back as the app set it meanwhile', async () => {
+		const placement = setup('Placement', {
+			value: { ...values.Placement, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+		});
+		const rotation = placement.row('Rotation');
+		const angle = (name: string) =>
+			(rotation.getByRole('spinbutton', { name }) as HTMLInputElement).value;
+		await pressScrubber(rotation.getByText('X'));
+		await moveScrubber(5);
+		expect(angle('X')).toBe('5');
+		// A quarter turn about X.
+		const quarter = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+		await placement.rerender({ value: { ...values.Placement, rotation: quarter } });
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+		await fireEvent.mouseUp(document);
+		expect(placement.onValueChange).toHaveBeenLastCalledWith(['rotation'], quarter);
+		expect(placement.onValueChangeEnd).not.toHaveBeenCalled();
+		expect([angle('X'), angle('Y'), angle('Z')]).toEqual(['90', '0', '0']);
+	});
+
+	it('gives a rotation given up with Escape back as it was in an app that writes late', async () => {
+		const from = { x: 0, y: 0, z: 0, w: 1 };
+		const placement = setup('Placement', { value: { ...values.Placement, rotation: from } });
+		const rotation = placement.row('Rotation');
+		await pressScrubber(rotation.getByText('X'));
+		await moveScrubber(3);
+		const [first] = placement.onValueChange.mock.calls;
+		await placement.rerender({ value: { ...values.Placement, rotation: first[1] } });
+		await moveScrubber(2);
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+		expect(placement.onValueChange).toHaveBeenLastCalledWith(['rotation'], from);
+	});
+
+	it('gives a rotation given up with Escape back as it was in an app that snaps it', async () => {
+		// Half a turn about X, by an angle read back with an opposite sign.
+		const from = { x: -1, y: 0, z: 0, w: 0 };
+		const placement = setup('Placement', { value: { ...values.Placement, rotation: from } });
+		const snapped = { x: 0.8, y: 0, z: 0, w: 0.6 };
+		placement.onValueChange.mockImplementation(() => {
+			void placement.rerender({ value: { ...values.Placement, rotation: snapped } });
+		});
+		const rotation = placement.row('Rotation');
+		await pressScrubber(rotation.getByText('X'));
+		await moveScrubber(3);
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+		expect(placement.onValueChange).toHaveBeenLastCalledWith(['rotation'], from);
 	});
 
 	it('gives back the rotation of a drag that ends where it began, then shows the next one', async () => {

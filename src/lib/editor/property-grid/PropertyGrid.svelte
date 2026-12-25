@@ -8,7 +8,7 @@ grid holds no value of its own: it shows `value` and reports each change once it
 history). While the user drags a number's name, a vector's or a rotation's letter, or a colour's area
 or sliders, `onValueChange` reports each value on the way, with the path and the shape
 `onValueChangeEnd` then gives the last one, so the app can preview it (a drag let go on the value it
-started from commits nothing); the app may write it into
+started from, or given up with Escape for a number, a vector or a rotation, commits nothing); the app may write it into
 `value` or leave `value` as it is until the end.
 
 Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
@@ -110,7 +110,9 @@ fields and list elements included.
 		 * Called with the path and the new value while the user drags it: a number's name, a
 		 * vector's or a rotation's letter, a colour's area or sliders. A colour changed at once (a key, a typed hex) calls it
 		 * too, just before `onValueChangeEnd`. A value brought back to the one it started from is
-		 * reported here, and calls no `onValueChangeEnd`; nor does a drag whose row is removed on the
+		 * reported here, and calls no `onValueChangeEnd`, as when Escape gives up the drag of a number, a
+		 * vector or a rotation (or another value the app set meanwhile, which is reported instead; a mixed
+		 * field reports the one in `value`: each object's own is the app's to put back); nor does a drag whose row is removed on the
 		 * way, whose preview is the app's to end.
 		 */
 		onValueChange?: (path: PropertyPath, value: unknown) => void;

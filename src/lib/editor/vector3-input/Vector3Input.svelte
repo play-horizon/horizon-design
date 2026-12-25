@@ -5,7 +5,9 @@ a small field of the kit (`fieldVariants`) that starts with its axis's letter, i
 (X danger red, Y success green, Z info blue). Dragging the letter sideways scrubs the value by
 `step` (the pointer is locked while it drags), and in a field, the up and down arrows step it: both by
 ten steps with Shift and a tenth with Alt (a drag by a whole one where `formatOptions` can't write a
-tenth of it). The text is formatted in the app's locale with
+tenth of it). Escape gives a drag up, and the value it started from, or another the app set
+meanwhile, comes back at once
+(a number typed before it and not committed goes with it). The text is formatted in the app's locale with
 `formatOptions` once the field loses the focus.
 
 `value` binds; `onValueChange` reports every change of an axis as it happens (while typing, an
@@ -79,7 +81,8 @@ density, each field is 48 px high.
 		/**
 		 * Called with the vector and the axis on every change, after `value` is updated, and whether
 		 * the axis's letter is being dragged: `onValueCommit` then follows as it is let go, unless the
-		 * drag came back to the value it started from or the input was removed meanwhile.
+		 * drag came back to the value it started from, was given up with Escape (which reports here
+		 * the value put back) or the input was removed meanwhile.
 		 */
 		onValueChange?: (value: Vector3, axis: Axis, isDragging: boolean) => void;
 		/**
