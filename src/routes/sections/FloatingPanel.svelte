@@ -2,20 +2,23 @@
 @component
 Docs: FloatingPanel. A playground over its texts, surface, size and how it moves and resizes,
 then a resizable panel, one opened by an icon named by its label, a fixed-size one opened from
-outside (`bind:open`), a frosted one, one whose long title wraps beside the close button, and one
-whose long content scrolls.
+outside (`bind:open`), a frosted one, one whose long title wraps beside the close button, one whose
+long content scrolls, and one the app keeps open while a switch says so.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { FloatingPanel } from '#lib/components/floating-panel/index.js';
 	import { Switch } from '#lib/components/switch/index.js';
+	import MingcuteEdit2Line from '~icons/mingcute/edit-2-line';
 	import MingcuteLayoutLine from '~icons/mingcute/layout-line';
 	import MingcuteSettings3Line from '~icons/mingcute/settings-3-line';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, number, text } from '../playground/controls';
 
 	let layersOpen = $state(false);
+	let nameOpen = $state(false);
+	let isKept = $state(true);
 
 	// Enough of them to scroll in any window.
 	const notifications = Array.from({ length: 40 }, (_, index) => `Notify me of event ${index + 1}`);
@@ -137,6 +140,22 @@ whose long content scrolls.
 						<Switch label={notification} />
 					{/each}
 				</div>
+			</FloatingPanel>
+		</Card>
+		<Card
+			title="Kept open"
+			description="The app refuses to close it, with a setter of bind:open, while the switch is on."
+		>
+			<FloatingPanel
+				bind:open={() => nameOpen, (open) => (nameOpen = open || isKept)}
+				closeLabel="Close"
+				title="Name"
+				defaultSize={{ width: 260, height: 160 }}
+				triggerLabel="Change the name"
+				triggerClass={iconButtonVariants({ variant: 'default' })}
+			>
+				{#snippet triggerIcon()}<MingcuteEdit2Line aria-hidden="true" />{/snippet}
+				<Switch label="Keep it open" bind:checked={isKept} />
 			</FloatingPanel>
 		</Card>
 	</div>
