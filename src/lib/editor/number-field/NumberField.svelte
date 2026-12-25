@@ -4,9 +4,11 @@ The editor kit's compact number field (Ark NumberInput): a small field of the ki
 (`fieldVariants`, 26 px, 48 px under the touch density) with no step buttons, the number in
 the code font (one too long for the field ends with an ellipsis while the field hasn't the focus),
 an optional scrubber at its start (a short text, such as an axis letter, that scrubs the value by
-`step` when dragged sideways, committed as it is let go) and an optional unit at its end. The arrows step the value (ten steps
-with Shift, a tenth with Alt). `Vector3Input` and `PropertyGrid` draw their numbers with it; it
-isn't exported.
+`step` when dragged sideways, committed as it is let go) and an optional unit at its end. The arrows
+and the scrubber step the value by ten steps with Shift, and by a tenth with Alt (the scrubber by a
+whole one where `formatOptions` can't write a tenth of it). A press that moves less than 3 px scrubs nothing: it focuses
+the field. `startScrub` lets an element outside, such as the field's label, scrub it too.
+`Vector3Input` and `PropertyGrid` draw their numbers with it; it isn't exported.
 
 The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) with
 `formatOptions`, which is also how a typed text is read. While the field is typed in, its text
@@ -14,7 +16,7 @@ stays as typed ("1.", "-"); `onValueChange` reports each change that is a number
 `onValueCommit` the value once, when the scrubber is let go, when the focus leaves or on Enter, only
 if it changed: a field the focus only passes through commits nothing, even when it shows its value
 rounded. A `mixed` field
-shows no value and `placeholder`, until it is typed in. A number typed before the page hydrates is
+shows no value and `placeholder`, until it is typed in or scrubbed, from 0. A number typed before the page hydrates is
 kept, written with `formatOptions` as leaving the field writes it: reported through
 `onValueChange`, and committed too when the focus had already left the field.
 -->
@@ -59,7 +61,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		label?: string;
 		/** The input's id, for a `<label for>` of the app. */
 		id?: string;
-		/** How much an arrow press, or a pixel of scrubbing, changes the value. */
+		/** How much an arrow press, or a move of the pointer that scrubs, changes the value. */
 		step?: number;
 		/** The lowest value; a lower one is raised to it when committed. */
 		min?: number;
@@ -100,13 +102,72 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	// `+ 0` writes −0 (a rotation's angle can come out as one) as 0.
 	const text = $derived(typed ?? (mixed ? '' : formatter.format(value + 0)));
 
+	/** `formatOptions` as they round, in digits that `Number` reads. */
+	const roundingFormatter = $derived(
+		new Intl.NumberFormat('en-US', {
+			...formatter.resolvedOptions(),
+			numberingSystem: 'latn',
+			style: 'decimal',
+			signDisplay: 'auto',
+			useGrouping: false
+		})
+	);
+
+	/**
+	 * Whether `formatOptions` can write the number a tenth of a step away, on both sides, which would
+	 * otherwise be rounded away.
+	 */
+	function isFineWritten(): boolean {
+		const scale = formatter.resolvedOptions().style === 'percent' ? 100 : 1;
+		const current = numberInput().valueAsNumber || 0;
+		return [current - step / 10, current + step / 10].every((next) => {
+			const written = Number(roundingFormatter.format(next * scale));
+			return Math.abs(written - next * scale) < (step * scale) / 1000;
+		});
+	}
+
 	/** Whether the scrubber is held. Not shown, so not reactive. */
 	let isScrubbing = false;
+	/** How far the pointer goes sideways before it scrubs, in pixels: a press can shake a little. */
+	const scrubThreshold = 3;
+	/** How far it went since the press, until it passed the threshold. */
+	let travelled = 0;
+	/** How many steps a move of the pointer scrubs by: the arrows' ten with Shift, a tenth with Alt. */
+	let stepsPerMove = $state(1);
+
+	/**
+	 * Starts scrubbing from a press on an element outside the field, such as its label. A press of
+	 * another button than the main one starts nothing.
+	 */
+	export function startScrub(event: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
+		if (disabled || readOnly) return;
+		pressScrubber(event);
+		numberInput().getScrubberProps().onmousedown?.(event);
+	}
+
+	function pressScrubber(event: MouseEvent) {
+		isScrubbing = event.button === 0;
+		travelled = 0;
+	}
+
+	/**
+	 * Reads a move on its way to Ark, which steps by one `step` at each, however small it is and
+	 * whatever is held with it.
+	 */
+	function readMove(event: MouseEvent) {
+		if (!isScrubbing) return;
+		if (Math.abs(travelled) < scrubThreshold) {
+			travelled += event.movementX;
+			if (Math.abs(travelled) < scrubThreshold) return event.stopPropagation();
+		}
+		stepsPerMove = event.shiftKey ? 10 : event.altKey && isFineWritten() ? 0.1 : 1;
+	}
 
 	/** Commits what the scrubber changed as it is let go, which Ark does only as the focus leaves. */
 	function endScrub() {
 		if (!isScrubbing) return;
 		isScrubbing = false;
+		stepsPerMove = 1;
 		commit(numberInput());
 	}
 
@@ -132,7 +193,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	const numberInput = useNumberInput(() => ({
 		id: componentId,
 		value: text,
-		step,
+		step: step * stepsPerMove,
 		min,
 		max,
 		// An empty field holds no value to be out of range; Ark would take it as 0. The key is there
@@ -171,7 +232,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 </script>
 
 <!-- The pointer can be let go anywhere on the page. -->
-<svelte:window onmouseup={endScrub} />
+<svelte:window onmousemovecapture={readMove} onmouseup={endScrub} />
 
 <NumberInput.RootProvider
 	value={numberInput}
@@ -196,7 +257,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 			<NumberInput.Scrubber
 				aria-hidden="true"
 				data-slot="number-field-scrubber"
-				onmousedown={(event: MouseEvent) => (isScrubbing = event.button === 0)}
+				onmousedown={pressScrubber}
 				class={cn(
 					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 text-xs font-semibold',
 					scrubber.class,

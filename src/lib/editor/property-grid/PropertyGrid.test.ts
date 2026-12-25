@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { createRawSnippet } from 'svelte';
+import { scrub } from '../../../test/scrub.js';
 import { components, types, values } from '../../../routes/property-schema';
 import PropertyGrid from './PropertyGrid.svelte';
 import type { CustomEditor, PropertyGridLabels } from './context';
@@ -461,6 +462,32 @@ describe('PropertyGrid', () => {
 		const mass = row('Mass').getByRole('spinbutton');
 		expect(mass).toHaveProperty('value', '');
 		expect(mass.getAttribute('aria-invalid')).toBeNull();
+	});
+
+	it('scrubs a mixed number from 0 when its name is dragged', async () => {
+		const { getByText, onValueChange, onValueChangeEnd } = setup('Lamp', {
+			mixed: (path) => path.join('.') === 'intensity'
+		});
+		await scrub(getByText('Intensity'), 2);
+		expect(onValueChange.mock.calls).toEqual([
+			[['intensity'], 0.1],
+			[['intensity'], 0.2]
+		]);
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['intensity'], 0.2);
+	});
+
+	it("scrubs a list's number when its name is dragged", async () => {
+		const [mass] = componentNamed('Body').fields.filter((field) => field.name === 'mass');
+		const onValueChangeEnd = vi.fn();
+		const { getByText } = render(PropertyGrid, {
+			fields: [{ ...mass, type: { kind: 'list', element: mass.type } }],
+			types,
+			value: { mass: [1, 2] },
+			labels,
+			onValueChangeEnd
+		});
+		await scrub(getByText('2'), 2);
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['mass', 1], 2.2);
 	});
 
 	it('requires the names of its icon-only buttons', () => {

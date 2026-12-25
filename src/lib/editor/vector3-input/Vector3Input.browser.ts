@@ -1,11 +1,11 @@
 /**
  * Browser tests of `Vector3Input`, on its docs page, in both themes: the three fields share the
  * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
- * field ring on the field holding it; dragging an axis letter sideways scrubs its value and
- * letting it go commits it; the axis letters keep 4.5:1 on the field; a read-only vector has no
- * boxes, disabled too, only its text and the focus's ring; a number too long for its field ends with an ellipsis;
- * and a number typed before the page hydrates survives hydration and reaches the value, and is
- * committed when the field was left before it.
+ * field ring on the field holding it; dragging an axis letter sideways scrubs its value, by larger
+ * or finer steps with Shift or Alt, and letting it go commits it; the axis letters keep 4.5:1 on the
+ * field; a read-only vector has no boxes, disabled too, only its text and the focus's ring; a number
+ * too long for its field ends with an ellipsis; and a number typed before the page hydrates survives
+ * hydration and reaches the value, and is committed when the field was left before it.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -112,6 +112,23 @@ test('dragging an axis letter sideways scrubs its value, and letting it go commi
 	await page.mouse.up();
 	await expect(committed).toHaveText('Committed x: 12.9');
 	await expect(group.getByRole('spinbutton', { name: 'X' })).toBeFocused();
+});
+
+test('an axis letter scrubs ten steps at a time with Shift, a tenth with Alt', async ({ page }) => {
+	await openDocsPage(page, 'vector3-input');
+	const group = page.getByRole('group', { name: 'Position' }).first();
+	const letter = group.locator('[data-slot=number-field-scrubber]').first();
+	const value = page.locator('[data-slot=vector3-input-value]');
+	// Three moves of ten steps of 0.1, from 12.5, then two of a tenth of one, back.
+	await dragScrubber(page, letter, 3, { shiftKey: true });
+	await expect(value).toHaveText('15.5, 0, -3.25');
+	await page.mouse.up();
+	await dragScrubber(page, letter, -2, { altKey: true });
+	await expect(value).toHaveText('15.48, 0, -3.25');
+	await page.mouse.up();
+	// The arrows step by their own steps after a drag.
+	await group.getByRole('spinbutton', { name: 'X' }).press('ArrowUp');
+	await expect(value).toHaveText('15.58, 0, -3.25');
 });
 
 test('a number typed before hydration survives it and reaches the value', async ({ page }) => {

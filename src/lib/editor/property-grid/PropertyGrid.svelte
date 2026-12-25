@@ -5,14 +5,15 @@ columns, its label and its editor, generated from the schema metadata (`fields`,
 the structs and enums they name; see `metadata.ts` for the shape and the value of each type). The
 grid holds no value of its own: it shows `value` and reports each change once it is finished through
 `onValueChangeEnd`, with the path of what changed, for the app to apply (and to put into its
-history). While the user drags a vector's or a rotation's letter, or a colour's area or sliders,
-`onValueChange` reports each value on the way, with the path and the shape `onValueChangeEnd` then
-gives the last one, so the app can preview it; the app may write it into `value` or leave `value` as
-it is until the end.
+history). While the user drags a number's name, a vector's or a rotation's letter, or a colour's area
+or sliders, `onValueChange` reports each value on the way, with the path and the shape
+`onValueChangeEnd` then gives the last one, so the app can preview it; the app may write it into
+`value` or leave `value` as it is until the end.
 
 Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
 `count` (whole, from the field's `min`, 0 by default) and a `float` (in its range, its unit after
-it), which commits as the focus leaves or on Enter; a text field for a `string` or a `label`,
+it), which commits as the focus leaves or on Enter, or as its name, dragged sideways to scrub it (ten
+steps at a time with Shift, a tenth with Alt), is let go; a text field for a `string` or a `label`,
 committed the same way; a `Vector3Input` for a `vec3`, each axis committed on its own (the path
 ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
 then roll about Z), the whole rotation committed (a mixed rotation shows no angle, and an angle
@@ -104,8 +105,8 @@ fields and list elements included.
 		 */
 		rowEnd?: Snippet<[PropertyPath]>;
 		/**
-		 * Called with the path and the new value while the user drags it: a vector's or a rotation's
-		 * letter, a colour's area or sliders. A colour changed at once (a key, a typed hex) calls it
+		 * Called with the path and the new value while the user drags it: a number's name, a
+		 * vector's or a rotation's letter, a colour's area or sliders. A colour changed at once (a key, a typed hex) calls it
 		 * too, just before `onValueChangeEnd`. A colour brought back to the one it started from is
 		 * reported here, and calls no `onValueChangeEnd`; nor does a drag whose row is removed on the
 		 * way, whose preview is the app's to end.

@@ -6,8 +6,9 @@ next rows, indented one step, are a struct's fields, the fields of an enum's cho
 list's elements or an optional's struct, each a `PropertyRow` of its own. A field's label carries
 its tooltip (the label itself when the column cuts it short, its description, what scripts may do
 with it, editor only), shown under the pointer and while the field holds the keyboard's focus; an
-element's row ends with its remove button. The grid's `rowEnd` marks come last on the first row, and
-can outline the whole group.
+element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
+vector's letters do. The grid's `rowEnd` marks come last on the first row, and can outline the whole
+group.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -17,6 +18,7 @@ can outline the whole group.
 	import MingcuteCodeLine from '~icons/mingcute/code-line';
 	import MingcuteLockLine from '~icons/mingcute/lock-line';
 	import MingcuteEyeCloseLine from '~icons/mingcute/eye-close-line';
+	import { cn } from '#lib/utils.js';
 	import { Checkbox } from '../../components/checkbox/index.js';
 	import { IconButton } from '../../components/icon-button/index.js';
 	import Tooltip from '../../components/tooltip/Tooltip.svelte';
@@ -154,6 +156,22 @@ can outline the whole group.
 	const editorLabel = $derived(
 		element && shown.kind === 'color' ? `${element.list} ${label}` : label
 	);
+	let valueEditor = $state<ValueEditor>();
+	/** Whether the label scrubs the row's number. The keyboard has the field, which the label names. */
+	const isScrubber = $derived(
+		(shown.kind === 'count' || shown.kind === 'float') &&
+			onRow &&
+			!(optional && mixed) &&
+			!grid.disabled
+	);
+	const scrubberProps = $derived(
+		isScrubber && {
+			onmousedown: (event: MouseEvent & { currentTarget: EventTarget & HTMLElement }) =>
+				valueEditor?.startScrub(event)
+		}
+	);
+	/** The padding, taken back by the margin, makes the label easier to press. */
+	const scrubberClass = $derived(isScrubber && '-my-1 cursor-ew-resize py-1');
 	/** An optional's new value, when its checkbox sets it; `null` when none can be made. */
 	const optionalDefault = $derived(
 		optional ? defaultValue(optional.inner, grid.types, field) : null
@@ -191,15 +209,18 @@ can outline the whole group.
 
 	/**
 	 * Opens the tooltip while the row's line holds the keyboard's focus. A press focuses too (a text
-	 * field then matches `:focus-visible`), so the line remembers it is pressed, from the press until
-	 * the pointer is released or leaves it, and a focus during a press opens nothing.
+	 * field then matches `:focus-visible`), a number's name once the pointer may be released already,
+	 * so a focus opens nothing from a press on the line until a key is pressed (one held since before,
+	 * such as the Shift of a drag, repeats).
 	 */
 	function keyboardFocus(line: HTMLElement) {
-		let pressing = false;
-		const press = () => (pressing = true);
-		const release = () => (pressing = false);
+		let isPointed = false;
+		const press = () => (isPointed = true);
+		const pressKey = (event: KeyboardEvent) => {
+			if (!event.repeat) isPointed = false;
+		};
 		const focusIn = (event: FocusEvent) => {
-			if (!pressing && event.target instanceof Element && event.target.matches(':focus-visible')) {
+			if (!isPointed && event.target instanceof Element && event.target.matches(':focus-visible')) {
 				measureLabel();
 				keyboardOpen = true;
 			}
@@ -214,9 +235,7 @@ can outline the whole group.
 		// state.
 		const stopListening = [
 			on(line, 'pointerdown', press),
-			on(line, 'pointerup', release),
-			on(line, 'pointercancel', release),
-			on(line, 'pointerleave', release),
+			on(window, 'keydown', pressKey, { capture: true }),
 			on(line, 'focusin', focusIn),
 			on(line, 'focusout', focusOut)
 		];
@@ -259,7 +278,13 @@ can outline the whole group.
 	>
 		<div class="flex min-w-0 items-center gap-1 text-muted" style:padding-left="{depth * 0.75}rem">
 			{#if element}
-				<span id={labelId} class="min-w-0 truncate tabular-nums">{label}</span>
+				<span
+					{...scrubberProps}
+					id={labelId}
+					class={cn('min-w-0 truncate tabular-nums', scrubberClass)}
+				>
+					{label}
+				</span>
 			{:else}
 				<Tooltip
 					content={tooltipText}
@@ -269,7 +294,13 @@ can outline the whole group.
 					positioning={{ placement: 'top-start' }}
 				>
 					{#snippet trigger(props)}
-						<span {...props} id={labelId} class="min-w-0 truncate" data-slot="property-label">
+						<span
+							{...props}
+							{...scrubberProps}
+							id={labelId}
+							class={cn('min-w-0 truncate', scrubberClass)}
+							data-slot="property-label"
+						>
 							{label}
 						</span>
 					{/snippet}
@@ -308,7 +339,14 @@ can outline the whole group.
 			{/if}
 			{#if onRow && !(optional && mixed)}
 				<div class="min-w-0 flex-1">
-					<ValueEditor {field} type={shown} {path} {value} label={editorLabel} />
+					<ValueEditor
+						bind:this={valueEditor}
+						{field}
+						type={shown}
+						{path}
+						{value}
+						label={editorLabel}
+					/>
 				</div>
 			{:else}
 				<div class="flex-1"></div>

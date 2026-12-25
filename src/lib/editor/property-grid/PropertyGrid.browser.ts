@@ -4,9 +4,10 @@
  * columns, a nested field's label indented by 0.75 rem; a colour's field is as high as a number's;
  * the labels keep 4.5:1; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
- * focus, which draws the field ring; a committed change reaches the app with its path, and so does each value a
- * drag passes through, which the page writes back into the grid's value; a row's marks sit at its right end, can outline it with the rows nested under it,
- * and leave the other rows as they are; and removing the row that holds the focus gives it to the
+ * focus, which draws the field ring; a committed change reaches the app with its path, and so does
+ * each value a drag passes through, which the page writes back into the grid's value, a number's
+ * name dragged too; a row's marks sit at its right end, can outline it with the rows nested under
+ * it, and leave the other rows as they are; and removing the row that holds the focus gives it to the
  * next one, with no error.
  * @module
  */
@@ -18,6 +19,7 @@ import {
 	focusRingOf,
 	openDocsPage,
 	pointTo,
+	styleOf,
 	useTouchDensity,
 	type Theme
 } from '../../../test/browser.js';
@@ -163,6 +165,101 @@ test('dragging a letter reports the value on the way, then once let go', async (
 	await expect(change).toHaveText('Changing Placement.scale.x = 1.3');
 	await page.mouse.up();
 	await expect(change).toHaveText('Placement.scale.x = 1.3');
+});
+
+test("dragging a number's name scrubs it, and reports it as a letter does", async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const row = line(page, 'Body', 'Mass');
+	const name = row.locator('[data-slot=property-label]');
+	const mass = row.getByRole('spinbutton');
+	const change = page.locator('[data-slot=property-grid-change]');
+	await mass.fill('4');
+	await mass.press('Enter');
+	await mass.blur();
+	// Three steps of 0.1, then two of ten steps, then five back of a tenth of one.
+	await dragScrubber(page, name, 3);
+	await expect(change).toHaveText('Changing Body.mass = 4.3');
+	await expect(openTooltip(page)).toHaveCount(0);
+	await page.mouse.up();
+	await expect(change).toHaveText('Body.mass = 4.3');
+	await expect(mass).toBeFocused();
+	await dragScrubber(page, name, 2, { shiftKey: true });
+	await expect(change).toHaveText('Changing Body.mass = 6.3');
+	await page.mouse.up();
+	await dragScrubber(page, name, -5, { altKey: true });
+	await expect(change).toHaveText('Changing Body.mass = 6.25');
+	await page.mouse.up();
+	await expect(change).toHaveText('Body.mass = 6.25');
+	// Its least value is 0.001.
+	await dragScrubber(page, name, -9, { shiftKey: true });
+	await page.mouse.up();
+	await expect(change).toHaveText('Body.mass = 0.001');
+});
+
+test("a whole number's name scrubs it by whole steps, whatever is held", async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const row = line(page, 'Spawner', 'Most copies');
+	const name = row.locator('[data-slot=property-label]');
+	const change = page.locator('[data-slot=property-grid-change]');
+	await row.getByRole('spinbutton').fill('20');
+	await row.getByRole('spinbutton').press('Enter');
+	await dragScrubber(page, name, 3, { altKey: true });
+	await expect(change).toHaveText('Changing Spawner.most_copies = 23');
+	await page.mouse.up();
+	await dragScrubber(page, name, -1, { shiftKey: true });
+	await page.mouse.up();
+	await expect(change).toHaveText('Spawner.most_copies = 13');
+});
+
+test("a press on a number's name focuses its field, and changes nothing", async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const row = line(page, 'Lamp', 'Intensity');
+	// Two moves of 1 px: the pointer shakes, but drags nothing.
+	await dragScrubber(page, row.locator('[data-slot=property-label]'), 2, { pixels: 1 });
+	await page.mouse.up();
+	await expect(row.getByRole('spinbutton')).toBeFocused();
+	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('No change yet');
+	// Released before the field takes the focus, in the frame after the press: the tooltip still
+	// follows the pointer alone.
+	const mass = line(page, 'Body', 'Mass');
+	await mass.locator('[data-slot=property-label]').click();
+	await expect(mass.getByRole('spinbutton')).toBeFocused();
+	await page.mouse.move(0, 0);
+	await expect(openTooltip(page)).toHaveCount(0);
+	// The same with Alt held since before the press, which repeats before the focus.
+	await mass.getByRole('spinbutton').blur();
+	await page.evaluate(() =>
+		window.addEventListener(
+			'mousedown',
+			() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', repeat: true })),
+			{ once: true }
+		)
+	);
+	await mass.locator('[data-slot=property-label]').click();
+	await expect(mass.getByRole('spinbutton')).toBeFocused();
+	await page.mouse.move(0, 0);
+	await expect(openTooltip(page)).toHaveCount(0);
+});
+
+test('only a number that can change has a name to drag', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const cursorOf = (component: string, label: string) =>
+		styleOf(line(page, component, label).locator('[data-slot=property-label]'), 'cursor');
+	expect(await cursorOf('Body', 'Mass')).toBe('ew-resize');
+	expect(await cursorOf('Body', 'Layers')).not.toBe('ew-resize');
+	expect(await cursorOf('Placement', 'Scale')).not.toBe('ew-resize');
+	// An optional number once it is set.
+	expect(await cursorOf('Lamp', 'Range')).not.toBe('ew-resize');
+	await line(page, 'Lamp', 'Range').getByRole('checkbox').check({ force: true });
+	await expect(line(page, 'Lamp', 'Range').locator('[data-slot=property-label]')).toHaveCSS(
+		'cursor',
+		'ew-resize'
+	);
+	await page.getByText('disabled', { exact: true }).click();
+	await expect(line(page, 'Body', 'Mass').locator('[data-slot=property-label]')).not.toHaveCSS(
+		'cursor',
+		'ew-resize'
+	);
 });
 
 test('an angle dragged past a quarter turn leaves the other angles as they are', async ({

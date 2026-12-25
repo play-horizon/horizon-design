@@ -156,7 +156,7 @@ to the example's values and written under the panel, each value a drag passes th
 			rowMarks: boolean(),
 			writesLate: boolean()
 		}}
-		description="A grid per component. Each change is applied to the values and written under the panel, while a letter or a colour is dragged too."
+		description="A grid per component. Each change is applied to the values and written under the panel, while a number's name, a letter or a colour is dragged too."
 	>
 		{#snippet example(controls)}
 			<div class="grid w-full max-w-md gap-2">
