@@ -2,8 +2,16 @@
    `horizon-design/xyflow.css`: every colour, border, radius and shadow Svelte Flow reads from its
    `--xy-*` variables, set from the kit's tokens, so a node graph follows the app's theme, both
    themes alike, with nothing else to switch. Svelte Flow reads each variable before its own
-   default (`var(--xy-edge-stroke, var(--xy-edge-stroke-default))`), so these win wherever the
-   file is imported; the kit doesn't depend on xyflow. The widths stay xyflow's. */
+   default (`var(--xy-edge-stroke, var(--xy-edge-stroke-default))`). The rules of the edges are as
+   specific as Svelte Flow's own, so the file is imported after its stylesheet; the kit doesn't
+   depend on xyflow. The widths stay xyflow's.
+
+   An edge that is hovered, selected or focused keeps its hue, which may tell what it carries: it is
+   drawn thicker and brighter, or deeper in the light theme. A selected or focused one also has a
+   soft shadow and a very faint halo of its colour; only those, since a filter on every edge would
+   slow down a large graph. An edge's own width (`--xy-edge-stroke-width`) is a number of pixels with
+   no unit, as Svelte Flow's default is: these widths are computed from it. An edge whose own colour is a variable nothing sets has xyflow's
+   default, in every state. */
 
 .svelte-flow {
 	--xy-background-color: var(--background);
@@ -21,7 +29,6 @@
 	--xy-handle-border-color: var(--surface);
 
 	--xy-edge-stroke: var(--faint);
-	--xy-edge-stroke-selected: var(--primary);
 	--xy-edge-label-color: var(--fg);
 	--xy-edge-label-background-color: var(--raised);
 	--xy-connectionline-stroke: var(--primary);
@@ -46,4 +53,30 @@
 	--xy-attribution-background-color: var(--surface);
 
 	font-family: var(--font-sans);
+}
+
+@media (hover: hover) {
+	.svelte-flow__edge.selectable:not(.selected, :focus):hover .svelte-flow__edge-path {
+		stroke: light-dark(
+			oklch(from var(--xy-edge-stroke, var(--xy-edge-stroke-default)) calc(l - 0.049) c h / alpha),
+			oklch(from var(--xy-edge-stroke, var(--xy-edge-stroke-default)) calc(l + 0.07) c h / alpha)
+		);
+		stroke-width: calc(var(--xy-edge-stroke-width, 1) * 1px + 0.5px);
+	}
+}
+
+.svelte-flow__edge.selected .svelte-flow__edge-path,
+.svelte-flow__edge.selectable:focus .svelte-flow__edge-path,
+.svelte-flow__edge.selectable:focus-visible .svelte-flow__edge-path {
+	color: var(
+		--xy-edge-stroke-selected,
+		light-dark(
+			oklch(from var(--xy-edge-stroke, var(--xy-edge-stroke-default)) calc(l - 0.098) c h / alpha),
+			oklch(from var(--xy-edge-stroke, var(--xy-edge-stroke-default)) calc(l + 0.14) c h / alpha)
+		)
+	);
+	stroke: currentcolor;
+	stroke-width: calc(var(--xy-edge-stroke-width, 1) * 1px + 1.5px);
+	filter: drop-shadow(0 2px 2.5px var(--scrim))
+		drop-shadow(0 0 3px color-mix(in oklab, currentcolor 40%, transparent));
 }

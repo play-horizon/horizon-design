@@ -1,6 +1,7 @@
 /**
  * Tests of `xyflow.css`, the kit's theme for Svelte Flow: it sets exactly the colour variables
- * Svelte Flow 2 reads (the list below is copied by hand from its `style.css`), and every value it
+ * Svelte Flow 2 reads (the list below is copied by hand from its `style.css`) but the one of a
+ * selected edge, made from the edge's own (`xyflow.browser.ts` measures it), and every value it
  * gives is one of the kit's own variables, defined in the stylesheet, or `transparent`. An edge
  * stands out from the canvas in both themes.
  * @module
@@ -19,7 +20,10 @@ function declarations(css: string): Map<string, string> {
 	return new Map([...css.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
 }
 
-/** The variables Svelte Flow 2 reads before its defaults, from its `style.css`. */
+/**
+ * The variables Svelte Flow 2 reads before its defaults, from its `style.css`, without
+ * `--xy-edge-stroke-selected`.
+ */
 const xyflowVariables = [
 	'--xy-attribution-background-color',
 	'--xy-background-color',
@@ -34,7 +38,6 @@ const xyflowVariables = [
 	'--xy-edge-label-background-color',
 	'--xy-edge-label-color',
 	'--xy-edge-stroke',
-	'--xy-edge-stroke-selected',
 	'--xy-handle-background-color',
 	'--xy-handle-border-color',
 	'--xy-minimap-background-color',
@@ -57,7 +60,7 @@ const xyflowVariables = [
 describe('xyflow.css', () => {
 	const theme = declarations(read('editor/xyflow.css'));
 
-	it("sets every colour variable of Svelte Flow's, and nothing else", () => {
+	it("sets every colour variable of Svelte Flow's but a selected edge's, and nothing else", () => {
 		expect([...theme.keys()].sort()).toEqual(xyflowVariables);
 	});
 

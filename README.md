@@ -761,7 +761,11 @@ from its tokens. The kit depends on none of the three: each theme is plain data 
 
 - **xyflow** (node graphs): `horizon-design/xyflow.css` sets every colour, border, radius and
   shadow Svelte Flow reads (its `--xy-*` variables) from the tokens, so a graph follows the theme
-  by itself; an edge has a contrast of 3:1 or more on the canvas. Import it after Svelte Flow's own
+  by itself; an edge has a contrast of 3:1 or more on the canvas. A hovered, selected or focused
+  edge keeps its hue (`--xy-edge-stroke`, which an app may set on each edge) and is drawn thicker and
+  brighter, or deeper in the light theme, from its `--xy-edge-stroke-width`, a number of pixels with no
+  unit; a selected or focused one also has a soft shadow and a very
+  faint halo of its colour. `--xy-edge-stroke-selected` gives a selected one another colour. Import it after Svelte Flow's own
   stylesheet:
 
   ```ts
@@ -807,6 +811,11 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   `PropertyGrid`; it was committed later, as the focus left the field or on Enter.
 - **`Vector3Input`'s `onValueChange` receives a third argument**, whether the axis's letter is being
   dragged.
+- **A selected edge of a Svelte Flow graph keeps its hue**: `horizon-design/xyflow.css` draws it, and
+  a focused one, 1.5 px thicker and brighter (deeper in the light theme), with a soft shadow and a very
+  faint halo, where it turned `primary`; a hovered one is 0.5 px thicker and a little brighter. An app
+  that wants the `primary` colour back sets `--xy-edge-stroke-selected: var(--primary)`; one that
+  already sets the variable keeps its colour, and gets the thickness, the shadow and the halo.
 
 ## Upgrading from 5.3.0
 
