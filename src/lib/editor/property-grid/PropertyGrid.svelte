@@ -37,7 +37,8 @@ Labels, descriptions and variants come from the metadata in the schema's languag
 `translate`. A field's tooltip, on its label, holds its description, whether scripts can change it
 or only read it, and whether it is editor only; it shows under the pointer, and while the field
 holds the keyboard's focus, and starts with the label when the column cuts it short. Each row
-is a group named by its label and described by that text.
+is a group named by its label and described by that text; a list's element and its controls are named
+by the list's label too ("Tags 1").
 `mixed` says which values differ between the objects edited together: a number, a text and a
 select show `labels.mixed` as their placeholder, a checkbox a dash, and other editors show the
 first object's value with `labels.mixed` beside the label; a mixed list hides its elements, and

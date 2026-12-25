@@ -288,7 +288,7 @@ test('a colour dragged through black keeps its hue, and is reported on the way',
 	await hex.fill('#0000ff');
 	await hex.press('Enter');
 	await expect(change).toHaveText('Lamp.colour = {"r":0,"g":0,"b":1,"a":1}');
-	await colour.getByRole('button', { name: 'Choose a colour' }).click();
+	await colour.getByRole('button', { name: 'Colour Choose a colour' }).click();
 	const area = page.locator('[data-slot=color-picker-content][data-state=open] [data-part=area]');
 	const box = await boxOf(area);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -313,7 +313,7 @@ test('a colour dragged through black keeps its hue in an app that writes it back
 	await hex.fill('#0000ff');
 	await hex.press('Enter');
 	await page.getByText('writesLate', { exact: true }).click();
-	await colour.getByRole('button', { name: 'Choose a colour' }).click();
+	await colour.getByRole('button', { name: 'Colour Choose a colour' }).click();
 	const area = page.locator('[data-slot=color-picker-content][data-state=open] [data-part=area]');
 	const box = await boxOf(area);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -343,7 +343,7 @@ for (const writesLate of [false, true]) {
 		if (writesLate) await page.getByText('writesLate', { exact: true }).click();
 		await hex.fill('#808080');
 		await hex.press('Enter');
-		await colour.getByRole('button', { name: 'Choose a colour' }).click();
+		await colour.getByRole('button', { name: 'Colour Choose a colour' }).click();
 		const picker = page.locator('[data-slot=color-picker-content][data-state=open]');
 		const hue = picker.getByRole('slider', { name: 'Hue' });
 		const thumb = await boxOf(hue);

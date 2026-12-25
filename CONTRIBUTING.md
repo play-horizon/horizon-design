@@ -54,7 +54,8 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
 
 - Svelte 5 runes only, with Svelte 5's event attributes, snippets and `{@attach}`.
 - Every icon comes from Mingcute through `unplugin-icons` (`~icons/mingcute/…`).
-- Every icon-only button has a tooltip naming its action, with the same text as its accessible name:
+- Every icon-only button has a tooltip naming its action, with the same text as its accessible name
+  (`ColorPicker`'s swatch, whose name starts with its field's label, is the one exception):
   use `IconButton` (or `IconToggle`), or wrap an Ark trigger styled by `iconButtonVariants` in
   `Tooltip`'s `trigger` snippet. A prop or an item that can show an icon alone requires that text
   by its type (a `label` that becomes the tooltip with `iconOnly`), and the component's test file

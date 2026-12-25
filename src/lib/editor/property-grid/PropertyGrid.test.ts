@@ -237,7 +237,7 @@ describe('PropertyGrid', () => {
 		});
 		const hex = getByRole('textbox', { name: 'Colour Hex' }) as HTMLInputElement;
 		expect(hex.value).toBe('#FF0000');
-		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		await fireEvent.click(getByRole('button', { name: 'Colour Choose a colour' }));
 		await waitFor(() => getByRole('slider', { name: 'Hue' }));
 		expect(queryByLabelText('Opacity')).toBeNull();
 		hex.value = '#00ff00';
@@ -356,7 +356,7 @@ describe('PropertyGrid', () => {
 		const user = userEvent.setup();
 		const { row, onValueChangeEnd } = setup('Spawner');
 		const tags = row('Tags');
-		const second = tags.getByRole('textbox', { name: '2' }) as HTMLInputElement;
+		const second = tags.getByRole('textbox', { name: 'Tags 2' }) as HTMLInputElement;
 		expect(second.value).toBe('level-1');
 		await user.clear(second);
 		await user.type(second, 'level-2');
@@ -488,6 +488,21 @@ describe('PropertyGrid', () => {
 		});
 		await scrub(getByText('2'), 2);
 		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['mass', 1], 2.2);
+	});
+
+	it("names a list's elements and their controls by the list, however nested", () => {
+		const [mass] = componentNamed('Body').fields.filter((field) => field.name === 'mass');
+		const { getByRole } = render(PropertyGrid, {
+			fields: [{ ...mass, type: { kind: 'list', element: { kind: 'list', element: mass.type } } }],
+			types,
+			value: { mass: [[1], [2, 3]] },
+			labels,
+			onValueChangeEnd: vi.fn()
+		});
+		expect(getByRole('group', { name: 'Mass 2' })).toBeTruthy();
+		expect(getByRole('button', { name: 'Add to Mass 2' })).toBeTruthy();
+		expect(getByRole('button', { name: 'Remove 2 from Mass 2' })).toBeTruthy();
+		expect(getByRole('spinbutton', { name: 'Mass 2 2' })).toHaveProperty('value', '3');
 	});
 
 	it('requires the names of its icon-only buttons', () => {
