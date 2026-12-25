@@ -58,15 +58,23 @@ through to its `onValueChange`.
 	const axes: Axis[] = ['x', 'y', 'z'];
 
 	/**
-	 * The rotation's angles while one is dragged: read back from the rotation the app writes into
+	 * The drag of one of the rotation's angles: the rotation and the angles it started from, and the
+	 * angles it is at. These are kept, since read back from the rotation the app writes into
 	 * `value` on the way, they would jump to another triple past a quarter turn of pitch. Not
 	 * reactive: only a new `value` needs them.
 	 */
-	let draggedAngles: Vector3 | null = null;
+	let angleDrag: { from: Quaternion; fromAngles: Vector3; at: Vector3 } | null = null;
 	const angles = $derived.by(() => {
 		const written = eulerFromQuaternion(value as Quaternion);
-		return draggedAngles ?? written;
+		return angleDrag?.at ?? written;
 	});
+
+	/** Reports a dragged angle's rotation: at the angle it started from, the very one it started from. */
+	function dragAngle(next: Vector3, axis: Axis) {
+		const { from, fromAngles } = angleDrag ?? { from: value as Quaternion, fromAngles: angles };
+		angleDrag = { from, fromAngles, at: next };
+		grid.drag(path, next[axis] === fromAngles[axis] ? from : quaternionFromEuler(next));
+	}
 
 	function change(next: unknown, at: PropertyPath = path) {
 		grid.change(at, next);
@@ -83,6 +91,9 @@ through to its `onValueChange`.
 	);
 	const unit = $derived(field.unit === null ? undefined : grid.labels.unit(field.unit));
 </script>
+
+<!-- A drag that ends where it started commits nothing: letting go of the pointer ends it. -->
+<svelte:window onmouseup={() => (angleDrag = null)} />
 
 {#if isCustom(type)}
 	{@render grid.custom?.({
@@ -170,13 +181,11 @@ through to its `onValueChange`.
 		disabled={grid.disabled}
 		mixed={mixed ? { x: true, y: true, z: true } : {}}
 		mixedText={grid.labels.mixed}
-		onValueChange={(next, _axis, isDragging) => {
-			if (!isDragging) return;
-			draggedAngles = next;
-			grid.drag(path, quaternionFromEuler(next));
+		onValueChange={(next, axis, isDragging) => {
+			if (isDragging) dragAngle(next, axis);
 		}}
 		onValueCommit={(next) => {
-			draggedAngles = null;
+			angleDrag = null;
 			change(quaternionFromEuler(next));
 		}}
 	/>

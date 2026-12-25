@@ -104,6 +104,9 @@ to the example's values and written under the panel, each value a drag passes th
 	}
 </script>
 
+<!-- A drag let go on the value it started from commits nothing: its preview ends here. -->
+<svelte:window onpointerup={() => (isChanging = false)} />
+
 {#snippet choose(editor: CustomEditor)}
 	{@const kind =
 		editor.type.kind === 'optional' && editor.type.inner.kind === 'document'

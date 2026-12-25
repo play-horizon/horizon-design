@@ -15,7 +15,8 @@ The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) 
 stays as typed ("1.", "-"); `onValueChange` reports each change that is a number, and
 `onValueCommit` the value once, when the scrubber is let go, when the focus leaves or on Enter, only
 if it changed: a field the focus only passes through commits nothing, even when it shows its value
-rounded. A `mixed` field
+rounded, nor does a change left empty or that ends on a number written as the one it started from,
+for which `onValueChange` reports the value it started from, unrounded. A `mixed` field
 shows no value and `placeholder`, until it is typed in or scrubbed, from 0. A number typed before the page hydrates is
 kept, written with `formatOptions` as leaving the field writes it: reported through
 `onValueChange`, and committed too when the focus had already left the field.
@@ -83,7 +84,8 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		unit?: string;
 		/**
 		 * Called with each change that is a number, as it happens, and whether the scrubber is being
-		 * dragged: `onValueCommit` then follows as it is let go, unless the field was removed meanwhile.
+		 * dragged: `onValueCommit` then follows as it is let go, unless the drag came back to the value it
+		 * started from or the field was removed meanwhile.
 		 */
 		onValueChange?: (value: number, isDragging: boolean) => void;
 		/** Called with the value once a change is committed (scrubber let go, focus leaves, or Enter). */
@@ -94,13 +96,33 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	// through reads back the text it was given, and changes nothing.
 	const locale = useLocaleContext();
 	const field = useFieldContext();
-	const formatter = $derived(new Intl.NumberFormat(locale().locale, formatOptions));
+	const formatter = $derived(
+		// A number that rounds to −0 (a rotation's angle can come out as one) is written 0.
+		new Intl.NumberFormat(locale().locale, { signDisplay: 'negative', ...formatOptions })
+	);
+
+	/** `number` as the field writes it. */
+	const written = (number: number) => formatter.format(number);
 
 	// The text being typed, kept as typed rather than as the number it parses to, which would
 	// rewrite it under the caret; `null` while the field shows `value`.
 	let typed = $state<string | null>(null);
-	// `+ 0` writes −0 (a rotation's angle can come out as one) as 0.
-	const text = $derived(typed ?? (mixed ? '' : formatter.format(value + 0)));
+	const text = $derived(typed ?? (mixed ? '' : written(value)));
+
+	/**
+	 * The change under way: the value it started from, its text (`null` once the app set another
+	 * value meanwhile, which the change then replaces), and the last value reported. Not shown, so not
+	 * reactive.
+	 */
+	let changing: { from: number; text: string | null; reported: number } | null = null;
+
+	/** `change`, once compared with the app's value. */
+	function compared(change: NonNullable<typeof changing>) {
+		if (![change.from, change.reported].some((own) => written(own) === written(value))) {
+			change.text = null;
+		}
+		return change;
+	}
 
 	/** `formatOptions` as they round, in digits that `Number` reads. */
 	const roundingFormatter = $derived(
@@ -174,16 +196,29 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	function change(details: NumberInputValueChangeDetails) {
 		// Ark writes the value again as the focus leaves, which changes nothing typed.
 		if (details.value === text) return;
+		changing ??= { from: value, text, reported: value };
 		typed = details.value;
-		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber, isScrubbing);
+		if (Number.isFinite(details.valueAsNumber)) report(compared(changing), details.valueAsNumber);
+	}
+
+	/** Reports `next`, or the value the change started from when it is written the same. */
+	function report(change: NonNullable<typeof changing>, next: number) {
+		change.reported = written(next) === change.text ? change.from : next;
+		onValueChange?.(change.reported, isScrubbing);
 	}
 
 	function commit(details: Pick<NumberInputValueChangeDetails, 'valueAsNumber'>) {
-		const changed = typed !== null;
+		const change = changing && compared(changing);
 		typed = null;
-		if (!changed || !Number.isFinite(details.valueAsNumber)) return;
+		changing = null;
+		if (!change) return;
 		// Ark brings a value back into its range as the focus leaves, not on Enter.
-		onValueCommit?.(Math.min(Math.max(details.valueAsNumber, min ?? -Infinity), max ?? Infinity));
+		const next = Math.min(Math.max(details.valueAsNumber, min ?? -Infinity), max ?? Infinity);
+		if (Number.isFinite(next) && written(next) !== change.text) {
+			onValueCommit?.(next);
+		} else if (change.text !== null && change.reported !== change.from) {
+			onValueChange?.(change.from, false);
+		}
 	}
 
 	const componentId = $props.id();
@@ -209,16 +244,17 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	}));
 
 	/**
-	 * Starts the machine from `text`, typed into the input before hydration, and reports it as
+	 * Starts the machine from `typedText`, typed into the input before hydration, and reports it as
 	 * typing does. Ark writes it back formatted as the page hydrates (a fraction rounded away in a
 	 * field of whole numbers), as leaving the field does: that text is the one reported, and, in a
 	 * field the focus had already left, which would have committed it then, committed now.
 	 */
-	function keepTypedBeforeHydration(text: string) {
-		typed = text;
+	function keepTypedBeforeHydration(typedText: string) {
+		changing = { from: value, text, reported: value };
+		typed = typedText;
 		typed = numberInput().value;
-		const details = { value: typed, valueAsNumber: numberInput().valueAsNumber };
-		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber, false);
+		const details = { valueAsNumber: numberInput().valueAsNumber };
+		if (Number.isFinite(details.valueAsNumber)) report(changing, details.valueAsNumber);
 		if (!focusedInput()) commit(details);
 	}
 

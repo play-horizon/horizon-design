@@ -2,7 +2,7 @@
  * Tests of `Vector3Input`: each field named by its axis and written in the locale's format, typing
  * changing the bound vector as it goes and committing once on Enter or as the focus leaves, a
  * field the focus only passes through committing nothing (even a value it shows rounded), the
- * arrows stepping and the bounds applied on commit, mixed axes shown empty with the placeholder,
+ * arrows stepping and the bounds applied on commit, a change that ends where it started committing nothing, mixed axes shown empty with the placeholder,
  * a letter dragged with Alt, by a tenth of a step where the format can write one,
  * the invalid state (out of range, or the field's around it, but not an empty axis's), and disabled and read-only fields.
  * @module
@@ -124,8 +124,80 @@ describe('Vector3Input', () => {
 		await user.clear(field('Y'));
 		await user.type(field('Y'), '-4');
 		await user.tab();
-		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 9, y: 0, z: 0 }, 'y');
+		// Y came back to the 0 it started from, which commits nothing: the last commit is X's.
+		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 9, y: 0, z: 0 }, 'x');
 		expect(field('Y').value).toBe('0');
+		await user.clear(field('Z'));
+		await user.type(field('Z'), '40');
+		await user.tab();
+		expect(onValueCommit).toHaveBeenLastCalledWith({ x: 9, y: 0, z: 10 }, 'z');
+	});
+
+	it('commits nothing for a number brought back only as it is committed, and reports it', async () => {
+		const user = userEvent.setup();
+		const { field, getByText, onValueCommit, bound } = setup({
+			value: { x: 10, y: 1.23456, z: 3 },
+			max: 10
+		});
+		// Over the range, brought back to 10.
+		await user.clear(field('X'));
+		await user.type(field('X'), '40{Enter}');
+		expect(bound().x).toBe(10);
+		// Written 1.235, let go of by the letter.
+		await user.clear(field('Y'));
+		await user.type(field('Y'), '1.2350');
+		await fireEvent.mouseDown(getByText('Y'), { button: 0 });
+		await fireEvent.mouseUp(document);
+		expect(bound().y).toBe(1.23456);
+		// Left empty.
+		await user.clear(field('Z'));
+		await user.type(field('Z'), '7');
+		await user.clear(field('Z'));
+		await user.tab();
+		expect(bound().z).toBe(3);
+		expect(onValueCommit).not.toHaveBeenCalled();
+	});
+
+	it('writes a number that rounds to −0 as 0, and commits nothing once it is back there', async () => {
+		const { field, getByText, onValueChange, onValueCommit } = setup({
+			value: { x: 1, y: 2, z: -3.7e-9 }
+		});
+		expect(field('Z').value).toBe('0');
+		await scrub(getByText('Z'), [-1, 1]);
+		expect(onValueChange).toHaveBeenLastCalledWith({ x: 1, y: 2, z: -3.7e-9 }, 'z', true);
+		expect(onValueCommit).not.toHaveBeenCalled();
+	});
+
+	it('commits the first number typed again once the value changed meanwhile', async () => {
+		const user = userEvent.setup();
+		const onValueCommit = vi.fn();
+		const { getByRole, rerender } = render(Vector3Input, {
+			value: { x: 5, y: 0, z: 0 },
+			labels,
+			onValueCommit
+		});
+		const x = getByRole('spinbutton', { name: 'X' });
+		await user.clear(x);
+		await user.type(x, '6');
+		await rerender({ value: { x: 8, y: 0, z: 0 } });
+		await user.clear(x);
+		await user.type(x, '5');
+		await user.tab();
+		expect(onValueCommit).toHaveBeenCalledExactlyOnceWith({ x: 5, y: 0, z: 0 }, 'x');
+	});
+
+	it('commits nothing for a change that ends on the text it started from', async () => {
+		const user = userEvent.setup();
+		const { field, getByText, onValueCommit, bound } = setup({ value: { x: 1.23456, y: 2, z: 3 } });
+		await user.clear(field('X'));
+		await user.type(field('X'), '1.235{Enter}');
+		await scrub(getByText('X'), [2, -2]);
+		expect(onValueCommit).not.toHaveBeenCalled();
+		// The value it started from, not the text's.
+		expect(bound()).toEqual({ x: 1.23456, y: 2, z: 3 });
+		// From the text left, a change is committed again.
+		await scrub(getByText('X'), 2);
+		expect(onValueCommit).toHaveBeenCalledExactlyOnceWith({ x: 1.435, y: 2, z: 3 }, 'x');
 	});
 
 	it('changes nothing while the text is no number yet', async () => {

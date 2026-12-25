@@ -490,6 +490,44 @@ describe('PropertyGrid', () => {
 		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['mass', 1], 2.2);
 	});
 
+	it('commits nothing for a drag that ends where it began, and reports the first value again', async () => {
+		const [mass] = componentNamed('Body').fields.filter((field) => field.name === 'mass');
+		const onValueChange = vi.fn();
+		const onValueChangeEnd = vi.fn();
+		const { getByText } = render(PropertyGrid, {
+			fields: [mass],
+			types,
+			// Shown as 2.346.
+			value: { mass: 2.3456 },
+			labels,
+			onValueChange,
+			onValueChangeEnd
+		});
+		await scrub(getByText('Mass'), [1, -1]);
+		expect(onValueChange.mock.calls).toEqual([
+			[['mass'], 2.446],
+			[['mass'], 2.3456]
+		]);
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('gives back the rotation of a drag that ends where it began, then shows the next one', async () => {
+		// Half a turn about X, by an angle read back with an opposite sign.
+		const first = { x: -1, y: 0, z: 0, w: 0 };
+		const placement = setup('Placement', { value: { ...values.Placement, rotation: first } });
+		const rotation = placement.row('Rotation');
+		await scrub(rotation.getByText('X'), [1, -1]);
+		expect(placement.onValueChange).toHaveBeenLastCalledWith(['rotation'], first);
+		expect(placement.onValueChangeEnd).not.toHaveBeenCalled();
+		// A half turn about Z.
+		await placement.rerender({
+			value: { ...values.Placement, rotation: { x: 0, y: 0, z: 1, w: 0 } }
+		});
+		const angle = (name: string) =>
+			(rotation.getByRole('spinbutton', { name }) as HTMLInputElement).value;
+		expect([angle('X'), angle('Y'), angle('Z')]).toEqual(['0', '0', '180']);
+	});
+
 	it("names a list's elements and their controls by the list, however nested", () => {
 		const [mass] = componentNamed('Body').fields.filter((field) => field.name === 'mass');
 		const { getByRole } = render(PropertyGrid, {

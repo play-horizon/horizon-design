@@ -167,6 +167,22 @@ test('dragging a letter reports the value on the way, then once let go', async (
 	await expect(change).toHaveText('Placement.scale.x = 1.3');
 });
 
+test('a letter let go where it began leaves no change under way', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const letter = line(page, 'Placement', 'Scale')
+		.locator('[data-slot=number-field-scrubber]')
+		.first();
+	const change = page.locator('[data-slot=property-grid-change]');
+	await dragScrubber(page, letter, 1);
+	await expect(change).toHaveText('Changing Placement.scale.x = 1.1');
+	await page.evaluate(() =>
+		document.dispatchEvent(new MouseEvent('mousemove', { movementX: -4, bubbles: true }))
+	);
+	await expect(change).toHaveText('Changing Placement.scale.x = 1');
+	await page.mouse.up();
+	await expect(change).toHaveText('Placement.scale.x = 1');
+});
+
 test("dragging a number's name scrubs it, and reports it as a letter does", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	const row = line(page, 'Body', 'Mass');
