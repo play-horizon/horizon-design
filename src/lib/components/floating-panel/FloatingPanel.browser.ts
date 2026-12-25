@@ -18,7 +18,8 @@ test('a long title wraps beside a full-size close button', async ({ page }) => {
 	await openDocsPage(page, 'floating-panel');
 	await cardTitled(page, 'Long title').getByRole('button', { name: 'Open the properties' }).click();
 	const panel = panelSaying(page, 'Position, rotation and scale.');
-	await expect(panel).toBeVisible();
+	// Measured as the panel zooms in, its button would be smaller.
+	await restingBoxOf(panel);
 	const close = await boxOf(panel.getByRole('button', { name: 'Close' }));
 	expect(close.width).toBe(26);
 	expect(close.height).toBe(26);
