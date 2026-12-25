@@ -3,8 +3,12 @@
 A game editor's property grid: the fields of a component (or of any struct), each on a row of two
 columns, its label and its editor, generated from the schema metadata (`fields`, and `types` for
 the structs and enums they name; see `metadata.ts` for the shape and the value of each type). The
-grid holds no value of its own: it shows `value` and reports each change the user commits through
-`onChange`, with the path of what changed, for the app to apply (and to put into its history).
+grid holds no value of its own: it shows `value` and reports each change once it is finished through
+`onValueChangeEnd`, with the path of what changed, for the app to apply (and to put into its
+history). While the user drags a vector's or a rotation's letter, or a colour's area or sliders,
+`onValueChange` reports each value on the way, with the path and the shape `onValueChangeEnd` then
+gives the last one, so the app can preview it; the app may write it into `value` or leave `value` as
+it is until the end.
 
 Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
 `count` (whole, from the field's `min`, 0 by default) and a `float` (in its range, its unit after
@@ -13,7 +17,7 @@ committed the same way; a `Vector3Input` for a `vec3`, each axis committed on it
 ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
 then roll about Z), the whole rotation committed (a mixed rotation shows no angle, and an angle
 typed in commits a whole rotation, its other angles taken from `value`); a `ColorPicker` for a
-`color`, committed when a drag ends; 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
+`color`, committed when a drag ends (one let go on the colour it started from commits nothing); 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
 fields under it; a struct's fields under its label, indented; a checkbox that sets or empties an
 optional, the inner type's editor beside it or under it; a list's elements under its label, each
 with a remove button, and an add button on the list's row. The app's own kinds (an object, an
@@ -26,7 +30,7 @@ button, the variant is off in the select): the app adds them through its own con
 
 Removing a list's element gives the focus, which would go with its remove button, to the element that
 takes its place, to the last one, or to the add button once none is left, when the app applies the
-change during `onChange`; an app that applies it later gives the focus back itself.
+change during `onValueChangeEnd`; an app that applies it later gives the focus back itself.
 
 Labels, descriptions and variants come from the metadata in the schema's language, shown through
 `translate`. A field's tooltip, on its label, holds its description, whether scripts can change it
@@ -60,7 +64,8 @@ fields and list elements included.
 		disabled = false,
 		custom,
 		rowEnd,
-		onChange
+		onValueChange,
+		onValueChangeEnd
 	}: {
 		/** Classes merged onto the grid. */
 		class?: string;
@@ -98,8 +103,16 @@ fields and list elements included.
 		 * fields' edges.
 		 */
 		rowEnd?: Snippet<[PropertyPath]>;
-		/** Called with the path and the new value of each change the user commits. */
-		onChange?: (path: PropertyPath, value: unknown) => void;
+		/**
+		 * Called with the path and the new value while the user drags it: a vector's or a rotation's
+		 * letter, a colour's area or sliders. A colour changed at once (a key, a typed hex) calls it
+		 * too, just before `onValueChangeEnd`. A colour brought back to the one it started from is
+		 * reported here, and calls no `onValueChangeEnd`; nor does a drag whose row is removed on the
+		 * way, whose preview is the app's to end.
+		 */
+		onValueChange?: (path: PropertyPath, value: unknown) => void;
+		/** Called once with the path and the new value of each change the user finishes. */
+		onValueChangeEnd?: (path: PropertyPath, value: unknown) => void;
 	} = $props();
 
 	setPropertyGridContext({
@@ -120,7 +133,8 @@ fields and list elements included.
 		},
 		translate: (text) => translate(text),
 		isMixed: (path) => mixed(path),
-		change: (path, next) => onChange?.(path, next)
+		drag: (path, next) => onValueChange?.(path, next),
+		change: (path, next) => onValueChangeEnd?.(path, next)
 	});
 </script>
 

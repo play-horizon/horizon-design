@@ -4,19 +4,20 @@ The editor of one value of a `PropertyGrid` row, for every type drawn on the row
 checkbox, a number field, a text field, a vector, a rotation, a colour, the layers, an enum's
 select, or the app's `custom` editor for its own kinds. A struct's and a list's rows, and the
 fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes to the grid's
-`onChange` with the value's path (a vector's with its axis).
+`onValueChangeEnd` with the value's path (a vector's with its axis), and each value a drag passes
+through to its `onValueChange`.
 -->
 <script lang="ts">
 	import { Checkbox } from '../../components/checkbox/index.js';
-	import { ColorPicker } from '../../components/color-picker/index.js';
 	import { Input } from '../../components/input/index.js';
 	import { Select } from '../../components/select/index.js';
 	import NumberField from '../number-field/NumberField.svelte';
 	import Vector3Input, { type Axis, type Vector3 } from '../vector3-input/Vector3Input.svelte';
+	import ColorField from './ColorField.svelte';
 	import { propertyGridContext } from './context';
 	import LayersField from './LayersField.svelte';
 	import type { FieldMetadata, PropertyPath, TypeMetadata } from './metadata';
-	import { fromPickerColor, toPickerColor, type RgbaColor } from '../color';
+	import type { RgbaColor } from '../color';
 	import {
 		eulerFromQuaternion,
 		isCustom,
@@ -49,6 +50,17 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 	const mixed = $derived(grid.isMixed(path));
 	const named = $derived(type.kind === 'named' ? grid.types[type.name] : undefined);
 	const axes: Axis[] = ['x', 'y', 'z'];
+
+	/**
+	 * The rotation's angles while one is dragged: read back from the rotation the app writes into
+	 * `value` on the way, they would jump to another triple past a quarter turn of pitch. Not
+	 * reactive: only a new `value` needs them.
+	 */
+	let draggedAngles: Vector3 | null = null;
+	const angles = $derived.by(() => {
+		const written = eulerFromQuaternion(value as Quaternion);
+		return draggedAngles ?? written;
+	});
 
 	function change(next: unknown, at: PropertyPath = path) {
 		grid.change(at, next);
@@ -130,28 +142,38 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 		disabled={grid.disabled}
 		mixed={mixedAxes()}
 		mixedText={grid.labels.mixed}
+		onValueChange={(next, axis, isDragging) => {
+			if (isDragging) grid.drag([...path, axis], next[axis]);
+		}}
 		onValueCommit={(next, axis) => change(next[axis], [...path, axis])}
 	/>
 {:else if type.kind === 'quat'}
 	<Vector3Input
-		value={eulerFromQuaternion(value as Quaternion)}
+		value={angles}
 		labels={grid.labels.axes}
 		step={1}
 		formatOptions={{ maximumFractionDigits: 2, useGrouping: false }}
 		disabled={grid.disabled}
 		mixed={mixed ? { x: true, y: true, z: true } : {}}
 		mixedText={grid.labels.mixed}
-		onValueCommit={(next) => change(quaternionFromEuler(next))}
+		onValueChange={(next, _axis, isDragging) => {
+			if (!isDragging) return;
+			draggedAngles = next;
+			grid.drag(path, quaternionFromEuler(next));
+		}}
+		onValueCommit={(next) => {
+			draggedAngles = null;
+			change(quaternionFromEuler(next));
+		}}
 	/>
 {:else if type.kind === 'color'}
-	<ColorPicker
-		size="sm"
-		value={toPickerColor(value as RgbaColor)}
+	<ColorField
+		value={value as RgbaColor}
 		labels={grid.labels.color}
 		opacity={type.opacity}
 		disabled={grid.disabled}
-		formats={[]}
-		onValueChangeEnd={(details) => change(fromPickerColor(details.value))}
+		onDrag={(next) => grid.drag(path, next)}
+		onCommit={(next) => change(next)}
 	/>
 {:else if type.kind === 'layers'}
 	<LayersField

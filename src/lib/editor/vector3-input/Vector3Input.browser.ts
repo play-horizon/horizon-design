@@ -2,7 +2,7 @@
  * Browser tests of `Vector3Input`, on its docs page, in both themes: the three fields share the
  * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
  * field ring on the field holding it; dragging an axis letter sideways scrubs its value and
- * commits it; the axis letters keep 4.5:1 on the field; a read-only vector has no
+ * letting it go commits it; the axis letters keep 4.5:1 on the field; a read-only vector has no
  * boxes, disabled too, only its text and the focus's ring; a number too long for its field ends with an ellipsis;
  * and a number typed before the page hydrates survives hydration and reaches the value, and is
  * committed when the field was left before it.
@@ -13,6 +13,7 @@ import {
 	boxOf,
 	cardTitled,
 	contrastOf,
+	dragScrubber,
 	focusRingOf,
 	openDocsPage,
 	styleOf,
@@ -97,30 +98,20 @@ test('the keyboard focus draws the field ring on the field', async ({ page }) =>
 	await expect.poll(() => focusRingOf(frame)).toBe('field');
 });
 
-test('dragging an axis letter sideways scrubs its value, then commits it', async ({ page }) => {
+test('dragging an axis letter sideways scrubs its value, and letting it go commits it', async ({
+	page
+}) => {
 	await openDocsPage(page, 'vector3-input');
 	const group = page.getByRole('group', { name: 'Position' }).first();
 	const letter = group.locator('[data-slot=number-field-scrubber]').first();
-	const box = await boxOf(letter);
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.down();
-	// Once the press has started the scrub (and the frame after it, where the scrubber starts
-	// listening), the first move starts the drag and each later one to the right steps the value
-	// up by 0.1, from 12.5. The moves are sent with their movement, which the scrubber reads: under
-	// the pointer lock it takes, a moved pointer reports none of its own.
-	await expect(letter).toHaveAttribute('data-scrubbing', '');
-	await page.evaluate(async () => {
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		for (let move = 0; move < 5; move++) {
-			document.dispatchEvent(new MouseEvent('mousemove', { movementX: 2, bubbles: true }));
-		}
-	});
-	await page.mouse.up();
+	const committed = page.locator('[data-slot=vector3-input-committed]');
+	// Four steps of 0.1, from 12.5.
+	await dragScrubber(page, letter, 4);
 	await expect(page.locator('[data-slot=vector3-input-value]')).toHaveText('12.9, 0, -3.25');
-	// The scrub leaves the focus in the field; leaving it commits the change.
+	await expect(committed).toHaveText('Nothing committed');
+	await page.mouse.up();
+	await expect(committed).toHaveText('Committed x: 12.9');
 	await expect(group.getByRole('spinbutton', { name: 'X' })).toBeFocused();
-	await page.keyboard.press('Tab');
-	await expect(page.locator('[data-slot=vector3-input-committed]')).toHaveText('Committed x: 12.9');
 });
 
 test('a number typed before hydration survives it and reaches the value', async ({ page }) => {

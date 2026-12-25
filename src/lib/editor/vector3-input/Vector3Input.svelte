@@ -8,8 +8,9 @@ steps with Shift and a tenth with Alt, and the text is formatted in the app's lo
 `formatOptions` once the field loses the focus.
 
 `value` binds; `onValueChange` reports every change of an axis as it happens (while typing, an
-arrow press, a scrub), with the axis, so a viewport can follow, and `onValueCommit` reports the
-change once, when the field loses the focus or on Enter, for an edit that goes into a history. An
+arrow press, a scrub), with the axis and whether it is a scrub, so a viewport can follow, and
+`onValueCommit` reports the change once, when the letter is let go, when the field loses the focus or
+on Enter, for an edit that goes into a history. An
 axis whose text isn't a number yet ("-", "") changes nothing. `labels` names each field and its
 letter (`x`, `y`, `z`), and `label`, when given, names the group. An axis in `mixed` (several
 objects with different values) shows no value and `mixedText` as its placeholder, until it is
@@ -72,9 +73,16 @@ density, each field is 48 px high.
 		mixed?: Partial<Record<Axis, boolean>>;
 		/** The placeholder of a mixed axis, such as "Mixed". */
 		mixedText?: string;
-		/** Called with the vector and the axis on every change, after `value` is updated. */
-		onValueChange?: (value: Vector3, axis: Axis) => void;
-		/** Called with the vector and the axis once a change is committed (focus leaves, or Enter). */
+		/**
+		 * Called with the vector and the axis on every change, after `value` is updated, and whether
+		 * the axis's letter is being dragged: `onValueCommit` then follows as it is let go, unless the
+		 * input was removed meanwhile.
+		 */
+		onValueChange?: (value: Vector3, axis: Axis, isDragging: boolean) => void;
+		/**
+		 * Called with the vector and the axis once a change is committed (letter let go, focus leaves,
+		 * or Enter).
+		 */
 		onValueCommit?: (value: Vector3, axis: Axis) => void;
 	} = $props();
 
@@ -85,9 +93,8 @@ density, each field is 48 px high.
 		z: 'text-info'
 	};
 
-	function update(axis: Axis, next: number, report?: (value: Vector3, axis: Axis) => void) {
+	function update(axis: Axis, next: number) {
 		value = { ...value, [axis]: next };
-		report?.(value, axis);
 	}
 </script>
 
@@ -110,8 +117,14 @@ density, each field is 48 px high.
 			{readOnly}
 			mixed={mixed[axis] ?? false}
 			placeholder={mixedText}
-			onValueChange={(next) => update(axis, next, onValueChange)}
-			onValueCommit={(next) => update(axis, next, onValueCommit)}
+			onValueChange={(next, isDragging) => {
+				update(axis, next);
+				onValueChange?.(value, axis, isDragging);
+			}}
+			onValueCommit={(next) => {
+				update(axis, next);
+				onValueCommit?.(value, axis);
+			}}
 		/>
 	{/each}
 </div>

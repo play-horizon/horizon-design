@@ -52,7 +52,7 @@ describe('Vector3Input', () => {
 		await user.clear(field('Y'));
 		await user.type(field('Y'), '4.5');
 		expect(bound()).toEqual({ x: 1, y: 4.5, z: 3 });
-		expect(onValueChange).toHaveBeenLastCalledWith({ x: 1, y: 4.5, z: 3 }, 'y');
+		expect(onValueChange).toHaveBeenLastCalledWith({ x: 1, y: 4.5, z: 3 }, 'y', false);
 		// The text being typed stays as typed, "4." included, while it isn't a full number.
 		expect(field('Y').value).toBe('4.5');
 		expect(onValueCommit).not.toHaveBeenCalled();

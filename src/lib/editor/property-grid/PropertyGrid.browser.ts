@@ -4,7 +4,8 @@
  * columns, a nested field's label indented by 0.75 rem; a colour's field is as high as a number's;
  * the labels keep 4.5:1; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
- * focus, which draws the field ring; a committed change reaches the app with its path; a row's marks sit at its right end, can outline it with the rows nested under it,
+ * focus, which draws the field ring; a committed change reaches the app with its path, and so does each value a
+ * drag passes through, which the page writes back into the grid's value; a row's marks sit at its right end, can outline it with the rows nested under it,
  * and leave the other rows as they are; and removing the row that holds the focus gives it to the
  * next one, with no error.
  * @module
@@ -13,6 +14,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
 	boxOf,
 	contrastOf,
+	dragScrubber,
 	focusRingOf,
 	openDocsPage,
 	pointTo,
@@ -149,6 +151,117 @@ test('a committed change reaches the app with its path', async ({ page }) => {
 	await line(page, 'Body', 'Layers').getByRole('button', { name: 'Layer 2', exact: true }).click();
 	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.layers = 7');
 });
+
+test('dragging a letter reports the value on the way, then once let go', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const letter = line(page, 'Placement', 'Scale')
+		.locator('[data-slot=number-field-scrubber]')
+		.first();
+	const change = page.locator('[data-slot=property-grid-change]');
+	// Three steps of 0.1, from 1.
+	await dragScrubber(page, letter, 3);
+	await expect(change).toHaveText('Changing Placement.scale.x = 1.3');
+	await page.mouse.up();
+	await expect(change).toHaveText('Placement.scale.x = 1.3');
+});
+
+test('an angle dragged past a quarter turn leaves the other angles as they are', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const rotation = line(page, 'Placement', 'Rotation');
+	const change = page.locator('[data-slot=property-grid-change]');
+	// From (0, 90, 0), by a step of 1: a pitch of 95 reads back from the rotation as 85.
+	await dragScrubber(page, rotation.locator('[data-slot=number-field-scrubber]').first(), 95);
+	await expect(change).toHaveText(/^Changing Placement\.rotation = /);
+	await expect(rotation.getByRole('spinbutton', { name: 'X' })).toHaveValue('95');
+	await expect(rotation.getByRole('spinbutton', { name: 'Y' })).toHaveValue('90');
+	await expect(rotation.getByRole('spinbutton', { name: 'Z' })).toHaveValue('0');
+	await page.mouse.up();
+	await expect(change).toHaveText(/^Placement\.rotation = /);
+});
+
+test('a colour dragged through black keeps its hue, and is reported on the way', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const colour = line(page, 'Lamp', 'Colour');
+	const hex = colour.locator('[data-slot=color-picker-hex]');
+	const change = page.locator('[data-slot=property-grid-change]');
+	await hex.fill('#0000ff');
+	await hex.press('Enter');
+	await expect(change).toHaveText('Lamp.colour = {"r":0,"g":0,"b":1,"a":1}');
+	await colour.getByRole('button', { name: 'Choose a colour' }).click();
+	const area = page.locator('[data-slot=color-picker-content][data-state=open] [data-part=area]');
+	const box = await boxOf(area);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	// Under the area, the colour is black; past its top right corner, the hue alone.
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height + 20);
+	await expect(change).toHaveText('Changing Lamp.colour = {"r":0,"g":0,"b":0,"a":1}');
+	await page.mouse.move(box.x + box.width + 20, box.y - 5);
+	await expect(change).toHaveText('Changing Lamp.colour = {"r":0,"g":0,"b":1,"a":1}');
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height + 20);
+	await page.mouse.up();
+	await expect(change).toHaveText('Lamp.colour = {"r":0,"g":0,"b":0,"a":1}');
+});
+
+test('a colour dragged through black keeps its hue in an app that writes it back late', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const colour = line(page, 'Lamp', 'Colour');
+	const hex = colour.locator('[data-slot=color-picker-hex]');
+	const change = page.locator('[data-slot=property-grid-change]');
+	await hex.fill('#0000ff');
+	await hex.press('Enter');
+	await page.getByText('writesLate', { exact: true }).click();
+	await colour.getByRole('button', { name: 'Choose a colour' }).click();
+	const area = page.locator('[data-slot=color-picker-content][data-state=open] [data-part=area]');
+	const box = await boxOf(area);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	// Under the area, the colour is black; past its top right corner, the hue alone.
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height + 20);
+	await expect(change).toHaveText('Changing Lamp.colour = {"r":0,"g":0,"b":0,"a":1}');
+	// The page writes it back in the next frame.
+	await page.evaluate(
+		() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+	);
+	await page.mouse.move(box.x + box.width + 20, box.y - 5);
+	await expect(change).toHaveText('Changing Lamp.colour = {"r":0,"g":0,"b":1,"a":1}');
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height + 20);
+	await page.mouse.up();
+	await expect(change).toHaveText('Lamp.colour = {"r":0,"g":0,"b":0,"a":1}');
+	await expect(hex).toHaveValue(/^#000000/);
+});
+
+for (const writesLate of [false, true]) {
+	test(`a grey keeps the hue chosen for it${writesLate ? ', written back late' : ''}`, async ({
+		page
+	}) => {
+		await openDocsPage(page, 'property-grid');
+		const colour = line(page, 'Lamp', 'Colour');
+		const hex = colour.locator('[data-slot=color-picker-hex]');
+		if (writesLate) await page.getByText('writesLate', { exact: true }).click();
+		await hex.fill('#808080');
+		await hex.press('Enter');
+		await colour.getByRole('button', { name: 'Choose a colour' }).click();
+		const picker = page.locator('[data-slot=color-picker-content][data-state=open]');
+		const hue = picker.getByRole('slider', { name: 'Hue' });
+		const thumb = await boxOf(hue);
+		await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(thumb.x + 100, thumb.y + thumb.height / 2);
+		await expect(hue).not.toHaveAttribute('aria-valuenow', '0');
+		const chosen = await hue.getAttribute('aria-valuenow');
+		await page.mouse.up();
+		await page.evaluate(
+			() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+		);
+		await expect(hue).toHaveAttribute('aria-valuenow', chosen!);
+	});
+}
 
 test("a row's marks sit at its right end, can outline it, and leave the other rows", async ({
 	page
