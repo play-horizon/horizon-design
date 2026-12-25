@@ -7,8 +7,9 @@ optional struct, an enum of names and one whose variants hold fields, layers, a 
 a list of labels and an editor-only text, and the app's own kinds (a prefab, a mesh) drawn by a
 `custom` editor, a native select here. The playground disables the grid, marks a few values mixed (as with several objects
 selected), drops the custom editor and, with rowMarks, ends two of the body's rows with a mark (its
-mass with a lock, its shape, outlined, with an avatar); each change is applied to the example's
-values and written under the panel.
+mass with a lock, its shape, outlined, with an avatar) and, with writesLate, applies each change a
+frame after it is reported, as an app that keeps its values elsewhere does. Each change is applied
+to the example's values and written under the panel, each value a drag passes through too.
 -->
 <script lang="ts">
 	import { Avatar } from '#lib/components/avatar/index.js';
@@ -74,6 +75,9 @@ values and written under the panel.
 
 	let values = $state(structuredClone(exampleValues) as Record<string, Record<string, unknown>>);
 	let lastChange = $state('No change yet');
+	/** Whether `lastChange` is a drag's, not let go yet. */
+	let isChanging = $state(false);
+
 	/** `target` with the value at `path` replaced by `next`, copied along the path. */
 	function setAt(target: unknown, path: PropertyPath, next: unknown): unknown {
 		if (path.length === 0) return next;
@@ -85,8 +89,17 @@ values and written under the panel.
 		return { ...record, [head]: setAt(record[head], rest, next) };
 	}
 
-	function change(component: string, path: PropertyPath, next: unknown) {
-		values[component] = setAt(values[component], path, next) as Record<string, unknown>;
+	function change(
+		component: string,
+		path: PropertyPath,
+		next: unknown,
+		{ isDragging, isLate }: { isDragging: boolean; isLate: boolean }
+	) {
+		isChanging = isDragging;
+		const write = () =>
+			(values[component] = setAt(values[component], path, next) as Record<string, unknown>);
+		if (isLate) requestAnimationFrame(write);
+		else write();
 		lastChange = `${component}.${path.join('.')} = ${JSON.stringify(next)}`;
 	}
 </script>
@@ -136,8 +149,14 @@ values and written under the panel.
 
 <div class="grid gap-4">
 	<Playground
-		controls={{ disabled: boolean(), mixed: boolean(), custom: boolean(true), rowMarks: boolean() }}
-		description="A grid per component. Each change is applied to the values and written under the panel."
+		controls={{
+			disabled: boolean(),
+			mixed: boolean(),
+			custom: boolean(true),
+			rowMarks: boolean(),
+			writesLate: boolean()
+		}}
+		description="A grid per component. Each change is applied to the values and written under the panel, while a letter or a colour is dragged too."
 	>
 		{#snippet example(controls)}
 			<div class="grid w-full max-w-md gap-2">
@@ -156,7 +175,16 @@ values and written under the panel.
 										mixed={(path) => controls.mixed && mixedPaths.has(path.join('.'))}
 										custom={controls.custom ? choose : undefined}
 										rowEnd={controls.rowMarks ? rowMarks : undefined}
-										onChange={(path, next) => change(component.name, path, next)}
+										onValueChange={(path, next) =>
+											change(component.name, path, next, {
+												isDragging: true,
+												isLate: controls.writesLate
+											})}
+										onValueChangeEnd={(path, next) =>
+											change(component.name, path, next, {
+												isDragging: false,
+												isLate: controls.writesLate
+											})}
 									/>
 								</section>
 							{/each}
@@ -166,8 +194,9 @@ values and written under the panel.
 				<p
 					class="truncate font-mono text-xs text-muted select-text"
 					data-slot="property-grid-change"
+					data-changing={isChanging ? '' : undefined}
 				>
-					{lastChange}
+					{isChanging ? 'Changing ' : ''}{lastChange}
 				</p>
 			</div>
 		{/snippet}

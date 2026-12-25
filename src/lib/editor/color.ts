@@ -1,7 +1,7 @@
 /**
  * The editor kit's colours: a colour as the kit's editors read and write it, sRGB channels and
  * alpha from 0 to 1 (`RgbaColor`), converted to and from Ark's `Color` for `ColorPicker`, written
- * as CSS to show it (the colour is the user's content, not the kit's), and mixed.
+ * as CSS to show it (the colour is the user's content, not the kit's), compared, and mixed.
  * @module
  */
 import { parseColor, type ColorPickerColor } from '@ark-ui/svelte/color-picker';
@@ -28,6 +28,12 @@ export function fromPickerColor(color: ColorPickerColor): RgbaColor {
 		b: rgba.getChannelValue('blue') / 255,
 		a: rgba.getChannelValue('alpha')
 	};
+}
+
+/** Whether two colours look the same: no channel differs by half a step of an 8-bit one. */
+export function isSameColor(one: RgbaColor, other: RgbaColor): boolean {
+	const channels = ['r', 'g', 'b', 'a'] as const;
+	return channels.every((channel) => Math.abs(one[channel] - other[channel]) < 0.5 / 255);
 }
 
 /** The colour as CSS, to show it: `rgb(255 128 0 / 0.5)`. */

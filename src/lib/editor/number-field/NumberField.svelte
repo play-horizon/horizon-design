@@ -4,15 +4,16 @@ The editor kit's compact number field (Ark NumberInput): a small field of the ki
 (`fieldVariants`, 26 px, 48 px under the touch density) with no step buttons, the number in
 the code font (one too long for the field ends with an ellipsis while the field hasn't the focus),
 an optional scrubber at its start (a short text, such as an axis letter, that scrubs the value by
-`step` when dragged sideways) and an optional unit at its end. The arrows step the value (ten steps
+`step` when dragged sideways, committed as it is let go) and an optional unit at its end. The arrows step the value (ten steps
 with Shift, a tenth with Alt). `Vector3Input` and `PropertyGrid` draw their numbers with it; it
 isn't exported.
 
 The text is written in Ark's locale (its `LocaleProvider`, `en-US` without one) with
 `formatOptions`, which is also how a typed text is read. While the field is typed in, its text
 stays as typed ("1.", "-"); `onValueChange` reports each change that is a number, and
-`onValueCommit` the value once, when the focus leaves or on Enter, only if it changed: a field the
-focus only passes through commits nothing, even when it shows its value rounded. A `mixed` field
+`onValueCommit` the value once, when the scrubber is let go, when the focus leaves or on Enter, only
+if it changed: a field the focus only passes through commits nothing, even when it shows its value
+rounded. A `mixed` field
 shows no value and `placeholder`, until it is typed in. A number typed before the page hydrates is
 kept, written with `formatOptions` as leaving the field writes it: reported through
 `onValueChange`, and committed too when the focus had already left the field.
@@ -78,9 +79,12 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		scrubber?: { text: string; class: string };
 		/** The unit written after the number, such as "m". */
 		unit?: string;
-		/** Called with each change that is a number, as it happens. */
-		onValueChange?: (value: number) => void;
-		/** Called with the value once a change is committed (focus leaves, or Enter). */
+		/**
+		 * Called with each change that is a number, as it happens, and whether the scrubber is being
+		 * dragged: `onValueCommit` then follows as it is let go, unless the field was removed meanwhile.
+		 */
+		onValueChange?: (value: number, isDragging: boolean) => void;
+		/** Called with the value once a change is committed (scrubber let go, focus leaves, or Enter). */
 		onValueCommit?: (value: number) => void;
 	} = $props();
 
@@ -96,14 +100,24 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	// `+ 0` writes −0 (a rotation's angle can come out as one) as 0.
 	const text = $derived(typed ?? (mixed ? '' : formatter.format(value + 0)));
 
+	/** Whether the scrubber is held. Not shown, so not reactive. */
+	let isScrubbing = false;
+
+	/** Commits what the scrubber changed as it is let go, which Ark does only as the focus leaves. */
+	function endScrub() {
+		if (!isScrubbing) return;
+		isScrubbing = false;
+		commit(numberInput());
+	}
+
 	function change(details: NumberInputValueChangeDetails) {
 		// Ark writes the value again as the focus leaves, which changes nothing typed.
 		if (details.value === text) return;
 		typed = details.value;
-		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber);
+		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber, isScrubbing);
 	}
 
-	function commit(details: NumberInputValueChangeDetails) {
+	function commit(details: Pick<NumberInputValueChangeDetails, 'valueAsNumber'>) {
 		const changed = typed !== null;
 		typed = null;
 		if (!changed || !Number.isFinite(details.valueAsNumber)) return;
@@ -143,7 +157,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		typed = text;
 		typed = numberInput().value;
 		const details = { value: typed, valueAsNumber: numberInput().valueAsNumber };
-		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber);
+		if (Number.isFinite(details.valueAsNumber)) onValueChange?.(details.valueAsNumber, false);
 		if (!focusedInput()) commit(details);
 	}
 
@@ -155,6 +169,9 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	// `useNumberInput`'s own `onMount`, registered first).
 	onMount(() => handFocusToMachine([hydrationKey]));
 </script>
+
+<!-- The pointer can be let go anywhere on the page. -->
+<svelte:window onmouseup={endScrub} />
 
 <NumberInput.RootProvider
 	value={numberInput}
@@ -179,6 +196,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 			<NumberInput.Scrubber
 				aria-hidden="true"
 				data-slot="number-field-scrubber"
+				onmousedown={(event: MouseEvent) => (isScrubbing = event.button === 0)}
 				class={cn(
 					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 text-xs font-semibold',
 					scrubber.class,

@@ -63,7 +63,8 @@ function setup(
 		rowEnd: import('svelte').Snippet<[PropertyPath]>;
 	}> = {}
 ) {
-	const onChange = vi.fn();
+	const onValueChange = vi.fn();
+	const onValueChangeEnd = vi.fn();
 	const component = componentNamed(name);
 	const result = render(PropertyGrid, {
 		// The generated shape, passed as it is.
@@ -71,7 +72,8 @@ function setup(
 		types,
 		value: values[name],
 		labels,
-		onChange,
+		onValueChange,
+		onValueChangeEnd,
 		...props
 	});
 	/** The row group of the field labelled `label` (not a group inside its editor). */
@@ -83,7 +85,7 @@ function setup(
 		if (rows.length !== 1) throw new Error(`${rows.length} rows labelled ${label}`);
 		return rows[0];
 	};
-	return { ...result, onChange, row, rowElement };
+	return { ...result, onValueChange, onValueChangeEnd, row, rowElement };
 }
 
 describe('PropertyGrid', () => {
@@ -151,18 +153,20 @@ describe('PropertyGrid', () => {
 
 	it('commits a vector one axis at a time', async () => {
 		const user = userEvent.setup();
-		const { row, onChange } = setup('Placement');
+		const { row, onValueChange, onValueChangeEnd } = setup('Placement');
 		const y = row('Position').getByRole('spinbutton', { name: 'Y' });
 		await user.clear(y);
 		await user.type(y, '4');
-		expect(onChange).not.toHaveBeenCalled();
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
 		await user.keyboard('{Enter}');
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(['position', 'y'], 4);
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['position', 'y'], 4);
+		// Typing isn't a drag: nothing is reported on the way.
+		expect(onValueChange).not.toHaveBeenCalled();
 	});
 
 	it('edits a rotation as Euler angles in degrees, and commits the whole rotation', async () => {
 		const user = userEvent.setup();
-		const { row, onChange } = setup('Placement');
+		const { row, onValueChangeEnd } = setup('Placement');
 		const rotation = row('Rotation');
 		// (0, √½, 0, √½) is a quarter turn about Y.
 		expect((rotation.getByRole('spinbutton', { name: 'Y' }) as HTMLInputElement).value).toBe('90');
@@ -171,7 +175,7 @@ describe('PropertyGrid', () => {
 		await user.type(x, '90');
 		await user.keyboard('{Enter}');
 		// Yaw 90° then pitch 90°: (0, √½, 0, √½) · (√½, 0, 0, √½) = (½, ½, −½, ½).
-		const [path, rotated] = onChange.mock.lastCall!;
+		const [path, rotated] = onValueChangeEnd.mock.lastCall!;
 		expect(path).toEqual(['rotation']);
 		for (const [axis, expected] of Object.entries({ x: 0.5, y: 0.5, z: -0.5, w: 0.5 })) {
 			expect(rotated[axis]).toBeCloseTo(expected, 12);
@@ -179,28 +183,28 @@ describe('PropertyGrid', () => {
 	});
 
 	it('toggles a checkbox', async () => {
-		const { row, onChange } = setup('Lamp');
+		const { row, onValueChangeEnd } = setup('Lamp');
 		await fireEvent.click(row('Enabled').getByRole('checkbox', { name: 'Enabled' }));
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(['enabled'], false);
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['enabled'], false);
 	});
 
 	it('commits a colour typed as hex', async () => {
-		const { row, onChange } = setup('Lamp');
+		const { row, onValueChangeEnd } = setup('Lamp');
 		const hex = row('Colour').getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
 		hex.value = '#00ff00';
 		await fireEvent.change(hex);
-		expect(onChange.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
+		expect(onValueChangeEnd.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
 	});
 
 	it('edits a colour whose opacity means nothing without it, and commits it opaque', async () => {
 		const [colour] = componentNamed('Lamp').fields.filter((field) => field.name === 'colour');
-		const onChange = vi.fn();
+		const onValueChangeEnd = vi.fn();
 		const { getByRole, queryByLabelText } = render(PropertyGrid, {
 			fields: [{ ...colour, type: { kind: 'color', opacity: false } }],
 			types,
 			value: { colour: { r: 1, g: 0, b: 0, a: 0.5 } },
 			labels,
-			onChange
+			onValueChangeEnd
 		});
 		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
 		expect(hex.value).toBe('#FF0000');
@@ -209,80 +213,80 @@ describe('PropertyGrid', () => {
 		expect(queryByLabelText('Opacity')).toBeNull();
 		hex.value = '#00ff00';
 		await fireEvent.change(hex);
-		expect(onChange.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
+		expect(onValueChangeEnd.mock.calls).toEqual([[['colour'], { r: 0, g: 1, b: 0, a: 1 }]]);
 	});
 
 	it('writes a number with its unit, and keeps it in its range', async () => {
 		const user = userEvent.setup();
-		const { row, onChange } = setup('Lamp');
+		const { row, onValueChangeEnd } = setup('Lamp');
 		const intensity = row('Intensity');
 		expect(intensity.getByText('lm')).toBeTruthy();
 		const field = intensity.getByRole('spinbutton', { name: 'Intensity' });
 		await user.clear(field);
 		await user.type(field, '-5');
 		await user.tab();
-		expect(onChange).toHaveBeenLastCalledWith(['intensity'], 0);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['intensity'], 0);
 	});
 
 	it('commits a whole count in its range', async () => {
 		const user = userEvent.setup();
-		const { row, onChange } = setup('Spawner');
+		const { row, onValueChangeEnd } = setup('Spawner');
 		const field = row('Most copies').getByRole('spinbutton', { name: 'Most copies' });
 		expect((field as HTMLInputElement).value).toBe('20');
 		await user.clear(field);
 		await user.type(field, '1000');
 		await user.keyboard('{Enter}');
-		expect(onChange).toHaveBeenLastCalledWith(['most_copies'], 500);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['most_copies'], 500);
 	});
 
 	it('commits a text as the focus leaves it', async () => {
 		const user = userEvent.setup();
-		const { row, onChange } = setup('Spawner');
+		const { row, onValueChangeEnd } = setup('Spawner');
 		const name = row('Name').getByRole('textbox', { name: 'Name' });
 		await user.clear(name);
 		await user.type(name, 'Gem spawner');
-		expect(onChange).not.toHaveBeenCalled();
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
 		await user.tab();
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(['name'], 'Gem spawner');
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['name'], 'Gem spawner');
 	});
 
 	it('sets an optional from its default, and empties it', async () => {
-		const { row, onChange, rerender } = setup('Lamp');
+		const { row, onValueChangeEnd, rerender } = setup('Lamp');
 		const range = row('Range');
 		expect(range.queryByRole('spinbutton')).toBeNull();
 		await fireEvent.click(range.getByRole('checkbox', { name: 'Use Range' }));
 		// 0, inside the field's range (from 0).
-		expect(onChange).toHaveBeenLastCalledWith(['range'], 0);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['range'], 0);
 
 		await rerender({ value: { ...values.Lamp, range: 25 } });
 		const set = row('Range');
 		expect((set.getByRole('spinbutton', { name: 'Range' }) as HTMLInputElement).value).toBe('25');
 		await fireEvent.click(set.getByRole('checkbox', { name: 'Use Range' }));
-		expect(onChange).toHaveBeenLastCalledWith(['range'], null);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['range'], null);
 	});
 
 	it("shows an optional struct's fields under it", async () => {
-		const { row, onChange } = setup('Body');
+		const { row, onValueChangeEnd } = setup('Body');
 		const lock = row('Turn lock');
 		await fireEvent.click(lock.getByRole('checkbox', { name: 'X' }));
-		expect(onChange).toHaveBeenLastCalledWith(['turn_lock', 'x'], false);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['turn_lock', 'x'], false);
 		await fireEvent.click(lock.getByRole('checkbox', { name: 'Use Turn lock' }));
-		expect(onChange).toHaveBeenLastCalledWith(['turn_lock'], null);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['turn_lock'], null);
 	});
 
 	it("picks an enum's variant by name", async () => {
 		const user = userEvent.setup();
-		const { row, onChange, getByRole } = setup('Body');
+		const { row, onValueChangeEnd, getByRole } = setup('Body');
 		const motion = row('Motion').getByRole('combobox', { name: 'Motion' });
 		expect(motion.textContent).toContain('Dynamic');
 		await user.click(motion);
 		await user.click(getByRole('option', { name: 'Kinematic' }));
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(['motion'], 'Kinematic');
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['motion'], 'Kinematic');
 	});
 
 	it("shows a variant's fields, and makes a new variant from its defaults", async () => {
 		const user = userEvent.setup();
-		const { row, onChange, getByRole } = setup('Body');
+		const { row, onValueChangeEnd, getByRole } = setup('Body');
 		const shape = row('Shape');
 		const halfExtents = within(
 			shape
@@ -295,17 +299,17 @@ describe('PropertyGrid', () => {
 		await user.clear(halfExtents.getByRole('spinbutton', { name: 'Y' }));
 		await user.type(halfExtents.getByRole('spinbutton', { name: 'Y' }), '2');
 		await user.keyboard('{Enter}');
-		expect(onChange).toHaveBeenLastCalledWith(['shape', 'half_extents', 'y'], 2);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['shape', 'half_extents', 'y'], 2);
 
 		await user.click(shape.getByRole('combobox', { name: 'Shape' }));
 		// A mesh can't be made from nothing: the variant can't be chosen here.
 		expect(getByRole('option', { name: 'Mesh' }).dataset.disabled).toBe('');
 		await user.click(getByRole('option', { name: 'Sphere' }));
-		expect(onChange).toHaveBeenLastCalledWith(['shape'], { kind: 'Sphere', radius: 0 });
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['shape'], { kind: 'Sphere', radius: 0 });
 	});
 
 	it('toggles layers, layer 1 being bit 0', async () => {
-		const { row, onChange } = setup('Body');
+		const { row, onValueChangeEnd } = setup('Body');
 		const layers = row('Layers');
 		// 0b101: layers 1 and 3.
 		const pressed = layers
@@ -314,25 +318,25 @@ describe('PropertyGrid', () => {
 			.map((button) => button.textContent?.trim());
 		expect(pressed).toEqual(['1', '3']);
 		await fireEvent.click(layers.getByRole('button', { name: 'Layer 2' }));
-		expect(onChange).toHaveBeenLastCalledWith(['layers'], 0b111);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['layers'], 0b111);
 		await fireEvent.click(layers.getByRole('button', { name: 'Layer 32' }));
-		expect(onChange).toHaveBeenLastCalledWith(['layers'], 2 ** 31 + 0b101);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['layers'], 2 ** 31 + 0b101);
 	});
 
 	it("edits a list's elements, removes one and adds one", async () => {
 		const user = userEvent.setup();
-		const { row, onChange } = setup('Spawner');
+		const { row, onValueChangeEnd } = setup('Spawner');
 		const tags = row('Tags');
 		const second = tags.getByRole('textbox', { name: '2' }) as HTMLInputElement;
 		expect(second.value).toBe('level-1');
 		await user.clear(second);
 		await user.type(second, 'level-2');
 		await user.tab();
-		expect(onChange).toHaveBeenLastCalledWith(['tags', 1], 'level-2');
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['tags', 1], 'level-2');
 		await fireEvent.click(tags.getByRole('button', { name: 'Remove 1 from Tags' }));
-		expect(onChange).toHaveBeenLastCalledWith(['tags'], ['level-1']);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['tags'], ['level-1']);
 		await fireEvent.click(tags.getByRole('button', { name: 'Add to Tags' }));
-		expect(onChange).toHaveBeenLastCalledWith(['tags'], ['coins', 'level-1', '']);
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['tags'], ['coins', 'level-1', '']);
 	});
 
 	it('gives the focus to the next remove button, then to the add button, as elements go', async () => {
@@ -345,7 +349,7 @@ describe('PropertyGrid', () => {
 			types,
 			value,
 			labels,
-			onChange: ([field], next) => {
+			onValueChangeEnd: ([field], next) => {
 				value = { ...value, [field]: next };
 				void rerender({ value });
 			}
@@ -367,7 +371,7 @@ describe('PropertyGrid', () => {
 			editors.push(editor());
 			return { render: () => `<button>${editor().label}</button>` };
 		});
-		const { onChange } = setup('Spawner', { custom });
+		const { onValueChangeEnd } = setup('Spawner', { custom });
 		expect(editors).toHaveLength(1);
 		const [prefab] = editors;
 		expect(prefab.path).toEqual(['prefab']);
@@ -379,7 +383,7 @@ describe('PropertyGrid', () => {
 		expect(prefab.label).toBe('Prefab');
 		expect(prefab.mixed).toBe(false);
 		prefab.change('coin');
-		expect(onChange).toHaveBeenLastCalledWith(['prefab'], 'coin');
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['prefab'], 'coin');
 	});
 
 	it("shows a row's label only when the app gives no custom editor", () => {
@@ -414,11 +418,13 @@ describe('PropertyGrid', () => {
 	});
 
 	it('shows a mixed text empty, with the placeholder, and commits what is typed', async () => {
-		const { row, onChange } = setup('Spawner', { mixed: (path) => path.join('.') === 'name' });
+		const { row, onValueChangeEnd } = setup('Spawner', {
+			mixed: (path) => path.join('.') === 'name'
+		});
 		const text = row('Name').getByRole('textbox') as HTMLInputElement;
 		expect([text.value, text.placeholder]).toEqual(['', 'Mixed']);
 		await fireEvent.change(text, { target: { value: 'North gate' } });
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(['name'], 'North gate');
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['name'], 'North gate');
 	});
 
 	it("doesn't mark a mixed number as invalid when 0 is out of its range", () => {
@@ -527,13 +533,13 @@ describe('PropertyGrid', () => {
 				]
 			}
 		} as const;
-		const onChange = vi.fn();
+		const onValueChangeEnd = vi.fn();
 		const unset = render(PropertyGrid, {
 			fields,
 			types: effectTypes,
 			value: { effect: null },
 			labels,
-			onChange
+			onValueChangeEnd
 		});
 		const box = unset.getByRole('checkbox', { name: 'Use Effect' });
 		expect(box.closest('[data-part=root]')?.hasAttribute('data-disabled')).toBe(true);
@@ -544,9 +550,9 @@ describe('PropertyGrid', () => {
 			types: effectTypes,
 			value: { effect: { preset: 'sparks' } },
 			labels,
-			onChange
+			onValueChangeEnd
 		});
 		await fireEvent.click(set.getByRole('checkbox', { name: 'Use Effect' }));
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(['effect'], null);
+		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['effect'], null);
 	});
 });

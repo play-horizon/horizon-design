@@ -5,11 +5,11 @@
  * still on its way, laying elements out in a parent that stretches them,
  * reading an element's box, style and text contrast and the space around its content, reading the colour really
  * painted at a point (to check a focus ring is drawn, not clipped), telling which focus ring an
- * element draws at given ring tokens, and putting a page under the touch density to measure its
+ * element draws at given ring tokens, dragging a number field's scrubber, and putting a page under the touch density to measure its
  * targets.
  * @module
  */
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** A theme the docs site can be opened in. */
 export type Theme = 'dark' | 'light';
@@ -635,4 +635,26 @@ export async function pointTo(locator: Locator): Promise<void> {
 	await locator.scrollIntoViewIfNeeded();
 	const box = await boxOf(locator);
 	await locator.page().mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+}
+
+/**
+ * Presses a number field's scrubber (`letter`) and drags it by `steps` steps, to the right when
+ * positive, without letting it go (`page.mouse.up()` does). The moves are sent with their movement,
+ * which the scrubber reads: under the pointer lock it takes, a moved pointer reports none of its own.
+ */
+export async function dragScrubber(page: Page, letter: Locator, steps: number) {
+	const box = await boxOf(letter);
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await expect(letter).toHaveAttribute('data-scrubbing', '');
+	await page.evaluate(async (steps) => {
+		// The scrubber starts listening in the frame after the press.
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		// The first move only starts the drag.
+		for (let move = 0; move <= Math.abs(steps); move++) {
+			document.dispatchEvent(
+				new MouseEvent('mousemove', { movementX: 2 * Math.sign(steps), bubbles: true })
+			);
+		}
+	}, steps);
 }

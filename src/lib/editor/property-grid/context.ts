@@ -57,7 +57,7 @@ export interface CustomEditor {
 	mixed: boolean;
 	/** Whether the grid is disabled. */
 	disabled: boolean;
-	/** Commits a new value: the grid's `onChange` at `path`. */
+	/** Commits a new value: the grid's `onValueChangeEnd` at `path`. */
 	change: (value: unknown) => void;
 }
 
@@ -70,6 +70,9 @@ export interface PropertyGridContext {
 	readonly rowEnd: Snippet<[PropertyPath]> | undefined;
 	translate(text: string): string;
 	isMixed(path: PropertyPath): boolean;
+	/** Reports the value of a drag under way: the grid's `onValueChange`. */
+	drag(path: PropertyPath, value: unknown): void;
+	/** Commits a value: the grid's `onValueChangeEnd`. */
 	change(path: PropertyPath, value: unknown): void;
 }
 
