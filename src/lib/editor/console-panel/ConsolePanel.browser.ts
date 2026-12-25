@@ -5,8 +5,10 @@
  * arrive, while it is hidden or resized too, but stays where it is once scrolled up; a chosen line
  * other than the last stays in view as lines arrive, are filtered or dropped; a line chosen at the
  * bottom stays in view above the line shown whole, whose longest word wraps; in a narrow panel the
- * toolbar wraps and a line's message keeps 96 px; the keyboard focus draws the row ring inside the
- * list; and visually hidden content scrolls with the line shown whole.
+ * toolbar wraps and a line's message keeps 96 px; whatever the panel's height, the line shown whole
+ * is under the list, which keeps two rows and half of what they share, and a panel too low for both
+ * scrolls; the keyboard focus draws the row ring inside the list; and visually hidden content
+ * scrolls with the line shown whole.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -356,4 +358,57 @@ test('hidden content scrolls with the line shown whole', async ({ page }) => {
 	await openDocsPage(page, 'console-panel');
 	await list(page).getByRole('option').last().click();
 	await expectHoldsHiddenContent(page.locator('[data-slot=console-details]').first());
+});
+
+test('the line shown whole leaves the list its rows at every height', async ({ page }) => {
+	await openDocsPage(page, 'console-panel');
+	const panel = page.locator('[data-slot=console-panel]').first();
+	const details = page.locator('[data-slot=console-details]');
+	// An error and its stack trace, longer than the 160 px the details take at most.
+	await list(page).getByRole('option').filter({ hasText: '12:07:49' }).click();
+	await details.locator('pre').evaluate((trace) => (trace.textContent += '\nat step'.repeat(20)));
+	const toolbar = (await boxOf(page.locator('[data-slot=console-toolbar]').first())).height;
+	/** The heights of the list and of the details, the two sharing `shared` pixels. */
+	const heights = async (shared: number) => {
+		await panel.evaluate((element, height) => {
+			element.style.flex = 'none';
+			element.style.height = `${height}px`;
+		}, toolbar + shared);
+		await twoFrames(page);
+		expect(await isInView(page, '12:07:49')).toBe(true);
+		return [(await boxOf(list(page))).height, (await boxOf(details)).height];
+	};
+	/** How far the panel scrolls. */
+	const scrolledPixels = () =>
+		panel.evaluate((element) => element.scrollHeight - element.clientHeight);
+	expect(await heights(400)).toEqual([240, 160]);
+	expect(await heights(200)).toEqual([100, 100]);
+	// Half would leave the list less than its two rows of 24 px.
+	expect(await heights(90)).toEqual([48, 42]);
+	expect(await heights(81)).toEqual([48, 33]);
+	expect(await scrolledPixels()).toBe(0);
+	// Too low for two rows and a line of the details, 33 px: the panel scrolls by what is missing.
+	expect(await heights(80)).toEqual([48, 33]);
+	expect(await scrolledPixels()).toBe(1);
+	expect(await heights(48)).toEqual([48, 33]);
+	expect(await scrolledPixels()).toBe(33);
+	// Sized by a least height alone, the panel leaves the details their 160 px, and the list the rest.
+	await panel.evaluate((element, height) => {
+		element.style.height = 'auto';
+		element.style.minHeight = `${height}px`;
+	}, toolbar + 300);
+	await twoFrames(page);
+	expect((await boxOf(list(page))).height).toBe(140);
+	expect((await boxOf(details)).height).toBe(160);
+	expect((await boxOf(panel)).height).toBe(toolbar + 300);
+	await panel.evaluate((element) => (element.style.minHeight = '0'));
+	await heights(48);
+	const [listBox, detailsBox] = [await boxOf(list(page)), await boxOf(details)];
+	expect(detailsBox.y).toBe(listBox.y + listBox.height);
+	expect(detailsBox.width).toBe(listBox.width);
+	// With no line shown whole, the list takes what there is, and nothing scrolls.
+	await page.getByRole('searchbox', { name: 'Filter' }).first().fill('no such line');
+	await expect(details).toHaveCount(0);
+	expect((await boxOf(list(page))).height).toBe(48);
+	expect(await scrolledPixels()).toBe(0);
 });
