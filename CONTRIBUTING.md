@@ -161,6 +161,10 @@ Two workflows run every day on `main` (and on demand from the Actions tab):
   looked at again (update the package, or give a new reason and day), and as soon as the package
   is up to date, so the entry is removed.
 
+A third one, **Keepalive** (`.github/workflows/keepalive.yml`), runs twice a month and enables the
+scheduled workflows again, since GitHub disables those of a public repository after 60 days without
+a commit.
+
 ## License
 
 By contributing you agree that your contributions are licensed under the
