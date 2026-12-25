@@ -822,6 +822,11 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   share at most, less to leave the list two rows, or what is over these two rows in a panel sized by
   its content and a least or greatest height. It still takes 160 px at most, and scrolls inside. A
   panel too low for two rows and a line of text (81 px under its toolbar) scrolls as a whole.
+- **The keys of `ColorPicker`'s hue slider turn the hue of a grey by their steps**, where the first one
+  went to an end of the slider, then back to red. As with a drag, the colour that a key of the hue or
+  opacity slider gives `onValueChange` is in `hsba` (`hsla` under an HSL `format`), which holds the hue
+  of a grey: an app that reads its `rgba` channels converts it first, with `toFormat('rgba')`.
+- **`GradientEditor` keeps the hue of a stop's colour dragged through black or grey**; it turned red.
 
 ## Upgrading from 5.3.0
 

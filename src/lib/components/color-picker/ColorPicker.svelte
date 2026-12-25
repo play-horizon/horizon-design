@@ -191,6 +191,16 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		return { value: color, valueAsString: color.toString(color.getFormat()) };
 	}
 
+	/** Takes and reports a change of the colour. */
+	function change(changed: ColorPickerValueChangeDetails) {
+		// A form's reset gives back the first colour, whatever its alpha.
+		const details = reported(changed);
+		value = details.value;
+		typedHex = undefined;
+		if (choice) choice.last = details;
+		onValueChange?.(details);
+	}
+
 	/** The colour in the HSB or HSL form the area and the sliders work in, chosen as Ark does. */
 	function toAreaColor(color: Color, format: Format): Color {
 		return color.toFormat(format.startsWith('hsl') ? 'hsla' : 'hsba');
@@ -247,13 +257,24 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		endInstantChoice(api);
 	}
 
-	/** Moves a slider by a key, whose default the machine then leaves alone. */
+	/**
+	 * Moves a slider by a key, whose default the machine then leaves alone. The colour is held as the
+	 * slider gives it, like a drag's: `api.setValue` would write it in `api.format`, where a grey has
+	 * no hue.
+	 */
 	function pressSliderKey(event: KeyboardEvent, api: Api, channel: 'hue' | 'alpha') {
 		if (disabled || readOnly || api.dragging) return;
 		const steps = sliderSteps(event, locale().dir === 'rtl');
 		if (steps === undefined) return;
 		event.preventDefault();
-		choose(api, stepChannel(toAreaColor(api.value, api.format), channel, steps, api.format));
+		const color = toAreaColor(api.value, api.format);
+		const moved = stepChannel(color, channel, steps, api.format);
+		if (moved.isEqual(color)) return;
+		startChoice(api);
+		change({ value: moved, valueAsString: moved.toString(api.format) });
+		// After the app took the change, as Ark does: what it stores may have lost the hue.
+		given = held(moved);
+		endInstantChoice(api);
 	}
 
 	/**
@@ -327,14 +348,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	{disabled}
 	{readOnly}
 	ids={{ ...appIds, trigger: triggerId, label: labelId }}
-	onValueChange={(changed) => {
-		// A form's reset gives back the first colour, whatever its alpha.
-		const details = reported(changed);
-		value = details.value;
-		typedHex = undefined;
-		if (choice) choice.last = details;
-		onValueChange?.(details);
-	}}
+	onValueChange={change}
 	onValueChangeEnd={(details) => endChoice(reported(details))}
 	onOpenChange={(details) => {
 		// Closed during a drag, by Escape, the machine forgets the drag without ending it.

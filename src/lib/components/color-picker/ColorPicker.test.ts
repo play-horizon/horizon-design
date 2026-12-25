@@ -9,8 +9,8 @@
  * the types, each way of choosing a colour (a typed hex, the keys of the area and the sliders, a
  * swatch, a typed opacity, a drag) reports its end once, after its last change, and a picker without
  * opacity has no alpha control and shows, takes and reports opaque colours alone. A colour that turns
- * black keeps its hue when the app stores it as hex. The input that carries the colour in a form is
- * hidden from assistive technology.
+ * black, and a grey whose hue is turned by the keys, keep their hue when the app stores them as hex.
+ * The input that carries the colour in a form is hidden from assistive technology.
  * @module
  */
 import { tick, type ComponentProps } from 'svelte';
@@ -427,6 +427,40 @@ describe('ColorPicker', () => {
 			);
 		}
 	);
+
+	it.each([true, false])(
+		'keeps the hue a grey is turned to by the keys, stored as hex by the app (opacity: %s)',
+		async (opacity) => {
+			const { getByRole, getAllByLabelText } = render(HexColorPicker, {
+				labels,
+				hex: '#808080',
+				opacity
+			});
+			await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+			const hue = await waitFor(() => getByRole('slider', { name: 'Hue' }));
+			const turnedTo = () => hue.getAttribute('aria-valuetext');
+			await fireEvent.keyDown(hue, { key: 'ArrowRight' });
+			expect(turnedTo()).toBe('1 degrees');
+			await fireEvent.keyDown(hue, { key: 'End' });
+			expect(turnedTo()).toBe('360 degrees');
+			for (let press = 0; press < 12; press++) await fireEvent.keyDown(hue, { key: 'PageDown' });
+			expect(turnedTo()).toBe('240 degrees');
+			const [field] = getAllByLabelText('Hex') as HTMLInputElement[];
+			expect(field.value).toBe(opacity ? '#808080FF' : '#808080');
+			// Saturated then, it is a blue: 10 % less red and green than the blue's 128, 115.2.
+			const area = getByRole('slider', { name: 'Saturation and brightness' });
+			await fireEvent.keyDown(area, { key: 'ArrowRight', shiftKey: true });
+			expect(field.value).toBe(opacity ? '#737380FF' : '#737380');
+			expect(turnedTo()).toBe('240 degrees');
+		}
+	);
+
+	it('reports nothing for a key at the end of its slider', async () => {
+		const { getByRole, calls } = await openRecorded({ defaultValue: parseColor('#808080') });
+		await fireEvent.keyDown(getByRole('slider', { name: 'Hue' }), { key: 'ArrowLeft' });
+		await fireEvent.keyDown(getByRole('slider', { name: 'Opacity' }), { key: 'ArrowRight' });
+		expect(calls).toEqual([]);
+	});
 
 	it('takes no key when it is read-only', async () => {
 		const onValueChange = vi.fn();

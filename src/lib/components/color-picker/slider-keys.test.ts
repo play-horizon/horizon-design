@@ -62,7 +62,11 @@ describe('stepChannel', () => {
 		// #2a2d33 is hue 220 with 9 levels between its channels, 6.67° each: green, 3 levels over red,
 		// drops to 2 (2.5 rounds down) past 223.33°, at 224°.
 		expect(hueAfter('#2a2d33', 1, 'rgba')).toBe(224);
-		// A grey has no hue at all: the move ends at the slider's end.
-		expect(hueAfter('#808080', 1, 'rgba')).toBe(360);
+	});
+
+	it('moves the hue of a grey, the same colour at every hue, by its steps', () => {
+		expect(hueAfter('#808080', 1, 'rgba')).toBe(1);
+		expect(hueAfter('hsba(210, 0%, 50%, 1)', -10, 'rgba')).toBe(200);
+		expect(hueAfter('hsba(210, 0%, 50%, 1)', Infinity, 'rgba')).toBe(360);
 	});
 });

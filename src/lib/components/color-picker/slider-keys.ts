@@ -46,7 +46,8 @@ export function sliderSteps(
 /**
  * `color` (in HSB or HSL) with its `channel` moved by `steps`, within its range. A dull or dark
  * colour has fewer hues in `format` than there are degrees: a move too short to change it goes on
- * to the next colour `format` can hold, or the slider would never leave its place.
+ * to the next colour `format` can hold, or the slider would never leave its place in an app that
+ * stores its colours in `format`. A grey is the same colour at every hue: its hue moves by `steps`.
  *
  * @example stepChannel(parseColor('hsba(210, 50%, 50%, 1)'), 'hue', 10, 'hsba') // hue 220
  */
@@ -62,10 +63,11 @@ export function stepChannel(
 		return round(Math.min(Math.max(moved, minValue), maxValue), 2);
 	};
 	let value = move(color.getChannelValue(channel), steps);
-	let next = color.withChannelValue(channel, value);
+	const first = color.withChannelValue(channel, value);
+	let next = first;
 	while (isSameColor(next, color, format) && value > minValue && value < maxValue) {
 		value = move(value, Math.sign(steps));
 		next = color.withChannelValue(channel, value);
 	}
-	return next;
+	return isSameColor(next, color, format) ? first : next;
 }

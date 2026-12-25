@@ -260,6 +260,8 @@ for (const writesLate of [false, true]) {
 			() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
 		);
 		await expect(hue).toHaveAttribute('aria-valuenow', chosen!);
+		for (const key of ['Home', 'ArrowRight', 'PageUp']) await hue.press(key);
+		await expect(hue).toHaveAttribute('aria-valuenow', '11');
 	});
 }
 

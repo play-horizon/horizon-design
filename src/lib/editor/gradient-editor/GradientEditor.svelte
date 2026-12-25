@@ -27,9 +27,9 @@ the buttons go under the colour. Under the touch density, each stop and button i
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
-	import ColorPicker from '../../components/color-picker/ColorPicker.svelte';
 	import { IconButton } from '../../components/icon-button/index.js';
-	import { cssColor, fromPickerColor, toPickerColor } from '../color';
+	import { cssColor } from '../color';
+	import ColorField from '../ColorField.svelte';
 	import NumberField from '../number-field/NumberField.svelte';
 	import { ItemKeys } from '../item-keys';
 	import { newStopPlace } from '../stops';
@@ -64,7 +64,7 @@ the buttons go under the colour. Under the touch density, each stop and button i
 			/** The remove button's name and tooltip, such as "Remove the stop". */
 			remove: string;
 			/** The names of the colour field's controls (`ColorPicker`'s `labels`). */
-			color: ComponentProps<typeof ColorPicker>['labels'];
+			color: ComponentProps<typeof ColorField>['labels'];
 		};
 		/** The fewest stops: removing one is refused at this count. */
 		minStops?: number;
@@ -228,18 +228,17 @@ the buttons go under the colour. Under the touch density, each stop and button i
 	</Slider.Root>
 	<div class="flex min-w-0 flex-wrap items-center gap-1.5" data-slot="gradient-editor-stop-fields">
 		{#if selectedStop}
-			<ColorPicker
-				class="min-w-0 grow basis-32"
-				size="sm"
-				value={toPickerColor(shownStop.color)}
-				labels={labels.color}
-				formats={[]}
-				{disabled}
-				onValueChange={(details) =>
-					update(setStop(selectedIndex, { color: fromPickerColor(details.value) }))}
-				onValueChangeEnd={(details) =>
-					commit(setStop(selectedIndex, { color: fromPickerColor(details.value) }))}
-			/>
+			<!-- Each stop has a field of its own, which keeps the hue of a black or a grey. -->
+			{#key keys.at(selectedIndex, value.length)}
+				<ColorField
+					class="min-w-0 grow basis-32"
+					value={shownStop.color}
+					labels={labels.color}
+					{disabled}
+					onDrag={(color) => update(setStop(selectedIndex, { color }))}
+					onCommit={(color) => commit(setStop(selectedIndex, { color }))}
+				/>
+			{/key}
 			<NumberField
 				class="w-20 shrink-0"
 				value={shownStop.at}
