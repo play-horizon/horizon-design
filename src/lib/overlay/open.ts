@@ -1,6 +1,6 @@
 /**
- * How the Ark root of `Dialog`, `AlertDialog`, `Sheet` and `Popover` follows the open state the app
- * gives them.
+ * How the Ark root of `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `Popover` and `FloatingPanel`
+ * follows the open state the app gives them.
  * @module
  */
 

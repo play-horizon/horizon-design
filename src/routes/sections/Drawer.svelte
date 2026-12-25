@@ -3,8 +3,8 @@
 Docs: Drawer, the touch panel swiped away. A playground over its texts, parts, surface and closing
 behaviour, then a filters drawer with a footer (which focuses its first field as it opens), one
 opened by an icon, a drawer opened from outside (`bind:open`) with `DrawerClose`'s icon form, a
-frosted one, one whose long title wraps clear of the close button, and one whose long content
-scrolls.
+frosted one, one whose long title wraps clear of the close button, one whose long content scrolls,
+and one the app keeps open while a switch says so.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
@@ -18,6 +18,8 @@ scrolls.
 	import { boolean, text } from '../playground/controls';
 
 	let friendsOpen = $state(false);
+	let nameOpen = $state(false);
+	let isKept = $state(true);
 
 	// Enough of them to scroll in any window.
 	const notifications = Array.from({ length: 40 }, (_, index) => `Notify me of event ${index + 1}`);
@@ -146,6 +148,19 @@ scrolls.
 					<Switch label={notification} />
 				{/each}
 			</div>
+		</Drawer>
+	</Card>
+	<Card
+		title="Kept open"
+		description="The app refuses to close it, with a setter of bind:open, while the switch is on: a swipe comes back."
+	>
+		<Button onclick={() => (nameOpen = true)}>Change the name</Button>
+		<Drawer
+			bind:open={() => nameOpen, (open) => (nameOpen = open || isKept)}
+			closeLabel="Close"
+			title="Name"
+		>
+			<Switch label="Keep it open" bind:checked={isKept} />
 		</Drawer>
 	</Card>
 </div>

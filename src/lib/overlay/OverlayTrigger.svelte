@@ -9,11 +9,13 @@ overlay's own props are typed by `OverlayTriggerContent`, which requires the lab
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { mergeProps } from '@ark-ui/svelte/utils';
 	import Tooltip from '../components/tooltip/Tooltip.svelte';
 
 	let {
 		part: Part,
 		triggerId,
+		onclick,
 		class: className = '',
 		dataSlot,
 		trigger,
@@ -30,6 +32,11 @@ overlay's own props are typed by `OverlayTriggerContent`, which requires the lab
 		part: Component<HTMLAttributes<HTMLElement> & { 'data-slot': string }>;
 		/** The id the overlay gives its trigger (Ark's `ids.trigger`). */
 		triggerId: string;
+		/**
+		 * Hears a click on the button before the overlay's Ark machine, which leaves alone a click whose
+		 * default is prevented.
+		 */
+		onclick?: (event: MouseEvent) => void;
 		/** Classes of the button, such as `buttonVariants(…)`. */
 		class?: string;
 		/** The button's `data-slot`, such as `dialog-trigger`. */
@@ -37,11 +44,12 @@ overlay's own props are typed by `OverlayTriggerContent`, which requires the lab
 	} = $props();
 </script>
 
+<!-- The last handler merged runs first: the tooltip closes on a click `onclick` then prevents. -->
 {#if triggerIcon && triggerLabel}
 	<Tooltip content={triggerLabel} {triggerId}>
 		{#snippet trigger(props)}
 			<Part
-				{...props}
+				{...mergeProps({ onclick }, props)}
 				aria-label={triggerLabel}
 				class={className || undefined}
 				data-slot={dataSlot}
@@ -51,7 +59,7 @@ overlay's own props are typed by `OverlayTriggerContent`, which requires the lab
 		{/snippet}
 	</Tooltip>
 {:else if trigger}
-	<Part class={className || undefined} data-slot={dataSlot}>
+	<Part {onclick} class={className || undefined} data-slot={dataSlot}>
 		{@render trigger()}
 	</Part>
 {/if}

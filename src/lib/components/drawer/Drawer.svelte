@@ -9,12 +9,13 @@ it focuses the element marked `autofocus`, else its first field, else the panel 
 button).
 -->
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import { tick, type ComponentProps, type Snippet } from 'svelte';
 	import { Drawer, type DrawerOpenChangeDetails } from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
+	import { followsApp } from '#lib/overlay/open.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
 	import type { OverlayClose } from '#lib/overlay/close.js';
@@ -73,16 +74,30 @@ button).
 	const componentId = $props.id();
 	const triggerId = `${componentId}-trigger`;
 	const contentId = `${componentId}-content`;
+
+	/**
+	 * Brings the drawer back where it was before the swipe the app refused to close it for. Ark leaves
+	 * it where the swipe ended, and has no call for this; it does it for a swipe the browser
+	 * interrupts, which is what the panel is told.
+	 */
+	async function undoSwipe() {
+		// Once Ark is done with the end of the swipe.
+		await tick();
+		document.getElementById(contentId)?.dispatchEvent(new PointerEvent('lostpointercapture'));
+	}
 </script>
 
 <Drawer.Root
 	ids={{ ...appIds, trigger: triggerId, content: contentId }}
 	initialFocusEl={firstFieldOrContent(contentId)}
 	swipeDirection="end"
-	{open}
+	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
+		// Ark tells of a closing again once the drawer has slid out.
+		if (details.open === open) return;
 		open = details.open;
 		onOpenChange?.(details);
+		if (open && !details.open) void undoSwipe();
 	}}
 	lazyMount
 	{...rest}

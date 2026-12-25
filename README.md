@@ -802,6 +802,15 @@ package computes exactly the instructions a hierarchy needs (reorder above or be
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
 
+## Upgrading from 6.0.2
+
+- **`Drawer` and `FloatingPanel` stay open when the app refuses to close them**, with a setter of
+  `bind:open` that keeps `open` at `true`, as `Dialog`, `AlertDialog`, `Sheet` and `Popover` do. A
+  `Drawer` swiped away comes back where it was.
+- **`Drawer` calls `onOpenChange` once, as the user closes it**: it called it again after it had
+  slid out, and then too for a drawer the app closed by itself. What waits for the end of the slide
+  goes in Ark's `onExitComplete`.
+
 ## Upgrading from 6.0.1
 
 - **`Dialog`, `AlertDialog`, `Sheet` and `Popover` stay open when the app refuses to close them**: a

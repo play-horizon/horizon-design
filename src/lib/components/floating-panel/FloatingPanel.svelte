@@ -15,6 +15,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 	} from '@ark-ui/svelte';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
+	import { followsApp } from '#lib/overlay/open.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
 	import IconButton from '../icon-button/IconButton.svelte';
@@ -72,6 +73,17 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 	// The tooltip and the panel share the trigger, so both must know it by the same id.
 	const triggerId = $props.id();
 
+	/**
+	 * Asks the app before Ark takes a click on the trigger or the close button, on which it closes the
+	 * panel whatever the app says: it leaves a refused click alone, as its default is prevented.
+	 */
+	function askToClose(event: MouseEvent) {
+		if (!open || event.defaultPrevented) return;
+		open = false;
+		onOpenChange?.({ open: false });
+		if (open) event.preventDefault();
+	}
+
 	/** The last move since a key was pressed; not shown, so not reactive. */
 	let moved: FloatingPanelPositionChangeDetails | undefined;
 
@@ -83,8 +95,10 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 
 <FloatingPanel.Root
 	ids={{ ...appIds, trigger: triggerId }}
-	{open}
+	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
+		// The app was asked already, by the click Ark closes the panel on.
+		if (details.open === open) return;
 		open = details.open;
 		onOpenChange?.(details);
 	}}
@@ -99,6 +113,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 	<OverlayTrigger
 		part={FloatingPanel.Trigger}
 		{triggerId}
+		onclick={askToClose}
 		class={triggerClass}
 		dataSlot="floating-panel-trigger"
 		{trigger}
@@ -131,7 +146,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 					>
 						{title}
 					</FloatingPanel.Title>
-					<FloatingPanel.CloseTrigger>
+					<FloatingPanel.CloseTrigger onclick={askToClose}>
 						{#snippet asChild(props)}
 							<IconButton
 								{...props()}
