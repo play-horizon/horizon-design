@@ -6,7 +6,8 @@ reordered by drag or keyboard.
 
 Every header is the same height, with or without a subtitle. The subtitle takes at most half the
 header and the title what remains, each cut with an ellipsis when longer, so the remove button and
-the handle stay in the row and the panel never grows wider than its column. The header's keyboard
+the handle stay in the row and the panel never grows wider than its column. While either is cut, a
+tooltip on the header shows both whole, under the pointer and on keyboard focus. The header's keyboard
 focus ring is drawn inside it, so a panel placed edge to edge in a scrolling column shows all of it.
 
 Each card's header is a button that opens and closes it. On a header, the up and down arrows move
@@ -56,7 +57,9 @@ confirmation dialog) gives the focus back itself once it removes the card.
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { mergeProps } from '@ark-ui/svelte/utils';
 	import {
 		draggable,
 		dropTargetForElements,
@@ -74,6 +77,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import IconButton from '../../components/icon-button/IconButton.svelte';
 	import Tooltip from '../../components/tooltip/Tooltip.svelte';
+	import { isTextCut } from '../cut-text';
 	import { setTextDragPreview } from '../drag-preview';
 
 	let {
@@ -111,6 +115,32 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	let draggingId = $state<string | null>(null);
 	/** Where the dragged card would land: above or below the card under the pointer. */
 	let dropTarget = $state.raw<{ id: string; edge: Edge } | null>(null);
+
+	/** The cards whose title or subtitle is cut: their headers have a tooltip. */
+	const cutCards = new SvelteSet<string>();
+
+	/** Keeps whether a header cuts a text of `card`, as they and the header's width change. */
+	function trackCut(card: InspectorCard): Attachment<HTMLElement> {
+		return (header) => {
+			const { id, title, subtitle } = card;
+			// Read, so a new text is measured: it may leave the width of its element as it was.
+			void [title, subtitle];
+			const texts = [...header.querySelectorAll('span')];
+			const measure = () => {
+				if (texts.some(isTextCut)) cutCards.add(id);
+				else cutCards.delete(id);
+			};
+			const observer = new ResizeObserver(measure);
+			for (const text of texts) observer.observe(text);
+			// A font that loads changes the text's width, not its element's. jsdom has no `fonts`.
+			document.fonts?.addEventListener('loadingdone', measure);
+			// What was measured stays until the next measure: an open tooltip outlives a new `cards`.
+			return () => {
+				observer.disconnect();
+				document.fonts?.removeEventListener('loadingdone', measure);
+			};
+		};
+	}
 
 	function headerId(id: string): string {
 		return `${componentId}-header-${encodeURIComponent(id)}`;
@@ -288,31 +318,49 @@ confirmation dialog) gives the focus back itself once it removes the card.
 			<div class="flex items-center pr-2 transition-colors hover:bg-hover/50">
 				<!-- No width of its own (w-0, then flex-1): the header's text never widens the panel, even
 				     inside a container sized by its content, such as a scroll area's. -->
-				<button
-					type="button"
-					id={headerId(card.id)}
-					aria-expanded={isExpanded}
-					aria-controls={bodyId(card.id)}
-					aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"
-					class={cn(
-						'flex h-7 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 px-2 text-left',
-						focusRing.row
-					)}
-					onclick={() => toggleExpanded(card.id)}
-					onkeydown={(event) => handleHeaderKeydown(event, i)}
+				<Tooltip
+					triggerId={headerId(card.id)}
+					disabled={!cutCards.has(card.id)}
+					positioning={{ placement: 'top-start' }}
 				>
-					<MingcuteRightLine
-						aria-hidden="true"
-						class={cn(
-							'size-3.5 shrink-0 text-muted transition-transform duration-200',
-							isExpanded && 'rotate-90'
-						)}
-					/>
-					<span class="min-w-0 flex-1 truncate font-medium">{card.title}</span>
-					{#if card.subtitle}
-						<span class="max-w-1/2 min-w-0 truncate text-xs text-muted">{card.subtitle}</span>
-					{/if}
-				</button>
+					{#snippet content()}
+						<span class="block font-medium">{card.title}</span>
+						{#if card.subtitle}
+							<span class="block">{card.subtitle}</span>
+						{/if}
+					{/snippet}
+					{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
+						<button
+							type="button"
+							{...mergeProps(tooltipProps, {
+								onclick: () => toggleExpanded(card.id),
+								onkeydown: (event: KeyboardEvent) => handleHeaderKeydown(event, i)
+							})}
+							id={headerId(card.id)}
+							{@attach trackCut(card)}
+							data-slot="inspector-panel-header"
+							aria-expanded={isExpanded}
+							aria-controls={bodyId(card.id)}
+							aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"
+							class={cn(
+								'flex h-7 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 px-2 text-left',
+								focusRing.row
+							)}
+						>
+							<MingcuteRightLine
+								aria-hidden="true"
+								class={cn(
+									'size-3.5 shrink-0 text-muted transition-transform duration-200',
+									isExpanded && 'rotate-90'
+								)}
+							/>
+							<span class="min-w-0 flex-1 truncate font-medium">{card.title}</span>
+							{#if card.subtitle}
+								<span class="max-w-1/2 min-w-0 truncate text-xs text-muted">{card.subtitle}</span>
+							{/if}
+						</button>
+					{/snippet}
+				</Tooltip>
 				{#if onRemove && removeLabel && card.removable !== false}
 					<IconButton
 						label={removeLabel(card)}

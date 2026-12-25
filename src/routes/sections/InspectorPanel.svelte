@@ -4,7 +4,8 @@ Docs: InspectorPanel. A playground over every prop: the cards open and close, re
 with Shift+arrows on a header, and, with removal on, each removable card has a remove button (the
 Transform card is marked unremovable, and keeps the button's place, so its subtitle lines up with
 the others'). Each card's drag handle names itself in a tooltip. Reset brings back the removed
-cards. Then a narrow panel whose long titles and subtitles are cut with an ellipsis.
+cards. Then a narrow panel whose long titles and subtitles are cut with an ellipsis, and shown whole in a
+tooltip, with a button that gives the first card another subtitle.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
@@ -56,6 +57,15 @@ cards. Then a narrow panel whose long titles and subtitles are cut with an ellip
 		{ id: 'box-collider', title: 'Box Collider' }
 	]);
 
+	/** Gives the character controller another height, in a new card, as an app that reads its cards again. */
+	function resizeCharacter() {
+		longCards = longCards.map((card) =>
+			card.id === 'character-controller'
+				? { ...card, subtitle: 'Capsule, radius 0.5 m, height 1.8 m, step offset 0.3 m' }
+				: { ...card }
+		);
+	}
+
 	let cards = $state(allCards);
 	let expandedIds = $state(['transform', 'rigidbody']);
 
@@ -106,7 +116,7 @@ cards. Then a narrow panel whose long titles and subtitles are cut with an ellip
 	</Playground>
 	<Card
 		title="Long titles and subtitles"
-		description="The subtitle takes at most half the header and the title what remains, each cut with an ellipsis: the remove button and the handle stay in the row."
+		description="The subtitle takes at most half the header and the title what remains, each cut with an ellipsis: the remove button and the handle stay in the row, and a tooltip on the header shows both whole."
 	>
 		<div class="w-72 overflow-hidden rounded-xl border border-border">
 			<ScrollArea class="size-full" label="Components with long names">
@@ -118,5 +128,6 @@ cards. Then a narrow panel whose long titles and subtitles are cut with an ellip
 				/>
 			</ScrollArea>
 		</div>
+		<Button size="sm" class="mt-2" onclick={resizeCharacter}>Make the character smaller</Button>
 	</Card>
 </div>
