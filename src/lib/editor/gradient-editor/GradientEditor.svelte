@@ -6,7 +6,7 @@ bar over a checkerboard (which shows through where it is translucent), and its s
 of a slider over it (Ark Slider), each drawn in its colour: a thumb is dragged along the bar, or
 moved with the arrows (by 1 %, 10 % with Page Up and Page Down), and never past its neighbours, so
 the stops stay in order, at least 1 % apart. The stop last pressed or focused is the selected one,
-ringed in the primary colour: under the bar, its colour (`ColorPicker`) and its point (a number
+ringed in the primary colour: under the bar, its colour (`ColorPicker`, named after the stop) and its point (a number
 field, in percent) edit it, and two buttons add a stop (in the middle of the widest gap, in the
 colour the gradient has there; opaque white on an empty gradient) and remove the selected one
 (Delete on a thumb removes it too).
@@ -53,7 +53,7 @@ the buttons go under the colour. Under the touch density, each stop and button i
 		labels: {
 			/** The gradient's name, such as "Colour over life". */
 			gradient: string;
-			/** A stop's thumb's name, from its index (from 0), such as `Stop ${index + 1}`. */
+			/** The name of a stop's thumb and colour, from its index (from 0), such as `Stop ${index + 1}`. */
 			stop: (index: number) => string;
 			/** A stop's point as announced, from 0 to 1, such as `${Math.round(at * 100)}%`. */
 			stopValue: (at: number) => string;
@@ -233,6 +233,7 @@ the buttons go under the colour. Under the touch density, each stop and button i
 				<ColorField
 					class="min-w-0 grow basis-32"
 					value={shownStop.color}
+					label={labels.stop(selectedIndex)}
 					labels={labels.color}
 					{disabled}
 					onDrag={(color) => update(setStop(selectedIndex, { color }))}

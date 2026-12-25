@@ -127,7 +127,7 @@ describe('GradientEditor', () => {
 	it("commits each stop's typed colour, once", async () => {
 		const { stop, getByRole, onValueCommit, rerender, bound } = setup(twoStops);
 		const typeGreen = async () => {
-			const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+			const hex = getByRole('textbox', { name: /^Stop [12] Hex$/ }) as HTMLInputElement;
 			hex.value = '#00ff00';
 			await fireEvent.change(hex);
 		};
@@ -157,7 +157,7 @@ describe('GradientEditor', () => {
 
 	it('commits nothing for a typed colour that is the current one', async () => {
 		const { getByRole, onValueChange, onValueCommit } = setup(twoStops);
-		const hex = getByRole('textbox', { name: 'Hex' }) as HTMLInputElement;
+		const hex = getByRole('textbox', { name: /^Stop [12] Hex$/ }) as HTMLInputElement;
 		hex.value = 'f00';
 		await fireEvent.change(hex);
 		expect(onValueChange).not.toHaveBeenCalled();

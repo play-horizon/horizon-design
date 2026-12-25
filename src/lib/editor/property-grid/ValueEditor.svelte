@@ -169,6 +169,7 @@ through to its `onValueChange`.
 {:else if type.kind === 'color'}
 	<ColorField
 		value={value as RgbaColor}
+		{label}
 		labels={grid.labels.color}
 		opacity={type.opacity}
 		disabled={grid.disabled}

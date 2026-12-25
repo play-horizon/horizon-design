@@ -2,6 +2,7 @@
 @component
 The colour field of `PropertyGrid`'s rows and of `GradientEditor`: a small `ColorPicker` over a colour
 of the kit (`RgbaColor`). `onDrag` reports each colour on the way, and `onCommit` the finished one.
+`label` says which colour it is to assistive technology alone.
 Shown for another item's colour, it is created again (`{#key}`), or it could show the first one's hue.
 
 The picker keeps its own colour while the pointer is held, whatever `value` becomes, since the app may
@@ -16,6 +17,7 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 	let {
 		class: className,
 		value,
+		label,
 		labels,
 		opacity,
 		disabled,
@@ -26,6 +28,8 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 		class?: string;
 		/** The colour. */
 		value: RgbaColor;
+		/** Which colour it is, translated: it names the hex fields. */
+		label: string;
 		/** The names of the picker's controls, translated. */
 		labels: ComponentProps<typeof ColorPicker>['labels'];
 		/** Whether the colour's opacity means something. */
@@ -77,6 +81,8 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 	class={className}
 	size="sm"
 	value={color}
+	{label}
+	hideLabel
 	{labels}
 	{opacity}
 	{disabled}

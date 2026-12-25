@@ -1,6 +1,6 @@
 /**
  * Tests of `ColorPicker`: every control takes its accessible name from `labels` (the trigger its
- * tooltip's text even beside a visible label, which names the hex field), the area and sliders
+ * tooltip's text even beside a label, which names the hex fields, hidden or not), the area and sliders
  * announce their role and rounded values from `labels` rather than from Ark's English, the hex
  * fields show and take 8 digits (FF when no alpha is typed), the colour is written in each of
  * `formats` with a copy button, the presets are named in tooltips, the chosen one pressed, or left
@@ -192,7 +192,7 @@ describe('ColorPicker', () => {
 		expect(button.getAttribute('aria-controls')).toBeTruthy();
 	});
 
-	it('names its trigger by its tooltip text, and the hex field by the visible label', async () => {
+	it('names its trigger by its tooltip text, and the hex field by its label', async () => {
 		vi.useFakeTimers();
 		const { getByRole, getByText } = render(ColorPicker, { label: 'Material colour', labels });
 		const trigger = getByRole('button', { name: 'Choose a colour' });
@@ -200,6 +200,19 @@ describe('ColorPicker', () => {
 		const field = getByRole('textbox', { name: 'Material colour Hex' });
 		await fireEvent.click(getByText('Material colour'));
 		expect(document.activeElement).toBe(field);
+	});
+
+	it.each([false, true])('names both hex fields by its label (hidden: %s)', async (hideLabel) => {
+		const { getByRole, getAllByRole, getByText } = render(ColorPicker, {
+			label: 'Material colour',
+			hideLabel,
+			labels
+		});
+		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		await waitFor(() =>
+			expect(getAllByRole('textbox', { name: 'Material colour Hex' })).toHaveLength(2)
+		);
+		expect(getByText('Material colour').classList.contains('sr-only')).toBe(hideLabel);
 	});
 
 	it('announces the area and the hue rounded, and the alpha to two decimals', async () => {
