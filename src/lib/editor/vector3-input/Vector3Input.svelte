@@ -11,8 +11,10 @@ tenth of it). The text is formatted in the app's locale with
 `value` binds; `onValueChange` reports every change of an axis as it happens (while typing, an
 arrow press, a scrub), with the axis and whether it is a scrub, so a viewport can follow, and
 `onValueCommit` reports the change once, when the letter is let go, when the field loses the focus or
-on Enter, for an edit that goes into a history. An
-axis whose text isn't a number yet ("-", "") changes nothing. `labels` names each field and its
+on Enter, for an edit that goes into a history. A change that ends on the value it started from, or
+left with a text that isn't a number, commits nothing: `onValueChange` gives that value back, at the
+latest as the change would be committed. An
+axis whose text isn't a number yet ("-", "") reports nothing while it is typed in. `labels` names each field and its
 letter (`x`, `y`, `z`), and `label`, when given, names the group. An axis in `mixed` (several
 objects with different values) shows no value and `mixedText` as its placeholder, until it is
 typed in or scrubbed, from 0. `readOnly` shows the values as text with no boxes, as `Editable` does. Under the touch
@@ -77,7 +79,7 @@ density, each field is 48 px high.
 		/**
 		 * Called with the vector and the axis on every change, after `value` is updated, and whether
 		 * the axis's letter is being dragged: `onValueCommit` then follows as it is let go, unless the
-		 * input was removed meanwhile.
+		 * drag came back to the value it started from or the input was removed meanwhile.
 		 */
 		onValueChange?: (value: Vector3, axis: Axis, isDragging: boolean) => void;
 		/**

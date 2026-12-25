@@ -10,7 +10,10 @@ import type ColorPicker from '../../components/color-picker/ColorPicker.svelte';
 import type { Axis } from '../vector3-input/Vector3Input.svelte';
 import type { FieldMetadata, NamedTypes, PropertyPath, TypeMetadata } from './metadata';
 
-/** The texts of a `PropertyGrid`, translated by the app. */
+/**
+ * The texts of a `PropertyGrid`, translated by the app. A field's name is its label; a list element's
+ * is its list's name, then its own label ("Tags 2").
+ */
 export interface PropertyGridLabels {
 	/** A mixed value's placeholder and marker, where the objects edited together differ: "Mixed". */
 	mixed: string;
@@ -26,14 +29,14 @@ export interface PropertyGridLabels {
 	axes: Record<Axis, string>;
 	/** The name of a layer's toggle, from its number (1 to 32), such as `Layer ${layer}`. */
 	layer: (layer: number) => string;
-	/** The name of an optional field's checkbox, from the field's label, such as `Use ${label}`. */
+	/** The name of an optional field's checkbox, from the field's name, such as `Use ${label}`. */
 	set: (label: string) => string;
-	/** The name and tooltip of a list's add button, from its label, such as `Add to ${label}`. */
+	/** The name and tooltip of a list's add button, from its name, such as `Add to ${label}`. */
 	add: (label: string) => string;
 	/** The label of a list's element, from its index (from 0), such as `${index + 1}`. */
 	element: (index: number) => string;
 	/**
-	 * The name and tooltip of an element's remove button, from the list's label and the element's,
+	 * The name and tooltip of an element's remove button, from the list's name and the element's label,
 	 * such as `Remove ${element} from ${list}`.
 	 */
 	remove: (list: string, element: string) => string;
@@ -51,7 +54,7 @@ export interface CustomEditor {
 	path: PropertyPath;
 	/** The value (`null` for an optional left empty). */
 	value: unknown;
-	/** The control's accessible name, translated: the field's label or the element's. */
+	/** The control's accessible name, translated: the field's label, then a list element's own. */
 	label: string;
 	/** Whether the objects edited together hold different values here. */
 	mixed: boolean;

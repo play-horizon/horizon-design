@@ -7,7 +7,8 @@ grid holds no value of its own: it shows `value` and reports each change once it
 `onValueChangeEnd`, with the path of what changed, for the app to apply (and to put into its
 history). While the user drags a number's name, a vector's or a rotation's letter, or a colour's area
 or sliders, `onValueChange` reports each value on the way, with the path and the shape
-`onValueChangeEnd` then gives the last one, so the app can preview it; the app may write it into
+`onValueChangeEnd` then gives the last one, so the app can preview it (a drag let go on the value it
+started from commits nothing); the app may write it into
 `value` or leave `value` as it is until the end.
 
 Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
@@ -18,7 +19,7 @@ committed the same way; a `Vector3Input` for a `vec3`, each axis committed on it
 ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
 then roll about Z), the whole rotation committed (a mixed rotation shows no angle, and an angle
 typed in commits a whole rotation, its other angles taken from `value`); a `ColorPicker` for a
-`color`, committed when a drag ends (one let go on the colour it started from commits nothing); 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
+`color`, committed when a drag ends; 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
 fields under it; a struct's fields under its label, indented; a checkbox that sets or empties an
 optional, the inner type's editor beside it or under it; a list's elements under its label, each
 with a remove button, and an add button on the list's row. The app's own kinds (an object, an
@@ -37,7 +38,8 @@ Labels, descriptions and variants come from the metadata in the schema's languag
 `translate`. A field's tooltip, on its label, holds its description, whether scripts can change it
 or only read it, and whether it is editor only; it shows under the pointer, and while the field
 holds the keyboard's focus, and starts with the label when the column cuts it short. Each row
-is a group named by its label and described by that text.
+is a group named by its label and described by that text; a list's element and its controls are named
+by the list's label too ("Tags 1").
 `mixed` says which values differ between the objects edited together: a number, a text and a
 select show `labels.mixed` as their placeholder, a checkbox a dash, and other editors show the
 first object's value with `labels.mixed` beside the label; a mixed list hides its elements, and
@@ -107,7 +109,7 @@ fields and list elements included.
 		/**
 		 * Called with the path and the new value while the user drags it: a number's name, a
 		 * vector's or a rotation's letter, a colour's area or sliders. A colour changed at once (a key, a typed hex) calls it
-		 * too, just before `onValueChangeEnd`. A colour brought back to the one it started from is
+		 * too, just before `onValueChangeEnd`. A value brought back to the one it started from is
 		 * reported here, and calls no `onValueChangeEnd`; nor does a drag whose row is removed on the
 		 * way, whose preview is the app's to end.
 		 */

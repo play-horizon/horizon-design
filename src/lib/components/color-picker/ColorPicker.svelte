@@ -12,9 +12,9 @@ controls, the colour is written in each of `formats` at once (hex, `rgba()` and 
 default), each value in a `Clipboard` that copies it, and under them the `swatches`, preset colours
 of 24 px that wrap onto as many lines as they need, the chosen one ringed in the text colour and
 pressed (`aria-pressed`), each named in a tooltip; no swatches, no row. `labels` names every control
-for assistive technology and gives the values the sliders announce, rounded; the trigger is named by
-`labels.trigger`, its tooltip's text. `label` names the hex fields, so each says which colour it is;
-it shows above the field unless `hideLabel` keeps it for assistive technology only. Disabled, the
+for assistive technology and gives the values the sliders announce, rounded; the trigger's
+tooltip is `labels.trigger`. `label` names the hex fields and the trigger, before their own names, so
+each says which colour it is; it shows above the field unless `hideLabel` keeps it for assistive technology only. Disabled, the
 field, the trigger and the label are dimmed; the trigger stays focusable (`aria-disabled`), so its
 tooltip still names it. `onValueChange` reports every change as it happens, and `onValueChangeEnd`
 each finished one, once, however the colour was chosen (Ark's machine reports it for its drags and
@@ -79,8 +79,8 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		/** Classes merged onto the root. */
 		class?: string;
 		/**
-		 * The label above the field, such as "Material colour"; it names the hex fields, before
-		 * `labels.hex` ("Material colour Hex").
+		 * The label above the field, such as "Material colour"; it names the hex fields and the swatch
+		 * button, before `labels.hex` ("Material colour Hex") and `labels.trigger`.
 		 */
 		label?: string;
 		/** Keeps `label` for assistive technology only, without showing it. */
@@ -89,7 +89,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		size?: FieldSize;
 		/** The accessible names of the controls. */
 		labels: {
-			/** The swatch button that opens the picker, such as "Choose a colour". */
+			/** The swatch button that opens the picker, after `label`, such as "Choose a colour". */
 			trigger: string;
 			/** The saturation and brightness area, such as "Saturation and brightness". */
 			area: string;
@@ -382,13 +382,13 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		{@render hexField(size, hexId)}
 		<Tooltip content={labels.trigger} {triggerId}>
 			{#snippet trigger(props)}
-				<!-- Ark names the trigger by the label; pointing its labelledby at itself names it by
+				<!-- Ark names the trigger by the label alone; pointing its labelledby at itself too adds
 				     its own aria-label, the tooltip's text. Disabled, it stays focusable, so its
 				     tooltip still names it (the control dims it). -->
 				<ColorPicker.Trigger
 					{...mergeProps(props, focusableDisabled(disabled))}
 					aria-label={labels.trigger}
-					aria-labelledby={triggerId}
+					aria-labelledby={label ? `${labelId} ${triggerId}` : triggerId}
 					class={cn(
 						'hit-area inline-flex shrink-0 items-center justify-center border border-border transition-opacity not-aria-disabled:hover:opacity-90 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 						sizes[size].trigger,

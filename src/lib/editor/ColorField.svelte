@@ -28,7 +28,7 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 		class?: string;
 		/** The colour. */
 		value: RgbaColor;
-		/** Which colour it is, translated: it names the hex fields. */
+		/** Which colour it is, translated: it names the hex fields and the swatch button. */
 		label: string;
 		/** The names of the picker's controls, translated. */
 		labels: ComponentProps<typeof ColorPicker>['labels'];

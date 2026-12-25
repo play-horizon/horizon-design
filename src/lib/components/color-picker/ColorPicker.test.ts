@@ -192,10 +192,10 @@ describe('ColorPicker', () => {
 		expect(button.getAttribute('aria-controls')).toBeTruthy();
 	});
 
-	it('names its trigger by its tooltip text, and the hex field by its label', async () => {
+	it('names its trigger and the hex field by its label, then each by its own name', async () => {
 		vi.useFakeTimers();
 		const { getByRole, getByText } = render(ColorPicker, { label: 'Material colour', labels });
-		const trigger = getByRole('button', { name: 'Choose a colour' });
+		const trigger = getByRole('button', { name: 'Material colour Choose a colour' });
 		await expectTooltip(trigger, 'Choose a colour');
 		const field = getByRole('textbox', { name: 'Material colour Hex' });
 		await fireEvent.click(getByText('Material colour'));
@@ -208,7 +208,7 @@ describe('ColorPicker', () => {
 			hideLabel,
 			labels
 		});
-		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		await fireEvent.click(getByRole('button', { name: 'Material colour Choose a colour' }));
 		await waitFor(() =>
 			expect(getAllByRole('textbox', { name: 'Material colour Hex' })).toHaveLength(2)
 		);
@@ -252,7 +252,7 @@ describe('ColorPicker', () => {
 		expect(document.querySelector('[data-part="control"]')?.hasAttribute('data-disabled')).toBe(
 			true
 		);
-		const trigger = getByRole('button', { name: 'Choose a colour' });
+		const trigger = getByRole('button', { name: 'Material colour Choose a colour' });
 		expect(trigger.getAttribute('aria-disabled')).toBe('true');
 		expect(trigger.hasAttribute('disabled')).toBe(false);
 		await fireEvent.click(trigger);

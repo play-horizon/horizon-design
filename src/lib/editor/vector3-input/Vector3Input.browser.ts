@@ -165,3 +165,18 @@ test('a number typed before hydration in a field left since is committed', async
 		'Committed x: 7.123'
 	);
 });
+
+test('the same number typed otherwise before hydration commits nothing', async ({ page }) => {
+	const committed = page.locator('[data-slot=vector3-input-committed]');
+	const hydrate = await openDocsPageBeforeHydration(page, 'vector3-input');
+	const none = await committed.textContent();
+	const z = page
+		.getByRole('group', { name: 'Position' })
+		.first()
+		.getByRole('spinbutton', { name: 'Z' });
+	await z.fill('-3.250');
+	await page.keyboard.press('Tab');
+	await hydrate();
+	await expect(z).toHaveValue('-3.25');
+	await expect(committed).toHaveText(none ?? '');
+});

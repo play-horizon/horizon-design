@@ -51,7 +51,7 @@ group.
 		label: string;
 		/** How many levels the row is nested: its label is indented that many steps. */
 		depth: number;
-		/** For a list's element: the list's label and what removes the element. */
+		/** For a list's element: the list's name and what removes the element. */
 		element?: { list: string; remove: () => void };
 	} = $props();
 
@@ -61,6 +61,8 @@ group.
 	const descriptionId = `${id}-description`;
 	let group: HTMLElement | undefined;
 
+	/** What names the row and its controls: an element's label, which counts it, after its list's name. */
+	const name = $derived(element ? `${element.list} ${label}` : label);
 	const mixed = $derived(grid.isMixed(path));
 	/** An optional that isn't the app's: a checkbox sets or empties it. */
 	const optional = $derived(type.kind === 'optional' && !isCustom(type) ? type : undefined);
@@ -143,7 +145,7 @@ group.
 					path: [...path, index],
 					value: item,
 					label: elementLabel,
-					element: { list: label, remove: () => removeElement(index) }
+					element: { list: name, remove: () => removeElement(index) }
 				};
 			});
 		}
@@ -152,10 +154,6 @@ group.
 
 	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
 	const onRow = $derived(isSet && !(named?.kind === 'struct') && shown.kind !== 'list');
-	/** What names the row's editor: a list's colours, whose names count them, start with the list's. */
-	const editorLabel = $derived(
-		element && shown.kind === 'color' ? `${element.list} ${label}` : label
-	);
 	let valueEditor = $state<ValueEditor>();
 	/** Whether the label scrubs the row's number. The keyboard has the field, which the label names. */
 	const isScrubber = $derived(
@@ -265,7 +263,8 @@ group.
 <div
 	bind:this={group}
 	role="group"
-	aria-labelledby={labelId}
+	aria-label={element ? name : undefined}
+	aria-labelledby={element ? undefined : labelId}
 	aria-describedby={element ? undefined : descriptionId}
 	data-slot="property-row"
 	data-path={path.join('.')}
@@ -328,7 +327,7 @@ group.
 			{#if optional}
 				<Checkbox
 					size="sm"
-					aria-label={grid.labels.set(label)}
+					aria-label={grid.labels.set(name)}
 					checked={mixed ? 'indeterminate' : value !== null}
 					disabled={grid.disabled || (value === null && !optionalDefault)}
 					onCheckedChange={(details) => {
@@ -339,21 +338,14 @@ group.
 			{/if}
 			{#if onRow && !(optional && mixed)}
 				<div class="min-w-0 flex-1">
-					<ValueEditor
-						bind:this={valueEditor}
-						{field}
-						type={shown}
-						{path}
-						{value}
-						label={editorLabel}
-					/>
+					<ValueEditor bind:this={valueEditor} {field} type={shown} {path} {value} label={name} />
 				</div>
 			{:else}
 				<div class="flex-1"></div>
 			{/if}
 			{#if shown.kind === 'list' && isSet && !mixed && listElement && !grid.disabled}
 				<IconButton
-					label={grid.labels.add(label)}
+					label={grid.labels.add(name)}
 					size="xs"
 					side="left"
 					class="touch:size-touch-target"

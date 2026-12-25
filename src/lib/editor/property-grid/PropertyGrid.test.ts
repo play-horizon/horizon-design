@@ -237,7 +237,7 @@ describe('PropertyGrid', () => {
 		});
 		const hex = getByRole('textbox', { name: 'Colour Hex' }) as HTMLInputElement;
 		expect(hex.value).toBe('#FF0000');
-		await fireEvent.click(getByRole('button', { name: 'Choose a colour' }));
+		await fireEvent.click(getByRole('button', { name: 'Colour Choose a colour' }));
 		await waitFor(() => getByRole('slider', { name: 'Hue' }));
 		expect(queryByLabelText('Opacity')).toBeNull();
 		hex.value = '#00ff00';
@@ -356,7 +356,7 @@ describe('PropertyGrid', () => {
 		const user = userEvent.setup();
 		const { row, onValueChangeEnd } = setup('Spawner');
 		const tags = row('Tags');
-		const second = tags.getByRole('textbox', { name: '2' }) as HTMLInputElement;
+		const second = tags.getByRole('textbox', { name: 'Tags 2' }) as HTMLInputElement;
 		expect(second.value).toBe('level-1');
 		await user.clear(second);
 		await user.type(second, 'level-2');
@@ -488,6 +488,59 @@ describe('PropertyGrid', () => {
 		});
 		await scrub(getByText('2'), 2);
 		expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['mass', 1], 2.2);
+	});
+
+	it('commits nothing for a drag that ends where it began, and reports the first value again', async () => {
+		const [mass] = componentNamed('Body').fields.filter((field) => field.name === 'mass');
+		const onValueChange = vi.fn();
+		const onValueChangeEnd = vi.fn();
+		const { getByText } = render(PropertyGrid, {
+			fields: [mass],
+			types,
+			// Shown as 2.346.
+			value: { mass: 2.3456 },
+			labels,
+			onValueChange,
+			onValueChangeEnd
+		});
+		await scrub(getByText('Mass'), [1, -1]);
+		expect(onValueChange.mock.calls).toEqual([
+			[['mass'], 2.446],
+			[['mass'], 2.3456]
+		]);
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('gives back the rotation of a drag that ends where it began, then shows the next one', async () => {
+		// Half a turn about X, by an angle read back with an opposite sign.
+		const first = { x: -1, y: 0, z: 0, w: 0 };
+		const placement = setup('Placement', { value: { ...values.Placement, rotation: first } });
+		const rotation = placement.row('Rotation');
+		await scrub(rotation.getByText('X'), [1, -1]);
+		expect(placement.onValueChange).toHaveBeenLastCalledWith(['rotation'], first);
+		expect(placement.onValueChangeEnd).not.toHaveBeenCalled();
+		// A half turn about Z.
+		await placement.rerender({
+			value: { ...values.Placement, rotation: { x: 0, y: 0, z: 1, w: 0 } }
+		});
+		const angle = (name: string) =>
+			(rotation.getByRole('spinbutton', { name }) as HTMLInputElement).value;
+		expect([angle('X'), angle('Y'), angle('Z')]).toEqual(['0', '0', '180']);
+	});
+
+	it("names a list's elements and their controls by the list, however nested", () => {
+		const [mass] = componentNamed('Body').fields.filter((field) => field.name === 'mass');
+		const { getByRole } = render(PropertyGrid, {
+			fields: [{ ...mass, type: { kind: 'list', element: { kind: 'list', element: mass.type } } }],
+			types,
+			value: { mass: [[1], [2, 3]] },
+			labels,
+			onValueChangeEnd: vi.fn()
+		});
+		expect(getByRole('group', { name: 'Mass 2' })).toBeTruthy();
+		expect(getByRole('button', { name: 'Add to Mass 2' })).toBeTruthy();
+		expect(getByRole('button', { name: 'Remove 2 from Mass 2' })).toBeTruthy();
+		expect(getByRole('spinbutton', { name: 'Mass 2 2' })).toHaveProperty('value', '3');
 	});
 
 	it('requires the names of its icon-only buttons', () => {
