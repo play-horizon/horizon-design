@@ -15,6 +15,14 @@ accessibility fixes, docs and new components are welcome.
 - **New dependencies**: open an issue first, with why the library is needed, what it replaces, its
   licence and its size.
 
+## What you can change
+
+| Welcome as a pull request                                   | Open an issue first                                                                                                        | Kept by the maintainers                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Bug fixes, accessibility, tests, documentation and examples | A new component, a change to a component's props, snippets or events, the editor kit (`src/lib/editor/`), a new dependency | Design tokens and the shared styles (`src/lib/styles/`), fonts, workflows, releases and versions, the licence |
+
+What the maintainers keep still welcomes issues: report the problem, and one of us fixes it.
+
 ## Setup
 
 Requirements: Node.js 26 and pnpm 12 (the versions CI uses, from `.node-version` and
