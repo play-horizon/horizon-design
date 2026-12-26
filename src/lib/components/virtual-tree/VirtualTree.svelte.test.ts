@@ -1,6 +1,7 @@
 /**
  * Tests of `VirtualTree`: its tree roles and levels, the one tab stop on the focused row, the
- * keyboard (moving, opening, typeahead) reaching rows out of view, selection, revealing a node, the focus kept on a
+ * keyboard (moving, opening, typeahead) reaching rows out of view, selection (its ranges from a
+ * hidden node too), revealing a node, the focus kept on a
  * shown row when a branch closes over it and kept in the page when scrolled out of view, renaming,
  * and nodes changed in place.
  * @module
@@ -231,6 +232,118 @@ describe('VirtualTree', () => {
 		// From b, the first selected node, up to a1.
 		await fireEvent.click(rowOf('a1'), { shiftKey: true });
 		expect(selected()).toEqual(['a1', 'a2', 'b']);
+	});
+
+	it('ranges from the closed branch that hides the first selected node', async () => {
+		const onSelectionChange = vi.fn();
+		const { rowOf, selected } = setup({
+			multiple: true,
+			collection: tree([
+				{ id: 'a', name: 'a', children: [{ id: 'a1', name: 'a1' }] },
+				{ id: 'b', name: 'b' },
+				{ id: 'c', name: 'c' },
+				{ id: 'd', name: 'd' }
+			]),
+			selectedValue: ['a1'],
+			onSelectionChange
+		});
+		await fireEvent.click(rowOf('b'), { shiftKey: true });
+		expect(selected()).toEqual(['a', 'b']);
+		expect(onSelectionChange).toHaveBeenCalledOnce();
+		expect(onSelectionChange.mock.lastCall![0].selectedValue).toEqual(['a', 'b']);
+		// The branch is the first selected node now: the next range starts from it.
+		await fireEvent.click(rowOf('c'), { shiftKey: true });
+		expect(selected()).toEqual(['a', 'b', 'c']);
+	});
+
+	it('ranges up to the closed branch, and to the branch itself', async () => {
+		const onSelectionChange = vi.fn();
+		const { rowOf, selected, rerender } = setup({
+			multiple: true,
+			selectedValue: ['a2x'],
+			onSelectionChange
+		});
+		// a hides a2x, both a and a2 being closed.
+		await fireEvent.click(rowOf('a'), { shiftKey: true });
+		expect(selected()).toEqual(['a']);
+		await rerender({ expandedValue: ['a'], selectedValue: ['a2x'] });
+		await fireEvent.click(rowOf('a'), { shiftKey: true });
+		expect(selected()).toEqual(['a', 'a1', 'a2']);
+		// a2, the anchor, comes first.
+		expect(onSelectionChange.mock.lastCall![0].selectedValue).toEqual(['a2', 'a1', 'a']);
+	});
+
+	it('ranges from the first row when the first selected node is gone', async () => {
+		const { rowOf, selected } = setup({
+			multiple: true,
+			expandedValue: ['a'],
+			selectedValue: ['gone']
+		});
+		await fireEvent.click(rowOf('a1'), { shiftKey: true });
+		expect(selected()).toEqual(['a', 'a1']);
+	});
+
+	it('ranges to the anchor itself, and from the first row when nothing is selected', async () => {
+		const { rowOf, selected, rerender } = setup({ multiple: true, expandedValue: ['a'] });
+		await fireEvent.click(rowOf('a'), { shiftKey: true });
+		expect(selected()).toEqual(['a']);
+		await rerender({ selectedValue: ['a1'] });
+		for (let press = 0; press < 2; press++) {
+			await fireEvent.click(rowOf('a1'), { shiftKey: true });
+			expect(selected()).toEqual(['a1']);
+		}
+		await rerender({ selectedValue: [] });
+		await fireEvent.click(rowOf('a1'), { shiftKey: true });
+		expect(selected()).toEqual(['a', 'a1']);
+	});
+
+	it('extends from the focused row with Shift+Home and Shift+End when nothing is selected', async () => {
+		for (const [key, range] of [
+			['Home', ['a', 'a1']],
+			['End', ['a1', 'a2', 'b']]
+		] as const) {
+			const { rowOf, press, selected, unmount } = setup({ multiple: true, expandedValue: ['a'] });
+			rowOf('a1').focus();
+			await press(key, { shiftKey: true });
+			expect(selected()).toEqual(range);
+			unmount();
+		}
+	});
+
+	it('stops Shift+Home and Shift+End at the last row that is not disabled', async () => {
+		const leaves = ['a', 'b', 'c', 'd'].map((id) => ({
+			id,
+			name: id,
+			disabled: id === 'a' || id === 'd'
+		}));
+		const { rowOf, press, focused, selected } = setup({ multiple: true, collection: tree(leaves) });
+		rowOf('b').focus();
+		await press('End', { shiftKey: true });
+		expect(selected()).toEqual(['b', 'c']);
+		expect(focused()).toBe('c');
+		await press('Home', { shiftKey: true });
+		expect(selected()).toEqual(['b']);
+		expect(focused()).toBe('b');
+	});
+
+	it('extends to the first or last row with Shift+Home and Shift+End from there too', async () => {
+		const leaves = ['b', 'd'].map((id) => ({ id, name: id }));
+		const branch = { id: 'c', name: 'c', children: [{ id: 'c1', name: 'c1' }] };
+		for (const [key, range, focus] of [
+			['Home', ['b', 'c'], 'b'],
+			['End', ['c', 'd'], 'd']
+		] as const) {
+			const { rowOf, press, focused, selected, unmount } = setup({
+				multiple: true,
+				collection: tree([leaves[0], branch, leaves[1]]),
+				selectedValue: ['c1']
+			});
+			rowOf('c').focus();
+			await press(key, { shiftKey: true });
+			expect(selected()).toEqual(range);
+			expect(focused()).toBe(focus);
+			unmount();
+		}
 	});
 
 	it('extends the selection with Shift+arrows, one row at a time', async () => {
