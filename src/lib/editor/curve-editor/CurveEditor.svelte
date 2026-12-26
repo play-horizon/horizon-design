@@ -18,6 +18,7 @@ selected one.
 `value` binds the points, in order; `onValueChange` reports every change as it happens (a drag), and
 `onValueCommit` each finished one (a drag ended, an arrow press, a point added or removed, a field
 typed in), for an edit that goes into a history; a press or a key that moves nothing commits nothing.
+`selected` binds the index of the selected point, which an app that makes the editor anew gives back.
 Disabled, nothing changes the curve. `minPoints` (1) and `maxPoints` bound how many points there
 are. Each handle is a 2D slider, named by `labels.point`, announced by `labels.pointValue` with
 `labels.pointRoleDescription` as its role. The plot is a canvas, drawn in the theme's tokens and
@@ -40,6 +41,7 @@ target.
 	let {
 		class: className = '',
 		value = $bindable([]),
+		selected = $bindable(0),
 		min,
 		max,
 		labels,
@@ -54,6 +56,8 @@ target.
 		class?: string;
 		/** The points, in order along the line (bindable). */
 		value?: CurvePoint[];
+		/** The index of the selected point; one outside the points selects the nearest (bindable). */
+		selected?: number;
 		/** The lowest value, at the plot's bottom. */
 		min: number;
 		/** The highest value, at the plot's top. */
@@ -100,8 +104,7 @@ target.
 	const bounds = $derived({ min, max, gap });
 
 	let editor: HTMLElement | undefined;
-	let selected = $state(0);
-	const selectedIndex = $derived(Math.min(selected, value.length - 1));
+	const selectedIndex = $derived(Math.max(0, Math.min(selected, value.length - 1)));
 	const selectedPoint = $derived(value[selectedIndex]);
 	/** What the fields show, which they read once more as the last point's removal removes them. */
 	const shownPoint = $derived(selectedPoint ?? { at: 0, value: min });
