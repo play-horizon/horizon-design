@@ -57,6 +57,12 @@ describe('slidePage', () => {
 		expect(document.documentElement.dataset.slide).toBeUndefined();
 	});
 
+	it.each(['forward', 'backward', 'down', 'up'] as const)('slides %s', async (direction) => {
+		fakeViewTransitions();
+		await slidePage(direction, vi.fn());
+		expect(document.documentElement.dataset.slide).toBe(direction);
+	});
+
 	it('passes a failed update to the caller, with nothing left unhandled', async () => {
 		const fake = fakeViewTransitions();
 		fake.start.mockImplementationOnce((update: () => void | Promise<void>) => {

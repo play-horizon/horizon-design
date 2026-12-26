@@ -1,8 +1,8 @@
 /* Page motion through the View Transitions API, started by the helpers of `motion/`: the theme
    switch crossfades the whole page, and navigation slides the element marked
    `data-slide-region` out and its replacement in, in the direction of travel set on <html> as
-   `data-slide="forward|backward"`. Both last --duration-page (0.32 s); with reduced motion the
-   helpers skip the transition and these rules turn every view transition off. */
+   `data-slide="forward|backward|down|up"`. Both last --duration-page (0.32 s); with reduced motion
+   the helpers skip the transition and these rules turn every view transition off. */
 
 /* A click outside the page that slides, such as on the navigation, still reaches its target: what a
    transition captures takes no pointer, so a slide leaves the root out, and the pointer goes
@@ -50,6 +50,18 @@
 :root[data-slide='backward']::view-transition-new(hd-slide) {
 	animation-name: hd-slide-in-from-start;
 }
+:root[data-slide='down']::view-transition-old(hd-slide) {
+	animation-name: hd-slide-out-to-top;
+}
+:root[data-slide='down']::view-transition-new(hd-slide) {
+	animation-name: hd-slide-in-from-bottom;
+}
+:root[data-slide='up']::view-transition-old(hd-slide) {
+	animation-name: hd-slide-out-to-bottom;
+}
+:root[data-slide='up']::view-transition-new(hd-slide) {
+	animation-name: hd-slide-in-from-top;
+}
 
 @keyframes hd-slide-out-to-start {
 	to {
@@ -69,6 +81,26 @@
 @keyframes hd-slide-in-from-start {
 	from {
 		transform: translateX(-100%);
+	}
+}
+@keyframes hd-slide-out-to-top {
+	to {
+		transform: translateY(-100%);
+	}
+}
+@keyframes hd-slide-in-from-bottom {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes hd-slide-out-to-bottom {
+	to {
+		transform: translateY(100%);
+	}
+}
+@keyframes hd-slide-in-from-top {
+	from {
+		transform: translateY(-100%);
 	}
 }
 

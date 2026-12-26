@@ -2,8 +2,8 @@
 @component
 The docs site's shell: a skip link that moves the focus to the page, the header (logo, name, theme
 switch), the sidebar with every component page and a search over them (saying so, dropping into
-place, when nothing matches), and the page itself, which slides in the direction of travel when
-the page changes (the library's own `slidePage`, as the apps use it). Below the `md` breakpoint
+place, when nothing matches), and the page itself, which slides up or down, in the order of the
+sidebar, when the page changes (the library's own `slidePage`, as the apps use it). Below the `md` breakpoint
 the sidebar moves into a `Sheet` that a menu button in the header opens, so the page keeps the
 window's width. The sidebar scrolls the current page's entry into view.
 -->
@@ -98,7 +98,7 @@ window's width. The sidebar scrolls the current page's entry into view.
 		const to = pageOrder.indexOf(sectionOf(navigation.to?.url.pathname));
 		if (from === to || from < 0 || to < 0) return;
 		return new Promise((done) => {
-			slidePage(to > from ? 'forward' : 'backward', async () => {
+			slidePage(to > from ? 'down' : 'up', async () => {
 				done();
 				// A failed or cancelled navigation is SvelteKit's to report; the slide just ends.
 				await navigation.complete.catch(() => {});
