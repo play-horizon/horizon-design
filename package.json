@@ -1,6 +1,7 @@
 {
 	"name": "horizon-design",
 	"version": "6.3.1",
+	"description": "Horizon's official design system and Svelte component library.",
 	"keywords": [
 		"svelte"
 	],
