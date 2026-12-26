@@ -2,8 +2,8 @@
 @component
 A game in a list: its 16:9 thumbnail and its name. It is interactive only when given something to
 do: with `href`, the name is a link; with `onclick`, a button; either covers the whole card (a lift
-under the pointer and under the keyboard's focus, the focus ring), while controls drawn on it
-(`action`, `corner`) stay their own buttons. With neither, it is a plain display: no hover, no
+under the pointer and under the keyboard's focus, the focus ring), what `overlay`, `corner` and
+`meta` draw included, while the links and controls among them, and `action`'s, stay their own. With neither, it is a plain display: no hover, no
 focus. A long name truncates on one line; the card keeps the width its container gives it.
 
 - `default`: the art, then the name and a `meta` line (tags, status) under it; `overlay` draws
@@ -19,6 +19,7 @@ both themes.
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { clicksTo, overLink } from '../link-overlay/over-link.js';
 	import MingcuteGame2Line from '~icons/mingcute/game-2-line';
 
 	let {
@@ -50,7 +51,10 @@ both themes.
 		overlay?: Snippet;
 		/** Drawn at the art's top right, such as an `AvatarStack`. */
 		corner?: Snippet;
-		/** The line under the name: tags, status, last played. */
+		/**
+		 * The line under the name: tags, status, last played. Its links and controls stay their own;
+		 * under the touch density, a link right in the `default` card's line is a 48 px target.
+		 */
 		meta?: Snippet;
 		/** A control on the card, such as Play (the `feature` variant). */
 		action?: Snippet;
@@ -59,6 +63,9 @@ both themes.
 	} = $props();
 
 	const interactive = $derived(Boolean(href || onclick));
+	/** The name's link or button. */
+	let link = $state<HTMLElement>();
+	const toLink = $derived(interactive && clicksTo(() => link));
 	// Only when the card leads somewhere, the art (the whole card, for `feature`) lifts under the
 	// pointer and under the keyboard's focus alike, and, where the app turns the focus lift on,
 	// the card takes `--focus-lift-scale` while focused. The `feature` card is its own group, so it
@@ -73,9 +80,15 @@ both themes.
 	const focusLift = $derived(
 		interactive && 'focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]'
 	);
-	// The link's ::after covers the card, so a click anywhere follows it; focus rings the card.
+	// The default card's meta line is a flex row, so a link right in it is an item of its own, not a
+	// link in running text: under the touch density it takes the hit area of a small control
+	// (`hit-area`, `density.css`).
+	const linkHitArea =
+		'touch:[:where(&>a)]:relative touch:[:where(&>a)]:before:absolute touch:[:where(&>a)]:before:top-1/2 touch:[:where(&>a)]:before:left-1/2 touch:[:where(&>a)]:before:size-full touch:[:where(&>a)]:before:min-h-touch-target touch:[:where(&>a)]:before:min-w-touch-target touch:[:where(&>a)]:before:-translate-1/2';
+	// The link's ::before covers the card, so a click anywhere follows it. Its ::after rings the card
+	// on focus, over the art, which lifts into the ring's gap, and lets every click through.
 	const stretched = cn(
-		'after:absolute after:inset-0 after:z-1 after:rounded-lg',
+		'before:absolute before:inset-0 before:z-1 after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg',
 		focusRing.stretched
 	);
 </script>
@@ -83,9 +96,11 @@ both themes.
 {#snippet title(extra: string)}
 	{#if href}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app passes an href it has already resolved -->
-		<a {href} class={cn(stretched, extra)}>{name}</a>
+		<a bind:this={link} {href} class={cn(stretched, extra)}>{name}</a>
 	{:else if onclick}
-		<button type="button" class={cn(stretched, 'text-left', extra)} {onclick}>{name}</button>
+		<button bind:this={link} type="button" class={cn(stretched, 'text-left', extra)} {onclick}>
+			{name}
+		</button>
 	{:else}
 		<span class={extra}>{name}</span>
 	{/if}
@@ -139,11 +154,19 @@ both themes.
 				<div class="min-w-0 flex-1 text-on-art">
 					{@render title('block w-full truncate text-md font-bold')}
 					{#if meta}
-						<div class="truncate text-xs opacity-85">{@render meta()}</div>
+						<div
+							{@attach toLink}
+							class={cn('truncate text-xs opacity-85', interactive && overLink)}
+							data-slot="game-card-meta"
+						>
+							{@render meta()}
+						</div>
 					{/if}
 				</div>
 				{#if action}
-					<div class="relative z-2 shrink-0">{@render action()}</div>
+					<div {@attach toLink} class={cn('shrink-0', interactive && overLink)}>
+						{@render action()}
+					</div>
 				{/if}
 			</div>
 		</div>
@@ -159,8 +182,12 @@ both themes.
 		data-variant="default"
 		data-interactive={interactive || undefined}
 	>
+		<!-- The art as a whole is over the link: lifted, it is a stacking context, and what it draws
+		     couldn't be over the link by itself. -->
 		<div
+			{@attach toLink}
 			class={cn(
+				interactive && overLink,
 				'relative aspect-video overflow-hidden rounded-lg bg-sunken shadow-sm transition-[translate,box-shadow] duration-200 ease-standard',
 				lift
 			)}
@@ -177,22 +204,30 @@ both themes.
 				<MingcuteGame2Line class="absolute inset-0 m-auto size-8 text-faint" aria-hidden="true" />
 			{/if}
 			{#if overlay}
-				<div class="absolute top-2 left-2 z-2">{@render overlay()}</div>
+				<div class="absolute top-2 left-2">{@render overlay()}</div>
 			{/if}
 			{#if corner}
-				<div class="absolute top-2 right-2 z-2">{@render corner()}</div>
+				<div class="absolute top-2 right-2">{@render corner()}</div>
 			{/if}
 		</div>
 		<div class="min-w-0">
 			{@render title('block w-full truncate text-base font-semibold text-fg')}
 			{#if meta}
-				<div class="relative z-2 mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted">
+				<div
+					{@attach toLink}
+					class={cn(
+						'mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted',
+						linkHitArea,
+						interactive && overLink
+					)}
+					data-slot="game-card-meta"
+				>
 					{@render meta()}
 				</div>
 			{/if}
 		</div>
 		{#if action}
-			<div class="relative z-2">{@render action()}</div>
+			<div {@attach toLink} class={cn(interactive && overLink)}>{@render action()}</div>
 		{/if}
 	</div>
 {/if}

@@ -2,7 +2,7 @@
 @component
 Docs: AssetCard. A playground over every prop; a picker of selectable cards; store listings that
 link to their page, with Add to my assets apart; plain display cards, with no action; and a card
-whose long kind truncates, its votes kept whole.
+whose long kind truncates, its votes kept whole; and a card with a link in its meta line and a disabled action.
 -->
 <script lang="ts">
 	import { AssetCard } from '#lib/components/asset-card/index.js';
@@ -17,6 +17,7 @@ whose long kind truncates, its votes kept whole.
 
 	let chosen = $state('sky');
 	let added = $state<string[]>([]);
+	let opened = $state(0);
 
 	const listings = [
 		{ id: 'sky', name: 'Sunset sky', kind: 'Sky', art: art.skyline, votes: '128' },
@@ -138,5 +139,21 @@ whose long kind truncates, its votes kept whole.
 				{#snippet meta()}{@render votes('1,204')}{/snippet}
 			</AssetCard>
 		</div>
+	</ExampleSection>
+	<ExampleSection
+		title="A link in the meta line"
+		description="The author is a link of its own; the votes, like the rest, open the card."
+	>
+		<div class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="meta-link">
+			<AssetCard name="Ice floor" kind="Texture" thumbnail={art.frost} onclick={() => opened++}>
+				{#snippet meta()}
+					{@render votes('64')} <a href="#top" class="underline">Ada</a>
+				{/snippet}
+				{#snippet actions()}
+					<Button size="xs" variant="tint" disabled>Added</Button>
+				{/snippet}
+			</AssetCard>
+		</div>
+		<p class="mt-3 text-sm text-muted" aria-live="polite">Opened {opened} times.</p>
 	</ExampleSection>
 </div>

@@ -1,17 +1,19 @@
 /**
  * Browser tests of `GameCard`, on its docs page: a long name truncates inside a card that keeps
  * its width, in both variants, the icon in place of a missing thumbnail is centred in the art, the keyboard focus ring of a `feature` card is drawn around it
- * (its art clips itself, not the ring), and a card that leads somewhere lifts its art (the whole
- * card, for `feature`) 2 px under the pointer and under the keyboard's focus alike.
+ * (its art clips itself, not the ring), the ring of a default card keeps its gap, and a card that leads somewhere lifts its art (the whole
+ * card, for `feature`) 2 px under the pointer and under the keyboard's focus alike. A click on the
+ * text, the count or an avatar drawn on a card opens it, and one on a link or a button there doesn't.
  * @module
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	boxOf,
 	focusRingOf,
 	isNear,
 	openDocsPage,
 	pixelAt,
+	pointTo,
 	styleOf,
 	tokenRgb
 } from '../../../test/browser.js';
@@ -90,3 +92,68 @@ for (const variant of ['default', 'feature'] as const) {
 		expect(await styleOf(lifted, 'translate')).toBe('0px -2px');
 	});
 }
+
+/** Clicks at the element's centre, whatever is on top there, as a hand does. */
+async function clickAt(page: Page, locator: Locator) {
+	await pointTo(locator);
+	await page.mouse.down();
+	await page.mouse.up();
+}
+
+test('what is drawn on a default card opens it, but its link and its buttons', async ({ page }) => {
+	await openDocsPage(page, 'game-card');
+	const card = page.getByTestId('controls').locator('[data-variant=default]');
+	const opened = page.getByTestId('opened');
+	const invite = card.getByRole('button', { name: 'Invite' });
+	const text = card.getByText('fighting · action');
+	const avatar = card.locator('[data-slot=avatar-stack-item]');
+	expect(await text.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+	expect(await styleOf(text, 'text-overflow')).toBe('ellipsis');
+	for (const mark of [text, card.locator('[data-slot=player-count]'), avatar]) {
+		await clickAt(page, invite);
+		await expect(opened).toHaveText('Opened the invitation');
+		await clickAt(page, mark);
+		await expect(opened).toHaveText('Opened the arena');
+	}
+
+	await clickAt(page, invite);
+	await clickAt(page, card.getByRole('button', { name: 'Report' }));
+	await clickAt(page, card.getByRole('link', { name: 'Studio' }));
+	await expect(page).toHaveURL(/#top$/);
+	await expect(opened).toHaveText('Opened the invitation');
+});
+
+test("an avatar's tooltip still shows on a card", async ({ page }) => {
+	await openDocsPage(page, 'game-card');
+	await pointTo(page.getByTestId('controls').locator('[data-slot=avatar-stack-item]'));
+	await expect(page.locator('[data-scope=tooltip][data-part=content]')).toBeVisible();
+});
+
+test('the meta line of a feature card opens it, but its link', async ({ page }) => {
+	await openDocsPage(page, 'game-card');
+	const card = page.getByTestId('controls').locator('[data-variant=feature]');
+	const opened = page.getByTestId('opened');
+	await clickAt(page, card.getByRole('link', { name: 'Studio' }));
+	await expect(page).toHaveURL(/#top$/);
+	await expect(opened).toHaveText('Choose a card.');
+	// Over "racing", at the line's start.
+	const placed = await boxOf(card.locator('[data-slot=game-card-meta]'));
+	await page.mouse.click(placed.x + 8, placed.y + placed.height / 2);
+	await expect(opened).toHaveText('Opened the race');
+});
+
+test('the focus ring of a default card keeps its gap over the lifted art', async ({ page }) => {
+	await openDocsPage(page, 'game-card');
+	const card = page.getByTestId('long-names').locator('[data-variant=default]');
+	await page.keyboard.press('Shift');
+	await card.getByRole('button').focus();
+	const art = card.locator('[data-slot=game-card-art]');
+	await expect.poll(() => styleOf(art, 'translate')).toBe('0px -2px');
+	const box = await boxOf(card);
+	const middle = box.x + box.width / 2;
+	// 2 px of the page's colour around the card, then the ring's 2 px.
+	const background = await tokenRgb(page, '--background');
+	expect(isNear(await pixelAt(page, middle, box.y - 1), background)).toBe(true);
+	const primary = await tokenRgb(page, '--primary');
+	expect(isNear(await pixelAt(page, middle, box.y - 3), primary)).toBe(true);
+});
