@@ -1,0 +1,15 @@
+# The files the maintainers keep (CONTRIBUTING.md, "What you can change"). GitHub asks the owners of a
+# file for a review when a pull request changes it.
+
+# Workflows, and this file
+/.github/workflows/ @onlymateo @rayan-mazouz @SunriseMyG
+/.github/CODEOWNERS @onlymateo @rayan-mazouz @SunriseMyG
+# The version, which starts a release
+/package.json @onlymateo @rayan-mazouz @SunriseMyG
+/LICENSE @onlymateo @rayan-mazouz @SunriseMyG
+# Design tokens and the shared styles
+/scripts/tokens/ @onlymateo @rayan-mazouz @SunriseMyG
+/src/lib/styles/ @onlymateo @rayan-mazouz @SunriseMyG
+# Fonts
+/scripts/fonts/ @onlymateo @rayan-mazouz @SunriseMyG
+/src/lib/fonts/ @onlymateo @rayan-mazouz @SunriseMyG
