@@ -22,6 +22,8 @@ accessibility fixes, docs and new components are welcome.
 | Bug fixes, accessibility, tests, documentation and examples | A new component, a change to a component's props, snippets or events, the editor kit (`src/lib/editor/`), a new dependency | Design tokens and the shared styles (`src/lib/styles/`), fonts, workflows, releases and versions, the licence |
 
 What the maintainers keep still welcomes issues: report the problem, and one of us fixes it.
+When a pull request changes these files, GitHub asks us for a review
+([`CODEOWNERS`](./.github/CODEOWNERS)).
 
 ## Setup
 
