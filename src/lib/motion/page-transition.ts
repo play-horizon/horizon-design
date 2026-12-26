@@ -6,8 +6,12 @@
  * @module
  */
 
-/** The direction of travel of a navigation: forward slides the new screen in from the end. */
-export type SlideDirection = 'forward' | 'backward';
+/**
+ * The direction of travel of a navigation, which the new screen comes in from: `forward` from the
+ * end and `backward` from the start, as for a screen opened from another and the way back; `down`
+ * from the bottom and `up` from the top, as between the entries of a vertical navigation.
+ */
+export type SlideDirection = 'forward' | 'backward' | 'down' | 'up';
 
 let activeSlide: ViewTransition | null = null;
 let activeCrossfade: ViewTransition | null = null;

@@ -8,7 +8,7 @@ the page motion (theme crossfade, navigation slide).
 <script lang="ts">
 	import { tokenValues, type ColorToken } from '#lib/generated/tokens.js';
 	import { theme } from '#lib/theme.svelte.js';
-	import { slidePage } from '#lib/motion/page-transition.js';
+	import { slidePage, type SlideDirection } from '#lib/motion/page-transition.js';
 	import { Button } from '#lib/components/button/index.js';
 	import { navigationGroups } from './navigation';
 	import packageJson from '../../package.json';
@@ -91,9 +91,9 @@ the page motion (theme crossfade, navigation slide).
 
 	let slideStep = $state(0);
 
-	function slideDemo(direction: 'forward' | 'backward') {
+	function slideDemo(direction: SlideDirection) {
 		slidePage(direction, () => {
-			slideStep += direction === 'forward' ? 1 : -1;
+			slideStep += direction === 'forward' || direction === 'down' ? 1 : -1;
 		});
 	}
 </script>
@@ -233,5 +233,7 @@ the page motion (theme crossfade, navigation slide).
 	</Button>
 	<Button onclick={() => slideDemo('backward')}>Slide back</Button>
 	<Button onclick={() => slideDemo('forward')}>Slide forward</Button>
+	<Button onclick={() => slideDemo('up')}>Slide up</Button>
+	<Button onclick={() => slideDemo('down')}>Slide down</Button>
 	<span class="text-sm text-muted">Screen {slideStep}</span>
 </div>

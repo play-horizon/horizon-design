@@ -193,11 +193,13 @@ no delay, so content a component animates in (such as `Swap`'s) shows as soon as
 `Spinner` alone keeps turning, slowly, so a wait still shows.
 While a page slides, what lies outside it, such as the navigation, still takes clicks.
 Mark the element that slides with `data-slide-region` and start the slide from SvelteKit's
-`onNavigate`, with the app's own order of screens:
+`onNavigate`, with the direction that matches the app's layout: `'down'` and `'up'` between the
+entries of a vertical navigation, `'forward'` and `'backward'` between those of a horizontal one, or
+into a screen opened from another and back:
 
 ```ts
 onNavigate((navigation) => {
-	const direction = order(navigation.to) > order(navigation.from) ? 'forward' : 'backward';
+	const direction = order(navigation.to) > order(navigation.from) ? 'down' : 'up';
 	return new Promise((resolve) => {
 		slidePage(direction, async () => {
 			resolve();
