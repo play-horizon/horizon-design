@@ -9,9 +9,10 @@
 	</a>
 </div>
 
-### Horizon's design system and Svelte 5 component library: one OKLCH palette and its tokens, the
-theme and page-motion helpers, and the components of apps, websites and a game editor's window,
-built on [Ark UI](https://ark-ui.com) for behaviour and accessibility and
+### Horizon's design system and Svelte 5 component library
+
+One OKLCH palette and its tokens, the theme and page-motion helpers, and the components of apps,
+websites and a game editor's window, built on [Ark UI](https://ark-ui.com) for behaviour and accessibility and
 [Tailwind CSS 4](https://tailwindcss.com) for styling.
 
 **Docs and live examples:** <https://play-horizon.github.io/horizon-design> (every component,
