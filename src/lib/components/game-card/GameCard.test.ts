@@ -1,6 +1,6 @@
 /**
  * Tests of `GameCard`: the card's link or button carries the game's name, its controls stay
- * outside the link, its images load lazily, with neither `href` nor `onclick` it is a plain display, and without a
+ * outside the link and keep their clicks, its images load lazily, with neither `href` nor `onclick` it is a plain display, and without a
  * thumbnail its art is a game icon on the sunken fill.
  * @module
  */
@@ -36,6 +36,32 @@ describe('GameCard', () => {
 		expect(card.contains(action)).toBe(false);
 		await fireEvent.click(card);
 		expect(onclick).toHaveBeenCalledOnce();
+	});
+
+	it('takes a click on a titled mark for its own, with its modifier keys, but not on a control', async () => {
+		for (const variant of ['default', 'feature'] as const) {
+			const onclick = vi.fn();
+			const { container, getByRole, getByText, unmount } = render(GameCard, {
+				name: 'Neon Drift',
+				variant,
+				onclick,
+				meta: createRawSnippet(() => ({
+					render: () =>
+						'<div><span title="Everyone">All ages</span><button>Follow</button><span role="link" aria-disabled="true">Studio</span></div>'
+				}))
+			});
+			await fireEvent.click(getByRole('button', { name: 'Follow' }));
+			await fireEvent.click(getByText('Studio'));
+			expect(onclick).not.toHaveBeenCalled();
+			const reached = vi.fn();
+			container.addEventListener('click', reached);
+			await fireEvent.click(getByText('All ages'), { ctrlKey: true });
+			expect(onclick).toHaveBeenCalledOnce();
+			expect(onclick.mock.lastCall![0].ctrlKey).toBe(true);
+			// What holds the card sees one click.
+			expect(reached).toHaveBeenCalledOnce();
+			unmount();
+		}
 	});
 
 	it('loads its images as they come near the view', () => {

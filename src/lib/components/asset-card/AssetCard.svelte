@@ -8,12 +8,13 @@ near the view. Without one, `placeholder` (an icon of the kind) is drawn on a ne
 It is interactive only when given something to do: with `href`, its name is a link; with `onclick`,
 a button; with `selectable` too, a toggle whose pressed state is `selected`, for pickers. The link
 or button then covers the whole card (pointer cursor, hover fill, Enter, and Space for a button,
-and on keyboard focus the control ring around its border), and the actions stay their own
-buttons. With none of them, it is a plain display.
+and on keyboard focus the control ring around its border), and the links and controls of
+the actions and the meta line stay their own. With none of them, it is a plain display.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { clicksTo, overLink } from '../link-overlay/over-link.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 
 	let {
@@ -41,7 +42,7 @@ buttons. With none of them, it is a plain display.
 		thumbnail?: string;
 		/** Drawn instead of a thumbnail, such as the kind's icon. */
 		placeholder?: Snippet;
-		/** The line under the name. */
+		/** The line under the name. Its links and controls stay their own. */
 		meta?: Snippet;
 		/** Buttons of the card, such as Add to my assets. */
 		actions?: Snippet;
@@ -60,6 +61,9 @@ buttons. With none of them, it is a plain display.
 		focusRing.stretched
 	);
 	const interactive = $derived(Boolean(href || onclick));
+	/** The name's link or button. */
+	let link = $state<HTMLElement>();
+	const toLink = $derived(interactive && clicksTo(() => link));
 	const chosen = $derived(selectable && selected);
 </script>
 
@@ -85,9 +89,12 @@ buttons. With none of them, it is a plain display.
 	<div class="grid min-w-0 gap-1 px-0.5">
 		{#if href}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app passes an href it has already resolved -->
-			<a {href} class={cn(stretched, 'truncate text-sm font-semibold text-fg')}>{name}</a>
+			<a bind:this={link} {href} class={cn(stretched, 'truncate text-sm font-semibold text-fg')}>
+				{name}
+			</a>
 		{:else if onclick}
 			<button
+				bind:this={link}
 				type="button"
 				class={cn(stretched, 'truncate text-left text-sm font-semibold text-fg')}
 				aria-pressed={selectable ? selected : undefined}
@@ -104,13 +111,23 @@ buttons. With none of them, it is a plain display.
 			<span class="min-w-0 truncate" data-slot="asset-card-kind">{kind}</span>
 			{#if meta}
 				<span aria-hidden="true">·</span>
-				<span class="relative z-2 max-w-full shrink-0 truncate" data-slot="asset-card-meta">
+				<span
+					{@attach toLink}
+					class={cn('max-w-full shrink-0 truncate', interactive && overLink)}
+					data-slot="asset-card-meta"
+				>
 					{@render meta()}
 				</span>
 			{/if}
 		</div>
 	</div>
 	{#if actions}
-		<div class="relative z-2 flex flex-wrap gap-1.5 px-0.5 pb-0.5">{@render actions()}</div>
+		<div
+			{@attach toLink}
+			class={cn('flex flex-wrap gap-1.5 px-0.5 pb-0.5', interactive && overLink)}
+			data-slot="asset-card-actions"
+		>
+			{@render actions()}
+		</div>
 	{/if}
 </div>
