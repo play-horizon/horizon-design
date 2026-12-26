@@ -3,7 +3,9 @@
 Docs: HierarchyView. A playground over its props: a scene's objects to select (a background only),
 rename with F2, delete, and drag to reparent or reorder; Reset brings the scene back. Every object
 has the default box icon, or, with customIcons, an icon of its kind. With rowMarks, two rows end
-with a mark: Player, outlined, with the avatar of who selected it, and the light with a lock.
+with a mark: Player, outlined, with the avatar of who selected it, and the light with a lock. With
+markedLetters, the letters "me" are marked in every name. Show the HUD reveals an object, whatever
+is closed above it, and Add 20 objects reveals the last one added.
 -->
 <script lang="ts">
 	import { Avatar } from '#lib/components/avatar/index.js';
@@ -60,10 +62,26 @@ with a mark: Player, outlined, with the avatar of who selected it, and the light
 	let data = $state.raw<SceneNode[]>(scene);
 	let expandedValue = $state(['scene', 'player']);
 	let selectedValue = $state<string[]>([]);
+	let hierarchy = $state<HierarchyView>();
+	let added = 0;
+
+	function addObjects() {
+		const objects = Array.from({ length: 20 }, () => ({
+			id: `added-${++added}`,
+			name: `Object ${added}`
+		}));
+		data = [...data, ...objects];
+		hierarchy?.reveal(`added-${added}`);
+	}
 </script>
 
 <Playground
-	controls={{ label: text('Scene hierarchy'), customIcons: boolean(), rowMarks: boolean() }}
+	controls={{
+		label: text('Scene hierarchy'),
+		customIcons: boolean(),
+		rowMarks: boolean(),
+		markedLetters: boolean()
+	}}
 >
 	{#snippet example(values)}
 		{#snippet objectIcon(node: AnyNode)}
@@ -88,9 +106,17 @@ with a mark: Player, outlined, with the avatar of who selected it, and the light
 				<MingcuteLockLine class="size-4 text-muted" role="img" aria-label="Locked" />
 			{/if}
 		{/snippet}
+		{#snippet markedName(node: AnyNode)}
+			{#each (node.name ?? '').split(/(me)/i) as part, index (index)}
+				{#if index % 2 === 1}<mark class="bg-transparent font-bold text-primary">
+						{part}
+					</mark>{:else}{part}{/if}
+			{/each}
+		{/snippet}
 		<div class="grid w-full gap-2">
 			<div class="h-72 rounded-lg border border-border bg-surface p-1">
 				<HierarchyView
+					bind:this={hierarchy}
 					{data}
 					onDataChange={(next) => (data = next as SceneNode[])}
 					bind:expandedValue
@@ -99,12 +125,15 @@ with a mark: Player, outlined, with the avatar of who selected it, and the light
 					renameLabel="Name"
 					dragLabel={(count) => `${count} objects`}
 					icon={values.customIcons ? objectIcon : undefined}
+					name={values.markedLetters ? markedName : undefined}
 					rowEnd={values.rowMarks ? objectMarks : undefined}
 				/>
 			</div>
-			<Button size="sm" class="justify-self-start" onclick={() => (data = scene)}>
-				Reset the scene
-			</Button>
+			<div class="flex gap-2">
+				<Button size="sm" onclick={() => (data = scene)}>Reset the scene</Button>
+				<Button size="sm" onclick={() => hierarchy?.reveal('hud')}>Show the HUD</Button>
+				<Button size="sm" onclick={addObjects}>Add 20 objects</Button>
+			</div>
 		</div>
 	{/snippet}
 </Playground>

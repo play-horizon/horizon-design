@@ -2,11 +2,13 @@
  * Browser tests of `HierarchyView`, on its docs page with its rows' marks shown: a name too long
  * for its row truncates before the marks, which keep their size and their place at the row's right
  * end, also while the row is selected, hovered and renamed; what a mark positions absolutely is
- * laid out against the whole row; and a row is dragged from a mark too, an avatar's picture.
+ * laid out against the whole row; a row is dragged from a mark too, an avatar's picture; a name with
+ * marked letters keeps its text and still truncates; and an object is revealed under closed branches,
+ * or just after it is added.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, openDocsPage } from '../../../test/browser.js';
+import { boxOf, contrastOf, openDocsPage, styleOf } from '../../../test/browser.js';
 
 async function openWithMarks(page: Page) {
 	await openDocsPage(page, 'hierarchy-view');
@@ -77,4 +79,44 @@ test("a drag from an avatar's picture moves the row's object", async ({ page }) 
 		.dragTo(page.getByRole('treeitem', { name: 'Directional Light' }));
 	// Dropped on the middle of the light's row: inside it.
 	await expect(player).toHaveAttribute('aria-level', '3');
+});
+
+test('a name with marked letters keeps its text, and truncates', async ({ page }) => {
+	await openDocsPage(page, 'hierarchy-view');
+	await page.getByText('markedLetters', { exact: true }).click();
+	const camera = page.getByRole('treeitem', { name: 'Camera', exact: true });
+	await expect(camera.locator('mark')).toHaveText('me');
+	expect(await contrastOf(camera.locator('mark'))).toBeGreaterThanOrEqual(4.5);
+	await camera.click();
+	await expect(camera).toHaveAttribute('aria-selected', 'true');
+	expect(await contrastOf(camera.locator('mark'))).toBeGreaterThanOrEqual(4.5);
+
+	await page.keyboard.press('F2');
+	const longName = 'Some camera '.repeat(30).trim();
+	await camera.getByRole('textbox').fill(longName);
+	await page.keyboard.press('Enter');
+	const name = page.getByRole('treeitem', { name: longName }).locator('.truncate');
+	expect(await name.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+	expect(await styleOf(name, 'text-overflow')).toBe('ellipsis');
+});
+
+test('an object under closed branches is revealed, and the focus stays', async ({ page }) => {
+	await openDocsPage(page, 'hierarchy-view');
+	const rows = page.getByRole('treeitem');
+	await rows.first().click();
+	await page.keyboard.press('ArrowLeft');
+	await expect(rows).toHaveCount(1);
+	const show = page.getByRole('button', { name: 'Show the HUD' });
+	await show.click();
+	await expect(page.getByRole('treeitem', { name: 'HUD' })).toBeInViewport();
+	await expect(show).toBeFocused();
+});
+
+test('an object just added is revealed', async ({ page }) => {
+	await openDocsPage(page, 'hierarchy-view');
+	const add = page.getByRole('button', { name: 'Add 20 objects' });
+	for (const last of ['Object 20', 'Object 40']) {
+		await add.click();
+		await expect(page.getByRole('treeitem', { name: last })).toBeInViewport({ ratio: 1 });
+	}
 });

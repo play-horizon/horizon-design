@@ -1,6 +1,6 @@
 /**
  * Tests of `VirtualTree`: its tree roles and levels, the one tab stop on the focused row, the
- * keyboard (moving, opening, typeahead) reaching rows out of view, selection, the focus kept on a
+ * keyboard (moving, opening, typeahead) reaching rows out of view, selection, revealing a node, the focus kept on a
  * shown row when a branch closes over it and kept in the page when scrolled out of view, renaming,
  * and nodes changed in place.
  * @module
@@ -242,6 +242,33 @@ describe('VirtualTree', () => {
 		expect(selected()).toEqual(['a', 'a1']);
 		await press('ArrowDown', { shiftKey: true });
 		expect(selected()).toEqual(['a', 'a1', 'a2']);
+	});
+
+	it('reveals a node: opens the branches above it and scrolls to its row, without focus', async () => {
+		const leaves = Array.from({ length: 100 }, (_, i) => ({ id: `n${i}`, name: `n${i}` }));
+		const inner = { id: 'inner', name: 'inner', children: leaves };
+		const onExpandedChange = vi.fn();
+		const { component, treeElement, rowOf, selected } = setup({
+			collection: tree([{ id: 'outer', name: 'outer', children: [inner] }]),
+			onExpandedChange
+		});
+		component.reveal('n90');
+		await tick();
+		expect(rowOf('n90').isConnected).toBe(true);
+		// n90 is row 92 (after outer, inner and n0 to n89): its bottom, 93 rows of 26 px, less the
+		// view's height, 0 in jsdom.
+		expect(treeElement.scrollTop).toBe(2418);
+		expect(onExpandedChange).toHaveBeenCalledOnce();
+		expect(onExpandedChange.mock.lastCall![0].expandedValue).toEqual(['outer', 'inner']);
+		expect(document.activeElement).toBe(document.body);
+		expect(selected()).toEqual([]);
+
+		// Every branch open: it only scrolls. inner is the second row.
+		component.reveal('inner');
+		expect(treeElement.scrollTop).toBe(26);
+		component.reveal('gone');
+		expect(treeElement.scrollTop).toBe(26);
+		expect(onExpandedChange).toHaveBeenCalledOnce();
 	});
 
 	it("doesn't open a branch on click unless asked, but its caret does", async () => {

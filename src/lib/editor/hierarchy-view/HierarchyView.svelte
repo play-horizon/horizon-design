@@ -26,7 +26,11 @@ its parent, or into the sibling above it as its last child. When a branch closes
 object, the focus moves to the branch.
 
 `rowEnd` draws small marks about an object (an avatar, a lock) at the right end of its row; they
-stay there while the object is renamed, and dim with the row while it is dragged.
+stay there while the object is renamed, and dim with the row while it is dragged. `name` draws the
+name itself, to mark some of its letters.
+
+Call `reveal(value)` (through `bind:this`) to bring an object into view, such as one selected
+elsewhere.
 -->
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
@@ -63,6 +67,7 @@ stay there while the object is renamed, and dim with the row while it is dragged
 		nodeToString = (n: AnyNode) => (n.name ?? n.label ?? '') as string,
 		nodeWithName = (n: AnyNode, name: string) => ({ ...n, name }),
 		icon,
+		name,
 		rowEnd,
 		label,
 		renameLabel,
@@ -91,6 +96,13 @@ stay there while the object is renamed, and dim with the row while it is dragged
 		 * stronger text colour: a selected row is tinted, and `text-faint` never sits on a tint.
 		 */
 		icon?: Snippet<[AnyNode]>;
+		/**
+		 * Draws a node's name, `nodeToString`'s text by default, to mark some of its letters (what a
+		 * search matched). Inline content only, whose text is still the name: it is read as the row's
+		 * name, truncates as it does, and type-to-find and the drag image read `nodeToString`. The
+		 * rename field replaces it while the node is renamed.
+		 */
+		name?: Snippet<[AnyNode]>;
 		/**
 		 * Small marks about a node (an avatar, a lock), at the right end of its row: the name
 		 * truncates before them. They take `text-muted` or a stronger text colour, as `icon` does,
@@ -148,6 +160,14 @@ stay there while the object is renamed, and dim with the row while it is dragged
 			isNodeDisabled: () => false
 		});
 	});
+
+	/**
+	 * Opens every closed branch above the object `value` and scrolls its row into view, without
+	 * moving the focus or the selection; nothing when the object isn't in the hierarchy.
+	 */
+	export function reveal(value: string): void {
+		tree?.reveal(value);
+	}
 
 	function setSelection(next: string[]) {
 		selectedValue = next;
@@ -271,9 +291,9 @@ stay there while the object is renamed, and dim with the row while it is dragged
 		}
 	}
 
-	function onRename({ indexPath, label: name }: { indexPath: number[]; label: string }) {
+	function onRename({ indexPath, label: newName }: { indexPath: number[]; label: string }) {
 		const node = collection.at(indexPath);
-		if (node) commit(collection.replace(indexPath, nodeWithName(node, name)));
+		if (node) commit(collection.replace(indexPath, nodeWithName(node, newName)));
 	}
 
 	/** The objects a drag carries, or null for a drag that isn't this hierarchy's. */
@@ -439,7 +459,9 @@ stay there while the object is renamed, and dim with the row while it is dragged
 					<MingcuteBox3Line class="size-4 shrink-0 text-muted" aria-hidden="true" />
 				{/if}
 				{#if !state.renaming}
-					<span class="truncate">{nodeToString(node)}</span>
+					<span class="truncate">
+						{#if name}{@render name(node)}{:else}{nodeToString(node)}{/if}
+					</span>
 				{/if}
 			</span>
 			{#if rowEnd}

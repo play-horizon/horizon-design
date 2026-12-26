@@ -1,8 +1,8 @@
 /**
  * Tests of `HierarchyView`: keyboard navigation, selection, reordering and reparenting with the
  * keyboard, renaming, deletion, drag and drop, nodes read through custom accessors, the tab stop
- * of an empty tree, following a new `data` and one changed in place, the default icon, a box, and
- * the marks at a row's end.
+ * of an empty tree, following a new `data` and one changed in place, the default icon, a box,
+ * names drawn by the app, revealing an object, and the marks at a row's end.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -105,6 +105,29 @@ describe('HierarchyView', () => {
 			const icons = row(value).querySelectorAll('svg');
 			expect(icons[icons.length - 1]?.innerHTML).toBe(box);
 		}
+	});
+
+	it('draws a name with the `name` snippet, but the rename field while it is renamed', async () => {
+		const name = createRawSnippet((node: () => AnyNode) => ({
+			render: () => `<span><mark>${node().name!.slice(0, 2)}</mark>${node().name!.slice(2)}</span>`
+		}));
+		const { item, click, press, getByRole } = setup({ name });
+		expect(item('light').querySelector('mark')?.textContent).toBe('Li');
+		expect(getByRole('treeitem', { name: 'Light' })).toBe(item('light'));
+		await click('light');
+		await press('F2');
+		expect(item('light').querySelector('mark')).toBeNull();
+		expect(getByRole('textbox', { name: 'Name' })).toHaveProperty('value', 'Light');
+	});
+
+	it('reveals an object under a closed branch, without selecting or focusing it', async () => {
+		const { component, item, onExpandedChange, onSelectionChange } = setup();
+		component.reveal('hud');
+		await tick();
+		expect(onExpandedChange.mock.calls).toEqual([[{ expandedValue: ['ui'] }]]);
+		expect(item('hud').isConnected).toBe(true);
+		expect(onSelectionChange).not.toHaveBeenCalled();
+		expect(document.activeElement).toBe(document.body);
 	});
 
 	it('moves the cursor and opens and closes branches with the keyboard', async () => {
