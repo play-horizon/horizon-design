@@ -10,8 +10,8 @@ unique in the tree. A rename writes the new name with `nodeWithName`, the invers
 `nodeToString`: an app that reads names from another field passes both.
 
 Mouse: a click selects one object, Ctrl/Cmd+click adds or removes one, Shift+click selects the
-range from the first selected object, a double click renames, and a click on empty space clears
-the selection. Dragging an object drags the selection (or the object alone, when it isn't
+range from the first selected object (from the closed branch that hides it, when one does), a double
+click renames, and a click on empty space clears the selection. Dragging an object drags the selection (or the object alone, when it isn't
 selected): dropped on the upper or lower quarter of a row, the objects go before or after it; on
 the rest of the row, inside it as its last children; left of the last row of a group (over its
 indentation), after the ancestor at the level pointed at; on the tree's empty space, at the end of

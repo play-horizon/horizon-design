@@ -10,8 +10,9 @@ tab stop; Up and Down move, Home and End jump, Right opens a branch or enters it
 goes to the parent, `*` opens the siblings, typing a name moves to the next row that starts with
 it (Space included, while typing), Enter or Space selects the focused node, and F2 renames it when
 `rename` allows. Enter also calls `onActivate`, as a double click does. With `multiple`, Ctrl or
-Cmd+click adds or removes a node, Shift+click selects the range from the first selected node, and
-Shift with the arrows, Home or End extends the selection. Moving the focus scrolls its row into
+Cmd+click adds or removes a node, Shift+click selects the range from the first selected node (from
+the closed branch that hides it, when one does), and Shift with the arrows, Home or End extends the
+selection. Moving the focus scrolls its row into
 view, and the focused row stays rendered while scrolled out, so the focus is never lost; when a
 branch closes over it, the tab stop moves to that branch.
 
@@ -127,14 +128,16 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 	);
 
 	/**
-	 * The focused node, or the nearest branch above it when a closed branch hides it, so a row on
-	 * screen always holds the tab stop; null when the node is gone (the first row holds it then).
+	 * The row that stands for the node `value` on screen: its own, or the outermost closed branch's
+	 * above it, which hides it; null when the node is gone.
 	 */
-	const shownFocus = $derived.by(() => {
-		if (focusedValue === null) return null;
-		const path = collection.getValuePath(collection.getIndexPath(focusedValue));
-		return path.find((value, i) => i === path.length - 1 || !expandedValue.includes(value)) ?? null;
-	});
+	function shownRow(value: string): string | null {
+		const path = collection.getValuePath(collection.getIndexPath(value));
+		return path.find((v, i) => i === path.length - 1 || !expandedValue.includes(v)) ?? null;
+	}
+
+	/** The row of the focused node, which holds the tab stop; null leaves it to the first row. */
+	const shownFocus = $derived(focusedValue === null ? null : shownRow(focusedValue));
 
 	const api = useTreeView<T>(() => ({
 		id: componentId,
@@ -225,6 +228,49 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 		if (rename) api().startRenaming(value);
 	}
 
+	/**
+	 * Selects the rows from the selection's anchor to the row `target`: Shift+click, and Shift with
+	 * Home or End. The anchor is the first selected node, or the closed branch that hides it, or the
+	 * row `fallback` when nothing is selected or the node is gone. Computed here rather than in zag,
+	 * which selects every row after the target when the anchor is the target, or isn't on screen.
+	 */
+	function selectRange(target: string, fallback: string) {
+		const anchor = selectedValue.length > 0 ? shownRow(selectedValue[0]) : null;
+		const values = visibleValues();
+		const from = values.indexOf(anchor ?? fallback);
+		const to = values.indexOf(target);
+		const range = values.slice(Math.min(from, to), Math.max(from, to) + 1);
+		// From the anchor outwards: the first selected node is the anchor of the next range too.
+		api().setSelectedValue(to < from ? range.reverse() : range);
+	}
+
+	function onRowClick(
+		event: MouseEvent & { currentTarget: EventTarget & HTMLElement },
+		state: TreeViewNodeState,
+		onclick: HTMLAttributes<HTMLElement>['onclick']
+	) {
+		const isRange = multiple && event.shiftKey && !event.ctrlKey && !event.metaKey;
+		if (!isRange || state.disabled || state.loading) {
+			onclick?.(event);
+			return;
+		}
+		event.stopPropagation();
+		selectRange(state.value, visibleValues()[0]);
+	}
+
+	/** Shift with Home or End: selects up to the first or last row that isn't disabled, and focuses it. */
+	function extendToEnd(event: KeyboardEvent, node: T) {
+		if (!multiple || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+		if (event.key !== 'Home' && event.key !== 'End') return;
+		event.preventDefault();
+		const isEnabled = (entry: Entry) => !collection.getNodeDisabled(entry.node);
+		const end = event.key === 'Home' ? visible.find(isEnabled) : visible.findLast(isEnabled);
+		if (!end) return;
+		const target = collection.getNodeValue(end.node);
+		selectRange(target, collection.getNodeValue(node));
+		focus(target);
+	}
+
 	/** How long type-to-find waits for the next character before starting over (zag's own value). */
 	const TYPEAHEAD_TIMEOUT_MS = 350;
 	let typed = { text: '', at: Number.NEGATIVE_INFINITY };
@@ -261,7 +307,9 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 		if (event.target !== event.currentTarget) return;
 		if (typeAhead(event, node)) return;
 		onKeyDown?.(event, node);
-		if (!event.defaultPrevented && event.key === 'Enter') onActivate?.(node);
+		if (event.defaultPrevented) return;
+		if (event.key === 'Enter') onActivate?.(node);
+		extendToEnd(event, node);
 	}
 
 	/** Blank keeps the old name. */
@@ -319,6 +367,7 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 			focusRing.row
 		)}
 		style:padding-left="{(state.depth - 1) * indent + 4}px"
+		onclick={(event) => onRowClick(event, state, props.onclick)}
 		onkeydown={(event) => onRowKeyDown(event, entry.node)}
 		ondblclick={() => onActivate?.(entry.node)}
 	>

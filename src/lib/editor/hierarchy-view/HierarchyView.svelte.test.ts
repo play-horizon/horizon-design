@@ -180,6 +180,12 @@ describe('HierarchyView', () => {
 		expect(item('player').getAttribute('aria-selected')).toBe('false');
 	});
 
+	it('ranges from the closed branch over the first selected object', async () => {
+		const { click, onSelectionChange } = setup({ selectedValue: ['camera'] });
+		await click('light', { shiftKey: true });
+		expect(onSelectionChange.mock.calls).toEqual([[{ selectedValue: ['player', 'light'] }]]);
+	});
+
 	it('clears the selection on a click on empty space', async () => {
 		const { click, getByRole, onSelectionChange } = setup();
 		await click('light');
