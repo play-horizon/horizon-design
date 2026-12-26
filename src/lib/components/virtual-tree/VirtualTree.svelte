@@ -190,10 +190,34 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 	export function focus(value: string): void {
 		const index = visibleValues().indexOf(value);
 		if (index === -1) return;
+		// Lays out the rows just added, so the list is tall enough to scroll to the row.
+		flushSync();
 		list?.scrollToIndex(index);
 		// Renders the row now, so it exists to take the focus.
 		flushSync();
 		api().focus(value);
+	}
+
+	/**
+	 * Opens every closed branch above the node `value` and scrolls its row into view, without moving
+	 * the focus or the selection; nothing when the node isn't in the tree. `onExpandedChange` is
+	 * called once, when a branch opened.
+	 */
+	export function reveal(value: string): void {
+		const above = collection.getValuePath(collection.getIndexPath(value)).slice(0, -1);
+		const closed = above.filter((branch) => !expandedValue.includes(branch));
+		if (closed.length > 0) {
+			expandedValue = [...expandedValue, ...closed];
+			onExpandedChange?.({
+				expandedValue,
+				expandedNodes: collection.findNodes(expandedValue),
+				focusedValue
+			});
+		}
+		// Lays out the rows just opened or added, so the list is tall enough to scroll to the row.
+		flushSync();
+		const index = visibleValues().indexOf(value);
+		if (index !== -1) list?.scrollToIndex(index);
 	}
 
 	/** Opens the rename field of the node `value`, when `rename` is set. */
