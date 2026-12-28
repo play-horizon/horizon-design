@@ -379,15 +379,18 @@ and counts as 0: write `vh` or `vw` for a share of the window.
 }
 ```
 
-Everything the kit places over the page stays inside them:
+The kit keeps controls and text inside these edges.
 
 - `Select`, `Combobox`, `DatePicker`, `ColorPicker`, `Menu`, `ContextMenu`, `Popover`, `HoverCard`,
   `HoverCardGroup` and the tooltips flip, shift and take their available height and width from what
   is left, their `overflowPadding` (8 px unless `positioning` sets it) kept inside the edges. A
   change shows as the overlay is next placed: as it opens, as the page scrolls or as the window
   changes size.
-- `Dialog`, `AlertDialog`, `CommandPalette` and a `Tour`'s dialog steps are centred in what is left,
-  and `Sheet` and `Drawer` slide from the reserved edge. Their scrim still covers the window.
+- `Dialog`, `AlertDialog`, `CommandPalette` and a `Tour`'s dialog steps are centred in what is left.
+  Their scrim still covers the window.
+- `Sheet` and `Drawer` slide from the window's edge. Their surfaces and footer bands reach the
+  edge, with their contents and close buttons inside the insets. A side panel grows by its
+  side's inset so the space for content stays the same.
 - `Toaster`, `Float` and `ActionBar` add them to their own distance from the edges.
 
 What doesn't follow them: a `Tour`'s step anchored to its target, whose placement Ark doesn't let

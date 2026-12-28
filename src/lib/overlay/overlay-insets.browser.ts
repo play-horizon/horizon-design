@@ -1,8 +1,8 @@
 /**
  * Browser tests of the edges an app keeps clear (`--overlay-inset-top` and the other three): an
  * overlay anchored to a trigger in a corner flips and shifts to stay inside them, a long list takes
- * its height from what is left, and the dialogs, panels, toasts and floating content placed against
- * the window start from them.
+ * its height from what is left, and panels reach the window's edges while their contents stay
+ * inside the reserved area.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -164,29 +164,48 @@ test('a dialog is in the middle of what is left', async ({ page }) => {
 	expect(box.y + box.height / 2).toBeCloseTo((top + bottom) / 2, 0);
 });
 
-test('a sheet starts from the reserved edges, on each side', async ({ page }) => {
+test('a sheet reaches the window but keeps its contents inside the reserved edges', async ({
+	page
+}) => {
 	await openDocsPage(page, 'sheet');
 	await reserveEdges(page);
 	for (const side of ['top', 'right', 'bottom', 'left'] as const) {
 		await page.getByRole('button', { name: `Open from the ${side}` }).click();
-		const box = await restingBoxOf(shown(page, 'sheet-content'));
-		if (side !== 'right') expect(box.x).toBeCloseTo(left, 0);
-		if (side !== 'left') expect(box.x + box.width).toBeCloseTo(right, 0);
-		if (side !== 'bottom') expect(box.y).toBeCloseTo(top, 0);
-		if (side !== 'top') expect(box.y + box.height).toBeCloseTo(bottom, 0);
+		const sheet = shown(page, 'sheet-content');
+		const box = await restingBoxOf(sheet);
+		if (side !== 'right') expect(box.x).toBeCloseTo(0, 0);
+		if (side !== 'left') expect(box.x + box.width).toBeCloseTo(size.width, 0);
+		if (side !== 'bottom') expect(box.y).toBeCloseTo(0, 0);
+		if (side !== 'top') expect(box.y + box.height).toBeCloseTo(size.height, 0);
+		expect(await isInside(sheet.getByRole('heading'))).toBe(true);
+		expect(await isInside(sheet.getByRole('button', { name: 'Close' }))).toBe(true);
+		expect(await isInside(sheet.getByText('Great for side panels and mobile action sheets.'))).toBe(
+			true
+		);
 		await page.keyboard.press('Escape');
 		await expect(shown(page, 'sheet-content')).toHaveCount(0);
 	}
 });
 
-test('a drawer starts from the reserved edges', async ({ page }) => {
+test('a drawer and its footer reach the window but their controls stay inside the reserved edges', async ({
+	page
+}) => {
 	await openDocsPage(page, 'drawer');
 	await reserveEdges(page);
 	await cardTitled(page, 'Filters').getByRole('button').first().click();
-	const box = await restingBoxOf(shown(page, 'drawer-content'));
-	expect(box.y).toBeCloseTo(top, 0);
-	expect(box.x + box.width).toBeCloseTo(right, 0);
-	expect(box.y + box.height).toBeCloseTo(bottom, 0);
+	const drawer = shown(page, 'drawer-content');
+	const box = await restingBoxOf(drawer);
+	expect(box.y).toBeCloseTo(0, 0);
+	expect(box.x + box.width).toBeCloseTo(size.width, 0);
+	expect(box.height).toBeCloseTo(size.height, 0);
+	// The inset adds to the 24 rem panel, without narrowing the body.
+	expect(box.width).toBeCloseTo(384 + size.width - right, 0);
+	const footer = await boxOf(shown(page, 'drawer-footer'));
+	expect(footer.x + footer.width).toBeCloseTo(size.width, 0);
+	expect(footer.y + footer.height).toBeCloseTo(size.height, 0);
+	expect(await isInside(drawer.getByRole('heading'))).toBe(true);
+	expect(await isInside(drawer.getByRole('button', { name: 'Close' }))).toBe(true);
+	expect(await isInside(drawer.getByRole('button', { name: 'Apply' }))).toBe(true);
 });
 
 test('the command palette fits in what is left of a short window', async ({ page }) => {

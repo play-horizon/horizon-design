@@ -14,7 +14,13 @@ button).
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
-	import { overlayFooterClass } from '#lib/overlay/footer.js';
+	import {
+		edgePanelClass,
+		edgeHeaderClass,
+		edgeBodyClass,
+		edgeCloseClass,
+		edgeFooterClass
+	} from '#lib/overlay/edge-panel.js';
 	import { followsApp } from '#lib/overlay/open.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
@@ -115,17 +121,16 @@ button).
 		<Drawer.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Drawer.Positioner class="fixed overlay-inset z-70 flex justify-end overflow-hidden">
+		<Drawer.Positioner class="fixed inset-0 z-70 flex justify-end overflow-hidden">
 			<Drawer.Content
 				class={cn(
-					'relative flex h-full w-full max-w-sm min-w-0 flex-col overflow-clip rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
+					'relative flex h-full w-full min-w-0 flex-col overflow-clip rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
+					edgePanelClass('right', Boolean(footer)),
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}
 				data-slot="drawer-content"
 			>
-				<!-- The close button is centred on the title's first line: the header's 24 px padding plus
-				     half the title's 24.6 px line, less half the 26 px button. -->
 				{#if showClose && closeLabel !== undefined}
 					<Drawer.CloseTrigger>
 						{#snippet asChild(props)}
@@ -133,7 +138,8 @@ button).
 								{...props()}
 								label={closeLabel}
 								size="sm"
-								class="absolute top-5.75 right-5.75 text-muted"
+								class={edgeCloseClass}
+								data-panel-close=""
 								data-slot="drawer-close"
 							>
 								<MingcuteCloseLine aria-hidden="true" />
@@ -141,10 +147,7 @@ button).
 						{/snippet}
 					</Drawer.CloseTrigger>
 				{/if}
-				<div
-					class={cn('flex flex-col space-y-1.5 p-6 pb-0', showClose && 'pr-14')}
-					data-slot="drawer-header"
-				>
+				<div class={edgeHeaderClass} data-slot="drawer-header">
 					<Drawer.Title class="text-[1.0625rem] font-bold" data-slot="drawer-title">
 						{title}
 					</Drawer.Title>
@@ -155,12 +158,12 @@ button).
 					{/if}
 				</div>
 				{#if children}
-					<div class="flex-1 overflow-auto p-6" data-slot="drawer-body">
+					<div class={edgeBodyClass} data-slot="drawer-body">
 						{@render children()}
 					</div>
 				{/if}
 				{#if footer}
-					<div class={cn(overlayFooterClass, 'px-6')} data-slot="drawer-footer">
+					<div class={edgeFooterClass} data-slot="drawer-footer">
 						{@render footer()}
 					</div>
 				{/if}

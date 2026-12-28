@@ -55,15 +55,17 @@ test('opened with the keyboard, it focuses its first field', async ({ page }) =>
 	await expect(page.getByRole('tooltip')).toHaveCount(0);
 });
 
-test('the icon form of DrawerClose is a 26 px square', async ({ page }) => {
+test('the icon form of DrawerClose has the same room as the built-in button', async ({ page }) => {
 	await openDocsPage(page, 'drawer');
 	await cardTitled(page, 'Opened from outside')
 		.getByRole('button', { name: 'Show friends' })
 		.click();
 	const drawer = page.getByRole('dialog', { name: 'Friends' });
-	const close = await restingBoxOf(drawer.getByRole('button', { name: 'Close the friends' }));
-	expect(close.width).toBeCloseTo(26, 0);
-	expect(close.height).toBeCloseTo(26, 0);
+	const close = drawer.getByRole('button', { name: 'Close the friends' });
+	const heading = drawer.getByRole('heading');
+	await expectCloseOnTitle(close, heading);
+	const title = await boxOf(heading);
+	expect(title.x + title.width).toBeLessThanOrEqual((await boxOf(close)).x);
 });
 
 test('a long title wraps before the close button', async ({ page }) => {

@@ -1,12 +1,18 @@
 /**
- * Browser tests of `Sheet`, on its docs page: on every side, the close button is a 26 px square
- * centred on the title's line; the footer is the overlays' band; long content scrolls in its
- * body alone; and opened with the keyboard, the
- * sheet focuses its first field.
+ * The Sheet docs page in Chromium. The close button lines up with the title at both
+ * densities and stays clear of scrolling content, even when there is no title.
+ * Also checks the footer band and initial keyboard focus.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	openDocsPage,
+	restingBoxOf,
+	styleOf,
+	useTouchDensity
+} from '../../../test/browser.js';
 import { expectCloseOnTitle, expectFooterBand } from '../../../test/overlay.js';
 import { expectOnlyBodyScrolls } from '../../../test/scrolling.js';
 
@@ -52,4 +58,44 @@ test('long content scrolls in the body, the title staying in view', async ({ pag
 		sheet.getByRole('switch', { name: 'Notify me of event 40' })
 	);
 	await expect(sheet.getByText('Notifications', { exact: true })).toBeInViewport();
+});
+
+test('the touch close button lines up with the title and stays above the scrolling body', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 960, height: 540 });
+	await openDocsPage(page, 'sheet');
+	await useTouchDensity(page, 12);
+	await cardTitled(page, 'Long content')
+		.getByRole('button', { name: 'Choose the notifications' })
+		.click();
+	const sheet = page.getByRole('dialog', { name: 'Notifications' });
+	const heading = sheet.getByRole('heading');
+	const close = await restingBoxOf(sheet.getByRole('button', { name: 'Close' }));
+	const title = await boxOf(heading);
+	const line = parseFloat(await styleOf(heading, 'line-height'));
+	expect(close.height).toBeCloseTo(36, 0);
+	expect(Math.abs(close.y + close.height / 2 - (title.y + line / 2))).toBeLessThanOrEqual(1);
+	expect(title.x + title.width).toBeLessThanOrEqual(close.x);
+	const body = sheet.locator('[data-slot=sheet-body]');
+	await expectOnlyBodyScrolls(
+		sheet,
+		body,
+		sheet.getByRole('switch', { name: 'Notify me of event 40' })
+	);
+	expect((await boxOf(body)).y).toBeGreaterThan(close.y + close.height);
+});
+
+test('without a heading, the close button still has room above the body', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await openDocsPage(page, 'sheet');
+	await useTouchDensity(page);
+	for (const name of ['title', 'description']) {
+		await page.getByRole('textbox', { name, exact: true }).fill('');
+	}
+	await page.getByTestId('playground-example').getByRole('button').click();
+	const sheet = page.getByRole('dialog', { name: 'Filters' });
+	const close = await restingBoxOf(sheet.getByRole('button', { name: 'Close' }));
+	const body = await boxOf(sheet.locator('[data-slot=sheet-body]'));
+	expect(body.y).toBeGreaterThan(close.y + close.height);
 });
