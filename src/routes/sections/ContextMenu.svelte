@@ -1,6 +1,6 @@
 <!--
 @component
-Docs: ContextMenu. A playground over every prop (group titles, a disabled item, the frosted
+Docs: ContextMenu. A playground over every prop (group titles, a disabled item, shortcuts, the frosted
 surface, closing on a choice, looping focus), then menus with titled groups, a single plain group,
 disabled items and a frosted surface, each opened by a right click on its area, then a menu that
 gives the focus back to a button, one opened from the keyboard, one opened from a field inside its
@@ -17,15 +17,16 @@ area, and one with a long label and more items than fit.
 	let chosen = $state('');
 
 	/** The example menu: an edit group, an arrange group and a lone Delete. */
-	function groups(titles: boolean, disabledItem: boolean) {
+	function groups(titles: boolean, disabledItem: boolean, shortcuts = false) {
+		const shortcut = (keys: string) => (shortcuts ? keys : undefined);
 		return [
 			{
 				id: 'edit',
 				label: titles ? 'Edit' : undefined,
 				items: [
-					{ id: 'cut', label: 'Cut' },
-					{ id: 'copy', label: 'Copy' },
-					{ id: 'paste', label: 'Paste', disabled: disabledItem }
+					{ id: 'cut', label: 'Cut', shortcut: shortcut('Ctrl X') },
+					{ id: 'copy', label: 'Copy', shortcut: shortcut('Ctrl C') },
+					{ id: 'paste', label: 'Paste', disabled: disabledItem, shortcut: shortcut('Ctrl V') }
 				]
 			},
 			{
@@ -48,7 +49,8 @@ area, and one with a long label and more items than fit.
 			items: [
 				{
 					id: 'delete-everything',
-					label: 'Delete the game, every one of its saved worlds and all of its published releases'
+					label: 'Delete the game, every one of its saved worlds and all of its published releases',
+					shortcut: 'Ctrl Shift Delete'
 				}
 			]
 		},
@@ -77,6 +79,7 @@ area, and one with a long label and more items than fit.
 		controls={{
 			groupTitles: boolean(true),
 			disabledItem: boolean(),
+			shortcuts: boolean(true),
 			frosted: boolean(),
 			closeOnSelect: boolean(true),
 			loopFocus: boolean()
@@ -85,7 +88,7 @@ area, and one with a long label and more items than fit.
 		{#snippet example(values)}
 			<ContextMenu
 				label="Layer"
-				groups={groups(values.groupTitles, values.disabledItem)}
+				groups={groups(values.groupTitles, values.disabledItem, values.shortcuts)}
 				frosted={values.frosted}
 				closeOnSelect={values.closeOnSelect}
 				loopFocus={values.loopFocus}
@@ -101,7 +104,7 @@ area, and one with a long label and more items than fit.
 				{@render area('Right-click here')}
 			</ContextMenu>
 		</Card>
-		<Card title="One plain group">
+		<Card title="One plain group" description="With the shortcuts of two items.">
 			<ContextMenu
 				label="File"
 				groups={[
@@ -109,8 +112,8 @@ area, and one with a long label and more items than fit.
 						id: 'file',
 						items: [
 							{ id: 'open', label: 'Open' },
-							{ id: 'rename', label: 'Rename' },
-							{ id: 'duplicate', label: 'Duplicate' }
+							{ id: 'rename', label: 'Rename', shortcut: 'F2' },
+							{ id: 'duplicate', label: 'Duplicate', shortcut: 'Ctrl D' }
 						]
 					}
 				]}
@@ -160,7 +163,7 @@ area, and one with a long label and more items than fit.
 		</Card>
 		<Card
 			title="Long and many items"
-			description="The menu stays in the window: a long label wraps, and items that don't fit scroll."
+			description="The menu stays in the window: a long label wraps beside its shortcut, and items that don't fit scroll."
 		>
 			<ContextMenu label="Game" groups={manyItems} {onSelect}>
 				{@render area('Right-click here')}
