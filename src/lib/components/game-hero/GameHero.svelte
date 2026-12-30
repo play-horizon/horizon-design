@@ -8,16 +8,19 @@ is 30 rem high at least, or as `class` says (`min-h-dvh`), and grows with its co
 
 Its text is readable over any picture: a veil of the page's colour lies behind each block, as large
 as the block, and fades out beyond it. Write it in `text-fg` or `text-fg-2`: `text-muted` and the
-coloured texts are too quiet for a veil. The name's size follows the hero's own width.
+coloured texts are too quiet for a veil. The name's size follows the hero's own width, and a long name
+is smaller, so its two lines hold more of it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
 		name,
 		headingLevel = 1,
+		href,
 		thumbnail,
 		byline,
 		tags,
@@ -30,6 +33,8 @@ coloured texts are too quiet for a veil. The name's size follows the hero's own 
 		name: string;
 		/** The name's heading level: 1 on the game's own page, 2 under a page's title. */
 		headingLevel?: 1 | 2;
+		/** Where the name leads, already resolved, on a page that isn't the game's: its page. */
+		href?: string;
 		/** The 16:9 thumbnail's URL. */
 		thumbnail?: string;
 		/** The line under the name: the creator. */
@@ -45,7 +50,17 @@ coloured texts are too quiet for a veil. The name's size follows the hero's own 
 		/** Classes merged onto the hero, such as its height. */
 		class?: ClassValue | null;
 	} = $props();
+
+	/** Whether the name is too long for two lines of the larger sizes, about 13 letters each. */
+	const isLong = $derived([...name].length > 26);
 </script>
+
+{#snippet clampedName()}
+	<!-- The clamp cuts what passes the last line's box, which ends above the foot of a "g": the padding
+	     shows it, too small for the top of a third line. Inside the link, it leaves the link's focus ring
+	     and hit area whole. -->
+	<span class="line-clamp-2 pb-[0.09em]">{name}</span>
+{/snippet}
 
 <!-- Sized by its own width (a container), not the window's. -->
 <header
@@ -56,7 +71,12 @@ coloured texts are too quiet for a veil. The name's size follows the hero's own 
 	data-slot="game-hero"
 >
 	{#if thumbnail}
-		<img src={thumbnail} alt="" class="absolute inset-0 -z-2 size-full object-cover" />
+		<!-- A hero wider than the picture cuts more of its bottom, which the text covers, than of its top. -->
+		<img
+			src={thumbnail}
+			alt=""
+			class="absolute inset-0 -z-2 size-full object-cover object-[50%_30%]"
+		/>
 	{/if}
 	<div
 		class="absolute inset-x-0 bottom-0 -z-2 h-1/4 bg-linear-to-t from-background to-transparent"
@@ -69,9 +89,28 @@ coloured texts are too quiet for a veil. The name's size follows the hero's own 
 			<div class="veil-start w-130 max-w-full min-w-0 @6xl:w-150" data-slot="game-hero-text">
 				<svelte:element
 					this={`h${headingLevel}`}
-					class="line-clamp-2 text-3xl font-bold wrap-break-word text-fg @lg:text-4xl @4xl:text-display @6xl:text-display-lg"
+					class={[
+						// Takes back the padding under the name (below).
+						'-mb-[0.09em] leading-[1.15] font-bold wrap-break-word text-fg',
+						isLong
+							? 'text-2xl @lg:text-3xl @4xl:text-4xl @6xl:text-display-sm'
+							: 'text-3xl @lg:text-4xl @4xl:text-display @6xl:text-display-lg'
+					]}
 				>
-					{name}
+					{#if href}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app passes an href it has already resolved -->
+						<a
+							{href}
+							class={[
+								'hit-area block w-fit max-w-full rounded-sm hover:underline',
+								focusRing.control
+							]}
+						>
+							{@render clampedName()}
+						</a>
+					{:else}
+						{@render clampedName()}
+					{/if}
 				</svelte:element>
 				{#if byline || tags}
 					<div

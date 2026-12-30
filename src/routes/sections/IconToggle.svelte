@@ -17,7 +17,7 @@ over game art), every size, and the disabled state, which keeps its tooltip.
 	import { boolean, choice, text } from '../playground/controls';
 
 	const variants = ['ghost', 'default', 'art', 'floating'] as const;
-	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 	const tools = [
 		{ label: 'Bold', Icon: MingcuteBoldLine },
 		{ label: 'Italic', Icon: MingcuteItalicLine },

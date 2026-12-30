@@ -173,7 +173,7 @@ test('the touch density applies to a single control that carries it', async ({ p
 	expect((await boxOf(small)).height).toBe(26);
 });
 
-/** The heights of the button docs page's "Sizes" card's buttons, `xs` to `lg`, in CSS pixels. */
+/** The heights of the button docs page's "Sizes" card's buttons, `xs` to `xl`, in CSS pixels. */
 async function buttonHeights(page: Page): Promise<number[]> {
 	const buttons = await cardTitled(page, 'Sizes').locator('[data-slot=button]').all();
 	return Promise.all(buttons.map(async (button) => (await boxOf(button)).height));
@@ -183,7 +183,7 @@ test('the touch density raises the control heights, which keep theirs without it
 	page
 }) => {
 	await openDocsPage(page, 'button');
-	expect(await buttonHeights(page)).toEqual([22, 26, 30, 40]);
+	expect(await buttonHeights(page)).toEqual([22, 26, 30, 40, 52]);
 	await useTouchDensity(page);
-	expect(await buttonHeights(page)).toEqual([32, 48, 48, 56]);
+	expect(await buttonHeights(page)).toEqual([32, 48, 48, 56, 64]);
 });

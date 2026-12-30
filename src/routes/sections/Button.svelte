@@ -29,7 +29,7 @@ at the end of a narrow column.
 		'floating',
 		'link'
 	] as const;
-	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 	let loading = $state(false);
 
@@ -95,6 +95,7 @@ at the end of a narrow column.
 			<Button size="sm">Small</Button>
 			<Button size="md">Medium</Button>
 			<Button size="lg" variant="primary"><MingcutePlayFill aria-hidden="true" />Large</Button>
+			<Button size="xl">Extra large</Button>
 		</div>
 	</Card>
 	<Card title="States and links">

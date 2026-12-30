@@ -1,6 +1,6 @@
 /**
  * Tests of `GameHero`: it heads the page with the game's name, at the level asked for, with its byline,
- * its tags, the page's content and its aside, and leaves out what it isn't given.
+ * its tags, the page's content and its aside, links the name when told where, and leaves out what it isn't given.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -23,6 +23,14 @@ describe('GameHero', () => {
 		for (const shown of ['by lena_n', 'obby', 'Run across the roofs.', 'More by lena_n']) {
 			expect(getByText(shown)).toBeTruthy();
 		}
+	});
+
+	it('links its name to the page of the game', () => {
+		const { getByRole } = render(GameHero, { name: 'Skyline Obby', href: '/games/skyline' });
+		const heading = getByRole('heading', { level: 1, name: 'Skyline Obby' });
+		const link = getByRole('link', { name: 'Skyline Obby' });
+		expect(heading.contains(link)).toBe(true);
+		expect(link.getAttribute('href')).toBe('/games/skyline');
 	});
 
 	it('takes a heading of the second level, and no empty parts', () => {

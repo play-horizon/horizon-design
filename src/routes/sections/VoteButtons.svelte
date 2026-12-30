@@ -1,12 +1,16 @@
 <!--
 @component
 Docs: VoteButtons. A playground over every prop (the account's vote, the counts, the labels,
-disabled), then a vote that can be taken back, each vote shown pressed, the disabled state for
-an account that may not vote yet, and the buttons in a flex column, at their width and stretched.
+the look, disabled), then a vote that can be taken back, each vote shown pressed, the floating look
+over a picture, the disabled state for an account that may not vote yet, and the buttons in a flex
+column, at their width and stretched.
 -->
 <script lang="ts">
 	import { VoteButtons, type Vote } from '#lib/components/vote-buttons/index.js';
+	import { Button } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
+	import MingcutePlayFill from '~icons/mingcute/play-fill';
+	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
 
@@ -24,6 +28,7 @@ an account that may not vote yet, and the buttons in a flex column, at their wid
 			group: text('Vote'),
 			up: text('Vote up'),
 			down: text('Vote down'),
+			variant: choice(['default', 'floating'] as const),
 			disabled: boolean()
 		}}
 	>
@@ -33,6 +38,7 @@ an account that may not vote yet, and the buttons in a flex column, at their wid
 				upCount={values.upCount}
 				downCount={values.downCount}
 				labels={{ group: values.group, up: values.up, down: values.down }}
+				variant={values.variant}
 				disabled={values.disabled}
 			/>
 		{/snippet}
@@ -53,6 +59,17 @@ an account that may not vote yet, and the buttons in a flex column, at their wid
 			<VoteButtons vote={null} upCount="4.2k" downCount="310" {labels} />
 			<VoteButtons vote="up" upCount="4.2k" downCount="310" {labels} />
 			<VoteButtons vote="down" upCount="4.2k" downCount="310" {labels} />
+		</div>
+	</Card>
+	<Card title="Over a picture" description="Beside a page's xl actions.">
+		<div
+			class="flex flex-wrap items-center gap-3 rounded-lg bg-cover bg-center p-6"
+			style:background-image="url({art.skyline})"
+			data-testid="floating"
+		>
+			<Button variant="primary" size="xl" pill><MingcutePlayFill aria-hidden="true" />Play</Button>
+			<VoteButtons variant="floating" upCount="4.2k" downCount="310" {labels} />
+			<VoteButtons variant="floating" vote="up" upCount="4.2k" downCount="310" {labels} />
 		</div>
 	</Card>
 	<Card title="Not allowed yet">

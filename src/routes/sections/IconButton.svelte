@@ -23,7 +23,7 @@ placed with Ark's options, and the disabled state, which keeps its tooltip.
 		'art',
 		'floating'
 	] as const;
-	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 </script>
 
 <div class="grid gap-4">

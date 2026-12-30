@@ -14,7 +14,7 @@ disabled state, pressed and not. An icon-only toggle is an `IconToggle`.
 	import { boolean, choice, text } from '../playground/controls';
 
 	const variants = ['default', 'ghost', 'art', 'floating'] as const;
-	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 	// The variants drawn on the card; `art` and `floating` have their own card, over game art.
 	const cardVariants = [
 		{ variant: 'default', name: 'Default' },

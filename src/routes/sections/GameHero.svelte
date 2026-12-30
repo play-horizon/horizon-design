@@ -2,7 +2,7 @@
 @component
 Docs: GameHero. A playground over every prop: a game page's hero with its name, creator, tags,
 description, Play, a Back button and other games at its side; then the hero over the picture that is
-worst for the theme (white in the dark one, black in the light one), and at a phone's width, its long
+worst for the theme (white in the dark one, black in the light one), its name a link, and at a phone's width, its long
 name on two lines.
 -->
 <script lang="ts">
@@ -49,6 +49,7 @@ name on two lines.
 		controls={{
 			name: text('Skyline Obby'),
 			thumbnail: choice(['skyline', 'frost', 'neon', 'woods', 'none']),
+			href: choice(['none', '#top']),
 			top: boolean(true),
 			byline: boolean(true),
 			tags: boolean(true),
@@ -60,6 +61,7 @@ name on two lines.
 			<div class="w-full overflow-hidden rounded-xl border border-border">
 				<GameHero
 					name={values.name}
+					href={values.href === 'none' ? undefined : values.href}
 					thumbnail={values.thumbnail === 'none' ? undefined : art[values.thumbnail]}
 					top={values.top ? back : undefined}
 					byline={values.byline ? creator : undefined}
@@ -79,6 +81,7 @@ name on two lines.
 			<GameHero
 				name="Skyline Obby"
 				headingLevel={2}
+				href="#top"
 				thumbnail={plain(theme.resolved === 'dark' ? 'white' : 'black')}
 				byline={creator}
 				tags={kinds}

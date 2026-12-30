@@ -17,7 +17,15 @@ const twMerge = extendTailwindMerge({
 		theme: {
 			text: ['display-sm', 'display', 'display-lg'],
 			'inset-shadow': ['highlight'],
-			spacing: ['control-xs', 'control-sm', 'control-md', 'control-lg', 'nav-item', 'touch-target'],
+			spacing: [
+				'control-xs',
+				'control-sm',
+				'control-md',
+				'control-lg',
+				'control-xl',
+				'nav-item',
+				'touch-target'
+			],
 			animate: [validators.isAny],
 			ease: [validators.isAny]
 		}
