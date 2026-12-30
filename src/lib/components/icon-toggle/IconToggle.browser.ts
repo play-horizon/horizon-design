@@ -21,7 +21,8 @@ const sizes = [
 	{ size: 'xs', side: 22, radius: 6 },
 	{ size: 'sm', side: 26, radius: 6 },
 	{ size: 'md', side: 30, radius: 10 },
-	{ size: 'lg', side: 40, radius: 10 }
+	{ size: 'lg', side: 40, radius: 10 },
+	{ size: 'xl', side: 52, radius: 14 }
 ];
 
 test('every size is a square a control high, rounded as a Button', async ({ page }) => {

@@ -1,7 +1,7 @@
 /* The touch density: `data-density="touch"` on `<html>`, or on any element for a subtree (a
    single control included), makes every interactive element of the kit a target of at least
    48 × 48 CSS px, for fingers, TV remotes and game controllers. It raises the control heights
-   (`sm` and `md` to 48 px, `lg` to 56 px) and the navigation entry (48 px), so buttons, fields,
+   (`sm` and `md` to 48 px, `lg` to 56 px, `xl` to 64 px) and the navigation entry (48 px), so buttons, fields,
    segments and sidebar entries are drawn taller, and it grows the hit area of a control that keeps
    a smaller look (an `xs` control, 32 px; a checkbox, a switch, a slider's thumb), so only its
    target grows. Without the attribute nothing changes.
@@ -29,6 +29,7 @@
 		--spacing-control-sm: 3rem;
 		--spacing-control-md: 3rem;
 		--spacing-control-lg: 3.5rem;
+		--spacing-control-xl: 4rem;
 		--spacing-nav-item: 3rem;
 	}
 

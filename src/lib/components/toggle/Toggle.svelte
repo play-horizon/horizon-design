@@ -27,7 +27,7 @@ primary text, its border in the full colour under the pointer. An icon-only togg
 		children: Snippet;
 		/** The look, as `Button`'s of the same name. */
 		variant?: ToggleVariant;
-		/** The height, as `Button`'s of the same size: xs 22, sm 26, md 30, lg 40 px. */
+		/** The height, as `Button`'s of the same size: xs 22, sm 26, md 30, lg 40, xl 52 px. */
 		size?: ToggleSize;
 		/** Whether it is pressed (bindable); when unset, `defaultPressed` gives the first state. */
 		pressed?: boolean;

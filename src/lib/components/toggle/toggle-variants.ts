@@ -16,7 +16,7 @@ import type { ButtonSize, ButtonVariant } from '../button/button-variants';
  */
 export type ToggleVariant = Extract<ButtonVariant, 'default' | 'ghost' | 'art' | 'floating'>;
 
-/** A toggle's height, or an icon toggle's side: a control's, xs 22 px to lg 40 px. */
+/** A toggle's height, or an icon toggle's side: a control's, xs 22 px to xl 52 px. */
 export type ToggleSize = ButtonSize;
 
 /**

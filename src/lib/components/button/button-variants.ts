@@ -92,7 +92,8 @@ const sizes = {
 	xs: 'h-control-xs gap-1 rounded-md px-1.75 text-xs [&_svg]:size-3',
 	sm: 'h-control-sm gap-1.5 rounded-md px-2.25 text-sm [&_svg]:size-3.5',
 	md: 'h-control-md gap-1.5 rounded-lg px-2.75 text-sm [&_svg]:size-4',
-	lg: 'h-control-lg gap-2 rounded-lg px-4.5 text-md [&_svg]:size-4.5'
+	lg: 'h-control-lg gap-2 rounded-lg px-4.5 text-md [&_svg]:size-4.5',
+	xl: 'h-control-xl gap-2.5 rounded-xl px-9 text-lg [&_svg]:size-5'
 } as const;
 
 /** The square sizes of an icon-only button: a control's height both ways, with `sizes`' radii. */
@@ -100,13 +101,17 @@ const iconSizes = {
 	xs: 'size-control-xs rounded-md [&_svg]:size-3',
 	sm: 'size-control-sm rounded-md [&_svg]:size-3.5',
 	md: 'size-control-md rounded-lg [&_svg]:size-4',
-	lg: 'size-control-lg rounded-lg [&_svg]:size-4.5'
+	lg: 'size-control-lg rounded-lg [&_svg]:size-4.5',
+	xl: 'size-control-xl rounded-xl [&_svg]:size-5.5'
 } as const satisfies Record<keyof typeof sizes, string>;
 
 /** A button's look. */
 export type ButtonVariant = keyof typeof variants;
 
-/** A button's size: its height, xs 22 px to lg 40 px (an icon-only button's side). */
+/**
+ * A button's size: its height, xs 22 px to xl 52 px (an icon-only button's side). `xl` is for the
+ * one row of actions a page is about, such as Play on a game's page.
+ */
 export type ButtonSize = keyof typeof sizes;
 
 /** The classes of a button of the given variant and size, with `className` merged last. */

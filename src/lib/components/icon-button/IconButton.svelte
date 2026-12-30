@@ -2,7 +2,7 @@
 @component
 An icon-only button with a tooltip that names it: `label` is both the tooltip's text and the
 button's accessible name, so the two never differ. `variant` sets its look as `Button`'s does,
-and `size` its square size (xs 22 px to lg 40 px). `disabled` turns it off while it stays
+and `size` its square size (xs 22 px to xl 52 px). `disabled` turns it off while it stays
 focusable and hoverable (`aria-disabled`), so its tooltip still says what it is: dimmed, it
 ignores clicks and key presses, and its form isn't submitted. `side` places the tooltip, and
 `positioning` takes Ark's other options, as `Tooltip`'s does. It can be another component's

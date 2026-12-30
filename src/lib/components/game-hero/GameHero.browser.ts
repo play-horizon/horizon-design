@@ -1,21 +1,23 @@
 /**
  * Browser tests of `GameHero`, on its docs page: at a phone's width (390 px) a long name wraps on two
  * lines of the smaller heading size and the aside goes under the text; in a wide hero it sits beside
- * it; and every block of text keeps its contrast over the picture that is worst for the theme.
+ * it; a name that is a link draws its focus ring whole; and every block of text keeps its contrast
+ * over the picture that is worst for the theme.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import Color from 'colorjs.io';
-import { boxOf, openDocsPage, pixelAt, styleOf, tokenRgb } from '../../../test/browser.js';
+import { boxOf, isNear, openDocsPage, pixelAt, styleOf, tokenRgb } from '../../../test/browser.js';
 
 test("at a phone's width a long name wraps on two lines", async ({ page }) => {
 	await openDocsPage(page, 'game-hero');
 	const frame = page.getByTestId('phone-width');
 	const heading = frame.getByRole('heading', { level: 1 });
-	// text-3xl: 1.75rem of 16 px, 1.2 line height: 33.6 px a line.
-	expect(await styleOf(heading, 'font-size')).toBe('28px');
+	// text-2xl, a long name's: 1.3125rem of 16 px, 1.15 line height: 24.15 px a line.
+	expect(await styleOf(heading, 'font-size')).toBe('21px');
 	const box = await boxOf(heading);
-	expect(box.height).toBeCloseTo(2 * 33.6, 0);
+	// Two lines, and the padding under the last one: 0.09 em.
+	expect(box.height).toBeCloseTo(2 * 24.15 + 0.09 * 21, 0);
 	const frameBox = await boxOf(frame);
 	// px-4: 16 px from the picture's right edge at the latest.
 	expect(box.x + box.width).toBeLessThanOrEqual(frameBox.x + frameBox.width - 16);
@@ -32,6 +34,26 @@ test('in a wide hero the aside sits beside the text, both at the bottom', async 
 	const aside = await boxOf(hero.locator('[data-slot=game-hero-aside]'));
 	expect(aside.x).toBeGreaterThanOrEqual(text.x + text.width);
 	expect(aside.y + aside.height).toBeCloseTo(text.y + text.height, 0);
+});
+
+test('a linked name draws its focus ring on every side', async ({ page }) => {
+	await openDocsPage(page, 'game-hero');
+	const link = page.getByTestId('worst-picture').getByRole('link', { name: 'Skyline Obby' });
+	await link.focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	await expect(link).toBeFocused();
+	const box = await boxOf(link);
+	const ring = await tokenRgb(page, '--primary-strong');
+	// The ring runs from 2 to 4 px outside the box.
+	for (const [side, x, y] of [
+		['left', box.x - 3, box.y + box.height / 2],
+		['right', box.x + box.width + 3, box.y + box.height / 2],
+		['top', box.x + box.width / 2, box.y - 3],
+		['bottom', box.x + box.width / 2, box.y + box.height + 3]
+	] as const) {
+		expect(isNear(await pixelAt(page, x, y), ring), side).toBe(true);
+	}
 });
 
 // The picture is white in the dark theme and black in the light one.

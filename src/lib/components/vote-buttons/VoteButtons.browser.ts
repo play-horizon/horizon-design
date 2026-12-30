@@ -4,7 +4,9 @@
  * concentrically with it; the track is sunken and the voted button raised on it as a surface, the
  * look of every segmented track; and the keyboard draws the kit's control ring on a button, with
  * its tooltip; and the track is as wide and as high as its buttons in a flex row, a flex column or a
- * grid that would stretch it, unless its classes say otherwise.
+ * grid that would stretch it, unless its classes say otherwise. The floating look is as high as an
+ * `xl` button, its vote in the accent, under the pointer too, and its line between the two buttons in
+ * either direction of reading.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -86,6 +88,38 @@ test('a sunken track, the vote raised as a surface, the control ring', async ({ 
 	await expect(up).toBeFocused();
 	expect(await hasControlRing(up)).toBe(true);
 	await expect(page.getByRole('tooltip', { name: 'Vote up' })).toBeVisible();
+});
+
+test('over a picture, a pill as high as an xl button, the vote in the accent', async ({ page }) => {
+	await openDocsPage(page, 'vote-buttons');
+	const card = page.getByTestId('floating');
+	const votes = card.locator('[data-slot=vote-buttons]');
+	const play = await boxOf(card.getByRole('button', { name: 'Play' }));
+	const unvoted = await boxOf(votes.nth(0));
+	const voted = await boxOf(votes.nth(1));
+	expect(play.height).toBe(52);
+	expect(unvoted.height).toBe(52);
+	expect(voted.width).toBe(unvoted.width);
+	const up = votes.nth(1).getByRole('button', { name: 'Vote up 4.2k' });
+	const accent = await tokenRgb(page, '--primary-strong');
+	expect(isNear(await colourRgb(page, await styleOf(up, 'color')), accent)).toBe(true);
+	await up.hover();
+	// Past the change of colour, had there been one.
+	await up.evaluate((button) =>
+		Promise.all(button.getAnimations().map((animation) => animation.finished))
+	);
+	expect(isNear(await colourRgb(page, await styleOf(up, 'color')), accent)).toBe(true);
+});
+
+test('over a picture, the line is between the two votes in a right-to-left page', async ({
+	page
+}) => {
+	await openDocsPage(page, 'vote-buttons');
+	const votes = page.getByTestId('floating').locator('[data-slot=vote-buttons]').first();
+	await votes.evaluate((group) => group.setAttribute('dir', 'rtl'));
+	const down = votes.getByRole('button', { name: 'Vote down 310' });
+	// The down button is on the left, the line on its right edge.
+	expect(await down.evaluate((button) => getComputedStyle(button, '::before').right)).toBe('0px');
 });
 
 test('the track is as wide and as high as its buttons, whatever stretches it', async ({ page }) => {

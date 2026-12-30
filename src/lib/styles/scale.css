@@ -67,6 +67,7 @@
 	--spacing-control-sm: 1.625rem;
 	--spacing-control-md: 1.875rem;
 	--spacing-control-lg: 2.5rem;
+	--spacing-control-xl: 3.25rem;
 
 	/* A navigation entry (SidebarItem, h-nav-item): a row of a navigation, not a control, so it
 	   sits between the control heights md and lg. */
