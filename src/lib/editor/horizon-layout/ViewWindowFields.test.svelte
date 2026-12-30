@@ -46,6 +46,7 @@ one, the cards, stars and pictures that listen to the keys and the pointer of th
 		<InspectorPanel
 			bind:cards
 			handleLabel="Drag to reorder"
+			menuLabel={(card) => `More for ${card.title}`}
 			onRemove={(card) => (cards = cards.filter(({ id }) => id !== card.id))}
 			removeLabel={(card) => `Remove ${card.title}`}
 		/>

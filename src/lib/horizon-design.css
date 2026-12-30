@@ -15,6 +15,7 @@
 @import './styles/motion.css';
 @import './styles/frosted.css';
 @import './styles/over-art.css';
+@import './styles/fields.css';
 @import './styles/overlay-insets.css';
 
 @source './**/*.{svelte,js,ts}';

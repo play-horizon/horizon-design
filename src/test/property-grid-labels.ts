@@ -7,9 +7,6 @@ import type { PropertyGridLabels } from '#lib/editor/property-grid/context.js';
 /** The names of the grid's controls and marks, in English. */
 export const propertyGridLabels: PropertyGridLabels = {
 	mixed: 'Mixed',
-	scriptWritable: 'Scripts can change it.',
-	scriptReadOnly: 'Scripts can only read it.',
-	editorOnly: 'Editor only.',
 	unit: (unit) => ({ metres: 'm', lumens: 'lm' })[unit] ?? unit,
 	axes: { x: 'X', y: 'Y', z: 'Z' },
 	layer: (layer) => `Layer ${layer}`,

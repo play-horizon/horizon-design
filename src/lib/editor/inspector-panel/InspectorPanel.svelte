@@ -5,26 +5,32 @@ each (`cards` in the API). A section opens and closes by its header row, and the
 reordered by drag or keyboard.
 
 Every header is the same height, with or without a subtitle. The subtitle takes at most half the
-header and the title what remains, each cut with an ellipsis when longer, so the remove button and
-the handle stay in the row and the panel never grows wider than its column. While either is cut, a
-tooltip on the header shows both whole, under the pointer and on keyboard focus. The header's keyboard
-focus ring is drawn inside it, so a panel placed edge to edge in a scrolling column shows all of it.
+header and the title what remains, each cut with an ellipsis when longer, so what ends the header
+stays in the row and the panel never grows wider than its column. While either is cut, a tooltip on
+the header shows both whole, under the pointer and on keyboard focus. The header's keyboard focus ring
+is drawn inside it, so a panel placed edge to edge in a scrolling column shows all of it.
 
 Each card's header is a button that opens and closes it. On a header, the up and down arrows move
-the focus to the card above or below, Home and End to the first and the last, and Shift+up and
-Shift+down move the card itself. With the pointer, a card is dragged by its handle, whose tooltip,
-`handleLabel`, says so, and dropped on the upper or lower half of another card to go before or
-after it. In a window of its own (`ViewWindow`), the cards have no handle, as a drag works in the page
-only. Assistive technologies don't see the handle: the header's Shift+arrows are their way to
-reorder.
+the focus to the card above or below, Home and End to the first and the last.
 
-With `onRemove`, each card's header ends with a remove button (an icon button whose tooltip and
-accessible name are `removeLabel(card)`), except on cards marked `removable: false`, whose header
-keeps the button's place empty, so the subtitles of every card end at the same line. The panel only
-reports the press: the app removes the card from `cards`. When it does so during `onRemove`, the
-focus, which fell with the card, moves to the header that took its place, or to the one above, or
-to the empty panel itself, which draws the same ring, once no card is left; an app that asks first (a
-confirmation dialog) gives the focus back itself once it removes the card.
+With `handleLabel`, the cards can be reordered: Shift+up and Shift+down on a header move the card
+itself, and with the pointer, a card is dragged by its handle, whose tooltip says so, and dropped on
+the upper or lower half of another card to go before or after it. In a window of its own
+(`ViewWindow`), the cards have no handle, as a drag works in the page only. Assistive technologies
+don't see the handle: the header's Shift+arrows are their way to reorder.
+
+`headerEnd` draws the controls each card keeps at hand at the end of its header, such as a checkbox
+that turns the component off. With `menuLabel`, a header has the menu of the card's other actions
+before them: the app's own items (`menu`), then, with `onRemove`, the one that removes the card, named
+`removeLabel(card)`, except on cards marked `removable: false`. A card whose menu would hold nothing
+has none. The menu's button and the handle show
+while the pointer is on the header or the keyboard's focus in it, and always on a screen without
+hover.
+
+The panel only reports a removal: the app removes the card from `cards`. When it does so during
+`onRemove`, the focus, which fell with the card, moves to the header that took its place, or to the
+one above, or to the empty panel itself, which draws the same ring, once no card is left; an app that
+asks first (a confirmation dialog) gives the focus back itself once it removes the card.
 -->
 <script module lang="ts">
 	/** A card of the inspector: one component of the selected object. */
@@ -38,21 +44,31 @@ confirmation dialog) gives the focus back itself once it removes the card.
 		 * ellipsis beyond half the header.
 		 */
 		subtitle?: string;
-		/** `false` hides the card's remove button, for a component the object can't lose. */
+		/** `false` leaves the removal out of the card's menu, for a component the object can't lose. */
 		removable?: boolean;
 		/** The app's own data for the card's body (`content`), such as the component's fields. */
 		[key: string]: unknown;
 	};
 
-	/** The remove buttons: both props or neither, so a button never goes without its name. */
-	type RemoveProps =
-		| { onRemove?: undefined; removeLabel?: undefined }
+	/** The cards' menus: the button is named, and the removal's item too, or there is neither. */
+	type MenuProps = {
+		/** A card's own actions (`MenuItem`), before the one that removes it. */
+		menu?: Snippet<[InspectorCard]>;
+	} & (
 		| {
-				/** Called with the card whose remove button was pressed. */
+				/** The menu button's name and tooltip, translated, such as "Actions of Transform". */
+				menuLabel: (card: InspectorCard) => string;
+				/** Called with the card whose menu's removal was chosen. */
 				onRemove: (card: InspectorCard) => void;
-				/** A card's remove button's name and tooltip, translated, such as "Remove Transform". */
+				/** The text of the item that removes a card, translated, such as "Remove Transform". */
 				removeLabel: (card: InspectorCard) => string;
-		  };
+		  }
+		| {
+				menuLabel?: (card: InspectorCard) => string;
+				onRemove?: undefined;
+				removeLabel?: undefined;
+		  }
+	);
 </script>
 
 <script lang="ts">
@@ -76,8 +92,9 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightLine from '~icons/mingcute/right-line';
 	import MingcuteDotsVerticalLine from '~icons/mingcute/dots-vertical-line';
-	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
-	import IconButton from '../../components/icon-button/IconButton.svelte';
+	import MingcuteMore1Line from '~icons/mingcute/more-1-line';
+	import { iconButtonVariants } from '../../components/button/button-variants';
+	import { Menu, MenuItem, MenuSeparator } from '../../components/menu/index.js';
 	import Tooltip from '../../components/tooltip/Tooltip.svelte';
 	import { isTextCut } from '../cut-text';
 	import { setTextDragPreview } from '../drag-preview';
@@ -89,6 +106,9 @@ confirmation dialog) gives the focus back itself once it removes the card.
 		content,
 		onCardsChange,
 		onExpandedChange,
+		headerEnd,
+		menuLabel,
+		menu,
 		onRemove,
 		removeLabel,
 		handleLabel
@@ -105,9 +125,15 @@ confirmation dialog) gives the focus back itself once it removes the card.
 		onCardsChange?: (cards: InspectorCard[]) => void;
 		/** Called with the ids of the open cards after the user opens or closes one. */
 		onExpandedChange?: (expandedIds: string[]) => void;
-		/** The drag handle's tooltip, translated, such as "Drag to reorder". */
-		handleLabel: string;
-	} & RemoveProps = $props();
+		/** Small controls at the end of a card's header, after its menu, each with its own name. */
+		headerEnd?: Snippet<[InspectorCard]>;
+		/** The drag handle's tooltip, translated, such as "Drag to reorder"; without it, the order is fixed. */
+		handleLabel?: string;
+	} & MenuProps = $props();
+
+	/** What shows with the pointer or the focus on its header, where there is a pointer that hovers. */
+	const onHeaderHover =
+		'transition-opacity [@media(hover:hover)]:opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100';
 
 	const componentId = $props.id();
 	/** Tags this panel's drags: its cards take nothing else, and other views ignore them. */
@@ -176,7 +202,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 
 	/**
 	 * Reports the removal; if the app removed the card meanwhile (replacing `cards` or changing it in
-	 * place), the focus, which fell with the card's remove button, moves to the header that took its
+	 * place), the focus, which fell with the card's menu, moves to the header that took its
 	 * place, or to the one above, or to the panel once it is empty.
 	 */
 	async function removeCard(card: InspectorCard, index: number) {
@@ -207,6 +233,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	function handleHeaderKeydown(event: KeyboardEvent, index: number) {
 		const last = cards.length - 1;
 		if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+			if (handleLabel === undefined) return;
 			event.preventDefault();
 			void moveCard(index, event.key === 'ArrowUp' ? -1 : 1);
 			return;
@@ -322,7 +349,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 					aria-hidden="true"
 				></div>
 			{/if}
-			<div class="flex items-center pr-2 transition-colors hover:bg-hover/50">
+			<div class="group/header flex items-center pr-2 transition-colors hover:bg-hover/50">
 				<!-- No width of its own (w-0, then flex-1): the header's text never widens the panel, even
 				     inside a container sized by its content, such as a scroll area's. -->
 				<Tooltip
@@ -348,7 +375,9 @@ confirmation dialog) gives the focus back itself once it removes the card.
 							data-slot="inspector-panel-header"
 							aria-expanded={isExpanded}
 							aria-controls={bodyId(card.id)}
-							aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"
+							aria-keyshortcuts={handleLabel === undefined
+								? undefined
+								: 'Shift+ArrowUp Shift+ArrowDown'}
 							class={cn(
 								'flex h-7 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 px-2 text-left',
 								focusRing.row
@@ -368,25 +397,31 @@ confirmation dialog) gives the focus back itself once it removes the card.
 						</button>
 					{/snippet}
 				</Tooltip>
-				{#if onRemove && removeLabel && card.removable !== false}
-					<IconButton
-						label={removeLabel(card)}
-						size="xs"
-						class="size-6 touch:size-control-xs"
-						side="left"
-						onclick={() => void removeCard(card, i)}
+				{#if menuLabel && (menu || (onRemove && card.removable !== false))}
+					<Menu
+						triggerLabel={menuLabel(card)}
+						triggerClass={cn(
+							iconButtonVariants({ variant: 'ghost', size: 'xs' }),
+							'mx-1 size-6 touch:size-control-xs',
+							onHeaderHover
+						)}
 					>
-						<MingcuteDelete2Line aria-hidden="true" />
-					</IconButton>
-				{:else if onRemove}
-					<!-- The remove button's place, kept so the subtitles line up across the cards. -->
-					<span
-						class="size-6 shrink-0 touch:size-control-xs"
-						aria-hidden="true"
-						data-slot="inspector-panel-remove-placeholder"
-					></span>
+						{#snippet triggerIcon()}
+							<MingcuteMore1Line aria-hidden="true" />
+						{/snippet}
+						{@render menu?.(card)}
+						{#if onRemove && removeLabel && card.removable !== false}
+							{#if menu}
+								<MenuSeparator />
+							{/if}
+							<MenuItem value="remove" onSelect={() => void removeCard(card, i)}>
+								{removeLabel(card)}
+							</MenuItem>
+						{/if}
+					</Menu>
 				{/if}
-				{#if isDraggable}
+				{@render headerEnd?.(card)}
+				{#if handleLabel !== undefined && isDraggable}
 					<Tooltip content={handleLabel}>
 						{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
 							<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
@@ -395,7 +430,10 @@ confirmation dialog) gives the focus back itself once it removes the card.
 								{@attach handleDrag(card)}
 								aria-hidden="true"
 								data-slot="inspector-panel-handle"
-								class="ml-1 flex shrink-0 cursor-grab items-center rounded text-muted transition-colors hover:text-fg active:cursor-grabbing"
+								class={cn(
+									'ml-1 flex shrink-0 cursor-grab items-center rounded text-muted hover:text-fg active:cursor-grabbing',
+									onHeaderHover
+								)}
 							>
 								<!-- The icon's two rows of three dots, turned into the usual upright grip. -->
 								<MingcuteDotsVerticalLine class="size-4 rotate-90" />

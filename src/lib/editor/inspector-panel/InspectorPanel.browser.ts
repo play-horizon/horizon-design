@@ -1,10 +1,10 @@
 /**
  * Browser tests of `InspectorPanel`, on its docs page: long titles and subtitles are cut with an
- * ellipsis and never push the remove button and the handle out of the row, every header is 28 px
+ * ellipsis and never push the menu's button and the handle out of the row, every header is 28 px
  * high with or without a subtitle, a title's descenders aren't clipped, the header's keyboard
  * focus ring is drawn inside it (none after a mouse click), and inside the panel once the keyboard
- * removed its last card, the subtitles of removable and unremovable cards end on one line, a remove
- * button is 24 px, a drag handle shows its tooltip under the pointer, and a header whose title or
+ * removed its last card, a card's menu button is 24 px, shown with
+ * the pointer or the keyboard on its header, a drag handle shows its tooltip under the pointer, and a header whose title or
  * subtitle is cut shows both whole in one, under the pointer and on keyboard focus, which stays open
  * as the app replaces the cards, and follows a font that loads.
  * @module
@@ -21,7 +21,7 @@ import {
 
 /** The headers of the panel under `scope`. */
 function headersOf(scope: Locator): Locator {
-	return scope.locator('[data-slot=inspector-panel-card] button[aria-expanded]');
+	return scope.locator('[data-slot=inspector-panel-header]');
 }
 
 test('long titles and subtitles are cut, keeping the buttons in the row', async ({ page }) => {
@@ -32,14 +32,14 @@ test('long titles and subtitles are cut, keeping the buttons in the row', async 
 	const rows = card.locator('[data-slot=inspector-panel-card]');
 	await expect(rows).toHaveCount(3);
 	for (const row of await rows.all()) {
-		const header = await boxOf(row.locator('button[aria-expanded]'));
-		const remove = await boxOf(row.getByRole('button', { name: /^Remove / }));
+		const header = await boxOf(row.locator('[data-slot=inspector-panel-header]'));
+		const menu = await boxOf(row.getByRole('button', { name: /^Actions of / }));
 		const handle = await boxOf(row.locator('[data-slot=inspector-panel-handle]'));
-		expect(remove.x).toBeGreaterThanOrEqual(header.x + header.width);
+		expect(menu.x).toBeGreaterThanOrEqual(header.x + header.width);
 		expect(handle.x + handle.width).toBeLessThanOrEqual(column.x + column.width);
 	}
 	// Both long subtitles take half their header at most, and are cut.
-	const subtitles = rows.locator('button[aria-expanded] > span + span');
+	const subtitles = rows.locator('[data-slot=inspector-panel-header] > span + span');
 	await expect(subtitles).toHaveCount(2);
 	for (const subtitle of await subtitles.all()) {
 		const header = await boxOf(subtitle.locator('xpath=..'));
@@ -91,8 +91,12 @@ test('a panel emptied from the keyboard draws the focus ring', async ({ page }) 
 	await openDocsPage(page, 'inspector-panel');
 	const panel = page.locator('[data-slot=inspector-panel]').last();
 	for (const title of ['Third Person Character Controller', 'Audio Source', 'Box Collider']) {
-		await panel.getByRole('button', { name: `Remove ${title}` }).press('Enter');
-		await expect(panel.getByRole('button', { name: title })).toHaveCount(0);
+		await panel.getByRole('button', { name: `Actions of ${title}` }).press('Enter');
+		const removes = page.getByRole('menuitem', { name: `Remove ${title}` });
+		// The menu highlights its first item once it is placed; Enter before that does nothing.
+		await expect(removes).toHaveAttribute('data-highlighted');
+		await removes.press('Enter');
+		await expect(panel.getByRole('button', { name: title, exact: true })).toHaveCount(0);
 	}
 	await expect(panel).toBeFocused();
 	expect(await focusRingOf(panel)).toBe('row');
@@ -100,32 +104,31 @@ test('a panel emptied from the keyboard draws the focus ring', async ({ page }) 
 	expect((await boxOf(panel)).height).toBe(28);
 });
 
-test('the subtitles of removable and unremovable cards end on one line', async ({ page }) => {
+test("a card's menu button is a 24 px square", async ({ page }) => {
 	await openDocsPage(page, 'inspector-panel');
 	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
-	// Transform (unremovable), Mesh Renderer and Rigidbody have subtitles; Box Collider has none.
-	const subtitles = panel.locator('button[aria-expanded] > span + span');
-	await expect(subtitles).toHaveCount(3);
-	const ends = [];
-	for (const subtitle of await subtitles.all()) {
-		const box = await boxOf(subtitle);
-		ends.push(box.x + box.width);
-	}
-	expect(ends[1]).toBe(ends[0]);
-	expect(ends[2]).toBe(ends[0]);
+	const box = await boxOf(panel.getByRole('button', { name: /^Actions of / }).first());
+	expect(box.width).toBe(24);
+	expect(box.height).toBe(24);
 });
 
-test('a remove button is a 24 px square, its place too', async ({ page }) => {
+test("a card's menu button shows with the pointer or the keyboard on its header", async ({
+	page
+}) => {
 	await openDocsPage(page, 'inspector-panel');
 	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
-	for (const part of [
-		panel.getByRole('button', { name: /^Remove / }).first(),
-		panel.locator('[data-slot=inspector-panel-remove-placeholder]').first()
-	]) {
-		const box = await boxOf(part);
-		expect(box.width).toBe(24);
-		expect(box.height).toBe(24);
-	}
+	const menu = panel.getByRole('button', { name: 'Actions of Rigidbody' });
+	await expect(menu).toHaveCSS('opacity', '0');
+	await pointTo(panel.getByRole('button', { name: /^Rigidbody/ }));
+	await expect(menu).toHaveCSS('opacity', '1');
+	await page.mouse.move(0, 0);
+	await expect(menu).toHaveCSS('opacity', '0');
+	await panel.getByRole('button', { name: /^Mesh Renderer/ }).press('End');
+	await expect(menu).toHaveCSS('opacity', '1');
+	// It stays while its menu is open, wherever the focus is.
+	await menu.press('Enter');
+	await expect(page.getByRole('menuitem', { name: 'Remove Rigidbody' })).toBeVisible();
+	await expect(menu).toHaveCSS('opacity', '1');
 });
 
 test('a drag handle shows its tooltip under the pointer', async ({ page }) => {

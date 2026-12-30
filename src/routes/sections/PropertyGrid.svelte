@@ -4,7 +4,7 @@ Docs: PropertyGrid. A scrolling panel with the grid of each component of the exa
 (`property-schema.ts`), under the component's name, with every type the grid edits: vectors and
 a rotation, a checkbox, a colour, numbers with units and ranges, an optional number and an
 optional struct, an enum of names and one whose variants hold fields, layers, a count, a label,
-a list of labels and an editor-only text, and the app's own kinds (a prefab, a mesh) drawn by a
+a list of labels and a text, and the app's own kinds (a prefab, a mesh) drawn by a
 `custom` editor, a native select here. The playground disables the grid, marks a few values mixed (as with several objects
 selected), drops the custom editor and, with rowMarks, ends two of the body's rows with a mark (its
 mass with a lock, its shape, outlined, with an avatar) and, with writesLate, applies each change a
@@ -31,9 +31,6 @@ to the example's values and written under the panel, each value a drag passes th
 
 	const labels: PropertyGridLabels = {
 		mixed: 'Mixed',
-		scriptWritable: 'Scripts can change it.',
-		scriptReadOnly: 'Scripts can only read it.',
-		editorOnly: 'Editor only: left out of the published game.',
 		unit: (unit) => units[unit] ?? unit,
 		axes: { x: 'X', y: 'Y', z: 'Z' },
 		layer: (layer) => `Layer ${layer}`,
@@ -116,7 +113,6 @@ to the example's values and written under the panel, each value a drag passes th
 				: ''}
 	<NativeSelect
 		size="sm"
-		class="text-xs"
 		aria-label={editor.label}
 		disabled={editor.disabled}
 		value={typeof editor.value === 'string' ? editor.value : ''}

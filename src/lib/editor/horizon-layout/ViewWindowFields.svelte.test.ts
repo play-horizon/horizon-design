@@ -2,7 +2,7 @@
  * Tests of the fields and cards of a view in a document other than the page's (`ViewWindow`, in an
  * iframe): a number dragged by its name follows the pointer and the Escape key of that document and
  * none of the page's, a rotation's drag ends as the pointer is let go there, the colour dragged there
- * is kept, a rating tells the keys from the pointer there, and the focus goes to an element of it
+ * is kept, a slider follows the app after a form there is reset, a rating tells the keys from the pointer there, and the focus goes to an element of it
  * after a card is removed or a key moves it between a carousel's dots.
  * @module
  */
@@ -29,8 +29,12 @@ function own(): Document {
 
 const inView = () => within(own().body);
 
-/** Shows the fields of `component` in the frame, with `changed` over its value, or the cards. */
-async function show(component?: 'Lamp' | 'Placement', changed: object = {}) {
+/** Shows the fields of `component` in `target` of the frame, with `changed` over its value, or the cards. */
+async function show(
+	component?: 'Body' | 'Lamp' | 'Placement',
+	changed: object = {},
+	target: HTMLElement = own().body
+) {
 	const props = $state({
 		component,
 		value: { ...(component && (values[component] as object)), ...changed } as Record<
@@ -41,7 +45,7 @@ async function show(component?: 'Lamp' | 'Placement', changed: object = {}) {
 		onValueChange,
 		onValueChangeEnd
 	});
-	view = mount(ViewFixture, { target: own().body, props });
+	view = mount(ViewFixture, { target, props });
 	await tick();
 	return props;
 }
@@ -112,9 +116,26 @@ describe('the fields of a view in a window of its own', () => {
 		await fireEvent.pointerUp(own(), { button: 0, clientX: 50, clientY: 6 });
 	});
 
+	it('follows the app after a reset of a form there around a slider', async () => {
+		const form = own().body.appendChild(own().createElement('form'));
+		const props = await show('Body', { bounce: 0.35 }, form);
+		props.value = { ...props.value, bounce: 0.6 };
+		await tick();
+		const slider = inView().getByRole('slider', { name: 'Bounce' });
+		form.reset();
+		await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('0.35'));
+		props.value = { ...props.value, bounce: 0.2 };
+		await tick();
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.2');
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
 	it('focuses the next card there once one is removed', async () => {
 		await show();
-		await fireEvent.click(inView().getByRole('button', { name: 'Remove Mesh' }));
+		await fireEvent.click(inView().getByRole('button', { name: 'More for Mesh' }));
+		await fireEvent.click(
+			await waitFor(() => inView().getByRole('menuitem', { name: 'Remove Mesh' }))
+		);
 		await waitFor(() =>
 			expect(own().activeElement).toBe(inView().getByRole('button', { name: 'Collider' }))
 		);
