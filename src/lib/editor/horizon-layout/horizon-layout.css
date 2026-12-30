@@ -10,17 +10,18 @@
  *   window the page's (on its `<html>` and `<body>`); the library's light values (`.light`) are
  *   dropped, as the tokens have both. `--hl-glass-blur` is dropped with the ratio label's blur.
  * - The layout's and the popouts' font family and size, and the tab titles' size, are the type
- *   tokens (`--font-sans`, `--text-base`, `--text-xs`).
- * - Tabs are square and full height, divided by a line on their right (no radius, no margins),
- *   spaced on whole pixels (`gap` 0.375rem, `padding` 0 0.6875rem), their titles unspaced; hovered,
- *   a tab takes `--hover`, and its text `--fg` (`--hl-muted-foreground`, the library's colour of a
- *   hovered tab, maps to it); the active tab is set in weight 600 (and so is the hidden copy of
- *   every title, `.horizon-layout-tabgroup__tab-title::after`, which keeps a tab's width as it
- *   becomes active) and topped by a 2px `--primary` bar
- *   (`.horizon-layout-tabgroup__tab--active::after`); the focus ring is square. The library's
- *   light-theme tab rules (`.light .horizon-layout-tabgroup__tab…`) are dropped. With
- *   forced colors, that bar takes the system highlight, where the library draws a line under the
- *   title.
+ *   tokens (`--font-sans`, `--text-base`, `--text-sm`).
+ * - The panels are separate, rounded surfaces laid on the recessed background, `--hl-gap` apart (6 px),
+ *   with no line around or between them: a split's resizer takes the gap's width, and its handle is
+ *   centred on it.
+ * - A tab is its title in a rounded box (`--radius-md`, 28 px high in a 40 px bar with no line under
+ *   it), spaced on whole pixels, its title unspaced; hovered, a tab takes `--hover`, and its text `--fg`
+ *   (`--hl-muted-foreground`, the library's colour of a hovered tab, maps to it); the active tab is
+ *   filled with `--active` and set in weight 600 (and so is the hidden copy of every title,
+ *   `.horizon-layout-tabgroup__tab-title::after`, which keeps a tab's width as it becomes active).
+ *   The library's light-theme tab rules (`.light .horizon-layout-tabgroup__tab…`) are dropped.
+ *   With forced colors, which drop the fill, the active tab is outlined in the system highlight,
+ *   where the library draws a line under the title.
  * - The split ratio label has the small radius, the strong border and the small elevation, and no
  *   backdrop blur: its fill is opaque, and horizon-design blurs nothing by default.
  * - A floating group's tab group has the strong border.
@@ -30,16 +31,15 @@
  *   handle's line takes the ring's width too.
  */
 .horizon-layout {
-	--hl-background: var(--background);
+	--hl-background: var(--sunken);
+	--hl-gap: 6px;
 	--hl-foreground: var(--fg);
 	--hl-primary: var(--primary);
 	--hl-popover: var(--raised);
-	--hl-border: var(--border);
-	--hl-card: var(--surface);
-	--hl-secondary: var(--surface);
+	--hl-card: var(--background);
+	--hl-secondary: var(--active);
 	--hl-muted-foreground: var(--fg);
 	--hl-ring: var(--primary-strong);
-	--hl-accent: var(--hover);
 	--hl-radius: var(--radius-lg);
 	--hl-tab-inactive-color: var(--muted);
 	--hl-drop-hint-border: color-mix(in oklch, var(--primary) 80%, transparent);
@@ -63,22 +63,12 @@
 	overflow: hidden;
 }
 
-/* Every edge is drawn once, so two panes meet on a single line: each docked tab group draws its
-   right and bottom borders, which are the lines to its neighbours (or the layout's own right and
-   bottom edges), and the docked layout draws the left and top ones. Two borders side by side
-   would read as a double line at fractional device pixel ratios. */
-.horizon-layout__content--docked {
-	box-sizing: border-box;
-	border-top: 1px solid var(--hl-border);
-	border-left: 1px solid var(--hl-border);
-}
-
 /* A maximised view is shown with no tab group around it: it takes what the tab group gives a docked
-   view, the background of its content and its scrolling, and the frame of the docked layout. */
+   view, the background of its content, its scrolling and its lower corners, under the bar of its
+   title. */
 .horizon-layout__content--maximized {
-	box-sizing: border-box;
-	border: 1px solid var(--hl-border);
 	overflow: auto;
+	border-radius: 0 0 var(--hl-radius) var(--hl-radius);
 	background: var(--hl-card);
 	animation: hl-fade-in 80ms ease;
 }
@@ -109,7 +99,7 @@
 }
 
 .horizon-layout-split__resizer {
-	flex: 0 0 0px;
+	flex: 0 0 var(--hl-gap);
 	position: relative;
 	z-index: 1;
 }
@@ -135,7 +125,7 @@
 	cursor: col-resize;
 	top: 0;
 	bottom: 0;
-	left: -6px;
+	left: calc(var(--hl-gap) / 2 - 6px);
 	width: 12px;
 }
 
@@ -143,7 +133,7 @@
 	cursor: row-resize;
 	left: 0;
 	right: 0;
-	top: -6px;
+	top: calc(var(--hl-gap) / 2 - 6px);
 	height: 12px;
 }
 
@@ -230,8 +220,7 @@
 	min-height: 0;
 	overflow: hidden;
 	box-sizing: border-box;
-	border-right: 1px solid var(--hl-border);
-	border-bottom: 1px solid var(--hl-border);
+	border-radius: var(--hl-radius);
 	background: var(--hl-card);
 }
 
@@ -241,10 +230,8 @@
 	display: flex;
 	align-items: stretch;
 	justify-content: space-between;
-	padding-right: 4px;
-	background: var(--hl-background);
-	border-bottom: 1px solid var(--hl-border);
-	min-height: 32px;
+	padding: 0.375rem;
+	min-height: 2.5rem;
 	flex-shrink: 0;
 }
 
@@ -264,11 +251,11 @@
 	flex: 0 0 auto;
 	align-items: center;
 	gap: 0.375rem;
-	min-height: 32px;
+	min-height: 1.75rem;
 	max-width: 13rem;
-	padding: 0 0.6875rem;
+	padding: 0 0.625rem;
+	border-radius: var(--radius-md);
 	background: transparent;
-	border-right: 1px solid var(--hl-border);
 	color: var(--hl-tab-inactive-color);
 	/* No text selection, so a long press lifts the tab on a touch screen; Safari reads only the
 	   prefixed property. No panning either, which would cancel the drag. */
@@ -281,7 +268,7 @@
 		background 60ms ease;
 }
 
-.horizon-layout-tabgroup__tab:hover {
+.horizon-layout-tabgroup__tab:not(.horizon-layout-tabgroup__tab--active):hover {
 	color: var(--hl-muted-foreground);
 	background: var(--hover);
 }
@@ -292,22 +279,10 @@
 	font-weight: 600;
 }
 
-/* The active tab's top bar. */
-.horizon-layout-tabgroup__tab--active::after {
-	content: '';
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	height: 2px;
-	background: var(--hl-primary);
-}
-
 /* The tab list, out of sight, has the focus: its ring is drawn on the active tab. */
 .horizon-layout-tabgroup__tablist:focus-visible ~ .horizon-layout-tabgroup__tab--active {
 	outline: var(--focus-ring-width) solid var(--hl-ring);
 	outline-offset: calc(-1 * var(--focus-ring-width));
-	background: var(--hl-accent);
 	color: var(--hl-foreground);
 }
 
@@ -317,7 +292,7 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: var(--text-xs);
+	font-size: var(--text-sm);
 }
 
 /* A hidden copy of the title in the active tab's weight, with no height: a tab keeps its width
@@ -523,7 +498,11 @@ body:has(> .horizon-layout__popout) {
 
 /* Use the system highlight for indicators that would otherwise blend into Canvas. */
 @media (forced-colors: active) {
-	.horizon-layout-tabgroup__tab--active::after,
+	.horizon-layout-tabgroup__tab--active {
+		outline: 1px solid Highlight;
+		outline-offset: -1px;
+	}
+
 	.horizon-layout-tabgroup__tab-drop-hint--hover,
 	.horizon-layout-split__resizer-handle:hover::before,
 	.horizon-layout-split__resizer-handle--active::before,

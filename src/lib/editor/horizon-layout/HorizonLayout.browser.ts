@@ -1,13 +1,14 @@
 /**
  * Browser tests of `HorizonLayout`, on its docs page: a tab keeps its width as it becomes active
  * (its title set bolder), a click on a tab draws no focus ring while Tab does, and a maximised
- * view shows under a 32 px bar holding its title and the restore button, which covers none of it.
+ * view shows under a 40 px bar holding its title and the restore button, which covers none of it.
+ * The tab bar grows with the text.
  * A view in a window of its own opens its overlays there.
- * With forced colors, the active tab's bar and a focused split handle show in the highlight colour.
+ * With forced colors, the active tab's outline and a focused split handle show in the highlight colour.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, cardTitled, openDocsPage, pointTo, styleOf } from '../../../test/browser.js';
 
 /** The first tab that isn't active, found by its title so it stays the same tab once pressed. */
 async function inactiveTab(page: Page): Promise<Locator> {
@@ -53,7 +54,7 @@ test('a maximised view shows under its bar, which covers none of it', async ({ p
 	const bar = card.locator('[data-slot=horizon-layout-maximized-bar]');
 	await expect(bar).toContainText('Scene');
 	const barBox = await boxOf(bar);
-	expect(barBox.height).toBe(32);
+	expect(barBox.height).toBe(40);
 	const restore = await boxOf(bar.getByRole('button', { name: 'Restore view' }));
 	expect(restore.y).toBeGreaterThanOrEqual(barBox.y);
 	expect(restore.y + restore.height).toBeLessThanOrEqual(barBox.y + barBox.height);
@@ -61,6 +62,46 @@ test('a maximised view shows under its bar, which covers none of it', async ({ p
 	expect(view.y).toBe(barBox.y + barBox.height);
 	const layout = await boxOf(card.locator('[data-slot=horizon-layout]'));
 	expect(view.y + view.height).toBe(layout.y + layout.height);
+});
+
+test('the tab bar and its tabs grow with the text', async ({ page }) => {
+	await openDocsPage(page, 'horizon-layout');
+	const tab = page.locator('.horizon-layout-tabgroup__tab').first();
+	const bar = page.locator('.horizon-layout-tabgroup__tab-bar').first();
+	expect((await boxOf(bar)).height).toBe(40);
+	await page.evaluate(() => (document.documentElement.style.fontSize = '150%'));
+	expect((await boxOf(bar)).height).toBe(60);
+	expect((await boxOf(tab)).height).toBe(42);
+});
+
+test('the panels are 6 px apart, with a handle centred on the gap', async ({ page }) => {
+	await openDocsPage(page, 'horizon-layout');
+	const split = page.locator('.horizon-layout-split--horizontal').first();
+	const panes = split.locator(':scope > .horizon-layout-split__pane');
+	const [left, right] = [await boxOf(panes.nth(0)), await boxOf(panes.nth(1))];
+	expect(right.x - left.x - left.width).toBeCloseTo(6, 1);
+	const handle = await boxOf(
+		split.locator(':scope > .horizon-layout-split__resizer').getByRole('separator')
+	);
+	expect(handle.x + handle.width / 2).toBeCloseTo(right.x - 3, 1);
+});
+
+test('the pointer changes the fill of a tab, but not of the active one', async ({ page }) => {
+	await openDocsPage(page, 'horizon-layout');
+	const layout = page.locator('[data-slot=horizon-layout]').first();
+	const active = layout.locator('.horizon-layout-tabgroup__tab--active').first();
+	const other = layout
+		.locator('.horizon-layout-tabgroup__tab:not(.horizon-layout-tabgroup__tab--active)')
+		.first();
+	const [activeFill, otherFill] = [
+		await styleOf(active, 'background-color'),
+		await styleOf(other, 'background-color')
+	];
+	await pointTo(other);
+	await expect.poll(() => styleOf(other, 'background-color')).not.toBe(otherFill);
+	await pointTo(active);
+	await expect.poll(() => styleOf(other, 'background-color')).toBe(otherFill);
+	expect(await styleOf(active, 'background-color')).toBe(activeFill);
 });
 
 test('forced colors mark the active tab and a focused handle', async ({ page }) => {
@@ -77,7 +118,7 @@ test('forced colors mark the active tab and a focused handle', async ({ page }) 
 	const backgroundOf = (part: Locator, pseudo: string) =>
 		part.evaluate((element, name) => getComputedStyle(element, name).backgroundColor, pseudo);
 	const activeTab = layout.locator('.horizon-layout-tabgroup__tab--active').first();
-	expect(await backgroundOf(activeTab, '::after')).toBe(highlight);
+	expect(await styleOf(activeTab, 'outline-color')).toBe(highlight);
 	const handle = layout.getByRole('separator').first();
 	expect(await backgroundOf(handle, '::before')).not.toBe(highlight);
 	await handle.focus();
