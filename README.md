@@ -203,8 +203,13 @@ Transitions or the system asks for reduced motion (`prefersReducedMotion()` says
 Under reduced motion the base styles also end every other transition and animation at once, with
 no delay, so content a component animates in (such as `Swap`'s) shows as soon as it changes;
 `Spinner` alone keeps turning, slowly, so a wait still shows.
-While a page slides, what lies outside it, such as the navigation, still takes clicks.
-Mark the element that slides with `data-slide-region` and start the slide from SvelteKit's
+While a page slides, what lies beside it, such as a navigation, still takes clicks.
+Mark the element that slides with `data-slide-region`, or with `data-slide-region="alone"` when it
+stays while its content changes and scrolls that content itself, inside the window. Then, where the
+browser can transition one element alone, what floats over the page too stays drawn over it and takes
+clicks, with no `view-transition-name` of its own; put what is `fixed` to the window, such as an
+`ActionBar`, outside the element, which holds what is fixed inside it while it slides. Start the slide
+from SvelteKit's
 `onNavigate`, with the direction that matches the app's layout: `'down'` and `'up'` between the
 entries of a vertical navigation, `'forward'` and `'backward'` between those of a horizontal one, or
 into a screen opened from another and back:
@@ -877,6 +882,7 @@ these two components are reordered with the keyboard only.
   `href` for a name that leads to the game's page, are new. A name too long for two lines of its size
   takes a smaller one. `icon` is gone. It has no fixed height: 30 rem at least, or what `class` says.
 - **`Shelf`** is new: a row of cards that scrolls sideways.
+- **`data-slide-region="alone"`** is new: what floats over a page marked so stays live while it slides.
 - **`xl`** is new: a size of `Button`, `IconButton`, `Toggle` and `IconToggle`, 52 px, for the actions a
   page is about. `VoteButtons` has a `floating` look as high.
 - **`art-caption`, `veil-start` and `veil-end`** are new: utilities for text over the bottom of a

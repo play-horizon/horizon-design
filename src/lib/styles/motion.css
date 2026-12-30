@@ -1,7 +1,8 @@
 /* Page motion through the View Transitions API, started by the helpers of `motion/`: the theme
    switch crossfades the whole page, and navigation slides the element marked
-   `data-slide-region` out and its replacement in, in the direction of travel set on <html> as
-   `data-slide="forward|backward|down|up"`. Both last --duration-page (0.32 s); with reduced motion
+   `data-slide-region` out with its old content and in with the new one, in the direction of travel
+   set as `data-slide="forward|backward|down|up"` on that element, or on <html> when the whole document
+   transitions. Both last --duration-page (0.32 s); with reduced motion
    the helpers skip the transition and these rules turn every view transition off. */
 
 /* A click outside the page that slides, such as on the navigation, still reaches its target: what a
@@ -24,6 +25,10 @@
 [data-slide-region] {
 	view-transition-name: hd-slide;
 }
+/* A transition of one element needs its layout contained. */
+[data-slide-region][data-slide] {
+	contain: layout;
+}
 
 ::view-transition-group(hd-slide) {
 	overflow: hidden;
@@ -38,28 +43,28 @@
 	mix-blend-mode: normal;
 }
 
-:root[data-slide='forward']::view-transition-old(hd-slide) {
+[data-slide='forward']::view-transition-old(hd-slide) {
 	animation-name: hd-slide-out-to-start;
 }
-:root[data-slide='forward']::view-transition-new(hd-slide) {
+[data-slide='forward']::view-transition-new(hd-slide) {
 	animation-name: hd-slide-in-from-end;
 }
-:root[data-slide='backward']::view-transition-old(hd-slide) {
+[data-slide='backward']::view-transition-old(hd-slide) {
 	animation-name: hd-slide-out-to-end;
 }
-:root[data-slide='backward']::view-transition-new(hd-slide) {
+[data-slide='backward']::view-transition-new(hd-slide) {
 	animation-name: hd-slide-in-from-start;
 }
-:root[data-slide='down']::view-transition-old(hd-slide) {
+[data-slide='down']::view-transition-old(hd-slide) {
 	animation-name: hd-slide-out-to-top;
 }
-:root[data-slide='down']::view-transition-new(hd-slide) {
+[data-slide='down']::view-transition-new(hd-slide) {
 	animation-name: hd-slide-in-from-bottom;
 }
-:root[data-slide='up']::view-transition-old(hd-slide) {
+[data-slide='up']::view-transition-old(hd-slide) {
 	animation-name: hd-slide-out-to-bottom;
 }
-:root[data-slide='up']::view-transition-new(hd-slide) {
+[data-slide='up']::view-transition-new(hd-slide) {
 	animation-name: hd-slide-in-from-top;
 }
 

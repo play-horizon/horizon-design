@@ -13,7 +13,13 @@
  */
 export type SlideDirection = 'forward' | 'backward' | 'down' | 'up';
 
-let activeSlide: ViewTransition | null = null;
+/** An element that the browser can transition alone, which TypeScript's own types don't know yet. */
+interface TransitionScope extends HTMLElement {
+	startViewTransition(update: () => void | Promise<void>): ViewTransition;
+}
+
+/** The newest slide of each element that carries a direction. */
+const activeSlides = new WeakMap<HTMLElement, ViewTransition>();
 let activeCrossfade: ViewTransition | null = null;
 
 /** Whether the system asks for reduced motion (false where there is no `matchMedia`). */
@@ -35,8 +41,11 @@ function canTransition(): boolean {
  * there is nothing to report. When `update` itself fails, `updateCallbackDone` and `finished`
  * carry the error.
  */
-function startTransition(update: () => void | Promise<void>): ViewTransition {
-	const transition = document.startViewTransition(update);
+function startTransition(
+	update: () => void | Promise<void>,
+	scope: Document | TransitionScope = document
+): ViewTransition {
+	const transition = scope.startViewTransition(update);
 	transition.ready.catch(() => {});
 	return transition;
 }
@@ -67,9 +76,23 @@ export async function crossfadePage(update: () => void): Promise<void> {
 }
 
 /**
+ * What a slide's transition covers: the page's own element when the app marks it `alone` and the
+ * browser can, so what lies over it (a floating navigation) stays as it is and takes every click
+ * meanwhile; the whole document otherwise.
+ */
+function slideScope(): Document | TransitionScope {
+	const region = document.querySelector<HTMLElement>('[data-slide-region="alone"]');
+	return region && 'startViewTransition' in region ? (region as TransitionScope) : document;
+}
+
+/**
  * Slides the element marked `data-slide-region` out and its new content in, in the direction of
  * travel. `update` changes the page (it may be async, such as a SvelteKit navigation); the
  * returned promise resolves once `update` has run, and the slide goes on after it.
+ *
+ * `data-slide-region="alone"` leaves what floats over the page live while it slides. It is for an
+ * element that stays while its content changes and scrolls that content itself, inside the window: one
+ * that `update` replaces doesn't slide, and one the window scrolls loses its place.
  *
  * In SvelteKit, start it from `onNavigate`:
  *
@@ -93,15 +116,14 @@ export async function slidePage(
 		await update();
 		return;
 	}
-	const root = document.documentElement;
-	root.dataset.slide = direction;
-	const transition = startTransition(update);
-	activeSlide = transition;
+	const scope = slideScope();
+	const marked = scope instanceof Document ? scope.documentElement : scope;
+	marked.dataset.slide = direction;
+	const transition = startTransition(update, scope);
+	activeSlides.set(marked, transition);
 	const clear = () => {
 		// A newer slide may have started meanwhile: leave its direction in place.
-		if (activeSlide !== transition) return;
-		activeSlide = null;
-		delete root.dataset.slide;
+		if (activeSlides.get(marked) === transition) delete marked.dataset.slide;
 	};
 	// `finished` rejects when `update` does; that error reaches the caller through
 	// `updateCallbackDone`, so here it only clears the direction.
