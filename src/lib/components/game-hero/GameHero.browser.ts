@@ -1,38 +1,57 @@
 /**
- * Browser tests of `GameHero`, on its docs page: at a phone's width (390 px) a long name wraps on
- * two lines of the smaller heading size, inside the banner, next to the smaller icon; and without an
- * icon the banner still ends inside the header.
+ * Browser tests of `GameHero`, on its docs page: at a phone's width (390 px) a long name wraps on two
+ * lines of the smaller heading size and the aside goes under the text; in a wide hero it sits beside
+ * it; and every block of text keeps its contrast over the picture that is worst for the theme.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, openDocsPage, styleOf } from '../../../test/browser.js';
+import Color from 'colorjs.io';
+import { boxOf, openDocsPage, pixelAt, styleOf, tokenRgb } from '../../../test/browser.js';
 
 test("at a phone's width a long name wraps on two lines", async ({ page }) => {
 	await openDocsPage(page, 'game-hero');
 	const frame = page.getByTestId('phone-width');
 	const heading = frame.getByRole('heading', { level: 1 });
-	// text-2xl: 1.3125rem of 16 px, 1.25 line height: 26.25 px a line.
-	expect(await styleOf(heading, 'font-size')).toBe('21px');
+	// text-3xl: 1.75rem of 16 px, 1.2 line height: 33.6 px a line.
+	expect(await styleOf(heading, 'font-size')).toBe('28px');
 	const box = await boxOf(heading);
-	expect(box.height).toBeCloseTo(2 * 26.25, 0);
-	expect(await heading.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-		true
-	);
+	expect(box.height).toBeCloseTo(2 * 33.6, 0);
 	const frameBox = await boxOf(frame);
-	// px-4: 16 px from the banner's right edge at the latest.
+	// px-4: 16 px from the picture's right edge at the latest.
 	expect(box.x + box.width).toBeLessThanOrEqual(frameBox.x + frameBox.width - 16);
-	const icon = await boxOf(frame.locator('header img').nth(1));
-	expect(icon.width).toBe(56);
+	const text = await boxOf(frame.locator('[data-slot=game-hero-text]'));
+	const aside = await boxOf(frame.locator('[data-slot=game-hero-aside]'));
+	expect(aside.y).toBeGreaterThanOrEqual(text.y + text.height);
 });
 
-test('without an icon the banner stays inside the header', async ({ page }) => {
+test('in a wide hero the aside sits beside the text, both at the bottom', async ({ page }) => {
+	await page.setViewportSize({ width: 1600, height: 900 });
 	await openDocsPage(page, 'game-hero');
-	const hero = page.locator('[data-slot=game-hero]').first();
-	await page.getByRole('switch', { name: 'icon', exact: true }).click({ force: true });
-	await expect(hero.locator('img')).toHaveCount(1);
-	const header = await boxOf(hero);
-	const banner = await boxOf(hero.locator('> div').first());
-	// h-72.
-	expect(banner.height).toBe(288);
-	expect(header.y + header.height).toBeGreaterThanOrEqual(banner.y + banner.height);
+	const hero = page.getByTestId('worst-picture');
+	const text = await boxOf(hero.locator('[data-slot=game-hero-text]'));
+	const aside = await boxOf(hero.locator('[data-slot=game-hero-aside]'));
+	expect(aside.x).toBeGreaterThanOrEqual(text.x + text.width);
+	expect(aside.y + aside.height).toBeCloseTo(text.y + text.height, 0);
 });
+
+// The picture is white in the dark theme and black in the light one.
+for (const theme of ['dark', 'light'] as const) {
+	test(`the text keeps 4.5:1 over the worst picture (${theme})`, async ({ page }) => {
+		await page.setViewportSize({ width: 1600, height: 900 });
+		await openDocsPage(page, 'game-hero', theme);
+		const hero = page.getByTestId('worst-picture');
+		const fromLevels = (levels: number[]) =>
+			new Color('srgb', levels.map((level) => level / 255) as [number, number, number]);
+		const quiet = fromLevels(await tokenRgb(page, '--fg-2'));
+		for (const slot of ['game-hero-text', 'game-hero-aside']) {
+			const block = hero.locator(`[data-slot=${slot}]`);
+			await block.scrollIntoViewIfNeeded();
+			const box = await boxOf(block);
+			// The corners of the block, where its veil starts to fade, a pixel clear of the letters.
+			for (const x of [box.x + 1, box.x + box.width - 1]) {
+				const painted = fromLevels(await pixelAt(page, x, box.y + 1));
+				expect(quiet.contrast(painted, 'WCAG21'), `${slot} at ${x}`).toBeGreaterThanOrEqual(4.5);
+			}
+		}
+	});
+}

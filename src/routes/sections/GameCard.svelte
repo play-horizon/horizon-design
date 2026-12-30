@@ -1,24 +1,24 @@
 <!--
 @component
-Docs: GameCard. A playground over its variant, its link, button or plain display, its art and
-every slot, then the large Continue playing cards with their Play action, a row of cards with
-live counts and tags, cards with editing avatars, a status line, and no thumbnail (a game icon), and a plain
-card that leads nowhere, cards whose long name truncates, and cards with links and controls of
-their own over them.
+Docs: GameCard. A playground over its link, button or plain display, its picture and every slot, then
+cards with when they were played, one of them current, a row with player counts, cards with editing
+avatars, a status, a Play button and no thumbnail (a game icon), a plain card that leads nowhere,
+cards whose long name truncates, cards over a white and a black picture, and cards with links and
+controls of their own over them.
 -->
 <script lang="ts">
 	import { GameCard } from '#lib/components/game-card/index.js';
 	import { PlayerCount } from '#lib/components/player-count/index.js';
 	import { AvatarStack } from '#lib/components/avatar-stack/index.js';
 	import { Button } from '#lib/components/button/index.js';
-	import { Badge } from '#lib/components/badge/index.js';
 	import MingcutePlayFill from '~icons/mingcute/play-fill';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
 	import { art, people } from '../examples';
 
 	let opened = $state('');
-	const longName = 'The extraordinarily long adventure of the lighthouse keeper and the storm';
+	const longName =
+		'The extraordinarily long adventure of the lighthouse keeper, the storm and the island that moved';
 	const games = [
 		{
 			id: 'skyline',
@@ -41,17 +41,16 @@ their own over them.
 
 <div class="grid gap-8">
 	<Playground
-		description="The icon shows on the feature variant only; overlay and corner on the default one."
 		controls={{
 			name: text('Neon Drift'),
-			variant: choice(['default', 'feature'] as const),
 			target: choice(['button', 'link', 'none'] as const),
 			thumbnail: boolean(true),
-			icon: boolean(true),
-			overlay: boolean(true),
+			icon: boolean(),
+			overlay: boolean(),
 			corner: boolean(),
 			meta: boolean(true),
-			action: boolean()
+			end: choice(['none', 'count', 'button'] as const),
+			current: boolean()
 		}}
 	>
 		{#snippet example(values)}
@@ -66,15 +65,19 @@ their own over them.
 				/>
 			{/snippet}
 			{#snippet meta()}racing · multiplayer{/snippet}
-			{#snippet action()}
-				<Button variant="primary" size="sm" aria-label="Play {values.name}">
-					<MingcutePlayFill aria-hidden="true" />Play
-				</Button>
+			{#snippet end()}
+				{#if values.end === 'button'}
+					<Button variant="primary" size="sm" aria-label="Play {values.name}">
+						<MingcutePlayFill aria-hidden="true" />Play
+					</Button>
+				{:else}
+					1,204
+				{/if}
 			{/snippet}
 			<GameCard
-				class={values.variant === 'feature' ? 'w-96' : 'w-64'}
+				class="w-72"
 				name={values.name}
-				variant={values.variant}
+				current={values.current}
 				href={values.target === 'link' ? '#top' : undefined}
 				onclick={values.target === 'button' ? () => (opened = values.name) : undefined}
 				thumbnail={values.thumbnail ? art.neon : undefined}
@@ -82,50 +85,44 @@ their own over them.
 				overlay={values.overlay ? overlay : undefined}
 				corner={values.corner ? corner : undefined}
 				meta={values.meta ? meta : undefined}
-				action={values.action ? action : undefined}
+				end={values.end === 'none' ? undefined : end}
 			/>
 		{/snippet}
 	</Playground>
 	<div>
 		<h2 class="mb-3 text-lg font-bold">Continue playing</h2>
-		<div class="grid grid-cols-2 gap-4">
-			{#each games.slice(0, 2) as game (game.id)}
+		<div class="grid grid-cols-3 gap-4" data-testid="continue">
+			{#each games.slice(0, 3) as game, index (game.id)}
 				<GameCard
-					variant="feature"
 					name={game.name}
 					thumbnail={game.art}
-					icon={art.icon}
+					current={index === 0}
 					onclick={() => (opened = game.name)}
 				>
-					{#snippet meta()}Last played 2 hours ago{/snippet}
-					{#snippet action()}
-						<Button variant="primary" size="sm" aria-label="Play {game.name}">
-							<MingcutePlayFill aria-hidden="true" />Play
-						</Button>
-					{/snippet}
+					{#snippet meta()}2 hours ago{/snippet}
 				</GameCard>
 			{/each}
 		</div>
 	</div>
 	<div>
 		<h2 class="mb-3 text-lg font-bold">Popular</h2>
-		<div class="grid grid-cols-4 gap-4">
+		<div class="grid grid-cols-2 gap-4">
 			{#each games as game (game.id)}
 				<GameCard name={game.name} thumbnail={game.art} onclick={() => (opened = game.name)}>
-					{#snippet overlay()}
-						<PlayerCount variant="overlay" count={game.count} label="playing now" />
+					{#snippet end()}
+						{game.count}<span class="sr-only">playing now</span>
 					{/snippet}
-					{#snippet meta()}{game.tags}{/snippet}
 				</GameCard>
 			{/each}
 		</div>
 	</div>
 	<div>
 		<h2 class="mb-3 text-lg font-bold">My games</h2>
-		<div class="grid grid-cols-3 gap-4">
+		<div class="grid grid-cols-2 gap-4">
 			<GameCard
 				name="Harbor Tycoon"
 				thumbnail={art.frost}
+				icon={art.icon}
 				onclick={() => (opened = 'Harbor Tycoon')}
 			>
 				{#snippet corner()}
@@ -135,14 +132,29 @@ their own over them.
 						overflowText={(n) => `+${n}`}
 					/>
 				{/snippet}
-				{#snippet meta()}
-					<PlayerCount count="46" label="playing" class="text-xs" />
-					<Badge variant="danger" size="sm" class="ml-auto">2 errors</Badge>
+				{#snippet meta()}46 playing{/snippet}
+				{#snippet end()}
+					<Button variant="primary" size="sm" aria-label="Play Harbor Tycoon">
+						<MingcutePlayFill aria-hidden="true" />Play
+					</Button>
 				{/snippet}
 			</GameCard>
 			<GameCard name="Rooftop trials" onclick={() => (opened = 'Rooftop trials')}>
 				{#snippet meta()}Not published{/snippet}
 			</GameCard>
+		</div>
+	</div>
+	<div>
+		<h2 class="mb-3 text-lg font-bold">Any picture</h2>
+		<div class="grid grid-cols-2 gap-4" data-testid="any-picture">
+			{#each [{ name: 'Snowfield', fill: 'white' }, { name: 'Midnight', fill: 'black' }] as { name, fill } (fill)}
+				<GameCard
+					{name}
+					thumbnail="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'><rect width='16' height='9' fill='{fill}'/></svg>"
+				>
+					{#snippet meta()}Yesterday{/snippet}
+				</GameCard>
+			{/each}
 		</div>
 	</div>
 	<div>
@@ -152,9 +164,6 @@ their own over them.
 			<GameCard name="Quiet Woods" thumbnail={art.woods}>
 				{#snippet meta()}Developer{/snippet}
 			</GameCard>
-			<GameCard class="col-span-2" variant="feature" name="Rooftop trials">
-				{#snippet meta()}Not published{/snippet}
-			</GameCard>
 		</div>
 	</div>
 	<div>
@@ -162,20 +171,19 @@ their own over them.
 		<p class="mb-3 text-sm text-muted">
 			A name longer than the card truncates; the card keeps its width.
 		</p>
-		<div class="grid grid-cols-3 gap-4" data-testid="long-names">
+		<div class="grid grid-cols-3 items-start gap-4" data-testid="long-names">
 			<GameCard name={longName} thumbnail={art.skyline} onclick={() => (opened = longName)}>
 				{#snippet meta()}adventure{/snippet}
 			</GameCard>
 			<GameCard
 				class="col-span-2"
-				variant="feature"
 				name={longName}
 				thumbnail={art.skyline}
 				icon={art.icon}
 				onclick={() => (opened = longName)}
 			>
 				{#snippet meta()}Last played yesterday{/snippet}
-				{#snippet action()}
+				{#snippet end()}
 					<Button variant="primary" size="sm" aria-label="Play {longName}">
 						<MingcutePlayFill aria-hidden="true" />Play
 					</Button>
@@ -211,7 +219,6 @@ their own over them.
 			</GameCard>
 			<GameCard
 				class="col-span-2"
-				variant="feature"
 				name="Neon Drift"
 				thumbnail={art.neon}
 				onclick={() => (opened = 'the race')}

@@ -2,7 +2,7 @@
    (`@import 'tailwindcss'; @import 'horizon-design/horizon-design.css';`): the fonts and their
    size-matched fallbacks, the theme tokens (generated from scripts/tokens/tokens.ts), the rest of
    the Tailwind theme, the focus rings' tokens and lift, base styles, the touch density, page
-   motion, the frosted overlay utility and the edges overlays keep clear of. Components and their script helpers (`.ts` here, `.js`
+   motion, the utilities of what lies over a picture (frosted, floating, art-caption, the veils) and the edges overlays keep clear of. Components and their script helpers (`.ts` here, `.js`
    once packaged) are scanned for their classes. */
 
 @import './styles/fonts.css';
@@ -14,6 +14,7 @@
 @import './styles/density.css';
 @import './styles/motion.css';
 @import './styles/frosted.css';
+@import './styles/over-art.css';
 @import './styles/overlay-insets.css';
 
 @source './**/*.{svelte,js,ts}';

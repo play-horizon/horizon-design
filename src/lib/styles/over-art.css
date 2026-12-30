@@ -1,0 +1,58 @@
+/* Text over a picture, readable whatever the picture.
+
+   `art-caption` goes on the element that holds light text over the bottom of a picture. A dark veil
+   lies behind the text and fades out above it, over the `3rem` the caption adds at its top. Behind
+   the text the veil is `--art-scrim` or darker, on which light text keeps 4.5:1 even over a white
+   picture, in both themes; as it is sized by the text, that holds at any font size and for any
+   number of lines.
+
+   `veil-start` and `veil-end` go on a block of the page's own text (`fg` and `fg-2`) at the bottom
+   left or the bottom right of a large picture. A veil of the page's colour, 82 % opaque, lies
+   behind the block, goes on to the picture's edges on its own side and under it (the element that
+   holds the picture clips it), and fades out above the block and beyond its inner side. */
+
+@utility art-caption {
+	--art-caption-fade: 3rem;
+	padding-top: var(--art-caption-fade);
+	color: var(--on-art);
+	background-image: linear-gradient(
+		to top,
+		var(--art-scrim-hover),
+		var(--art-scrim) calc(100% - var(--art-caption-fade)),
+		color-mix(in oklab, var(--art-scrim) 45%, transparent)
+			calc(100% - var(--art-caption-fade) * 0.55),
+		transparent
+	);
+}
+
+@utility veil-start {
+	position: relative;
+
+	&::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -8rem -16rem -100vmax -100vmax;
+		background-color: color-mix(in oklab, var(--background) 82%, transparent);
+		mask-image:
+			linear-gradient(to left, transparent, black 16rem),
+			linear-gradient(to bottom, transparent, black 8rem);
+		mask-composite: intersect;
+	}
+}
+
+@utility veil-end {
+	position: relative;
+
+	&::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -6rem -100vmax -100vmax -12rem;
+		background-color: color-mix(in oklab, var(--background) 82%, transparent);
+		mask-image:
+			linear-gradient(to right, transparent, black 12rem),
+			linear-gradient(to bottom, transparent, black 6rem);
+		mask-composite: intersect;
+	}
+}
