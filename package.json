@@ -57,7 +57,7 @@
 		"./xyflow.css": "./dist/editor/xyflow.css"
 	},
 	"peerDependencies": {
-		"svelte": "^5.29.0"
+		"svelte": "^5.56.4"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
