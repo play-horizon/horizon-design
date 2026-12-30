@@ -5,9 +5,6 @@ config): the menus, lists, tooltips and dialogs opened inside it open in the win
 its fields listen to the keys and the pointer there, and the browser's own context menu is blocked there
 when it is on the page (`theme.initialize`'s `blockContextMenu`). The page's scripts run the view in
 every window, so without it they would open in, and listen to, the page's.
-
-It needs Svelte 5.51 or later, unlike the rest of the kit: before it, removing a component with an
-overlay stops the clicks of the window's other components.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

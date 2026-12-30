@@ -662,8 +662,7 @@ before it opens.
 horizon-layout shows the views listed in its config's `popouts` in browser windows of their own, run
 by the page's scripts. Wrap what such a view shows in `ViewWindow`: its menus, lists, tooltips and
 dialogs then open in the window the view is in, and its fields listen to the keys and the pointer
-there. In the page, it changes nothing. It needs **Svelte 5.51 or later**, unlike the rest of the kit:
-before it, removing a component with an overlay stops the clicks of the window's other components.
+there. In the page, it changes nothing.
 
 ```svelte
 {#snippet console()}
@@ -837,11 +836,16 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
 It listens to the drags of the page's document alone, so in a [window of its own](#windows-of-their-own)
 these two components are reordered with the keyboard only.
 
+## Upgrading from 7.1.0
+
+- **Svelte 5.56.4 or later is needed**: before it, a fresh install writes JavaScript that doesn't
+  parse for three of the components, and before 5.40 Svelte lacks the `createContext` the package
+  imports.
+
 ## Upgrading from 7.0.0
 
 - **`ViewWindow`** is new, in `horizon-design/editor`: a view shown in a window of its own (`popouts`
-  in `HorizonLayout`'s config) is wrapped in it, and its overlays then open in that window. It needs
-  Svelte 5.51 or later.
+  in `HorizonLayout`'s config) is wrapped in it, and its overlays then open in that window.
 
 ## Upgrading from 6.3.4
 
