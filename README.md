@@ -662,7 +662,8 @@ before it opens.
 horizon-layout shows the views listed in its config's `popouts` in browser windows of their own, run
 by the page's scripts. Wrap what such a view shows in `ViewWindow`: its menus, lists, tooltips and
 dialogs then open in the window the view is in, and its fields listen to the keys and the pointer
-there. In the page, it changes nothing.
+there. In the page, it changes nothing. It needs **Svelte 5.51 or later**, unlike the rest of the kit:
+before it, removing a component with an overlay stops the clicks of the window's other components.
 
 ```svelte
 {#snippet console()}
@@ -673,16 +674,13 @@ there. In the page, it changes nothing.
 With `theme.initialize({ blockContextMenu: true })`, the browser's own context menu is blocked there
 too.
 
-Three limits come from the scripts running in the page:
+Two limits come from the scripts running in the page:
 
-- **Overlays need the page's animation frames**, which place them and move the focus into them. A
-  browser stops them while the page's tab is in the background or its window is minimised: an overlay
-  opened in the other window shows once the page does. An Electron app keeps them with
-  `backgroundThrottling: false`.
+- **Overlays wait for the page to show**: Ark places them in the page's animation frames, which a
+  browser stops while the page's tab is in the background or its window is minimised. An Electron app
+  keeps them with `backgroundThrottling: false`.
 - **Dragging works in the page only**: in another window, `InspectorPanel`'s cards have no handle and
   `HierarchyView`'s objects aren't dragged. The keyboard moves both (Shift+arrows).
-- **Svelte 5.51 or later**: before it, removing a component with an overlay stops the clicks of the
-  window's other components.
 
 It gives the kit, and Ark's components, their document through Ark's `EnvironmentProvider`. A
 component of the app's own that listens on a document, or carries content to its end, reads it the same way
@@ -842,7 +840,8 @@ these two components are reordered with the keyboard only.
 ## Upgrading from 7.0.0
 
 - **`ViewWindow`** is new, in `horizon-design/editor`: a view shown in a window of its own (`popouts`
-  in `HorizonLayout`'s config) is wrapped in it, and its overlays then open in that window.
+  in `HorizonLayout`'s config) is wrapped in it, and its overlays then open in that window. It needs
+  Svelte 5.51 or later.
 
 ## Upgrading from 6.3.4
 
