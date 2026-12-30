@@ -41,6 +41,7 @@ the page motion (theme crossfade, navigation slide).
 		'rounded-md',
 		'rounded-lg',
 		'rounded-xl',
+		'rounded-2xl',
 		'rounded-full'
 	];
 	const shadows = ['shadow-sm', 'shadow-md', 'shadow-lg', 'inset-shadow-highlight'];

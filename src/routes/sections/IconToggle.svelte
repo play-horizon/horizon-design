@@ -16,7 +16,7 @@ over game art), every size, and the disabled state, which keeps its tooltip.
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
 
-	const variants = ['ghost', 'default', 'art'] as const;
+	const variants = ['ghost', 'default', 'art', 'floating'] as const;
 	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 	const tools = [
 		{ label: 'Bold', Icon: MingcuteBoldLine },

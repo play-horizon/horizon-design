@@ -326,7 +326,7 @@ describe('contrast', () => {
 
 	it('keeps text on the frosted fill at 4.5:1 over any picture, black and white ones included', () => {
 		for (const theme of themes) {
-			for (const text of ['fg', 'fg-2', 'muted'] as const) {
+			for (const text of ['fg', 'fg-2', 'muted', 'primary-strong'] as const) {
 				for (const picture of ['oklch(0 0 0)', 'oklch(1 0 0)']) {
 					expect(
 						contrast(value(theme, text), value(theme, 'frosted'), picture),
