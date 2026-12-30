@@ -2,7 +2,8 @@
  * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
  * control high (26 px), 48 px under the touch density; the labels and the values share two
  * columns, a nested field's label indented by 0.75 rem; a colour's field is as high as a number's;
- * the labels keep 4.5:1; a field's tooltip shows its description under the pointer, after the
+ * the labels keep 4.5:1; a field has a border
+ * only under the pointer and the focus; a slider reports each value it passes through, then the last; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
  * focus, which draws the field ring; a committed change reaches the app with its path, and so does
  * each value a drag passes through, which the page writes back into the grid's value, a number's
@@ -105,14 +106,14 @@ test("a field's tooltip shows its description under the pointer", async ({ page 
 	await openDocsPage(page, 'property-grid');
 	await pointTo(line(page, 'Lamp', 'Intensity').locator('[data-slot=property-label]'));
 	const tooltip = openTooltip(page);
-	await expect(tooltip).toHaveText('How bright the lamp is. Scripts can change it.');
+	await expect(tooltip).toHaveText('How bright the lamp is.');
 	await expect(tooltip).toBeInViewport();
 });
 
 test('the tooltip of a label cut short starts with the label', async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	const label = line(page, 'Spawner', 'Most copies').locator('[data-slot=property-label]');
-	// Two fifths of 140 px, less the mark beside it, hold "Most copies" in no font.
+	// Three eighths of 140 px hold "Most copies" in no font.
 	await page
 		.locator('[data-slot=property-grid]')
 		.last()
@@ -129,16 +130,26 @@ test('the tooltip of a label cut short starts with the label', async ({ page }) 
 	await expect(closing).toHaveText(/^Most copies /);
 });
 
+test('a label with nothing more to say shows no tooltip, even from one that does', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const tooltip = openTooltip(page);
+	await pointTo(line(page, 'Body', 'Bounce').locator('[data-slot=property-label]'));
+	await expect(tooltip).toHaveText("How much of the body's speed a bounce keeps.");
+	await pointTo(line(page, 'Body', 'Friction').locator('[data-slot=property-label]'));
+	await expect(tooltip).toHaveCount(0);
+	// The one that opens next is the first since: nothing opened in between.
+	await expect(page.locator('[data-slot=tooltip-content]')).toHaveCount(1);
+});
+
 test("the keyboard's focus on an editor shows the tooltip and the field ring", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	const name = line(page, 'Spawner', 'Name').getByRole('textbox', { name: 'Name' });
-	const most = line(page, 'Spawner', 'Most copies').getByRole('spinbutton');
-	await most.focus();
+	await line(page, 'Spawner', 'Most copies').getByRole('slider').focus();
 	await page.keyboard.press('Shift+Tab');
 	await expect(name).toBeFocused();
-	await expect(openTooltip(page)).toHaveText(
-		'The name shown in the hierarchy. Scripts can change it.'
-	);
+	await expect(openTooltip(page)).toHaveText('The name shown in the hierarchy.');
 	await expect(openTooltip(page)).toBeInViewport();
 	const frame = line(page, 'Spawner', 'Name').locator('[data-field-frame]');
 	await expect.poll(() => focusRingOf(frame)).toBe('field');
@@ -165,6 +176,32 @@ test('dragging a letter reports the value on the way, then once let go', async (
 	await expect(change).toHaveText('Changing Placement.scale.x = 1.3');
 	await page.mouse.up();
 	await expect(change).toHaveText('Placement.scale.x = 1.3');
+});
+
+test('dragging a slider reports the value on the way, then once let go', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const bounce = line(page, 'Body', 'Bounce');
+	const change = page.locator('[data-slot=property-grid-change]');
+	await pointTo(bounce.getByRole('slider'));
+	const track = await boxOf(bounce.locator('[data-part=track]'));
+	await page.mouse.down();
+	await page.mouse.move(track.x + track.width + 40, track.y);
+	await expect(change).toHaveText('Changing Body.bounce = 1');
+	await expect(bounce.getByRole('spinbutton')).toHaveValue('1');
+	await page.mouse.up();
+	await expect(change).toHaveText('Body.bounce = 1');
+});
+
+test('a field has a border only under the pointer and the focus', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const field = line(page, 'Body', 'Mass').locator('[data-field-frame]');
+	await expect(field).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+	await pointTo(field);
+	await expect(field).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+	await page.mouse.move(0, 0);
+	await expect(field).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+	await field.getByRole('spinbutton').focus();
+	await expect(field).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('a letter let go where it began leaves no change under way', async ({ page }) => {

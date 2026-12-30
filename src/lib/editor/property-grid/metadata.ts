@@ -1,6 +1,6 @@
 /**
  * The schema metadata `PropertyGrid` renders: the fields of a component (or of any struct), each
- * with its label, description, type, unit and range, and the structs and enums the fields name, by
+ * with its label, type, unit and range, and the structs and enums the fields name, by
  * name. It is plain data, generated from a schema by the app, and passed to the grid as it is.
  *
  * Each type has one value shape, which the grid reads and writes:
@@ -42,15 +42,9 @@ export interface FieldMetadata {
 	readonly name: string;
 	/** The field's label, in the schema's language: the grid shows it through `translate`. */
 	readonly label: string;
-	/** What the field does, in the schema's language, shown in the field's tooltip. */
-	readonly description: string;
+	/** A text for the field's tooltip, in the schema's language, when a label isn't enough. */
+	readonly description?: string;
 	readonly type: TypeMetadata;
-	/** Whether the game's scripts may change the field, or only read it. */
-	readonly access: 'readOnly' | 'writable';
-	/** Whether the field exists only in the editor, and is left out of a published game. */
-	readonly editorOnly: boolean;
-	/** Whether the field's value is sent to every player (not shown by the grid). */
-	readonly replicated: boolean;
 	/** The unit of a number, in camel case (`metresPerSecond`), shown through `labels.unit`. */
 	readonly unit: string | null;
 	/** The lowest value of a number. */
@@ -61,16 +55,8 @@ export interface FieldMetadata {
 
 /** A struct or an enum the fields name, by its name in the `types` record. */
 export type NamedTypeMetadata =
-	| {
-			readonly kind: 'struct';
-			readonly description: string;
-			readonly fields: readonly FieldMetadata[];
-	  }
-	| {
-			readonly kind: 'enum';
-			readonly description: string;
-			readonly variants: readonly VariantMetadata[];
-	  };
+	| { readonly kind: 'struct'; readonly fields: readonly FieldMetadata[] }
+	| { readonly kind: 'enum'; readonly variants: readonly VariantMetadata[] };
 
 /** A variant of an enum, with the fields of its payload (none for a plain choice). */
 export interface VariantMetadata {
@@ -78,7 +64,6 @@ export interface VariantMetadata {
 	readonly name: string;
 	/** The variant's label, in the schema's language, shown through `translate`. */
 	readonly label: string;
-	readonly description: string;
 	readonly fields: readonly FieldMetadata[];
 }
 

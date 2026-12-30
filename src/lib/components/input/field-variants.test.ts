@@ -22,7 +22,13 @@ describe('fieldVariants', () => {
 
 	it('draws a sunken, bordered field without a shadow', () => {
 		const classes = fieldVariants().split(' ');
-		expect(classes).toEqual(expect.arrayContaining(['bg-sunken', 'border', 'border-border']));
+		expect(classes).toEqual(
+			expect.arrayContaining([
+				'bg-sunken',
+				'border',
+				'border-[color:var(--field-border,var(--border))]'
+			])
+		);
 		expect(classes.some((name) => name.startsWith('shadow'))).toBe(false);
 	});
 

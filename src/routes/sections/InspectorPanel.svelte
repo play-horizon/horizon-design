@@ -1,14 +1,16 @@
 <!--
 @component
 Docs: InspectorPanel. A playground over every prop: the cards open and close, reorder by drag or
-with Shift+arrows on a header, and, with removal on, each removable card has a remove button (the
-Transform card is marked unremovable, and keeps the button's place, so its subtitle lines up with
-the others'). Each card's drag handle names itself in a tooltip. Reset brings back the removed
-cards. Then a narrow panel whose long titles and subtitles are cut with an ellipsis, and shown whole in a
-tooltip, with a button that gives the first card another subtitle.
+with Shift+arrows on a header while reordering is on, and each removable card has a menu that removes
+it (the Transform card is marked unremovable, and keeps the button's place, so its subtitle lines up
+with the others'). A checkbox at the end of a header turns its component on or off. Each card's drag
+handle names itself in a tooltip. Reset brings back the removed cards. Then a narrow panel whose long
+titles and subtitles are cut with an ellipsis, and shown whole in a tooltip, with a button that gives
+the first card another subtitle.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
+	import { Checkbox } from '#lib/components/checkbox/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { ScrollArea } from '#lib/components/scroll-area/index.js';
 	import { InspectorPanel, type InspectorCard } from '#lib/editor/inspector-panel/index.js';
@@ -83,29 +85,28 @@ tooltip, with a button that gives the first card another subtitle.
 	</div>
 {/snippet}
 
+{#snippet headerEnd(card: InspectorCard)}
+	{#if card.id !== 'transform'}
+		<Checkbox size="sm" aria-label={`${card.title} on`} defaultChecked />
+	{/if}
+{/snippet}
+
 <div class="grid gap-4">
-	<Playground controls={{ removal: boolean(true) }}>
+	<Playground controls={{ reordering: boolean(true) }}>
 		{#snippet example(values)}
 			<div class="grid w-full gap-2">
 				<div class="h-72 overflow-hidden rounded-xl border border-border">
 					<ScrollArea class="size-full" label="Components">
-						{#if values.removal}
-							<InspectorPanel
-								bind:cards
-								bind:expandedIds
-								content={body}
-								onRemove={remove}
-								removeLabel={(card) => `Remove ${card.title}`}
-								handleLabel="Drag to reorder"
-							/>
-						{:else}
-							<InspectorPanel
-								bind:cards
-								bind:expandedIds
-								content={body}
-								handleLabel="Drag to reorder"
-							/>
-						{/if}
+						<InspectorPanel
+							bind:cards
+							bind:expandedIds
+							content={body}
+							{headerEnd}
+							handleLabel={values.reordering ? 'Drag to reorder' : undefined}
+							menuLabel={(card) => `Actions of ${card.title}`}
+							onRemove={remove}
+							removeLabel={(card) => `Remove ${card.title}`}
+						/>
 					</ScrollArea>
 				</div>
 				<Button size="sm" class="justify-self-start" onclick={() => (cards = allCards)}>
@@ -116,12 +117,13 @@ tooltip, with a button that gives the first card another subtitle.
 	</Playground>
 	<Card
 		title="Long titles and subtitles"
-		description="The subtitle takes at most half the header and the title what remains, each cut with an ellipsis: the remove button and the handle stay in the row, and a tooltip on the header shows both whole."
+		description="The subtitle takes at most half the header and the title what remains, each cut with an ellipsis: the menu and the handle stay in the row, and a tooltip on the header shows both whole."
 	>
 		<div class="w-72 overflow-hidden rounded-xl border border-border">
 			<ScrollArea class="size-full" label="Components with long names">
 				<InspectorPanel
 					bind:cards={longCards}
+					menuLabel={(card) => `Actions of ${card.title}`}
 					removeLabel={(card) => `Remove ${card.title}`}
 					onRemove={(card) => (longCards = longCards.filter((c) => c.id !== card.id))}
 					handleLabel="Drag to reorder"

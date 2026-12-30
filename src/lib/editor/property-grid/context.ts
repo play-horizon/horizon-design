@@ -17,12 +17,6 @@ import type { FieldMetadata, NamedTypes, PropertyPath, TypeMetadata } from './me
 export interface PropertyGridLabels {
 	/** A mixed value's placeholder and marker, where the objects edited together differ: "Mixed". */
 	mixed: string;
-	/** In a field's tooltip, for a field the game's scripts may change: "Scripts can change it." */
-	scriptWritable: string;
-	/** In a field's tooltip, for a field scripts only read: "Scripts can only read it." */
-	scriptReadOnly: string;
-	/** In a field's tooltip, for a field left out of a published game: "Editor only." */
-	editorOnly: string;
 	/** The symbol written after a number in `unit` (`metresPerSecond`), such as "m/s". */
 	unit: (unit: string) => string;
 	/** Each axis of a vector or a rotation, its field's name and letter: "X". */
