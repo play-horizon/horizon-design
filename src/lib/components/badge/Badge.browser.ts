@@ -1,7 +1,8 @@
 /**
  * Browser tests of `Badge`, on its docs page: a long text is cut short inside its column, the
  * badge keeping its height and its icon; a short one is as wide as its
- * text in a flex column or a grid that would stretch it, unless its classes say otherwise.
+ * text in a flex column or a grid that would stretch it, unless its classes say otherwise; a
+ * warning's text is the text colour, its icon amber.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -27,6 +28,17 @@ test('a long text is cut short inside its column', async ({ page }) => {
 	// The md icon keeps its 12 px.
 	expect((await boxOf(badge.locator('svg'))).width).toBe(12);
 	await expect(cardTitled(page, 'With an icon').locator('[data-slot=badge] svg')).toHaveCount(3);
+});
+
+test("a warning's text is the text colour, its icon amber", async ({ page }) => {
+	await openDocsPage(page, 'badge');
+	const badge = page.getByTestId('long-text').locator('[data-slot=badge]');
+	const [text, icon] = await Promise.all([
+		styleOf(badge.locator('[data-slot=badge-text]'), 'color'),
+		styleOf(badge.locator('svg'), 'color')
+	]);
+	expect(text).toBe(await styleOf(page.locator('body'), 'color'));
+	expect(icon).not.toBe(text);
 });
 
 test('it is as wide as its text in a flex column or a grid', async ({ page }) => {

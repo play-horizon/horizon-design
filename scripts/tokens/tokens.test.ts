@@ -211,8 +211,13 @@ describe('contrast', () => {
 	});
 
 	it('keeps coloured text at 4.5:1 on every surface, on a hovered row and on its own tint', () => {
-		const tinted = ['primary', 'danger', 'success', 'warning', 'info', 'accent'] as const;
 		for (const theme of themes) {
+			// The light theme's `warning` is the one exception: a vivid amber, about 2:1 on white, for
+			// fills, icons and marks. An amber dark enough for text would be brown, so text beside it is
+			// `fg`, and text on it is `on-warning`.
+			const tinted = (
+				['primary', 'danger', 'success', 'warning', 'info', 'accent'] as const
+			).filter((tint) => !(theme === 'light' && tint === 'warning'));
 			for (const text of [...tinted, 'primary-hover', 'server', 'local'] as const) {
 				for (const fill of [...surfaces, 'hover'] as const) {
 					expect(
@@ -249,12 +254,13 @@ describe('contrast', () => {
 		}
 	});
 
-	it('keeps text on the solid primary and danger fills at 4.5:1', () => {
+	it('keeps text on the solid primary, danger and warning fills at 4.5:1', () => {
 		for (const theme of themes) {
 			for (const [text, fill] of [
 				['on-primary', 'primary'],
 				['on-primary', 'primary-hover'],
-				['on-danger', 'danger']
+				['on-danger', 'danger'],
+				['on-warning', 'warning']
 			] as const) {
 				expect(
 					contrast(value(theme, text), value(theme, fill)),

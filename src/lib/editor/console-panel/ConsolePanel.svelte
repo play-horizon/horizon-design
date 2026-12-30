@@ -4,8 +4,8 @@ A game editor's console: the output lines of a running game (`ConsoleLine`: a le
 optionally its source, time, location and details), one per row of a virtual list, so any number
 of lines costs one screenful. A row shows the level's icon (none for a plain log line), the time,
 the source in its own column, as muted text, the message on one line, cut with an ellipsis, in the
-level's colour (an error's in the danger colour, a warning's in the warning colour), and the
-location at its end. In a narrow panel, the location then the source shrink to leave the message its
+level's colour (an error's in the danger colour; a warning's in the text colour, its icon alone in
+the warning colour), and the location at its end. In a narrow panel, the location then the source shrink to leave the message its
 room, and the toolbar wraps.
 
 A toolbar above the list filters the lines: a search field (the message, the source and the
@@ -121,12 +121,14 @@ the list starts again at its end.
 		info: MingcuteInformationFill,
 		log: MingcuteMessage4Line
 	};
-	const levelColour: Record<ConsoleLevel, string> = {
+	const iconColour: Record<ConsoleLevel, string> = {
 		error: 'text-danger',
 		warning: 'text-warning',
 		info: 'text-info',
 		log: 'text-fg-2'
 	};
+	/** Each level's message: its icon's colour, but for a warning, whose amber is no text colour. */
+	const messageColour: Record<ConsoleLevel, string> = { ...iconColour, warning: 'text-fg' };
 
 	const counts = $derived.by(() => {
 		const count: Record<ConsoleLevel, number> = { log: 0, info: 0, warning: 0, error: 0 };
@@ -295,7 +297,7 @@ the list starts again at its end.
 							data-slot="console-level"
 							data-level={level}
 						>
-							<Icon class={cn('size-3.5', levelColour[level])} aria-hidden="true" />
+							<Icon class={cn('size-3.5', iconColour[level])} aria-hidden="true" />
 							{counts[level]}
 						</Toggle>
 					{/snippet}
@@ -365,7 +367,7 @@ the list starts again at its end.
 						{#if line.level === 'log'}
 							<span class="size-3.5 shrink-0" aria-hidden="true"></span>
 						{:else}
-							<Icon class={cn('size-3.5 shrink-0', levelColour[line.level])} aria-hidden="true" />
+							<Icon class={cn('size-3.5 shrink-0', iconColour[line.level])} aria-hidden="true" />
 						{/if}
 						{#if line.time}
 							<span class="shrink-0 text-muted tabular-nums">{line.time}</span>
@@ -373,7 +375,7 @@ the list starts again at its end.
 						{#if line.source}
 							<span class="w-16 truncate text-muted">{line.source}</span>
 						{/if}
-						<span class={cn('min-w-24 flex-1 truncate', levelColour[line.level])}>
+						<span class={cn('min-w-24 flex-1 truncate', messageColour[line.level])}>
 							{line.message.split('\n', 1)[0]}
 						</span>
 						{#if line.location}
@@ -401,7 +403,7 @@ the list starts again at its end.
 				<p
 					class={cn(
 						'font-mono wrap-anywhere whitespace-pre-wrap select-text',
-						levelColour[chosen.level]
+						messageColour[chosen.level]
 					)}
 				>
 					{chosen.message}

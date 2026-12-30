@@ -43,8 +43,8 @@ export const palette = {
 	'green-400': 'oklch(0.72 0.15 162.5)',
 	'green-600': 'oklch(0.506 0.109 162.6)',
 	'amber-400': 'oklch(0.79 0.16 75)',
+	'amber-500': 'oklch(0.77 0.16 75)',
 	'gold-300': 'oklch(0.84 0.17 84)',
-	'gold-600': 'oklch(0.51 0.104 84)',
 	'sky-400': 'oklch(0.754 0.139 232.7)',
 	'sky-600': 'oklch(0.52 0.13 245)',
 	'violet-400': 'oklch(0.7 0.16 300)',
@@ -94,9 +94,11 @@ export const colorTokenDocs = {
 	success: 'Success, running and online states.',
 	'success-subtle': 'Tinted success fills.',
 	'success-border': 'Borders of tinted success elements.',
-	warning: 'Warnings and unapplied changes.',
+	warning:
+		'Warnings and unapplied changes: fills, icons and marks; text beside them takes `fg` (in light, this amber is too pale to read).',
 	'warning-subtle': 'Tinted warning fills.',
 	'warning-border': 'Borders of tinted warning elements.',
+	'on-warning': 'Text and icons on a warning fill.',
 	info: 'Neutral information: banners, console info lines.',
 	'info-subtle': 'Tinted info fills.',
 	'info-border': 'Borders of tinted info elements.',
@@ -168,7 +170,8 @@ const shared = {
 
 /**
  * The semantic colour tokens of each theme. Every text colour keeps 4.5:1 (WCAG 2.2 AA) on every fill
- * it is drawn on, which `tokens.test.ts` checks pair by pair.
+ * it is drawn on, which `tokens.test.ts` checks pair by pair; the light theme's `warning`, a vivid
+ * amber, is no text colour.
  */
 export const colors: Record<Theme, Record<ColorToken, ColorValue>> = {
 	dark: {
@@ -199,6 +202,7 @@ export const colors: Record<Theme, Record<ColorToken, ColorValue>> = {
 		warning: 'amber-400',
 		'warning-subtle': ['amber-400', 0.14],
 		'warning-border': ['amber-400', 0.45],
+		'on-warning': 'oklch(0.18 0.03 75)',
 		info: 'sky-400',
 		'info-subtle': ['sky-400', 0.13],
 		'info-border': ['sky-400', 0.4],
@@ -244,11 +248,12 @@ export const colors: Record<Theme, Record<ColorToken, ColorValue>> = {
 		success: 'oklch(0.477 0.103 162.6)',
 		'success-subtle': ['green-600', 0.1],
 		'success-border': ['green-600', 0.4],
-		// A gold, not the dark theme's amber darkened (which reads brown): as text it keeps 4.5:1
-		// on every light surface and on its own tint.
-		warning: 'gold-600',
+		// A vivid amber for fills, icons and marks, not for text: dark enough to read on white, it
+		// would be brown.
+		warning: 'amber-500',
 		'warning-subtle': ['gold-300', 0.2],
-		'warning-border': ['gold-600', 0.45],
+		'warning-border': ['amber-500', 0.6],
+		'on-warning': 'oklch(0.18 0.03 75)',
 		info: 'oklch(0.499 0.125 245)',
 		'info-subtle': ['sky-600', 0.09],
 		'info-border': ['sky-600', 0.4],
