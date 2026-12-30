@@ -10,6 +10,7 @@ at the end of a narrow column.
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcutePlayFill from '~icons/mingcute/play-fill';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
+	import MingcuteRefresh2Line from '~icons/mingcute/refresh-2-line';
 	import MingcuteArrowLeftLine from '~icons/mingcute/arrow-left-line';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
@@ -22,6 +23,8 @@ at the end of a narrow column.
 		'ghost',
 		'danger',
 		'danger-solid',
+		'success-solid',
+		'warning-solid',
 		'art',
 		'link'
 	] as const;
@@ -68,6 +71,8 @@ at the end of a narrow column.
 			<Button variant="ghost">Cancel</Button>
 			<Button variant="danger"><MingcuteDelete2Line aria-hidden="true" />Delete</Button>
 			<Button variant="danger-solid">Delete game</Button>
+			<Button variant="success-solid"><MingcutePlayFill aria-hidden="true" />Start</Button>
+			<Button variant="warning-solid"><MingcuteRefresh2Line aria-hidden="true" />Restart</Button>
 			<Button variant="link">Profile</Button>
 		</div>
 	</Card>

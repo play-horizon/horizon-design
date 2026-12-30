@@ -254,12 +254,13 @@ describe('contrast', () => {
 		}
 	});
 
-	it('keeps text on the solid primary, danger and warning fills at 4.5:1', () => {
+	it('keeps text on the solid primary, danger, success and warning fills at 4.5:1', () => {
 		for (const theme of themes) {
 			for (const [text, fill] of [
 				['on-primary', 'primary'],
 				['on-primary', 'primary-hover'],
 				['on-danger', 'danger'],
+				['on-success', 'success'],
 				['on-warning', 'warning']
 			] as const) {
 				expect(

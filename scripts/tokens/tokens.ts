@@ -94,6 +94,7 @@ export const colorTokenDocs = {
 	success: 'Success, running and online states.',
 	'success-subtle': 'Tinted success fills.',
 	'success-border': 'Borders of tinted success elements.',
+	'on-success': 'Text and icons on a success fill.',
 	warning:
 		'Warnings and unapplied changes: fills, icons and marks; text beside them takes `fg` (in light, this amber is too pale to read).',
 	'warning-subtle': 'Tinted warning fills.',
@@ -199,6 +200,7 @@ export const colors: Record<Theme, Record<ColorToken, ColorValue>> = {
 		success: 'green-400',
 		'success-subtle': ['green-400', 0.13],
 		'success-border': ['green-400', 0.4],
+		'on-success': 'oklch(0.18 0.03 162)',
 		warning: 'amber-400',
 		'warning-subtle': ['amber-400', 0.14],
 		'warning-border': ['amber-400', 0.45],
@@ -248,6 +250,7 @@ export const colors: Record<Theme, Record<ColorToken, ColorValue>> = {
 		success: 'oklch(0.477 0.103 162.6)',
 		'success-subtle': ['green-600', 0.1],
 		'success-border': ['green-600', 0.4],
+		'on-success': 'navy-0',
 		// A vivid amber for fills, icons and marks, not for text: dark enough to read on white, it
 		// would be brown.
 		warning: 'amber-500',
