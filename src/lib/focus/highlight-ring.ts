@@ -9,4 +9,4 @@
 
 /** The ring classes of an option of a `group/options` list, on the one the keyboard highlights. */
 export const highlightRing =
-	'group-data-keyboard-modality/options:data-highlighted:ring-[length:var(--focus-ring-width)] group-data-keyboard-modality/options:data-highlighted:ring-primary group-data-keyboard-modality/options:data-highlighted:ring-inset';
+	'group-data-keyboard-modality/options:data-highlighted:ring-[length:var(--focus-ring-width)] group-data-keyboard-modality/options:data-highlighted:ring-primary-strong group-data-keyboard-modality/options:data-highlighted:ring-inset';

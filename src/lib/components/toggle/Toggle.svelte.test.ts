@@ -50,8 +50,8 @@ describe('Toggle', () => {
 		const { getByRole } = render(Toggle, { props: { children, variant: 'ghost' } });
 		const classes = getByRole('button', { name: 'Online only' }).classList;
 		expect(classes).toContain('data-[state=on]:bg-primary-subtle');
-		expect(classes).toContain('data-[state=on]:text-primary');
-		expect(classes).toContain('data-[state=on]:hover:border-primary');
+		expect(classes).toContain('data-[state=on]:text-primary-strong');
+		expect(classes).toContain('data-[state=on]:hover:border-primary-strong');
 		expect(classes).toContain('data-[state=on]:hover:bg-primary-subtle');
 	});
 

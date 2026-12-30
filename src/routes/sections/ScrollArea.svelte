@@ -28,7 +28,7 @@ scrollbar.
 		{#each items.slice(0, count) as item (item.id)}
 			<div class="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-hover">
 				<div
-					class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-xs font-bold text-primary"
+					class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-xs font-bold text-primary-strong"
 				>
 					{item.id}
 				</div>

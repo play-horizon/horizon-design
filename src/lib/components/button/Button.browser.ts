@@ -1,7 +1,7 @@
 /**
  * Browser tests of `Button`, on its docs page: loading keeps the button's width and its name, with
  * the spinner centred over the hidden content, and more presses leave it the focus; a long text is cut at the end of the button, never
- * wider than its container; and a press shrinks it only while motion isn't reduced.
+ * wider than its container; the pointer lays the hover over a neutral button's fill, which stays; and a press shrinks it only while motion isn't reduced.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -63,6 +63,16 @@ test('a long text is cut at the end of its container', async ({ page }) => {
 	const truncated = column.getByText('Play with your friends tonight');
 	await expect(truncated).toHaveCSS('text-overflow', 'ellipsis');
 	expect(await truncated.evaluate(overflows)).toBe(true);
+});
+
+test("the pointer keeps a neutral button's fill, under the hover", async ({ page }) => {
+	await openDocsPage(page, 'button');
+	const button = cardTitled(page, 'Sizes').getByRole('button', { name: 'Medium' });
+	const fill = await styleOf(button, 'background-color');
+	const overlay = await styleOf(button, 'background-image');
+	await pointTo(button);
+	expect(await styleOf(button, 'background-color')).toBe(fill);
+	await expect.poll(() => styleOf(button, 'background-image')).not.toBe(overlay);
 });
 
 test('a press shrinks it, unless motion is reduced', async ({ page }) => {

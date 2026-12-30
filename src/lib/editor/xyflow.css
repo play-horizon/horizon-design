@@ -23,7 +23,7 @@
 	--xy-node-border-radius: var(--radius-md);
 	--xy-node-group-background-color: var(--sunken);
 	--xy-node-boxshadow-hover: var(--elevation-sm);
-	--xy-node-boxshadow-selected: 0 0 0 var(--focus-ring-width) var(--primary);
+	--xy-node-boxshadow-selected: 0 0 0 var(--focus-ring-width) var(--primary-strong);
 
 	--xy-handle-background-color: var(--fg-2);
 	--xy-handle-border-color: var(--surface);
@@ -31,10 +31,10 @@
 	--xy-edge-stroke: var(--faint);
 	--xy-edge-label-color: var(--fg);
 	--xy-edge-label-background-color: var(--raised);
-	--xy-connectionline-stroke: var(--primary);
+	--xy-connectionline-stroke: var(--primary-strong);
 
 	--xy-selection-background-color: var(--primary-subtle);
-	--xy-selection-border: 1px dashed var(--primary);
+	--xy-selection-border: 1px dashed var(--primary-strong);
 	--xy-resize-background-color: var(--primary);
 
 	--xy-controls-button-color: var(--fg-2);
@@ -46,7 +46,7 @@
 
 	--xy-minimap-background-color: var(--sunken);
 	--xy-minimap-mask-background-color: var(--scrim);
-	--xy-minimap-mask-stroke-color: var(--primary);
+	--xy-minimap-mask-stroke-color: var(--primary-strong);
 	--xy-minimap-node-background-color: var(--active);
 	--xy-minimap-node-stroke-color: transparent;
 

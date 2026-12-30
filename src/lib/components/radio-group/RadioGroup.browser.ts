@@ -44,7 +44,7 @@ test("an unchosen circle's border turns stronger under the pointer, an invalid o
 	const plain = cardTitled(page, 'Sizes').locator('[data-slot=radio-group-item]').first();
 	await plain.hover();
 	expect(await styleOf(plain.locator('[data-part=item-control]'), 'border-top-color')).toBe(
-		await tokenColour(page, '--border-strong')
+		await tokenColour(page, '--muted')
 	);
 	const invalid = cardTitled(page, 'States')
 		.locator('[data-slot=radio-group]')

@@ -30,7 +30,7 @@ for (const theme of ['dark', 'light'] as const) {
 		expect(await focusRingOf(region)).toBe('control');
 		// The 2 px ring is drawn 2 px off the region: the pixel 3 px out is the ring's.
 		const box = await boxOf(region);
-		const primary = await tokenRgb(page, '--primary');
+		const primary = await tokenRgb(page, '--primary-strong');
 		expect(isNear(await pixelAt(page, box.x - 3, box.y + box.height / 2), primary)).toBe(true);
 
 		await region.blur();

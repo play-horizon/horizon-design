@@ -35,32 +35,32 @@ describe('createBlocklyTheme', () => {
 
 	it('draws the workspace in the dark tokens', () => {
 		expect(createBlocklyTheme('dark', styles).componentStyles).toEqual({
-			workspaceBackgroundColour: '#111624',
-			toolboxBackgroundColour: '#0c111d',
-			toolboxForegroundColour: '#f1f5f9',
-			flyoutBackgroundColour: '#141a2b',
-			flyoutForegroundColour: '#c8d2de',
+			workspaceBackgroundColour: '#0e0e10',
+			toolboxBackgroundColour: '#070709',
+			toolboxForegroundColour: '#f8f8fa',
+			flyoutBackgroundColour: '#19191c',
+			flyoutForegroundColour: '#d0d1d3',
 			flyoutOpacity: 1,
-			scrollbarColour: '#7c8ba7',
+			scrollbarColour: '#919297',
 			scrollbarOpacity: 0.4,
-			insertionMarkerColour: '#f1f5f9',
+			insertionMarkerColour: '#f8f8fa',
 			insertionMarkerOpacity: 0.3,
-			markerColour: '#5e90fe',
-			cursorColour: '#5e90fe',
-			selectedGlowColour: '#5e90fe',
+			markerColour: '#ff934a',
+			cursorColour: '#ff934a',
+			selectedGlowColour: '#ff934a',
 			selectedGlowOpacity: 1
 		});
 	});
 
 	it('draws the workspace in the light tokens', () => {
 		expect(createBlocklyTheme('light', styles).componentStyles).toMatchObject({
-			workspaceBackgroundColour: '#f9fafc',
-			toolboxBackgroundColour: '#e9edf4',
-			toolboxForegroundColour: '#0f172a',
+			workspaceBackgroundColour: '#f6f6f8',
+			toolboxBackgroundColour: '#ececef',
+			toolboxForegroundColour: '#16161a',
 			flyoutBackgroundColour: '#ffffff',
-			flyoutForegroundColour: '#2a354d',
-			scrollbarColour: '#606c80',
-			markerColour: '#1e53de'
+			flyoutForegroundColour: '#37373d',
+			scrollbarColour: '#616269',
+			markerColour: '#fd7c23'
 		});
 	});
 

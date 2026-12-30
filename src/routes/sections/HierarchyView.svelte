@@ -108,7 +108,7 @@ is closed above it, and Add 20 objects reveals the last one added.
 		{/snippet}
 		{#snippet markedName(node: AnyNode)}
 			{#each (node.name ?? '').split(/(me)/i) as part, index (index)}
-				{#if index % 2 === 1}<mark class="bg-transparent font-bold text-primary">
+				{#if index % 2 === 1}<mark class="bg-transparent font-bold text-primary-strong">
 						{part}
 					</mark>{:else}{part}{/if}
 			{/each}

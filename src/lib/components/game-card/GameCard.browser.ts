@@ -63,7 +63,7 @@ for (const theme of ['dark', 'light'] as const) {
 		expect(await name.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
 		expect(await focusRingOf(name, '::after')).toBe('control');
 		const box = await boxOf(card);
-		const primary = await tokenRgb(page, '--primary');
+		const primary = await tokenRgb(page, '--primary-strong');
 		// The ring is 2 px wide, 2 px off the card: it covers 2 to 4 px outside each edge, so the
 		// pixel 3 px out is the ring's whatever the card's subpixel position.
 		const middle = box.x + box.width / 2;
@@ -154,6 +154,6 @@ test('the focus ring of a default card keeps its gap over the lifted art', async
 	// 2 px of the page's colour around the card, then the ring's 2 px.
 	const background = await tokenRgb(page, '--background');
 	expect(isNear(await pixelAt(page, middle, box.y - 1), background)).toBe(true);
-	const primary = await tokenRgb(page, '--primary');
+	const primary = await tokenRgb(page, '--primary-strong');
 	expect(isNear(await pixelAt(page, middle, box.y - 3), primary)).toBe(true);
 });

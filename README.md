@@ -97,16 +97,16 @@ the theme controller does:
 
 ## Tokens
 
-One OKLCH palette (a navy ramp, a blue ramp and the status hues) is mapped, per theme, onto
+One OKLCH palette (neutrals, an orange ramp and the status hues) is mapped, per theme, onto
 semantic tokens. Components use only the semantic tokens, so both themes stay consistent; apps do
 the same, and never write a colour literal.
 
 | Group                | Tokens (Tailwind: `bg-*`, `text-*`, `border-*`…)                                                                                                                                                                                                                                                                                                    |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `hover`, `active`                                                                                                                                                                                                            |
+| Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `frosted` (what floats over a picture); `hover` and `active`, translucent, over any of them                                                                                                                                  |
 | Lines                | `border`, `border-strong`                                                                                                                                                                                                                                                                                                                           |
 | Text                 | `fg`, `fg-2`, `muted`, `faint`                                                                                                                                                                                                                                                                                                                      |
-| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `on-success`, `warning` (no text colour in light), `on-warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                                                                                                    |
+| Actions and status   | `primary` (fills and marks), `primary-hover`, `on-primary`, `primary-strong` (the accent as text, icons and rings), `danger`, `on-danger`, `success`, `on-success`, `warning` (no text colour in light), `on-warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                          |
 | Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line`                                                                                                                                                   |
 | Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`, and a block editor's category colours `block-red`, `block-orange`, `block-gold`, `block-green`, `block-teal`, `block-blue`, `block-violet` and `block-magenta`, each under white text |
 | Overlays             | `scrim`                                                                                                                                                                                                                                                                                                                                             |
@@ -143,7 +143,9 @@ the same, and never write a colour literal.
 - Tailwind's default palette and shadows are removed: only these tokens produce colour utilities.
 - **Contrast:** every text colour keeps 4.5:1 (WCAG 2.2 AA) on every fill it is drawn on, in both
   themes: the neutral texts on every surface and on `hover`, and `fg`, `fg-2` and `muted` also on
-  each status tint; the coloured texts on every surface, on `hover` and on their own tint; the code
+  each status tint, and over any picture on the `frosted` fill; the coloured texts (`primary-strong`
+  for the accent: `primary` itself is too light for text in the light theme) on every surface, on
+  `hover` and on their own tint; the code
   colours on the current line. `active` (a pressed or current item) carries `fg`, `fg-2` or `muted`
   only, and `faint` never sits on a tint. The one exception is the code editor's selection
   highlights, laid by the user over any text. A test checks each pair.
@@ -159,8 +161,8 @@ hex show the same colour on every display.
 
 `horizon-design/tokens` gives every colour token of each theme in both forms, generated when the
 library is built: `tokenValues[theme][token]` is `{ oklch, hex }`, where `oklch` is the value the
-theme CSS uses (`oklch(0.202 0.029 268.7)`) and `hex` the same colour as lowercase sRGB hex
-(`#111624`, or `#rrggbbaa` for translucent tokens), converted with CSS Color 4's conversion (colorjs.io, at build time). It is
+theme CSS uses (`oklch(0.165 0.005 285)`) and `hex` the same colour as lowercase sRGB hex
+(`#0e0e10`, or `#rrggbbaa` for translucent tokens), converted with CSS Color 4's conversion (colorjs.io, at build time). It is
 for the colours needed before any CSS loads, which take no CSS variable and, for Electron, no
 OKLCH:
 
@@ -553,7 +555,7 @@ instead, so the buttons of a stacked form or the links of a column are all as wi
 | [`AssetCard`](https://play-horizon.github.io/horizon-design/asset-card)      | An asset in a list (a store's listing, an entry of a user's or a game's assets): its square thumbnail, its `name`, then its `kind` and a `meta` line (votes, the rig profile, whose links and controls stay their own) in muted text and `actions` (an Add button). It is a link with `href`, a button with `onclick`, a toggle pressed while `selected` with `selectable` (for pickers), and a plain display with none of them. `name` and `kind`, translated, are required. |
 | [`Avatar`](https://play-horizon.github.io/horizon-design/avatar)             | A person's avatar: their image, or their initials (`fallback`) on a coloured disc while it loads or when there is none, the same size either way. The disc's colour is `tone`, or one picked from `personId` (a stable id), one of the two required. `alt`, the person's name, names it; without it, it is decorative.                                                                                                                                                        |
 | [`AvatarStack`](https://play-horizon.github.io/horizon-design/avatar-stack)  | A row of overlapping avatars, such as who is editing a game now: up to `max` people (at least one), each coloured from their `id` and named in a tooltip, then a chip whose text `overflowText` gives; `label`, required, names the group.                                                                                                                                                                                                                                    |
-| [`Badge`](https://play-horizon.github.io/horizon-design/badge)               | A small label for state the user must notice (a status, an unread or error count, a restriction badge; metadata such as tags is muted text instead); `variant` sets its colour (a warning's text is the text colour, its icon amber), `size` its height and `icon` an icon before the text; never wider than what holds it, it cuts a long text short with an ellipsis.                                                                                                       |
+| [`Badge`](https://play-horizon.github.io/horizon-design/badge)               | A small label for state the user must notice (a status, an unread or error count, a restriction badge; metadata such as tags is muted text instead); `variant` sets its colour (a warning's text is the text colour, its icon yellow), `size` its height and `icon` an icon before the text; never wider than what holds it, it cuts a long text short with an ellipsis.                                                                                                      |
 | [`Card`](https://play-horizon.github.io/horizon-design/card)                 | A surface that groups related content: an optional title and description, the content, and an optional footer. The title is a heading of `headingLevel` (3 by default, 2 right under the page's title).                                                                                                                                                                                                                                                                       |
 | [`Carousel`](https://play-horizon.github.io/horizon-design/carousel)         | A horizontal slideshow of `slides` with previous and next controls and indicators (Ark Carousel); `label`, required, names it, and Ark `translations`, required, name the slides and the controls and the roles of the carousel and its slides. The arrows and dots show their names in tooltips; each dot is a 24 px target. Under reduced motion they change the slide at once.                                                                                             |
 | [`DataList`](https://play-horizon.github.io/horizon-design/data-list)        | A list of label and value pairs (`items`), such as the details of a game: the values line up in one column, and long text wraps.                                                                                                                                                                                                                                                                                                                                              |
@@ -843,6 +845,19 @@ these two components are reordered with the keyboard only.
   parse for three of the components, and before 5.40 Svelte lacks the `createContext` the package
   imports.
 - **`ContextMenu`'s items take a `shortcut`**, the keys that do the same, shown at the item's end.
+- **The accent is orange, and the neutrals have no blue in them.** `server`, a game editor's Server
+  mode, stays blue. `danger` turns a little towards pink and `warning` towards yellow, away from the
+  accent.
+- **`Checkbox` and `RadioGroup` have a stronger outline**, at least 3:1 against the page.
+- **`primary-strong`** is new: the accent as text, as an icon and as a focus ring. In the light theme
+  `primary` is too light to read on a surface, so replace `text-primary` by `text-primary-strong`, and
+  the same for `ring-`, `outline-` and a `border-` that has to be seen. `bg-primary` with
+  `text-on-primary` stays as it is, but `on-primary` is dark in both themes now.
+- **`hover`, `active`, `border` and `border-strong` are translucent**, so they show on every surface,
+  a frosted one too. Where one was the only fill of something drawn over other content, put an opaque
+  one under it. Their `hex` in `horizon-design/tokens` has an alpha byte.
+- **`frosted`** is new: the fill of the `frosted` utility, which is more opaque, so its text is
+  readable over any picture, and blurs more.
 
 ## Upgrading from 7.0.0
 

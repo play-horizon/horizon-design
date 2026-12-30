@@ -119,7 +119,7 @@ first thumb without it.
 						{index}
 						aria-describedby={describedBy()}
 						class={cn(
-							'block size-4 cursor-grab rounded-full border border-primary bg-paper shadow-sm transition-shadow hover:ring-4 hover:ring-primary/15 active:cursor-grabbing data-disabled:pointer-events-none data-readonly:cursor-default',
+							'block size-4 cursor-grab rounded-full border border-primary-strong bg-paper shadow-sm transition-shadow hover:ring-4 hover:ring-primary/15 active:cursor-grabbing data-disabled:pointer-events-none data-readonly:cursor-default',
 							focusRing.control
 						)}
 					>

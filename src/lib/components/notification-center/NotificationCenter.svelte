@@ -157,7 +157,7 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 								<a
 									id={titleId(item)}
 									href={item.href}
-									class="outline-none after:absolute after:inset-0 focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary focus-visible:after:ring-inset"
+									class="outline-none after:absolute after:inset-0 focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary-strong focus-visible:after:ring-inset"
 								>
 									{item.title}
 								</a>

@@ -155,7 +155,7 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		{...mergeProps(tooltip, focusableDisabled(off))}
 		value={item.value}
 		class={cn(
-			'hit-area relative z-10 flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted transition-colors outline-none not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-[state=checked]:text-fg focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)] touch:min-w-touch-target',
+			'hit-area relative z-10 flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted transition-colors outline-none not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary-strong data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-[state=checked]:text-fg focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)] touch:min-w-touch-target',
 			sizes[size].segment,
 			vertical &&
 				(variant === 'default' ? segmentedTrack.sizes[size].segmentHeight : sizes[size].height),

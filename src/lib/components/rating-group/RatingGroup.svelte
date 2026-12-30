@@ -103,7 +103,7 @@ star. Read-only stars show no pointer, and a disabled group dims its label and i
 					<RatingGroup.Item
 						index={item}
 						aria-roledescription={roleDescription}
-						class="group/star hit-area relative rounded-sm text-muted transition-colors outline-none group-data-keyboard-modality/rating:focus-visible:ring-[length:var(--focus-ring-width)] group-data-keyboard-modality/rating:focus-visible:ring-primary group-data-keyboard-modality/rating:focus-visible:ring-offset-[length:var(--focus-ring-offset)] group-data-keyboard-modality/rating:focus-visible:ring-offset-background data-highlighted:not-data-half:text-warning data-readonly:cursor-default focus-lift:group-data-keyboard-modality/rating:focus-visible:[scale:var(--focus-lift-scale)]"
+						class="group/star hit-area relative rounded-sm text-muted transition-colors outline-none group-data-keyboard-modality/rating:focus-visible:ring-[length:var(--focus-ring-width)] group-data-keyboard-modality/rating:focus-visible:ring-primary-strong group-data-keyboard-modality/rating:focus-visible:ring-offset-[length:var(--focus-ring-offset)] group-data-keyboard-modality/rating:focus-visible:ring-offset-background data-highlighted:not-data-half:text-warning data-readonly:cursor-default focus-lift:group-data-keyboard-modality/rating:focus-visible:[scale:var(--focus-lift-scale)]"
 					>
 						<MingcuteStarFill class="size-5" aria-hidden="true" />
 						<MingcuteStarFill

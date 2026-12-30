@@ -30,14 +30,14 @@ export type ToggleSize = ButtonSize;
  */
 export const togglePressed: Record<ToggleVariant, { rest: string; hover: string }> = {
 	default: {
-		rest: 'data-[state=on]:border-primary-border data-[state=on]:bg-primary-subtle data-[state=on]:text-primary',
+		rest: 'data-[state=on]:border-primary-border data-[state=on]:bg-primary-subtle data-[state=on]:text-primary-strong',
 		hover:
-			'data-[state=on]:hover:border-primary data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:text-primary'
+			'data-[state=on]:hover:border-primary-strong data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:text-primary-strong'
 	},
 	ghost: {
-		rest: 'data-[state=on]:border-primary-border data-[state=on]:bg-primary-subtle data-[state=on]:text-primary',
+		rest: 'data-[state=on]:border-primary-border data-[state=on]:bg-primary-subtle data-[state=on]:text-primary-strong',
 		hover:
-			'data-[state=on]:hover:border-primary data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:text-primary'
+			'data-[state=on]:hover:border-primary-strong data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:text-primary-strong'
 	},
 	art: {
 		rest: 'data-[state=on]:border-primary data-[state=on]:bg-linear-to-r data-[state=on]:from-primary-subtle data-[state=on]:to-primary-subtle',

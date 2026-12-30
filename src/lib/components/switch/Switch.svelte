@@ -108,7 +108,7 @@ label's first line, so a label that wraps keeps it at its top.
 >
 	<Switch.Control
 		class={cn(
-			'hit-area inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
+			'hit-area inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary-strong data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 			// Under the pointer, a 2 px rim in the stronger border colour, as a field's border turns
 			// stronger: a lighter or darker track would take its thumb's contrast under 3:1 in one theme.
 			'data-hover:not-data-focus-visible:ring-2 data-hover:not-data-focus-visible:ring-border-strong',
@@ -137,7 +137,7 @@ label's first line, so a label that wraps keeps it at its top.
 					class={cn(
 						'absolute inset-0 flex scale-50 items-center justify-center opacity-0 transition-all duration-200 group-data-[state=checked]:scale-100 group-data-[state=checked]:opacity-100 [&_svg]:size-(--switch-icon)',
 						{
-							'text-primary': variant === 'default',
+							'text-primary-strong': variant === 'default',
 							'text-muted': variant === 'secondary'
 						}
 					)}

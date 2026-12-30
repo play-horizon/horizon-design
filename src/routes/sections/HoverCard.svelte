@@ -139,7 +139,7 @@ page's own (`asTrigger`), and one preview a row of poster cards shares (`HoverCa
 			<p class="text-sm">
 				Made by
 				<HoverCard
-					triggerClass="hit-area font-medium text-primary underline underline-offset-2"
+					triggerClass="hit-area font-medium text-primary-strong underline underline-offset-2"
 					contentClass="w-64"
 				>
 					{#snippet trigger()}Nova Studio{/snippet}

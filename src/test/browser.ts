@@ -334,10 +334,10 @@ export interface RingTokens {
  * Which of the library's focus rings the element draws once its transitions end (or its
  * `::after`, for a ring drawn around a stretched link), read from its computed `box-shadow`, for
  * the ring tokens `tokens` (2 px and 2 px by default): `control`, a band of the page background
- * `offset` wide then a `--primary` ring `width` wide outside the box; `field`, a ring of
- * `--primary` at 20%, one and a half times `width`, outside; `row`, a `--primary` ring `width`
- * wide inside. `null` when it draws none of them. Each expected ring is serialised by the page
- * itself, from a probe, as it serialises the element's shadow.
+ * `offset` wide then a `--primary-strong` ring `width` wide outside the box; `field`, a ring of
+ * `--primary` at 20%, one and a half times `width`, outside; `row`, a `--primary-strong` ring
+ * `width` wide inside. `null` when it draws none of them. Each expected ring is serialised by the
+ * page itself, from a probe, as it serialises the element's shadow.
  */
 export function focusRingOf(
 	locator: Locator,
@@ -365,12 +365,12 @@ export function focusRingOf(
 			};
 			const rings = {
 				control: serialised(
-					`0 0 0 ${offset}px var(--background), 0 0 0 ${offset + width}px var(--primary)`
+					`0 0 0 ${offset}px var(--background), 0 0 0 ${offset + width}px var(--primary-strong)`
 				),
 				field: serialised(
 					`0 0 0 ${width * 1.5}px color-mix(in oklab, var(--primary) 20%, transparent)`
 				),
-				row: serialised(`inset 0 0 0 ${width}px var(--primary)`)
+				row: serialised(`inset 0 0 0 ${width}px var(--primary-strong)`)
 			};
 			const shadow = getComputedStyle(element, pseudoElement).boxShadow;
 			const kinds = ['control', 'field', 'row'] as const;

@@ -25,7 +25,7 @@ button that stay their own.
 	>
 		{#snippet example(values)}
 			<LinkBox
-				class="w-72 rounded-xl border border-border p-4 transition-colors hover:border-primary"
+				class="w-72 rounded-xl border border-border p-4 transition-colors hover:border-primary-strong"
 			>
 				<div class="flex items-start justify-between gap-4">
 					<div>
@@ -51,7 +51,9 @@ button that stay their own.
 	</Playground>
 	<div class="grid gap-4 md:grid-cols-2">
 		<Card title="A whole card as a link">
-			<LinkBox class="rounded-xl border border-border p-4 transition-colors hover:border-primary">
+			<LinkBox
+				class="rounded-xl border border-border p-4 transition-colors hover:border-primary-strong"
+			>
 				<div class="flex items-start justify-between gap-4">
 					<div>
 						<p class="text-sm font-semibold">
@@ -64,12 +66,14 @@ button that stay their own.
 			</LinkBox>
 		</Card>
 		<Card title="Other links stay their own">
-			<LinkBox class="rounded-xl border border-border p-4 transition-colors hover:border-primary">
+			<LinkBox
+				class="rounded-xl border border-border p-4 transition-colors hover:border-primary-strong"
+			>
 				<p class="text-sm font-semibold">
 					<LinkOverlay href="#top">Frostbite Arena</LinkOverlay>
 				</p>
 				<p class="mt-1 text-sm text-muted">
-					By <a href="#top" class="font-medium text-primary underline underline-offset-2">
+					By <a href="#top" class="font-medium text-primary-strong underline underline-offset-2">
 						Ice Forge
 					</a>, updated yesterday.
 				</p>

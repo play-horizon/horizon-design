@@ -192,7 +192,7 @@ the page motion (theme crossfade, navigation slide).
 	{#each animations as animation (animation.name)}
 		<button
 			type="button"
-			class="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:bg-hover"
+			class="flex items-center gap-3 rounded-lg border border-border bg-surface bg-linear-to-r from-transparent to-transparent p-3 text-left transition-colors hover:from-hover hover:to-hover"
 			data-animation={animation.name}
 			onclick={() => (plays[animation.name] = (plays[animation.name] ?? 0) + 1)}
 		>

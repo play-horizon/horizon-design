@@ -35,7 +35,7 @@ describe('fieldVariants', () => {
 	it('follows the framed input in a frame', () => {
 		expect(fieldVariants({ frame: true }).split(' ')).toEqual(
 			expect.arrayContaining([
-				'has-[input:focus-visible]:border-primary',
+				'has-[input:focus-visible]:border-primary-strong',
 				'has-[input:disabled]:opacity-50'
 			])
 		);

@@ -29,19 +29,19 @@ export const focusRing = {
 	 * box (2 px each); scaled by `--focus-lift-scale` where the focus lift is on.
 	 */
 	control:
-		'outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary focus-visible:ring-offset-[length:var(--focus-ring-offset)] focus-visible:ring-offset-background focus-lift:focus-visible:[scale:var(--focus-lift-scale)]',
+		'outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary-strong focus-visible:ring-offset-[length:var(--focus-ring-offset)] focus-visible:ring-offset-background focus-lift:focus-visible:[scale:var(--focus-lift-scale)]',
 	/**
 	 * Text fields, and the frames that hold one: the primary border and a soft halo, one and a
 	 * half times `--focus-ring-width` (3 px).
 	 */
 	field:
-		'outline-none focus-visible:border-primary focus-visible:ring-[length:calc(var(--focus-ring-width)*1.5)] focus-visible:ring-primary/20',
+		'outline-none focus-visible:border-primary-strong focus-visible:ring-[length:calc(var(--focus-ring-width)*1.5)] focus-visible:ring-primary/20',
 	/**
 	 * A link or button whose `::after` covers a card, so the whole card is its target: the control
 	 * ring, drawn around that `::after`, which the component places and rounds as the card.
 	 */
 	stretched:
-		'outline-none focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary focus-visible:after:ring-offset-[length:var(--focus-ring-offset)] focus-visible:after:ring-offset-background',
+		'outline-none focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary-strong focus-visible:after:ring-offset-[length:var(--focus-ring-offset)] focus-visible:after:ring-offset-background',
 	/** Rows of lists, trees and menus: a `--focus-ring-width` ring inside the row. */
-	row: 'outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary focus-visible:ring-inset'
+	row: 'outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary-strong focus-visible:ring-inset'
 } as const;

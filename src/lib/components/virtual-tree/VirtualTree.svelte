@@ -401,7 +401,7 @@ field, after `row`, while the node is renamed (`row` leaves the name out then: `
 					// A double click that selects a word must not activate the row being renamed.
 					event.stopPropagation();
 				}}
-				class="min-w-0 flex-1 rounded-sm bg-transparent px-0.5 text-fg outline outline-primary"
+				class="min-w-0 flex-1 rounded-sm bg-transparent px-0.5 text-fg outline outline-primary-strong"
 			/>
 		{/if}
 	</div>

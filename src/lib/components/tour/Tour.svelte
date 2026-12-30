@@ -182,6 +182,6 @@ button).
 				</Tour.Context>
 			</Tour.Content>
 		</Tour.Positioner>
-		<Tour.Spotlight class="z-90 border-2 border-primary" data-slot="tour-spotlight" />
+		<Tour.Spotlight class="z-90 border-2 border-primary-strong" data-slot="tour-spotlight" />
 	</OverlayPortal>
 </Tour.Root>

@@ -60,5 +60,5 @@ test('the dropzone focused from the keyboard draws the ring 2 px outside its box
 	// The offset's 2 px band in the page's colour, then the 2 px primary ring: 4 px in all.
 	const shadow = await styleOf(dropzone, 'box-shadow');
 	expect(shadow).toContain('0px 0px 0px 2px');
-	expect(shadow).toContain(`${await tokenColour(page, '--primary')} 0px 0px 0px 4px`);
+	expect(shadow).toContain(`${await tokenColour(page, '--primary-strong')} 0px 0px 0px 4px`);
 });

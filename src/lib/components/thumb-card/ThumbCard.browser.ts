@@ -34,7 +34,7 @@ for (const theme of ['dark', 'light'] as const) {
 			expect(await label.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
 			expect(await focusRingOf(label, '::after')).toBe('control');
 			const box = await boxOf(card);
-			const primary = await tokenRgb(page, '--primary');
+			const primary = await tokenRgb(page, '--primary-strong');
 			// The ring is 2 px wide, 2 px off the card's border box: 2 to 4 px outside each edge,
 			// so the pixel 3 px out is the ring's whatever the card's subpixel position.
 			const middleX = box.x + box.width / 2;

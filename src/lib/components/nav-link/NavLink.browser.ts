@@ -28,7 +28,7 @@ for (const theme of ['dark', 'light'] as const) {
 		expect(await styleOf(current, 'background-color')).toBe(
 			await tokenColour(page, '--primary-subtle')
 		);
-		expect(await styleOf(current, 'color')).toBe(await tokenColour(page, '--primary'));
+		expect(await styleOf(current, 'color')).toBe(await tokenColour(page, '--primary-strong'));
 		expect(await styleOf(other, 'background-color')).toBe('rgba(0, 0, 0, 0)');
 		expect(await styleOf(other, 'color')).toBe(await tokenColour(page, '--fg-2'));
 		for (const link of [current, other]) expect(await contrastOf(link)).toBeGreaterThanOrEqual(4.5);

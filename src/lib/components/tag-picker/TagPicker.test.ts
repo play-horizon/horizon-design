@@ -27,7 +27,7 @@ describe('TagPicker', () => {
 		const chosen = getByRole('button', { name: 'obby' });
 		const other = getByRole('button', { name: 'racing' });
 		expect(chosen.querySelector('svg')).toBeNull();
-		expect(chosen.classList.contains('text-primary')).toBe(true);
+		expect(chosen.classList.contains('text-primary-strong')).toBe(true);
 		expect(chosen.classList.contains('bg-primary-subtle')).toBe(true);
 		const weight = (button: HTMLElement) =>
 			[...button.classList].filter((name) => name.startsWith('font-'));

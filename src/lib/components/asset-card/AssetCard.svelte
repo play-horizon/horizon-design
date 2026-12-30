@@ -69,9 +69,10 @@ the actions and the meta line stay their own. With none of them, it is a plain d
 
 <div
 	class={cn(
-		'group relative grid min-w-0 content-start gap-2 rounded-lg border border-border bg-surface p-2 transition-colors',
-		interactive && 'hover:bg-hover focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
-		chosen && 'border-primary ring-3 ring-primary/20',
+		'group relative grid min-w-0 content-start gap-2 rounded-lg border border-border bg-surface bg-linear-to-r from-transparent to-transparent p-2 transition-colors',
+		interactive &&
+			'hover:from-hover hover:to-hover focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
+		chosen && 'border-primary-strong ring-3 ring-primary/20',
 		className
 	)}
 	data-slot="asset-card"

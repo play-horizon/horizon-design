@@ -490,7 +490,7 @@ elsewhere.
 {#snippet dropIndicator(instruction: Instruction, depth: number)}
 	{#if instruction.type === 'make-child'}
 		<span
-			class="pointer-events-none absolute inset-0 rounded-md ring-2 ring-primary ring-inset"
+			class="pointer-events-none absolute inset-0 rounded-md ring-2 ring-primary-strong ring-inset"
 			aria-hidden="true"
 		></span>
 	{:else if instruction.type !== 'instruction-blocked'}

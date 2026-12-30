@@ -18,9 +18,9 @@ reaches and scrolls.
 
 {#snippet code()}
 	<div class="p-4 font-mono text-xs text-muted">
-		<span class="text-primary">&lt;script&gt;</span><br />
+		<span class="text-primary-strong">&lt;script&gt;</span><br />
 		&nbsp;&nbsp;let count = $state(0);<br />
-		<span class="text-primary">&lt;/script&gt;</span>
+		<span class="text-primary-strong">&lt;/script&gt;</span>
 	</div>
 {/snippet}
 

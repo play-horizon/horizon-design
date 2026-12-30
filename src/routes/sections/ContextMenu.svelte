@@ -67,7 +67,7 @@ area, and one with a long label and more items than fit.
 
 {#snippet area(text: string)}
 	<div
-		class="flex h-24 w-full items-center justify-center rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted transition-colors hover:border-primary/50"
+		class="flex h-24 w-full items-center justify-center rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted transition-colors hover:border-primary-strong/50"
 	>
 		{text}
 	</div>

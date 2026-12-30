@@ -167,7 +167,7 @@ flow.
 									data-slot="steps-trigger"
 								>
 									<Steps.Indicator
-										class="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border-strong text-xs font-bold text-muted transition-colors data-complete:border-primary data-complete:bg-primary data-complete:text-on-primary data-current:border-primary data-current:text-primary"
+										class="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border-strong text-xs font-bold text-muted transition-colors data-complete:border-primary data-complete:bg-primary data-complete:text-on-primary data-current:border-primary-strong data-current:text-primary-strong"
 										data-slot="steps-indicator"
 									>
 										{i + 1}

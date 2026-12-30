@@ -44,7 +44,7 @@ option of the list (`OptionProps`).
 <div {...parts.option} aria-labelledby={textId} class={optionClass} data-slot="select-item">
 	<span class="absolute right-2 flex size-3.5 items-center justify-center">
 		<div {...parts.indicator}>
-			<MingcuteCheckLine class="size-4 text-primary" aria-hidden="true" />
+			<MingcuteCheckLine class="size-4 text-primary-strong" aria-hidden="true" />
 		</div>
 	</span>
 	<span {...parts.text} id={textId} class="min-w-0 wrap-break-word">{item.label}</span>

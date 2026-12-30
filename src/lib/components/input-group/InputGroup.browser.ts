@@ -83,7 +83,7 @@ test('the group is one field under the pointer and on focus', async ({ page }) =
 		expect(await styleOf(part, 'border-top-color')).toBe(strong);
 
 	await input.locator('input').focus();
-	const primary = await tokenColour(page, '--primary');
+	const primary = await tokenColour(page, '--primary-strong');
 	for (const part of await parts.all()) {
 		expect(await styleOf(part, 'border-top-color')).toBe(primary);
 	}

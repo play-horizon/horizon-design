@@ -81,6 +81,10 @@ describe('AssetCard', () => {
 		expect(getByText('Sunset sky')).toBeTruthy();
 		const card = container.querySelector('[data-slot="asset-card"]');
 		expect(card?.hasAttribute('data-interactive')).toBe(false);
-		expect(card?.classList.contains('hover:bg-hover')).toBe(false);
+		expect(card?.classList.contains('hover:from-hover')).toBe(false);
+
+		const linked = render(AssetCard, { name: 'Ice floor', kind: 'Material', href: '/ice' });
+		const linkedCard = linked.container.querySelector('[data-slot="asset-card"]');
+		expect(linkedCard?.classList.contains('hover:from-hover')).toBe(true);
 	});
 });
