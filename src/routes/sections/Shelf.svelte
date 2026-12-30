@@ -11,7 +11,7 @@ that runs to its container's edges, and one whose cards all fit, without the but
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, number, text } from '../playground/controls';
 
-	const names = ['Skyline Obby', 'Frost Peak', 'Neon Drift', 'Quiet Woods'];
+	const names = ['Skyline Parkour', 'Frost Peak', 'Neon Drift', 'Quiet Woods'];
 	const pictures = [art.skyline, art.frost, art.neon, art.woods];
 	const games = Array.from({ length: 12 }, (_, index) => ({
 		id: index + 1,

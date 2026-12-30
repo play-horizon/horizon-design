@@ -39,7 +39,7 @@ is smaller, so its two lines hold more of it.
 		thumbnail?: string;
 		/** The line under the name: the creator. */
 		byline?: Snippet;
-		/** The game's tags, next to the byline, as plain text ("obby · platformer"), never badges. */
+		/** The game's tags, next to the byline, as plain text ("parkour · platformer"), never badges. */
 		tags?: Snippet;
 		/** Drawn at the top left, such as a Back button. */
 		top?: Snippet;

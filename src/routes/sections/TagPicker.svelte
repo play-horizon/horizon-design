@@ -10,7 +10,7 @@ tag is shown by its colour only.
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, number, text } from '../playground/controls';
 
-	let tags = $state(['obby', 'platformer']);
+	let tags = $state(['parkour', 'platformer']);
 </script>
 
 <div class="grid gap-4">
@@ -25,7 +25,7 @@ tag is shown by its colour only.
 		{#snippet example(values)}
 			<TagPicker
 				options={gameTags.slice(0, 8)}
-				value={['obby', 'racing']}
+				value={['parkour', 'racing']}
 				label={values.label}
 				max={values.limit ? values.max : undefined}
 				disabled={values.disabled}

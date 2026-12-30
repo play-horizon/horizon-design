@@ -10,7 +10,7 @@ down), a reversed one, one filled to its width and a paused one.
 	import { boolean, choice, number, text } from '../playground/controls';
 
 	const sides = ['start', 'end', 'top', 'bottom'] as const;
-	const games = ['Sky Obby', 'Neon Racer', 'Pirate Cove', 'Tycoon City', 'Zombie Night', 'Kart'];
+	const games = ['Sky Parkour', 'Neon Racer', 'Pirate Cove', 'Tycoon City', 'Zombie Night', 'Kart'];
 	const isVertical = (side: string) => side === 'top' || side === 'bottom';
 </script>
 
@@ -94,7 +94,7 @@ down), a reversed one, one filled to its width and a paused one.
 				{@render items(games)}
 			</Marquee>
 			<Marquee label="Filled to its width" roleDescription="marquee" autoFill spacing="1rem">
-				{@render items(['Sky Obby', 'Kart'])}
+				{@render items(['Sky Parkour', 'Kart'])}
 			</Marquee>
 			<Marquee label="Fast" roleDescription="marquee" speed={150} spacing="1rem">
 				{@render items(games)}

@@ -46,7 +46,7 @@ test('in a wide hero the aside sits beside the text, both at the bottom', async 
 
 test('a linked name draws its focus ring on every side', async ({ page }) => {
 	await openDocsPage(page, 'game-hero');
-	const link = page.getByTestId('worst-picture').getByRole('link', { name: 'Skyline Obby' });
+	const link = page.getByTestId('worst-picture').getByRole('link', { name: 'Skyline Parkour' });
 	await link.focus();
 	await page.keyboard.press('Shift+Tab');
 	await page.keyboard.press('Tab');

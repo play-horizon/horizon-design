@@ -50,7 +50,7 @@ side.
 			<div class="grid w-full max-w-lg gap-2">
 				<ImageCropper
 					src={art.skyline}
-					alt="Skyline Obby's thumbnail"
+					alt="Skyline Parkour's thumbnail"
 					{translations}
 					cropShape={values.cropShape}
 					aspectRatio={aspectRatios[values.aspectRatio]}

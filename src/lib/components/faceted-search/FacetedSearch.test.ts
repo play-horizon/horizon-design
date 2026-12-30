@@ -13,7 +13,7 @@ const facets = [
 		id: 'tags',
 		label: 'Tags',
 		options: [
-			{ id: 'obby', label: 'Obby', count: '12' },
+			{ id: 'parkour', label: 'Parkour', count: '12' },
 			{ id: 'racing', label: 'Racing' }
 		]
 	}
@@ -43,14 +43,14 @@ describe('FacetedSearch', () => {
 		expect(getByRole('group', { name: 'Tags' })).toBeTruthy();
 		expect(getByText('12')).toBeTruthy();
 
-		await fireEvent.click(getByLabelText('Obby'));
+		await fireEvent.click(getByLabelText('Parkour'));
 		expect(onChange).toHaveBeenLastCalledWith(
-			expect.objectContaining({ selected: { tags: ['obby'] } })
+			expect.objectContaining({ selected: { tags: ['parkour'] } })
 		);
 
 		await fireEvent.click(getByRole('button', { name: 'Clear filters' }));
 		expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ selected: {} }));
-		expect(document.activeElement).toBe(getByLabelText('Obby'));
+		expect(document.activeElement).toBe(getByLabelText('Parkour'));
 	});
 
 	it('reports the query and the sort', async () => {

@@ -27,7 +27,7 @@ name on two lines.
 	<Button variant="floating"><MingcuteArrowLeftLine aria-hidden="true" />Back</Button>
 {/snippet}
 {#snippet creator()}<b class="font-semibold text-fg">Lena Novak</b>{/snippet}
-{#snippet kinds()}Obby · Platformer{/snippet}
+{#snippet kinds()}Parkour · Platformer{/snippet}
 {#snippet play()}
 	<p class="mb-5 max-w-130 text-md text-fg-2">
 		Run across the roofs of a city at dusk, alone or with up to eleven friends.
@@ -47,7 +47,7 @@ name on two lines.
 <div class="grid gap-8">
 	<Playground
 		controls={{
-			name: text('Skyline Obby'),
+			name: text('Skyline Parkour'),
 			thumbnail: choice(['skyline', 'frost', 'neon', 'woods', 'none']),
 			href: choice(['none', '#top']),
 			top: boolean(true),
@@ -79,7 +79,7 @@ name on two lines.
 		</p>
 		<div class="overflow-hidden rounded-xl border border-border" data-testid="worst-picture">
 			<GameHero
-				name="Skyline Obby"
+				name="Skyline Parkour"
 				headingLevel={2}
 				href="#top"
 				thumbnail={plain(theme.resolved === 'dark' ? 'white' : 'black')}
