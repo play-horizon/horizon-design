@@ -1,13 +1,16 @@
 /**
  * Tests of `ThumbnailGrid`: how many tiles fit in a width, worked out by hand, and the tile each key
  * moves to; then the component: its roles, the tile a press and the keys choose, what opens an item,
- * the tooltip of a tile that goes, and the app's attributes on a tile. jsdom has no layout, so the component's tiles are one a row here.
+ * the tooltip of a tile that goes, the app's attributes on a tile, and the list's lines. jsdom has no
+ * layout, so the component's tiles are one a row here.
  * @module
  */
 import { onTestFinished, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRawSnippet, tick } from 'svelte';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { createAttachmentKey } from 'svelte/attachments';
+import { createRawSnippet, tick, type ComponentProps } from 'svelte';
+import { fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import { tooltipOpenDelay } from '../../../test/tooltip';
 import { gridLayout, tileAfterKey } from './grid-layout';
 import ThumbnailGrid from './ThumbnailGrid.svelte';
 
@@ -63,10 +66,29 @@ describe('tileAfterKey', () => {
 });
 
 describe('ThumbnailGrid', () => {
-	// A view tall enough for every item.
-	beforeEach(
-		() => void vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
-	);
+	/** Has `:focus-visible` match, as when the keyboard gives the focus, or not, until the test ends. */
+	function matchFocusVisible(isVisible: boolean) {
+		const matches = Element.prototype.matches;
+		const spy = vi.spyOn(Element.prototype, 'matches');
+		spy.mockImplementation(function (this: Element, selectors) {
+			return selectors === ':focus-visible' ? isVisible : matches.call(this, selectors);
+		});
+		onTestFinished(() => spy.mockRestore());
+	}
+
+	/** The text of the open tooltip, once every open delay has passed on the fake clock. */
+	async function openTooltip() {
+		await vi.advanceTimersByTimeAsync(tooltipOpenDelay);
+		return document
+			.querySelector('[data-slot=tooltip-content][data-state=open]')
+			?.textContent.trim();
+	}
+
+	// A view tall enough for every item, whose lines have a height.
+	beforeEach(() => {
+		vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(32);
+	});
 
 	interface Asset {
 		id: string;
@@ -79,7 +101,7 @@ describe('ThumbnailGrid', () => {
 	];
 	const thumbnail = createRawSnippet(() => ({ render: () => '<i></i>' }));
 
-	function setup(props: { selected?: string | null } = {}) {
+	function setup(props: Partial<ComponentProps<typeof ThumbnailGrid<Asset>>> = {}) {
 		const onSelectedChange = vi.fn();
 		const onOpen = vi.fn();
 		const result = render(ThumbnailGrid<Asset>, {
@@ -138,24 +160,127 @@ describe('ThumbnailGrid', () => {
 		expect(onOpen.mock.calls).toEqual([[items[2]]]);
 	});
 
-	it("closes a cut name's tooltip as the pointer leaves, though its tile has gone", async () => {
+	it('says in a list what else the app knows of an item, and in the grid nothing', async () => {
+		const details = createRawSnippet((asset: () => Asset) => ({
+			render: () => `<b>kind of ${asset().id}</b>`
+		}));
+		const { option, queryByText, rerender } = setup({ layout: 'list', details, selected: 'b' });
+		expect(option('Pine kind of b').getAttribute('aria-selected')).toBe('true');
+		expect(option('Oak kind of c').title).toBe('asset c');
+		await rerender({ layout: 'grid' });
+		expect(queryByText('kind of b')).toBeNull();
+		expect(option('Pine').getAttribute('aria-selected')).toBe('true');
+	});
+
+	it('chooses and opens the lines of a list as the tiles of the grid', async () => {
+		const user = userEvent.setup();
+		const { option, onSelectedChange, onOpen } = setup({ layout: 'list' });
+		await user.tab();
+		await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+		await fireEvent.pointerDown(option('Oak'), { button: 0 });
+		await fireEvent.dblClick(option('Oak'));
+		expect(onSelectedChange.mock.calls).toEqual([['a'], ['b'], ['c']]);
+		expect(onOpen.mock.calls).toEqual([[items[1]], [items[2]]]);
+	});
+
+	it.each(['grid', 'list'] as const)(
+		"keeps the app's attachments on the tiles of a %s as one is chosen",
+		async (layout) => {
+			const changes: string[] = [];
+			const { option } = setup({
+				layout,
+				tile: ({ id }) => ({
+					[createAttachmentKey()]: () => {
+						changes.push(`+${id}`);
+						return () => changes.push(`-${id}`);
+					}
+				})
+			});
+			await tick();
+			changes.length = 0;
+			await fireEvent.pointerDown(option('Pine'), { button: 0 });
+			expect(option('Pine').getAttribute('aria-selected')).toBe('true');
+			expect(changes).toEqual([]);
+		}
+	);
+
+	it("closes a cut name's tooltip as the layout changes to one that shows it whole", async () => {
+		vi.useFakeTimers();
+		const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
+		const { grid, rerender } = setup();
+		// As in a browser where a click gave the focus, whatever key follows.
+		matchFocusVisible(false);
+		grid.focus();
+		await fireEvent.keyDown(grid, { key: 'ArrowRight' });
+		expect(await openTooltip()).toBe('Beacon');
+		width.mockReturnValue(0);
+		await rerender({ layout: 'list' });
+		expect(await openTooltip()).toBeUndefined();
+		width.mockReturnValue(1);
+		await rerender({ layout: 'grid' });
+		expect(await openTooltip()).toBe('Beacon');
+	});
+
+	it('closes the tooltip the focus opened as the layout changes to one that shows the name whole', async () => {
+		vi.useFakeTimers();
+		const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
+		const { grid, rerender } = setup({ selected: 'b' });
+		matchFocusVisible(true);
+		grid.focus();
+		expect(await openTooltip()).toBe('Pine');
+		width.mockReturnValue(0);
+		await rerender({ layout: 'list' });
+		expect(await openTooltip()).toBeUndefined();
+	});
+
+	it('opens no tooltip as a click gives the focus', async () => {
+		vi.useFakeTimers();
 		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
-		const { getByText, grid, rerender } = setup();
-		const openTooltip = () =>
-			document.querySelector('[data-slot=tooltip-content][data-state=open]')?.textContent;
+		const { grid } = setup({ selected: 'b' });
+		matchFocusVisible(false);
+		grid.focus();
+		expect(await openTooltip()).toBeUndefined();
+	});
+
+	it('opens no tooltip as the layout changes once the pointer was used after the keys', async () => {
+		vi.useFakeTimers();
+		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
+		const { grid, option, rerender } = setup();
+		grid.focus();
+		await fireEvent.keyDown(grid, { key: 'ArrowRight' });
+		await fireEvent.pointerDown(option('Oak'), { button: 0 });
+		await rerender({ layout: 'list' });
+		expect(document.activeElement).toBe(grid);
+		expect(await openTooltip()).toBeUndefined();
+	});
+
+	it('closes the tooltip the pointer opened as the layout changes', async () => {
+		vi.useFakeTimers();
+		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
+		const { getByText, rerender } = setup();
 		await fireEvent.pointerOver(getByText('Oak'));
 		await fireEvent.pointerEnter(getByText('Oak'));
-		await waitFor(() => expect(openTooltip()).toContain('Oak'));
+		expect(await openTooltip()).toBe('Oak');
+		await rerender({ layout: 'list' });
+		expect(await openTooltip()).toBeUndefined();
+	});
+
+	it("closes a cut name's tooltip as the pointer leaves, though its tile has gone", async () => {
+		vi.useFakeTimers();
+		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
+		const { getByText, grid, rerender } = setup();
+		await fireEvent.pointerOver(getByText('Oak'));
+		await fireEvent.pointerEnter(getByText('Oak'));
+		expect(await openTooltip()).toBe('Oak');
 		await rerender({ items: items.slice(0, 2) });
 		await fireEvent.pointerLeave(grid);
 		await rerender({ items });
 		expect(getByText('Oak')).toBeTruthy();
-		// The tile's own tooltip would open at once.
-		await tick();
-		expect(openTooltip()).toBeUndefined();
+		expect(await openTooltip()).toBeUndefined();
 	});
 
 	it("leaves Escape to the app once the app has chosen a tile other than the focus's", async () => {
+		vi.useFakeTimers();
 		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
 		const { grid, rerender } = setup({ selected: 'a' });
 		const onKeydown = vi.fn();
@@ -163,16 +288,14 @@ describe('ThumbnailGrid', () => {
 		onTestFinished(() => window.removeEventListener('keydown', onKeydown));
 		grid.focus();
 		await fireEvent.keyDown(grid, { key: 'ArrowRight' });
-		const openTooltip = () =>
-			document.querySelector('[data-slot=tooltip-content][data-state=open]')?.textContent;
-		await waitFor(() => expect(openTooltip()).toContain('Pine'));
+		expect(await openTooltip()).toBe('Pine');
 		onKeydown.mockClear();
 		await fireEvent.keyDown(grid, { key: 'Escape' });
 		expect(onKeydown).not.toHaveBeenCalled();
-		await waitFor(() => expect(openTooltip()).toBeUndefined());
+		expect(await openTooltip()).toBeUndefined();
 
 		await fireEvent.keyDown(grid, { key: 'ArrowRight' });
-		await waitFor(() => expect(openTooltip()).toContain('Oak'));
+		expect(await openTooltip()).toBe('Oak');
 		await rerender({ selected: 'a' });
 		onKeydown.mockClear();
 		await fireEvent.keyDown(grid, { key: 'Escape' });

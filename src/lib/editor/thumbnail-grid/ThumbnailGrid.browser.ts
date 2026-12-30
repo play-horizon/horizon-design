@@ -3,14 +3,16 @@
  * inside it; only the rows in view are in the page; the arrows move by rows and keep the chosen tile
  * in view, whole; the chosen tile stays rendered once scrolled away; and a name cut short shows whole
  * in a tooltip, under the pointer or for the chosen tile under the keyboard's focus, while one that
- * fits shows none; Space scrolls nothing; and an item revealed as the grid is mounted is in view.
+ * fits shows none; Space scrolls nothing; an item revealed as the grid is mounted is in view; and a
+ * list has a line an item, which grows with the text, and shows the chosen item revealed as it takes the
+ * grid's place.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
 import { boxOf, openDocsPage, pointTo } from '../../../test/browser.js';
 
-const gridOf = (page: Page) => page.getByRole('listbox', { name: 'Assets' });
-const tiles = (page: Page) => page.locator('[data-slot=thumbnail-tile]');
+const gridOf = (page: Page) => page.getByRole('listbox', { name: 'Assets', exact: true });
+const tiles = (page: Page) => gridOf(page).locator('[data-slot=thumbnail-tile]');
 
 test('square tiles share the width, and only the rows in view are rendered', async ({ page }) => {
 	await openDocsPage(page, 'thumbnail-grid');
@@ -35,7 +37,7 @@ test('square tiles share the width, and only the rows in view are rendered', asy
 
 test('the keys move by rows and keep the chosen tile whole in view', async ({ page }) => {
 	await openDocsPage(page, 'thumbnail-grid');
-	const chosen = page.getByRole('option', { selected: true });
+	const chosen = gridOf(page).getByRole('option', { selected: true });
 	await gridOf(page).focus();
 	const before = await boxOf(chosen);
 	await page.keyboard.press('ArrowDown');
@@ -57,22 +59,24 @@ test('the keys move by rows and keep the chosen tile whole in view', async ({ pa
 test('a name cut short shows whole in a tooltip, one that fits shows none', async ({ page }) => {
 	await openDocsPage(page, 'thumbnail-grid');
 	const tooltip = page.locator('[data-slot=tooltip-content][data-state=open]');
-	await pointTo(page.getByText('Footsteps on wet gravel', { exact: true }));
+	await pointTo(gridOf(page).getByText('Footsteps on wet gravel', { exact: true }));
 	await expect(tooltip).toHaveText('Footsteps on wet gravel');
-	await pointTo(page.getByText('Ice floor', { exact: true }));
+	await pointTo(gridOf(page).getByText('Ice floor', { exact: true }));
 	await expect(tooltip).toHaveCount(0);
 });
 
 test("the keyboard's focus shows the chosen tile's cut name, until Escape", async ({ page }) => {
 	await openDocsPage(page, 'thumbnail-grid');
 	const tooltip = page.locator('[data-slot=tooltip-content][data-state=open]');
-	await page.getByText('Ice floor', { exact: true }).click();
+	await gridOf(page).getByText('Ice floor', { exact: true }).click();
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('ArrowRight');
-	await expect(page.getByRole('option', { selected: true })).toHaveText('Footsteps on wet gravel');
+	await expect(gridOf(page).getByRole('option', { selected: true })).toHaveText(
+		'Footsteps on wet gravel'
+	);
 	await expect(tooltip).toHaveText('Footsteps on wet gravel');
 	// The pointer going over the name and away leaves it.
-	await pointTo(page.getByText('Footsteps on wet gravel', { exact: true }).first());
+	await pointTo(gridOf(page).getByText('Footsteps on wet gravel', { exact: true }).first());
 	await page.mouse.move(0, 0);
 	await expect(tooltip).toHaveText('Footsteps on wet gravel');
 	await page.keyboard.press('Escape');
@@ -93,13 +97,15 @@ test('one Escape closes the tooltip, whoever opened it, and only that', async ({
 				document.body.dataset.escapes = `${document.body.dataset.escapes ?? ''}1`;
 		});
 	});
-	await page.getByText('Ice floor', { exact: true }).click();
+	await gridOf(page).getByText('Ice floor', { exact: true }).click();
 	// The pointer opens it, then the keyboard chooses its tile.
-	await pointTo(page.getByText('Footsteps on wet gravel', { exact: true }).first());
+	await pointTo(gridOf(page).getByText('Footsteps on wet gravel', { exact: true }).first());
 	await expect(tooltip).toHaveText('Footsteps on wet gravel');
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('ArrowRight');
-	await expect(page.getByRole('option', { selected: true })).toHaveText('Footsteps on wet gravel');
+	await expect(gridOf(page).getByRole('option', { selected: true })).toHaveText(
+		'Footsteps on wet gravel'
+	);
 	await page.keyboard.press('Escape');
 	await expect(tooltip).toHaveCount(0);
 	expect(await page.evaluate(() => document.body.dataset.escapes)).toBeUndefined();
@@ -134,4 +140,73 @@ test('an item revealed as the grid is mounted is in view', async ({ page }) => {
 	const tile = await boxOf(revealed);
 	expect(tile.y).toBeGreaterThanOrEqual(grid.y);
 	expect(tile.y + tile.height).toBeLessThanOrEqual(grid.y + grid.height + 0.5);
+});
+
+test('a list has a line an item, the full width, and moves by lines', async ({ page }) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	const list = page.getByRole('listbox', { name: 'Assets in a list' });
+	await list.scrollIntoViewIfNeeded();
+	const lines = list.locator('[data-slot=thumbnail-tile]');
+	const [box, first, second] = [
+		await boxOf(list),
+		await boxOf(lines.nth(0)),
+		await boxOf(lines.nth(1))
+	];
+	expect(first.height).toBeCloseTo(32, 1);
+	expect(second.y - first.y).toBeCloseTo(32, 1);
+	expect(second.x).toBe(first.x);
+	expect(first.width).toBeGreaterThan(box.width - 20);
+	const picture = await boxOf(lines.first().locator(':scope > div').first());
+	expect([picture.width, picture.height]).toEqual([24, 24]);
+	// 1,001 items: the lines in view and two more, at most.
+	expect(await lines.count()).toBeLessThanOrEqual(Math.ceil(box.height / 32) + 3);
+
+	await list.focus();
+	const chosen = list.getByRole('option', { selected: true });
+	const before = Number(await chosen.getAttribute('aria-posinset'));
+	await page.keyboard.press('PageDown');
+	const linesInView = Math.floor(box.height / 32);
+	await expect(chosen).toHaveAttribute('aria-posinset', String(before + linesInView));
+	const line = await boxOf(chosen);
+	expect(line.y + line.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+});
+
+test('a name cut short in a list shows whole in a tooltip', async ({ page }) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	const list = page.getByRole('listbox', { name: 'Assets in a list' });
+	const name = list.getByText('Footsteps on wet gravel', { exact: true });
+	const tooltip = page.locator('[data-slot=tooltip-content][data-state=open]');
+	await pointTo(name);
+	await expect(tooltip).toHaveCount(0);
+	await page.mouse.move(0, 0);
+	await list.evaluate((element) => (element.style.width = '160px'));
+	await pointTo(name);
+	await expect(tooltip).toHaveText('Footsteps on wet gravel');
+});
+
+test("a list's lines grow with the text", async ({ page }) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	await page.evaluate(() => (document.documentElement.style.fontSize = '24px'));
+	const list = page.getByRole('listbox', { name: 'Assets in a list' });
+	await list.scrollIntoViewIfNeeded();
+	const lines = list.locator('[data-slot=thumbnail-tile]');
+	await expect(async () => expect((await boxOf(lines.first())).height).toBeCloseTo(48, 1)).toPass();
+	expect((await boxOf(lines.nth(1))).y - (await boxOf(lines.first())).y).toBeCloseTo(48, 1);
+});
+
+test('the chosen item, revealed as a list takes the place of the grid, is in view', async ({
+	page
+}) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	await page.getByRole('button', { name: 'Open at asset 500' }).click();
+	const opened = page.getByRole('listbox', { name: 'Assets opened at one' });
+	await opened.scrollIntoViewIfNeeded();
+	const revealed = opened.getByRole('option', { selected: true });
+	for (const name of ['Show as a list', 'Show as a grid']) {
+		await page.getByRole('button', { name }).click();
+		await expect(revealed).toBeInViewport({ ratio: 0.9 });
+		const [tile, grid] = [await boxOf(revealed), await boxOf(opened)];
+		expect(tile.y).toBeGreaterThanOrEqual(grid.y - 0.5);
+		expect(tile.y + tile.height).toBeLessThanOrEqual(grid.y + grid.height + 0.5);
+	}
 });
