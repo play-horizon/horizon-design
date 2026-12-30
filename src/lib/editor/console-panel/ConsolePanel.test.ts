@@ -62,6 +62,14 @@ describe('ConsolePanel', () => {
 		expect(within(list()).getAllByRole('option')[0].textContent).toContain('12:00:01');
 	});
 
+	it("writes a message in its level's colour, a warning's in the text colour beside its amber icon", () => {
+		const { list } = setup();
+		const [, error, warning] = within(list()).getAllByRole('option');
+		expect(within(error).getByText('Index 7 is out of range').classList).toContain('text-danger');
+		expect(within(warning).getByText('Too many coins').classList).toContain('text-fg');
+		expect(warning.querySelector('svg')?.classList).toContain('text-warning');
+	});
+
 	it('counts the lines of each level, and hides a level with its toggle', async () => {
 		const { getByRole, messages } = setup();
 		const errors = getByRole('button', { name: '1 error' });
