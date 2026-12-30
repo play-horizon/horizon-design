@@ -1,7 +1,7 @@
 /**
  * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
  * control high (26 px), 48 px under the touch density; the labels and the values share two
- * columns, a nested field's label indented by 0.75 rem; a colour's field is as high as a number's;
+ * columns, a nested field's label indented by 0.75 rem; a vector's short numbers show whole in a narrow grid, whose three fields go under their label in a narrower one; a colour's field is as high as a number's;
  * the labels keep 4.5:1; a field has a border
  * only under the pointer and the focus; a slider reports each value it passes through, then the last; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
@@ -77,6 +77,32 @@ test('labels and values share two columns, a nested label indented one step', as
 	expect(mass.x).toBe(motion.x);
 	expect(mass.width).toBe(motion.width);
 });
+
+for (const { width, isUnder } of [
+	{ width: 268, isUnder: false },
+	{ width: 200, isUnder: true }
+]) {
+	test(`a vector's short numbers show whole in a grid of ${width} px`, async ({ page }) => {
+		await openDocsPage(page, 'property-grid');
+		const grid = page
+			.locator('[data-slot=property-grid]')
+			.filter({ has: page.locator('[data-slot=vector3-input]') })
+			.first();
+		await grid.evaluate((element, px) => (element.style.width = `${px}px`), width);
+		const row = grid
+			.locator('[data-slot=property-row]')
+			.filter({ has: page.locator('[data-slot=vector3-input]') })
+			.first();
+		const field = row.locator('input').last();
+		await field.fill('-2.75');
+		await field.press('Enter');
+		await expect(field).toHaveValue('-2.75');
+		expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBe(0);
+		const label = (await row.locator('[data-slot=property-label]').boundingBox())!;
+		const fields = (await row.locator('[data-slot=vector3-input]').boundingBox())!;
+		expect(fields.y >= label.y + label.height).toBe(isUnder);
+	});
+}
 
 test("a colour's field and button are as high as a number's field", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');

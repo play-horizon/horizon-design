@@ -13,6 +13,8 @@ started from, or given up with Escape for a number, a vector or a rotation, comm
 step of a key starts from `value`. A slider goes on showing a number the app didn't take until it loses
 the focus.
 
+The grid is as wide as its parent, whatever it holds: a parent as wide as its content needs a width.
+
 Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
 `count` (whole, from the field's `min`, 0 by default) and a `float` (in its range, its unit after
 it), beside a slider when both ends of the range are given, 1,000 apart at most, which commits as the focus leaves or on Enter, or as its name, dragged sideways to scrub it (ten
@@ -148,7 +150,7 @@ fields and list elements included.
 <div
 	data-slot="property-grid"
 	class={cn(
-		'isolate grid grid-cols-[minmax(0,3fr)_minmax(0,5fr)] gap-y-1 text-sm quiet-fields touch:gap-y-0',
+		'@container/property-grid isolate grid grid-cols-[minmax(0,3fr)_minmax(0,5fr)] gap-y-1 text-sm quiet-fields touch:gap-y-0',
 		className
 	)}
 >

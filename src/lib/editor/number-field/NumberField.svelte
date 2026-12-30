@@ -355,7 +355,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 				data-slot="number-field-scrubber"
 				onmousedown={pressScrubber}
 				class={cn(
-					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 font-semibold',
+					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 font-semibold @max-[22rem]/property-grid:px-1',
 					scrubber.class,
 					(disabled || readOnly) && 'pointer-events-none'
 				)}
@@ -369,7 +369,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 			placeholder={mixed ? placeholder : undefined}
 			class={cn(
 				'h-full min-w-0 flex-1 bg-transparent text-ellipsis tabular-nums outline-none placeholder:text-muted disabled:cursor-not-allowed',
-				scrubber ? 'pr-1.5' : 'px-2',
+				scrubber ? 'pr-1.5 @max-[22rem]/property-grid:pr-0' : 'px-2',
 				unit && 'pr-0'
 			)}
 		/>
