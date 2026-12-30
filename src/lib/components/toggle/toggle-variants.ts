@@ -11,8 +11,8 @@ import type { ButtonSize, ButtonVariant } from '../button/button-variants';
  * bordered button on a surface) and `ghost` (borderless, for toolbars) are the neutral looks a
  * pressed tint stands out from, and `art` keeps a toggle readable over game art (a game page's
  * favourite). `primary` and `tint` are left out, being filled or tinted with the primary colour
- * already, as a pressed toggle is; `danger` and `danger-solid` are for destructive actions, which
- * don't stay pressed; and `link` is text, which has no pressed state.
+ * already, as a pressed toggle is; `danger` and the solid looks (`danger-solid`, `success-solid`,
+ * `warning-solid`) are for actions, which don't stay pressed; and `link` is text, which has no pressed state.
  */
 export type ToggleVariant = Extract<ButtonVariant, 'default' | 'ghost' | 'art'>;
 

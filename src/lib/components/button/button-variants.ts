@@ -63,6 +63,16 @@ const variants = {
 		rest: 'bg-danger border-danger text-on-danger font-semibold',
 		hover: 'hover:opacity-90'
 	},
+	/** An action that starts or carries on something, such as Start: a solid green. */
+	'success-solid': {
+		rest: 'bg-success border-success text-on-success font-semibold',
+		hover: 'hover:opacity-90'
+	},
+	/** An action that interrupts something under way, such as Restart: a solid amber. */
+	'warning-solid': {
+		rest: 'bg-warning border-warning text-on-warning font-semibold',
+		hover: 'hover:opacity-90'
+	},
 	/** An action over game art, such as a game page's Back: a dark translucent button in both themes. */
 	art: { rest: 'bg-art-scrim border-transparent text-on-art', hover: 'hover:bg-art-scrim-hover' },
 	/** Text that acts like a link. */

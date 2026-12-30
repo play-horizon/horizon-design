@@ -106,7 +106,7 @@ the same, and never write a colour literal.
 | Surfaces             | `background` (the page), `sunken` (sidebars, fields, tracks), `surface` (cards, panels), `raised` (popovers, dialogs), `hover`, `active`                                                                                                                                                                                                            |
 | Lines                | `border`, `border-strong`                                                                                                                                                                                                                                                                                                                           |
 | Text                 | `fg`, `fg-2`, `muted`, `faint`                                                                                                                                                                                                                                                                                                                      |
-| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `warning` (no text colour in light), `on-warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                                                                                                                  |
+| Actions and status   | `primary`, `primary-hover`, `on-primary`, `danger`, `on-danger`, `success`, `on-success`, `warning` (no text colour in light), `on-warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                                                                                                    |
 | Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line`                                                                                                                                                   |
 | Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`, and a block editor's category colours `block-red`, `block-orange`, `block-gold`, `block-green`, `block-teal`, `block-blue`, `block-violet` and `block-magenta`, each under white text |
 | Overlays             | `scrim`                                                                                                                                                                                                                                                                                                                                             |
@@ -812,6 +812,9 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
   `text-warning` is no longer readable on a light surface. Write it in `text-fg`, beside an icon in
   `text-warning`, as `Badge` and `ConsolePanel` now do in both themes.
 - **`on-warning`** is new: text and icons on a `warning` fill (`bg-warning text-on-warning`).
+- **`success-solid` and `warning-solid`** are new looks of `Button` and `IconButton`, beside
+  `danger-solid`: a solid green and a solid amber. **`on-success`** is new with them: text and icons on
+  a `success` fill.
 
 ## Upgrading from 6.0.2
 
