@@ -1,9 +1,10 @@
 <!--
 @component
 Docs: ThumbnailGrid. A thousand assets in a panel: pictures, icons of the kinds that have none, one
-on its way with its progress, and one with a mark. The playground sets the least width of a tile; the
-item chosen and the one opened are written under the grid. A button opens a second grid at an item
-far down, with `reveal`.
+on its way with its progress, and one with a mark. The playground sets the layout and the least width
+of a tile; the item chosen and the one opened are written under the grid. The same assets show as a
+list, each with its kind. A button opens another grid at an item far down, with `reveal`, and one
+beside it turns that grid into a list and back.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -16,7 +17,7 @@ far down, with `reveal`.
 	import MingcuteMusic2Line from '~icons/mingcute/music-2-line';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
-	import { number } from '../playground/controls';
+	import { choice, number } from '../playground/controls';
 
 	interface Asset {
 		id: string;
@@ -27,6 +28,7 @@ far down, with `reveal`.
 		openBy?: string;
 	}
 
+	const kindNames = { picture: 'Picture', model: 'Model', sound: 'Sound' };
 	const pictures = [art.skyline, art.frost, art.woods];
 	const names = [
 		'Sunset sky',
@@ -53,6 +55,7 @@ far down, with `reveal`.
 	let selected = $state<string | null>('asset-0');
 	let opened = $state('Nothing opened yet');
 	let isOpen = $state(false);
+	let openedLayout = $state<'grid' | 'list'>('grid');
 	let openedGrid = $state<{ reveal: (key: string) => void }>();
 
 	async function openAtItem() {
@@ -60,16 +63,40 @@ far down, with `reveal`.
 		await tick();
 		openedGrid?.reveal('asset-500');
 	}
+
+	async function changeLayout() {
+		openedLayout = openedLayout === 'grid' ? 'list' : 'grid';
+		await tick();
+		openedGrid?.reveal('asset-500');
+	}
 </script>
 
-{#snippet thumbnail(asset: Asset)}
+{#snippet picture(asset: Asset, iconClass: string)}
 	{#if asset.picture}
 		<img src={asset.picture} alt="" class="size-full object-cover" draggable="false" />
 	{:else if asset.kind === 'sound'}
-		<MingcuteMusic2Line class="size-7" aria-hidden="true" />
+		<MingcuteMusic2Line class={iconClass} aria-hidden="true" />
 	{:else}
-		<MingcuteBox3Line class="size-7" aria-hidden="true" />
+		<MingcuteBox3Line class={iconClass} aria-hidden="true" />
 	{/if}
+{/snippet}
+
+{#snippet smallThumbnail(asset: Asset)}
+	{@render picture(asset, 'size-4')}
+{/snippet}
+
+{#snippet marks(asset: Asset)}
+	{#if asset.openBy}
+		<Avatar size="xs" alt="Open by {asset.openBy}" fallback="AL" tone={2} />
+	{/if}
+{/snippet}
+
+{#snippet details(asset: Asset)}
+	{asset.progress === undefined ? kindNames[asset.kind] : `${asset.progress}%`}
+{/snippet}
+
+{#snippet thumbnail(asset: Asset)}
+	{@render picture(asset, 'size-7')}
 	{#if asset.progress !== undefined}
 		<div class="absolute inset-x-2 bottom-2">
 			<Progress label="Importing {asset.name}" hideLabel value={asset.progress} />
@@ -78,7 +105,9 @@ far down, with `reveal`.
 {/snippet}
 
 <div class="grid gap-4">
-	<Playground controls={{ minTileSize: number(84, { min: 48, max: 200 }) }}>
+	<Playground
+		controls={{ layout: choice(['grid', 'list']), minTileSize: number(84, { min: 48, max: 200 }) }}
+	>
 		{#snippet example(values)}
 			<div class="grid w-full gap-2">
 				<ThumbnailGrid
@@ -87,26 +116,44 @@ far down, with `reveal`.
 					keyOf={(asset) => asset.id}
 					nameOf={(asset) => asset.name}
 					label="Assets"
+					layout={values.layout}
 					minTileSize={values.minTileSize}
 					bind:selected
 					onOpen={(asset) => (opened = `Opened ${asset.name}`)}
-					{thumbnail}
-				>
-					{#snippet marks(asset)}
-						{#if asset.openBy}
-							<Avatar size="xs" alt="Open by {asset.openBy}" fallback="AL" tone={2} />
-						{/if}
-					{/snippet}
-				</ThumbnailGrid>
+					thumbnail={values.layout === 'list' ? smallThumbnail : thumbnail}
+					{marks}
+					{details}
+				/>
 				<p class="font-mono text-xs text-muted select-text" data-testid="opened">
 					{selected ?? 'Nothing'} · {opened}
 				</p>
 			</div>
 		{/snippet}
 	</Playground>
+	<Card title="A list">
+		<ThumbnailGrid
+			class="h-60 w-full"
+			items={assets}
+			keyOf={(asset) => asset.id}
+			nameOf={(asset) => asset.name}
+			label="Assets in a list"
+			layout="list"
+			selected="asset-1"
+			thumbnail={smallThumbnail}
+			{marks}
+			{details}
+		/>
+	</Card>
 	<Card title="Opened at an item">
 		<div class="grid w-full justify-items-start gap-2">
-			<Button size="sm" onclick={openAtItem}>Open at asset 500</Button>
+			<div class="flex gap-2">
+				<Button size="sm" onclick={openAtItem}>Open at asset 500</Button>
+				{#if isOpen}
+					<Button size="sm" onclick={changeLayout}>
+						{openedLayout === 'grid' ? 'Show as a list' : 'Show as a grid'}
+					</Button>
+				{/if}
+			</div>
 			{#if isOpen}
 				<ThumbnailGrid
 					bind:this={openedGrid}
@@ -115,7 +162,8 @@ far down, with `reveal`.
 					keyOf={(asset) => asset.id}
 					nameOf={(asset) => asset.name}
 					label="Assets opened at one"
-					{thumbnail}
+					layout={openedLayout}
+					thumbnail={openedLayout === 'list' ? smallThumbnail : thumbnail}
 					selected="asset-500"
 				/>
 			{/if}

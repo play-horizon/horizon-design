@@ -3,7 +3,9 @@
 The assets of a game editor as a grid of square pictures with their names under them: as many tiles
 side by side as fit at `minTileSize`, sharing the width, and only the rows in view rendered, so any
 number of items costs one screenful. The app draws each picture (`thumbnail`): an image, a kind's icon,
-or the progress of what is still on its way; and `marks` over its top right corner.
+or the progress of what is still on its way; and `marks` over its top right corner. With
+`layout="list"` each item is a line instead: its picture, small, its name, its marks, and what else the
+app says of it (`details`).
 
 The grid is a listbox, one tile chosen at a time (`selected` binds): a press of any button chooses a
 tile, so a context menu around the grid acts on the one pressed, and so do the arrows, Page Up and Page
@@ -32,7 +34,9 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		label,
 		thumbnail,
 		marks,
+		details,
 		tile,
+		layout = 'grid',
 		minTileSize = 84,
 		selected = $bindable(null),
 		onSelectedChange,
@@ -48,13 +52,20 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		nameOf: (item: T) => string;
 		/** The grid's accessible name, such as "Assets". */
 		label: string;
-		/** Draws an item's picture, centred in its square, which clips it. */
+		/** Draws an item's picture, centred in its square, which clips it: 24 px wide in a list. */
 		thumbnail: Snippet<[T]>;
-		/** Small marks at the top right of an item's picture (an avatar, a lock), not controls. */
+		/**
+		 * Small marks at the top right of an item's picture, or after its name in a list (an avatar, a
+		 * lock), not controls.
+		 */
 		marks?: Snippet<[T]>;
+		/** What else to say of an item at the end of its line, such as its kind: in a list only. */
+		details?: Snippet<[T]>;
 		/** Attributes and attachments of the app's own for an item's tile. */
 		tile?: (item: T) => HTMLAttributes<HTMLDivElement>;
-		/** The least width of a tile, in pixels. */
+		/** Square pictures side by side with their names under them, or a line for each item. */
+		layout?: 'grid' | 'list';
+		/** The least width of a tile of the grid, in pixels. */
 		minTileSize?: number;
 		/** The chosen item's key (bindable); `null` for none. */
 		selected?: string | null;
@@ -69,29 +80,44 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	const rowPadding = 4;
 
 	let list = $state<VirtualList<{ key: string; items: T[] }>>();
-	/** The width the tiles share, the height of the view, and a name's height, in pixels. */
+	/** The width the tiles share, and the heights of the view, a name and a list's line, in pixels. */
 	let width = $state(0);
 	let height = $state(0);
 	let nameHeight = $state(0);
+	let lineHeight = $state(0);
 
-	const layout = $derived(gridLayout(width, minTileSize));
-	const rowHeight = $derived(rowPadding + layout.tileSize + nameHeight + tileGap);
+	const isList = $derived(layout === 'list');
+	const { columns, tileSize } = $derived(
+		isList ? { columns: 1, tileSize: 0 } : gridLayout(width, minTileSize)
+	);
+	const rowHeight = $derived(isList ? lineHeight : rowPadding + tileSize + nameHeight + tileGap);
 	const rows = $derived(
-		Array.from({ length: Math.ceil(items.length / layout.columns) }, (_, row) => {
-			const start = row * layout.columns;
-			return { key: String(row), items: items.slice(start, start + layout.columns) };
+		Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => {
+			const start = row * columns;
+			return { key: String(row), items: items.slice(start, start + columns) };
 		})
 	);
 	const selectedIndex = $derived(
 		selected === null ? -1 : items.findIndex((item) => keyOf(item) === selected)
 	);
-	const selectedRow = $derived(
-		selectedIndex < 0 ? undefined : Math.floor(selectedIndex / layout.columns)
-	);
+	const selectedRow = $derived(selectedIndex < 0 ? undefined : Math.floor(selectedIndex / columns));
 
 	const tileId = (item: T) => `${id}-tile-${encodeURIComponent(keyOf(item))}`;
 
-	const isMeasured = $derived(width > 0 && nameHeight > 0);
+	/** The attributes of the tile of `item`, but the app's own, which are read apart: they don't follow the choice. */
+	function attributesOf(item: T, index: number) {
+		return {
+			id: tileId(item),
+			role: 'option',
+			'aria-selected': keyOf(item) === selected,
+			'aria-setsize': items.length,
+			'aria-posinset': index + 1,
+			'data-index': index,
+			'data-slot': 'thumbnail-tile'
+		} as const;
+	}
+
+	const isMeasured = $derived(width > 0 && nameHeight > 0 && lineHeight > 0);
 	/** The item to reveal once the grid has a size. Not shown, so not reactive. */
 	let keyToReveal: string | null = null;
 
@@ -105,7 +131,7 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 			return;
 		}
 		const index = items.findIndex((item) => keyOf(item) === key);
-		if (index >= 0) list?.scrollToIndex(Math.floor(index / layout.columns));
+		if (index >= 0) list?.scrollToIndex(Math.floor(index / columns));
 	}
 
 	/** Reveals the item asked for before the grid had a size, once its rows are laid out at that size. */
@@ -127,14 +153,21 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		return () => observer.disconnect();
 	}
 
-	function measureNameHeight(element: HTMLElement) {
-		const observer = new (windowOf(element).ResizeObserver)(() => {
-			nameHeight = element.offsetHeight;
-			void revealAsked();
-		});
-		observer.observe(element);
-		return () => observer.disconnect();
+	/** Gives `set` the height of the element, now and as the size of the text changes. */
+	function measureHeight(set: (height: number) => void) {
+		return (element: HTMLElement) => {
+			const measure = () => {
+				set(element.offsetHeight);
+				void revealAsked();
+			};
+			measure();
+			const observer = new (windowOf(element).ResizeObserver)(measure);
+			observer.observe(element);
+			return () => observer.disconnect();
+		};
 	}
+	const measureNameHeight = measureHeight((value) => (nameHeight = value));
+	const measureLineHeight = measureHeight((value) => (lineHeight = value));
 
 	function choose(item: T | undefined) {
 		const next = item === undefined ? null : keyOf(item);
@@ -160,13 +193,14 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		if (event.key === ' ') event.preventDefault();
 		const next = tileAfterKey(event.key, selectedIndex, {
 			count: items.length,
-			columns: layout.columns,
+			columns,
 			rowsInView: Math.floor(height / rowHeight)
 		});
 		if (next === null) return;
 		event.preventDefault();
 		choose(items[next]);
 		reveal(keyOf(items[next]));
+		usesKeyboard = true;
 		void measureChosenName(event.currentTarget);
 	}
 
@@ -176,6 +210,11 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	let pointerOpen = $state<string | null>(null);
 	/** The key of the chosen item while the grid holds the keyboard's focus and its name is cut short. */
 	let focusedCutName = $state<string | null>(null);
+	/**
+	 * Whether the grid holds the focus and the keyboard was used in it last. Not `:focus-visible`: a
+	 * browser may still not match it once a key follows a click.
+	 */
+	let usesKeyboard = false;
 
 	/** Has Escape close the tooltip, whoever opened it, before the page or the app hears of the key. */
 	function closeTooltipOnEscape(element: HTMLElement) {
@@ -205,6 +244,15 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		if (name !== null) cutName = isTextCut(name) ? key : null;
 	}
 
+	/** Has the names' tooltips follow the layout, in which another name may be cut. */
+	function followLayout(grid: HTMLElement) {
+		void layout;
+		void tick().then(() => {
+			pointerOpen = null;
+			if (usesKeyboard) void measureChosenName(grid);
+		});
+	}
+
 	/** Reads whether the chosen tile's name is cut, once the tile is drawn in `grid`. */
 	async function measureChosenName(grid: HTMLElement) {
 		await tick();
@@ -214,8 +262,33 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	}
 </script>
 
-<div class={cn('relative min-h-0', className)} data-slot="thumbnail-grid">
-	<div class="invisible absolute h-6 text-xs" aria-hidden="true" {@attach measureNameHeight}></div>
+{#snippet name(item: T, nameClass: string)}
+	{@const key = keyOf(item)}
+	{@const isFocusedCut = key === focusOpen}
+	<Tooltip
+		content={nameOf(item)}
+		disabled={key !== cutName && !isFocusedCut}
+		open={isFocusedCut || key === pointerOpen}
+		onOpenChange={(details: { open: boolean }) => {
+			if (details.open) pointerOpen = key;
+			else if (pointerOpen === key) pointerOpen = null;
+		}}
+		closeOnScroll={!isFocusedCut}
+		closeOnEscape={false}
+	>
+		{#snippet trigger(props)}
+			<span {...props} data-slot="thumbnail-name" class={nameClass}>{nameOf(item)}</span>
+		{/snippet}
+	</Tooltip>
+{/snippet}
+
+<div class={cn('relative min-h-0', className)} data-slot="thumbnail-grid" data-layout={layout}>
+	<div class="invisible absolute h-6" aria-hidden="true" {@attach measureNameHeight}></div>
+	<div
+		class="invisible absolute h-8 touch:h-touch-target"
+		aria-hidden="true"
+		{@attach measureLineHeight}
+	></div>
 	<VirtualList
 		bind:this={list}
 		class="size-full [scrollbar-gutter:stable] overflow-x-hidden rounded-md"
@@ -230,11 +303,15 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		aria-activedescendant={selectedIndex < 0 ? undefined : tileId(items[selectedIndex])}
 		onkeydown={handleKeydown}
 		onfocus={(event) => {
-			if (event.currentTarget.matches(':focus-visible'))
-				void measureChosenName(event.currentTarget);
+			usesKeyboard = event.currentTarget.matches(':focus-visible');
+			if (usesKeyboard) void measureChosenName(event.currentTarget);
 		}}
-		onblur={() => (focusedCutName = null)}
+		onblur={() => {
+			usesKeyboard = false;
+			focusedCutName = null;
+		}}
 		onpointerdown={(event) => {
+			usesKeyboard = false;
 			focusedCutName = null;
 			// Not on the scrollbar, which is outside of what the view holds.
 			if (event.offsetX < event.currentTarget.clientWidth || event.target !== event.currentTarget)
@@ -248,64 +325,64 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		onpointerleave={() => (pointerOpen = null)}
 		{@attach measureView}
 		{@attach closeTooltipOnEscape}
+		{@attach followLayout}
 	>
 		{#snippet row(entry, rowIndex)}
-			<div
-				role="presentation"
-				class="grid"
-				style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))"
-				style:column-gap="{tileGap}px"
-				style:padding="{rowPadding}px {sidePadding}px 0"
-			>
-				{#each entry.items as item, column (keyOf(item))}
-					{@const key = keyOf(item)}
-					{@const isFocusedCut = key === focusOpen}
-					{@const index = rowIndex * layout.columns + column}
+			{#if isList}
+				{#each entry.items as item (keyOf(item))}
 					<div
 						{...tile?.(item)}
-						id={tileId(item)}
-						role="option"
-						aria-selected={key === selected}
-						aria-setsize={items.length}
-						aria-posinset={index + 1}
-						data-index={index}
-						data-slot="thumbnail-tile"
-						class="group/tile min-w-0"
+						{...attributesOf(item, rowIndex)}
+						class="flex h-full min-w-0 items-center gap-2 rounded-md px-1.5 text-sm text-fg-2 hover:bg-hover aria-selected:bg-primary-subtle aria-selected:text-fg"
 					>
 						<div
-							class="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-sunken text-muted ring-primary-strong transition-colors group-hover/tile:bg-active group-aria-selected/tile:ring-2"
+							class="relative grid size-6 shrink-0 place-items-center overflow-hidden rounded-sm bg-sunken text-muted"
 						>
 							{@render thumbnail(item)}
-							{#if marks}
-								<div class="absolute top-1 right-1 flex gap-0.5 empty:hidden">
-									{@render marks(item)}
-								</div>
-							{/if}
 						</div>
-						<Tooltip
-							content={nameOf(item)}
-							disabled={key !== cutName && !isFocusedCut}
-							open={isFocusedCut || key === pointerOpen}
-							onOpenChange={(details: { open: boolean }) => {
-								if (details.open) pointerOpen = key;
-								else if (pointerOpen === key) pointerOpen = null;
-							}}
-							closeOnScroll={!isFocusedCut}
-							closeOnEscape={false}
-						>
-							{#snippet trigger(props)}
-								<span
-									{...props}
-									data-slot="thumbnail-name"
-									class="block h-6 truncate px-0.5 pt-1 text-xs text-fg-2 group-aria-selected/tile:text-fg"
-								>
-									{nameOf(item)}
-								</span>
-							{/snippet}
-						</Tooltip>
+						{@render name(item, 'min-w-0 truncate')}
+						{#if marks}
+							<div class="flex shrink-0 gap-0.5 empty:hidden">{@render marks(item)}</div>
+						{/if}
+						{#if details}
+							<div class="ml-auto max-w-1/2 shrink-0 truncate text-xs text-muted">
+								{@render details(item)}
+							</div>
+						{/if}
 					</div>
 				{/each}
-			</div>
+			{:else}
+				<div
+					role="presentation"
+					class="grid"
+					style:grid-template-columns="repeat({columns}, minmax(0, 1fr))"
+					style:column-gap="{tileGap}px"
+					style:padding="{rowPadding}px {sidePadding}px 0"
+				>
+					{#each entry.items as item, column (keyOf(item))}
+						<div
+							{...tile?.(item)}
+							{...attributesOf(item, rowIndex * columns + column)}
+							class="group/tile min-w-0"
+						>
+							<div
+								class="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-sunken text-muted ring-primary-strong transition-colors group-hover/tile:bg-active group-aria-selected/tile:ring-2"
+							>
+								{@render thumbnail(item)}
+								{#if marks}
+									<div class="absolute top-1 right-1 flex gap-0.5 empty:hidden">
+										{@render marks(item)}
+									</div>
+								{/if}
+							</div>
+							{@render name(
+								item,
+								'block h-6 truncate px-0.5 pt-1 text-xs text-fg-2 group-aria-selected/tile:text-fg'
+							)}
+						</div>
+					{/each}
+				</div>
+			{/if}
 		{/snippet}
 	</VirtualList>
 </div>
