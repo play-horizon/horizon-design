@@ -1,8 +1,8 @@
 /**
  * Tests of `AlertDialog`: Cancel closes it without acting, the confirming button calls `onAction`
- * once and closes it, without a title `label` names it (and without a description either, it has
- * no header), and an icon trigger is named by its `triggerLabel` (required by the types), shown as
- * a tooltip.
+ * once and closes it, that button is red unless `actionVariant` is `primary`, without a title
+ * `label` names it (and without a description either, it has no header), and an icon trigger is
+ * named by its `triggerLabel` (required by the types), shown as a tooltip.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -44,6 +44,25 @@ describe('AlertDialog', () => {
 		await fireEvent.click(getByRole('button', { name: 'Cancel' }));
 		await waitFor(() => expect(dialog.dataset.state).toBe('closed'));
 		expect(onAction).not.toHaveBeenCalled();
+	});
+
+	it('draws the confirming button red, or primary when asked to', async () => {
+		vi.useFakeTimers();
+		const props = {
+			title: 'Allow Sam to edit?',
+			cancelLabel: 'Cancel',
+			actionLabel: 'Allow',
+			onAction: vi.fn(),
+			defaultOpen: true
+		};
+		const { getByRole, rerender } = render(AlertDialog, props);
+		await vi.runAllTimersAsync();
+		const action = getByRole('button', { name: 'Allow' });
+		expect(action.classList).toContain('bg-danger');
+		expect(action.classList).not.toContain('bg-primary');
+		await rerender({ ...props, actionVariant: 'primary' });
+		expect(action.classList).toContain('bg-primary');
+		expect(action.classList).not.toContain('bg-danger');
 	});
 
 	it('is named by its label when it has no title', async () => {

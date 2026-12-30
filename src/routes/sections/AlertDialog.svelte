@@ -1,9 +1,10 @@
 <!--
 @component
 Docs: AlertDialog. A playground over every prop (its texts, the label that names it without a
-title, the frosted surface, extra content, closing on Escape or on a click outside), then the solid
-and frosted dialogs, one with extra content, one with a long action label, one opened by an icon
-named by its `triggerLabel`, and one opened from the app's own button through `open`.
+title, the confirming button's look, the frosted surface, extra content, closing on Escape or on a
+click outside), then the solid and frosted dialogs, one whose action isn't destructive, one with
+extra content, one with a long action label, one opened by an icon named by its `triggerLabel`, and
+one opened from the app's own button through `open`.
 -->
 <script lang="ts">
 	import { AlertDialog } from '#lib/components/alert-dialog/index.js';
@@ -11,7 +12,7 @@ named by its `triggerLabel`, and one opened from the app's own button through `o
 	import { Card } from '#lib/components/card/index.js';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import Playground from '../playground/Playground.svelte';
-	import { boolean, text } from '../playground/controls';
+	import { boolean, choice, text } from '../playground/controls';
 
 	let confirmed = $state('');
 	let open = $state(false);
@@ -31,6 +32,7 @@ named by its `triggerLabel`, and one opened from the app's own button through `o
 			description: text('Its places, assets and saves are deleted too. This cannot be undone.'),
 			cancelLabel: text('Cancel'),
 			actionLabel: text('Delete game'),
+			actionVariant: choice(['danger-solid', 'primary'], 'danger-solid'),
 			frosted: boolean(),
 			body: boolean(),
 			closeOnEscape: boolean(true),
@@ -45,6 +47,7 @@ named by its `triggerLabel`, and one opened from the app's own button through `o
 				description={values.description}
 				cancelLabel={values.cancelLabel}
 				actionLabel={values.actionLabel}
+				actionVariant={values.actionVariant}
 				frosted={values.frosted}
 				closeOnEscape={values.closeOnEscape}
 				closeOnInteractOutside={values.closeOnInteractOutside}
@@ -77,6 +80,17 @@ named by its `triggerLabel`, and one opened from the app's own button through `o
 				cancelLabel="Stay"
 				actionLabel="Leave"
 				onAction={() => (confirmed = 'Leave')}
+			/>
+			{#snippet primaryTrigger()}Not destructive{/snippet}
+			<AlertDialog
+				trigger={primaryTrigger}
+				triggerClass={buttonVariants()}
+				title="Allow Sam to edit?"
+				description="They can change every place of the game. You can take it back at any time."
+				cancelLabel="Cancel"
+				actionLabel="Allow"
+				actionVariant="primary"
+				onAction={() => (confirmed = 'Allow')}
 			/>
 			{#snippet bodyTrigger()}With content{/snippet}
 			<AlertDialog
