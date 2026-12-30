@@ -9,7 +9,7 @@ import { createRawSnippet } from 'svelte';
 import { render } from '@testing-library/svelte';
 import Marquee from './Marquee.svelte';
 
-const items = createRawSnippet(() => ({ render: () => '<span>Skyline Obby</span>' }));
+const items = createRawSnippet(() => ({ render: () => '<span>Skyline Parkour</span>' }));
 
 describe('Marquee', () => {
 	it('names the region and shows its content once', () => {
@@ -25,7 +25,7 @@ describe('Marquee', () => {
 		expect(copies).toHaveLength(2);
 		expect(copies[0].getAttribute('aria-hidden')).toBeNull();
 		expect(copies[1].getAttribute('aria-hidden')).toBe('true');
-		expect(getAllByText('Skyline Obby')).toHaveLength(2);
+		expect(getAllByText('Skyline Parkour')).toHaveLength(2);
 		expect(new Set([...copies].map((copy) => copy.id)).size).toBe(2);
 	});
 

@@ -32,7 +32,7 @@ test('a click on a tag draws no ring', async ({ page }) => {
 test('a tag past the maximum is dimmed to 0.5', async ({ page }) => {
 	await openDocsPage(page, 'tag-picker');
 	const tags = cardTitled(page, 'Game tags').getByRole('group', { name: 'Game tags' });
-	// Obby and platformer are chosen; a third reaches the card's maximum of 3.
+	// Parkour and platformer are chosen; a third reaches the card's maximum of 3.
 	await tags.getByRole('button', { name: 'Adventure', exact: true }).click();
 	const action = tags.getByRole('button', { name: 'Action', exact: true });
 	await expect(action).toBeDisabled();

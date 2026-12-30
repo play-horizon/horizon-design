@@ -35,7 +35,7 @@ export const gameTags: { id: string; label: string }[] = [
 	'shooter',
 	'fighting',
 	'platformer',
-	'obby',
+	'parkour',
 	'racing',
 	'sports',
 	'simulation',

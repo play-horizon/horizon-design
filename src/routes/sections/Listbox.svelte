@@ -14,7 +14,7 @@ disabled option, a disabled list and options drawn by `renderItem`.
 	import { boolean, choice, text } from '../playground/controls';
 
 	const genres = [
-		{ label: 'Obby', value: 'obby' },
+		{ label: 'Parkour', value: 'parkour' },
 		{ label: 'Racing', value: 'racing' },
 		{ label: 'Roleplay', value: 'roleplay' },
 		{ label: 'Simulator', value: 'simulator' },
@@ -78,12 +78,12 @@ disabled option, a disabled list and options drawn by `renderItem`.
 	</Playground>
 	<Card title="Selection modes" description="Extended chooses several with Shift and Ctrl.">
 		<div class="grid gap-4 sm:grid-cols-3">
-			<Listbox label="Single" items={genres} value={['obby']} />
+			<Listbox label="Single" items={genres} value={['parkour']} />
 			<Listbox
 				label="Multiple"
 				items={genres}
 				selectionMode="multiple"
-				value={['obby', 'roleplay']}
+				value={['parkour', 'roleplay']}
 			/>
 			<Listbox label="Extended" items={genres} selectionMode="extended" />
 		</div>

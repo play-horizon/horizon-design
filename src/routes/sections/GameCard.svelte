@@ -22,10 +22,10 @@ controls of their own over them.
 	const games = [
 		{
 			id: 'skyline',
-			name: 'Skyline Obby',
+			name: 'Skyline Parkour',
 			art: art.skyline,
 			count: '988',
-			tags: 'obby · platformer'
+			tags: 'parkour · platformer'
 		},
 		{
 			id: 'frost',

@@ -11,7 +11,7 @@ import Shelf from './Shelf.svelte';
 
 const labels = { previous: 'Previous games', next: 'Next games' };
 const children = createRawSnippet(() => ({
-	render: () => '<li><a href="#top">Skyline Obby</a></li>'
+	render: () => '<li><a href="#top">Skyline Parkour</a></li>'
 }));
 
 /** Seven cards, each 120 px wide and 10 px after the one before: 900 px. */
@@ -70,7 +70,7 @@ describe('Shelf', () => {
 	it('has no buttons while every card is in view', async () => {
 		layOut(300);
 		const { findByRole, queryByRole } = render(Shelf, { labels, children });
-		expect(await findByRole('link', { name: 'Skyline Obby' })).toBeTruthy();
+		expect(await findByRole('link', { name: 'Skyline Parkour' })).toBeTruthy();
 		expect(queryByRole('button')).toBeNull();
 	});
 

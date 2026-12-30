@@ -23,9 +23,9 @@ page as game cards.
 	const games: Game[] = [
 		{
 			id: 'skyline',
-			name: 'Skyline Obby',
+			name: 'Skyline Parkour',
 			art: art.skyline,
-			tags: ['obby', 'platformer', 'solo'],
+			tags: ['parkour', 'platformer', 'solo'],
 			players: 988
 		},
 		{

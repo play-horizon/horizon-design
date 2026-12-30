@@ -15,12 +15,14 @@ const play = createRawSnippet(() => ({ render: () => '<button type="button">Play
 describe('GameCard', () => {
 	it('links to the game by its name, with the meta line', () => {
 		const { getByRole, getByText } = render(GameCard, {
-			name: 'Skyline Obby',
+			name: 'Skyline Parkour',
 			href: '/games/skyline',
-			meta: text('obby · platformer')
+			meta: text('parkour · platformer')
 		});
-		expect(getByRole('link', { name: 'Skyline Obby' }).getAttribute('href')).toBe('/games/skyline');
-		expect(getByText('obby · platformer')).toBeTruthy();
+		expect(getByRole('link', { name: 'Skyline Parkour' }).getAttribute('href')).toBe(
+			'/games/skyline'
+		);
+		expect(getByText('parkour · platformer')).toBeTruthy();
 	});
 
 	it('keeps its control outside the link, as its own button', async () => {
