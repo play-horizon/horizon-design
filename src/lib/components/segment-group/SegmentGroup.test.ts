@@ -1,6 +1,7 @@
 /**
  * Tests of `SegmentGroup`: Ark's `defaultValue` chooses the first segment, an `onValueChange` of
- * the app runs without breaking the bound `value`, the underline variant draws a bar and no track,
+ * the app runs without breaking the bound `value`, the underline variant draws a bar and
+ * no track, the solid one fills the chosen segment,
  * a segment that is off, alone or with the whole group, can't be chosen but stays focusable, an
  * icon-only segment is named by its label, required, which its tooltip shows, and the value goes
  * with the form: not while the group is off (without unchecking another group of its name), but
@@ -111,6 +112,19 @@ describe('SegmentGroup', () => {
 		// Placed along the row only: its top is left to its bottom edge, on the border.
 		expect((indicator as HTMLElement).style.left).toBe('var(--left)');
 		expect((indicator as HTMLElement).style.top).toBe('');
+	});
+
+	it('fills the chosen segment of the solid variant', () => {
+		const { container } = render(SegmentGroup, {
+			items,
+			variant: 'solid',
+			defaultValue: 'day',
+			'aria-label': 'Quality'
+		});
+		const root = container.querySelector('[data-slot="segment-group"]');
+		expect(root?.classList.contains('bg-hover')).toBe(true);
+		const indicator = container.querySelector('[data-slot="segment-group-indicator"]');
+		expect(indicator?.classList.contains('bg-fg')).toBe(true);
 	});
 
 	it('never chooses a disabled segment', async () => {

@@ -2,8 +2,10 @@
 @component
 A segmented control (Ark SegmentGroup) for one choice among a few, such as a view switch: with the
 `default` variant, a sunken track whose chosen segment is raised (the look of every segmented track
-of the kit); with `underline`, a row of labels with a bar under the chosen one, for switching
-between the views of a page (render the view of `value` below it). It is a row;
+of the kit); with `solid`, a softer track whose segments are all as wide as the widest, the chosen one
+filled in the text's colour, for the main choice of a page; with `underline`, a row of labels with a
+bar under the chosen one, for switching between the views of a page (render the view of `value` below
+it). It is a row;
 `orientation="vertical"` makes it a column, with the bar of `underline` on its left edge, and
 `aria-orientation` says which, as drawn (the arrow keys move between its radios either way). The
 raised segment or the bar slides to the chosen segment. `value` binds the chosen segment; without
@@ -15,7 +17,8 @@ the `default` track is rounded as a `Button` of that size, its segments sit 3 px
 (4 px at `lg`), and the raised segment follows the same curve. Under the touch density, every
 segment is a touch target. The group is as wide as its segments in any layout, a flex column or a
 grid included (and a column no taller than its segments); `class="w-full"` stretches it, the
-segments staying at its start and the line of `underline` running its whole width, and `flex-1`
+segments staying at its start (those of a `solid` row fill it) and the line of `underline` running its
+whole width, and `flex-1`
 gives it what is left of a row. A segment turned off (its own `disabled`, or the group's) is dimmed
 and can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it.
 `itemEnd` draws something small after a segment's label (an `AvatarStack`, a `Badge`), or after the
@@ -66,8 +69,8 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		 * text size.
 		 */
 		size?: 'sm' | 'md' | 'lg';
-		/** A raised segment on a sunken track, or a bar under the chosen label. */
-		variant?: 'default' | 'underline';
+		/** A raised segment on a sunken track, a filled one on a soft track, or a bar under the label. */
+		variant?: 'default' | 'solid' | 'underline';
 		/** A row (`horizontal`) or a column (`vertical`), which `aria-orientation` says too. */
 		orientation?: 'horizontal' | 'vertical';
 		/** The chosen segment's value; `null` when none is. */
@@ -96,6 +99,8 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	const componentId = $props.id();
 	const itemId = (value: string) => `${componentId}-item-${value}`;
 	const vertical = $derived(orientation === 'vertical');
+	/** Whether a segment shows its icon alone, as wide as it is high: not in a solid row, all as wide. */
+	const isSquare = (item: SegmentItem) => item.iconOnly && (variant !== 'solid' || vertical);
 
 	/** The indicator's start as Ark sets it, once, as the value changes. */
 	const arkStart = { left: 'var(--left)', top: 'var(--top)' };
@@ -126,12 +131,12 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 
 	/**
 	 * The indicator's place, from the chosen segment's box that Ark sets (--left, --top, --width,
-	 * --height), its start as measured: the whole box for the raised segment; for the
-	 * underline's bar, the box's extent along the group (Ark sets that start edge too), on the
+	 * --height), its start as measured: the whole box for a segment raised or filled;
+	 * for the underline's bar, the box's extent along the group (Ark sets that start edge too), on the
 	 * border the bar sits on, the bottom of a row or the left of a column (its classes).
 	 */
 	const indicatorStyle = $derived(
-		variant === 'default'
+		variant !== 'underline'
 			? `left: ${start.left}; top: ${start.top}; width: var(--width); height: var(--height);`
 			: vertical
 				? `top: ${start.top}; height: var(--height);`
@@ -158,12 +163,15 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 			'hit-area relative z-10 flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted transition-colors outline-none not-aria-disabled:hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:opacity-50 data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary-strong data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-[state=checked]:text-fg focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)] touch:min-w-touch-target',
 			sizes[size].segment,
 			vertical &&
-				(variant === 'default' ? segmentedTrack.sizes[size].segmentHeight : sizes[size].height),
+				(variant === 'underline' ? sizes[size].height : segmentedTrack.sizes[size].segmentHeight),
 			vertical && 'touch:min-h-touch-target',
 			vertical && variant === 'underline' && 'justify-start',
-			item.iconOnly && 'aspect-square px-0',
-			item.iconOnly && itemEnd && 'has-[>[data-slot=segment-group-item-end]:not(:empty)]:px-1.5',
-			variant === 'default' ? segmentedTrack.sizes[size].segment : 'rounded-md'
+			isSquare(item) && 'aspect-square px-0',
+			isSquare(item) && itemEnd && 'has-[>[data-slot=segment-group-item-end]:not(:empty)]:px-1.5',
+			variant === 'underline' ? 'rounded-md' : segmentedTrack.sizes[size].segment,
+			// Until it is hydrated (`data-ssr`), the chosen segment fills itself: Ark hides the indicator.
+			variant === 'solid' &&
+				'text-fg-2 data-[state=checked]:text-background data-[state=checked]:not-aria-disabled:hover:text-background data-ssr:data-[state=checked]:bg-fg'
 		)}
 		data-slot="segment-group-item"
 	>
@@ -189,9 +197,13 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	class={cn(
 		'relative inline-flex w-fit items-stretch',
 		vertical ? 'h-fit flex-col' : sizes[size].height,
-		variant === 'default'
-			? cn(segmentedTrack.track, segmentedTrack.sizes[size].track)
-			: ['gap-1 border-border', vertical ? 'border-l' : 'border-b'],
+		variant === 'default' && [segmentedTrack.track, segmentedTrack.sizes[size].track],
+		variant === 'solid' && [
+			'border border-transparent bg-hover',
+			!vertical && 'inline-grid auto-cols-fr grid-flow-col',
+			segmentedTrack.sizes[size].track
+		],
+		variant === 'underline' && ['gap-1 border-border', vertical ? 'border-l' : 'border-b'],
 		className
 	)}
 	data-slot="segment-group"
@@ -214,9 +226,12 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	<SegmentGroup.Indicator
 		class={cn(
 			'absolute [--transition-duration:200ms] [--transition-timing-function:var(--ease-standard)] motion-reduce:[--transition-duration:0ms]',
-			variant === 'default'
-				? cn(segmentedTrack.raised, segmentedTrack.sizes[size].segment)
-				: ['rounded-full bg-primary', vertical ? '-left-px w-0.5' : '-bottom-px h-0.5']
+			variant === 'default' && [segmentedTrack.raised, segmentedTrack.sizes[size].segment],
+			variant === 'solid' && ['bg-fg', segmentedTrack.sizes[size].segment],
+			variant === 'underline' && [
+				'rounded-full bg-primary',
+				vertical ? '-left-px w-0.5' : '-bottom-px h-0.5'
+			]
 		)}
 		style={indicatorStyle}
 		data-slot="segment-group-indicator"
