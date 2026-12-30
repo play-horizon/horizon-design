@@ -8,6 +8,8 @@ fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes t
 through to its `onValueChange`.
 -->
 <script lang="ts">
+	import { on } from 'svelte/events';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { Checkbox } from '../../components/checkbox/index.js';
 	import { Input } from '../../components/input/index.js';
 	import { Select } from '../../components/select/index.js';
@@ -112,10 +114,11 @@ through to its `onValueChange`.
 		field.min !== null && field.max !== null && field.max - field.min < 10 ? 0.01 : 0.1
 	);
 	const unit = $derived(field.unit === null ? undefined : grid.labels.unit(field.unit));
-</script>
 
-<!-- A drag that ends where it started commits nothing: letting go of the pointer ends it. -->
-<svelte:window onmouseup={() => (angleDrag = null)} />
+	const environment = useEnvironmentContext();
+	// A drag that ends where it started commits nothing: letting go of the pointer ends it.
+	$effect(() => on(environment().getWindow(), 'mouseup', () => (angleDrag = null)));
+</script>
 
 {#if isCustom(type)}
 	{@render grid.custom?.({

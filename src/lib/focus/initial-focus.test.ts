@@ -23,7 +23,7 @@ describe('firstFieldOrContent', () => {
 
 	it('picks the first field, not the close button before it', () => {
 		const panel = content(`${close}<p>Text</p><input name="name" /><textarea></textarea>`);
-		expect(firstFieldOrContent('panel')()).toBe(panel.querySelector('input'));
+		expect(firstFieldOrContent('panel', () => document)()).toBe(panel.querySelector('input'));
 	});
 
 	it('skips disabled, hidden, inert and untabbable fields', () => {
@@ -31,7 +31,7 @@ describe('firstFieldOrContent', () => {
 			`${close}<input disabled /><input type="hidden" /><div hidden><input /></div>` +
 				'<div inert><input /></div><input tabindex="-1" /><select name="mode"></select>'
 		);
-		expect(firstFieldOrContent('panel')()).toBe(panel.querySelector('select'));
+		expect(firstFieldOrContent('panel', () => document)()).toBe(panel.querySelector('select'));
 	});
 
 	it('skips the fields CSS hides', () => {
@@ -39,25 +39,29 @@ describe('firstFieldOrContent', () => {
 			`${close}<div style="display: none"><input /></div><input style="visibility: hidden" />` +
 				'<textarea></textarea>'
 		);
-		expect(firstFieldOrContent('panel')()).toBe(panel.querySelector('textarea'));
+		expect(firstFieldOrContent('panel', () => document)()).toBe(panel.querySelector('textarea'));
 	});
 
 	it('counts the button of a select as a field', () => {
 		const panel = content(`${close}<button type="button" role="combobox">Mode</button>`);
-		expect(firstFieldOrContent('panel')()).toBe(panel.querySelector('[role="combobox"]'));
+		expect(firstFieldOrContent('panel', () => document)()).toBe(
+			panel.querySelector('[role="combobox"]')
+		);
 	});
 
 	it('prefers the element the app marks', () => {
 		const panel = content(`${close}<input /><button type="button" data-autofocus>Save</button>`);
-		expect(firstFieldOrContent('panel')()).toBe(panel.querySelector('[data-autofocus]'));
+		expect(firstFieldOrContent('panel', () => document)()).toBe(
+			panel.querySelector('[data-autofocus]')
+		);
 	});
 
 	it('falls back on the content when it holds no field', () => {
 		const panel = content(`${close}<p>Text</p><button type="button">Save</button>`);
-		expect(firstFieldOrContent('panel')()).toBe(panel);
+		expect(firstFieldOrContent('panel', () => document)()).toBe(panel);
 	});
 
 	it('returns null while the content is not in the page', () => {
-		expect(firstFieldOrContent('panel')()).toBeNull();
+		expect(firstFieldOrContent('panel', () => document)()).toBeNull();
 	});
 });

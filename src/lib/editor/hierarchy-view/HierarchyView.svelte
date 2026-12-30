@@ -16,7 +16,8 @@ selected): dropped on the upper or lower quarter of a row, the objects go before
 the rest of the row, inside it as its last children; left of the last row of a group (over its
 indentation), after the ancestor at the level pointed at; on the tree's empty space, at the end of
 the root. The moved objects end up selected; a drag dropped anywhere else changes nothing, and
-objects are never dropped into themselves.
+objects are never dropped into themselves. In a window of its own (`ViewWindow`), objects aren't
+dragged, as a drag works in the page only: the keyboard moves them.
 
 Keyboard: the keys of `VirtualTree` (the arrows, typeahead, F2 renames), and Space or Enter adds
 or removes the focused object from the selection (a Space typed inside a name goes to type-to-find),
@@ -318,6 +319,8 @@ elsewhere.
 	/** Each row drags the selection (or its own object) and takes drops before, after or inside it. */
 	function rowDragAndDrop(node: AnyNode): Attachment<HTMLElement> {
 		return (element) => {
+			// pragmatic-drag-and-drop hears the drags of the page's document alone.
+			if (element.ownerDocument !== document) return;
 			const value = nodeToValue(node);
 			return combine(
 				draggable({

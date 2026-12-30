@@ -7,7 +7,7 @@ import { fireEvent } from '@testing-library/svelte';
 
 /**
  * Presses `scrubber`, moves the pointer sideways by `steps` moves with `modifier` held (several counts
- * follow one another, a negative one going back), and lets go.
+ * follow one another, a negative one going back), and lets go, in the scrubber's document.
  */
 export async function scrub(
 	scrubber: Element,
@@ -15,8 +15,8 @@ export async function scrub(
 	modifier: { shiftKey?: boolean; altKey?: boolean } = {}
 ) {
 	await pressScrubber(scrubber);
-	await moveScrubber(steps, modifier);
-	await fireEvent.mouseUp(document);
+	await moveScrubber(steps, modifier, scrubber.ownerDocument);
+	await fireEvent.mouseUp(scrubber.ownerDocument);
 }
 
 /** Presses `scrubber`, which starts listening in the frame after. */
@@ -25,10 +25,11 @@ export async function pressScrubber(scrubber: Element) {
 	await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-/** Moves the pointer sideways by `steps` moves with `modifier` held, as {@link scrub} does. */
+/** Moves the pointer sideways by `steps` moves with `modifier` held, as {@link scrub} does, over `over`. */
 export async function moveScrubber(
 	steps: number | number[],
-	modifier: { shiftKey?: boolean; altKey?: boolean } = {}
+	modifier: { shiftKey?: boolean; altKey?: boolean } = {},
+	over = document
 ) {
 	for (const count of [steps].flat()) {
 		for (let move = 0; move < Math.abs(count); move++) {
@@ -37,7 +38,7 @@ export async function moveScrubber(
 				movementX: { value: 4 * Math.sign(count) },
 				movementY: { value: 0 }
 			});
-			await fireEvent(document, event);
+			await fireEvent(over, event);
 		}
 	}
 }

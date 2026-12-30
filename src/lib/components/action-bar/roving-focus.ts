@@ -7,6 +7,7 @@
  * @module
  */
 import type { Attachment } from 'svelte/attachments';
+import { windowOf } from '#lib/own-window.js';
 
 /** The controls the focus moves between: a bar's buttons, links and fields. */
 const controls = 'button, a[href], input:not([type="hidden"]), select, textarea';
@@ -30,7 +31,7 @@ export const rovingFocus: Attachment<HTMLElement> = (bar) => {
 	// A control that CSS hides or shows, often with no attribute changed (a media query does it),
 	// changes size, to or from nothing: so each control's size is watched.
 	const watched = new Set<HTMLElement>();
-	const sizes = new ResizeObserver(() => update());
+	const sizes = new (windowOf(bar).ResizeObserver)(() => update());
 
 	const watchSizes = () => {
 		for (const control of watched) {

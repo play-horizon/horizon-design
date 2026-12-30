@@ -14,7 +14,8 @@ Each card's header is a button that opens and closes it. On a header, the up and
 the focus to the card above or below, Home and End to the first and the last, and Shift+up and
 Shift+down move the card itself. With the pointer, a card is dragged by its handle, whose tooltip,
 `handleLabel`, says so, and dropped on the upper or lower half of another card to go before or
-after it. Assistive technologies don't see the handle: the header's Shift+arrows are their way to
+after it. In a window of its own (`ViewWindow`), the cards have no handle, as a drag works in the page
+only. Assistive technologies don't see the handle: the header's Shift+arrows are their way to
 reorder.
 
 With `onRemove`, each card's header ends with a remove button (an icon button whose tooltip and
@@ -71,6 +72,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	import type { Edge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
 	import { reorderWithEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/reorder-with-edge';
 	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import MingcuteRightLine from '~icons/mingcute/right-line';
 	import MingcuteDotsVerticalLine from '~icons/mingcute/dots-vertical-line';
@@ -111,7 +113,9 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	/** Tags this panel's drags: its cards take nothing else, and other views ignore them. */
 	const dragType = `${componentId}-card`;
 
-	let panel: HTMLElement | undefined;
+	let panel = $state<HTMLElement>();
+	// pragmatic-drag-and-drop hears the drags of the page's document alone.
+	const isDraggable = $derived(!panel || panel.ownerDocument === document);
 	let draggingId = $state<string | null>(null);
 	/** Where the dragged card would land: above or below the card under the pointer. */
 	let dropTarget = $state.raw<{ id: string; edge: Edge } | null>(null);
@@ -130,14 +134,15 @@ confirmation dialog) gives the focus back itself once it removes the card.
 				if (texts.some(isTextCut)) cutCards.add(id);
 				else cutCards.delete(id);
 			};
-			const observer = new ResizeObserver(measure);
+			const observer = new (windowOf(header).ResizeObserver)(measure);
 			for (const text of texts) observer.observe(text);
 			// A font that loads changes the text's width, not its element's. jsdom has no `fonts`.
-			document.fonts?.addEventListener('loadingdone', measure);
+			const { fonts } = header.ownerDocument;
+			fonts?.addEventListener('loadingdone', measure);
 			// What was measured stays until the next measure: an open tooltip outlives a new `cards`.
 			return () => {
 				observer.disconnect();
-				document.fonts?.removeEventListener('loadingdone', measure);
+				fonts?.removeEventListener('loadingdone', measure);
 			};
 		};
 	}
@@ -151,7 +156,7 @@ confirmation dialog) gives the focus back itself once it removes the card.
 	}
 
 	function focusHeader(id: string | undefined) {
-		if (id !== undefined) document.getElementById(headerId(id))?.focus();
+		if (id !== undefined) panel?.ownerDocument.getElementById(headerId(id))?.focus();
 	}
 
 	/** Opens or closes a card; the reported ids leave out those of cards no longer shown. */
@@ -164,7 +169,9 @@ confirmation dialog) gives the focus back itself once it removes the card.
 
 	/** Whether the keyboard focus is nowhere (on the body), as when the focused button is removed. */
 	function isFocusLost(): boolean {
-		return document.activeElement === null || document.activeElement === document.body;
+		if (!panel) return false;
+		const { activeElement, body } = panel.ownerDocument;
+		return activeElement === null || activeElement === body;
 	}
 
 	/**
@@ -379,21 +386,23 @@ confirmation dialog) gives the focus back itself once it removes the card.
 						data-slot="inspector-panel-remove-placeholder"
 					></span>
 				{/if}
-				<Tooltip content={handleLabel}>
-					{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
-						<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
-						<div
-							{...tooltipProps}
-							{@attach handleDrag(card)}
-							aria-hidden="true"
-							data-slot="inspector-panel-handle"
-							class="ml-1 flex shrink-0 cursor-grab items-center rounded text-muted transition-colors hover:text-fg active:cursor-grabbing"
-						>
-							<!-- The icon's two rows of three dots, turned into the usual upright grip. -->
-							<MingcuteDotsVerticalLine class="size-4 rotate-90" />
-						</div>
-					{/snippet}
-				</Tooltip>
+				{#if isDraggable}
+					<Tooltip content={handleLabel}>
+						{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
+							<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
+							<div
+								{...tooltipProps}
+								{@attach handleDrag(card)}
+								aria-hidden="true"
+								data-slot="inspector-panel-handle"
+								class="ml-1 flex shrink-0 cursor-grab items-center rounded text-muted transition-colors hover:text-fg active:cursor-grabbing"
+							>
+								<!-- The icon's two rows of three dots, turned into the usual upright grip. -->
+								<MingcuteDotsVerticalLine class="size-4 rotate-90" />
+							</div>
+						{/snippet}
+					</Tooltip>
+				{/if}
 			</div>
 
 			<div

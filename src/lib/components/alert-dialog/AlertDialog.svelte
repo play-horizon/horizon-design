@@ -10,7 +10,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Dialog, type DialogOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { followsApp } from '#lib/overlay/open.js';
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
@@ -115,7 +115,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 		{triggerIcon}
 		{triggerLabel}
 	/>
-	<Portal>
+	<OverlayPortal>
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
@@ -171,5 +171,5 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 				</div>
 			</Dialog.Content>
 		</Dialog.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Dialog.Root>

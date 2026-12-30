@@ -13,8 +13,10 @@ actions elsewhere too (a menu button, a toolbar).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import { Menu, type MenuOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
@@ -88,7 +90,9 @@ actions elsewhere too (a menu button, a toolbar).
 		[key: string]: unknown;
 	} = $props();
 
+	const environment = useEnvironmentContext();
 	const focusReturn = new QuietFocusReturn();
+	$effect(() => focusReturn.listen(environment().getDocument()));
 
 	// The right click's press takes the focus from the element that had it (to the area, or to the
 	// body), so Ark, which gives the focus back to the element that has it when the menu opens, would
@@ -98,13 +102,15 @@ actions elsewhere too (a menu button, a toolbar).
 	let focusBeforePress: Element | null = null;
 	let returnFocusTo: HTMLElement | null = null;
 
-	function recordPress() {
-		focusBeforePress = document.activeElement;
-		focusReturn.onpointerdown();
-	}
+	$effect(() => {
+		const document = environment().getDocument();
+		const recordFocus = () => (focusBeforePress = document.activeElement);
+		return on(document, 'pointerdown', recordFocus, { capture: true });
+	});
 
 	function changeOpen(details: MenuOpenChangeDetails) {
 		if (details.open) {
+			const document = environment().getDocument();
 			const focused = document.activeElement;
 			const owner = focused === document.body || focused === area ? focusBeforePress : focused;
 			returnFocusTo = owner instanceof HTMLElement && owner !== document.body ? owner : null;
@@ -135,12 +141,6 @@ actions elsewhere too (a menu button, a toolbar).
 	}
 </script>
 
-<svelte:document
-	onpointerdowncapture={recordPress}
-	onkeydowncapture={focusReturn.onkeydown}
-	onfocusincapture={focusReturn.onfocusin}
-/>
-
 {#snippet menuItems(entries: ContextMenuItem[])}
 	{#each entries as item (item.id)}
 		<MenuItem value={item.id} disabled={item.disabled} data-slot="context-menu-item">
@@ -153,7 +153,7 @@ actions elsewhere too (a menu button, a toolbar).
 	onOpenChange={changeOpen}
 	finalFocusEl={() => (returnFocusTo?.isConnected ? returnFocusTo : null)}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	<Menu.ContextTrigger data-slot="context-menu-trigger">
@@ -175,7 +175,7 @@ actions elsewhere too (a menu button, a toolbar).
 			</div>
 		{/snippet}
 	</Menu.ContextTrigger>
-	<Portal>
+	<OverlayPortal>
 		<Menu.Positioner>
 			<Menu.Content
 				class={menuContentClass(frosted)}
@@ -198,5 +198,5 @@ actions elsewhere too (a menu button, a toolbar).
 				{/each}
 			</Menu.Content>
 		</Menu.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Menu.Root>

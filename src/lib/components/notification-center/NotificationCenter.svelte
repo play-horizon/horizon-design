@@ -86,6 +86,7 @@ nothing is unread: if it had the focus, the heading takes it, so the focus stays
 	// recorded as it gets and loses it; Chrome blurs a focused button as it removes it, so a blur
 	// counts only if the button is still in the page afterwards.
 	function keepFocusOnRemoval(button: HTMLElement) {
+		const document = button.ownerDocument;
 		let focused = document.activeElement === button;
 		const onFocus = () => (focused = true);
 		const onBlur = () =>

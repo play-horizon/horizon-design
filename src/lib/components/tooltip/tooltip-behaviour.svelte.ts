@@ -21,13 +21,14 @@ export type TooltipPositioning = NonNullable<Tooltip.RootProps['positioning']>;
 /**
  * The positioning options of a tooltip shown on the `placement` side of its trigger: `positioning`
  * (the app's, which wins) over the kit's, which hide the tooltip while its trigger is scrolled out
- * of sight, and clear of the edges the app reserves.
+ * of sight, and clear of the edges the app reserves in the document `getDocument` gives.
  */
 export function tooltipPositioning(
 	placement: TooltipPositioning['placement'],
-	positioning?: TooltipPositioning
+	positioning: TooltipPositioning | undefined,
+	getDocument: () => Document
 ): TooltipPositioning {
-	return overlayPositioning({ placement, hideWhenDetached: true, ...positioning });
+	return overlayPositioning({ placement, hideWhenDetached: true, ...positioning }, getDocument);
 }
 
 const partAttributes = new Set(['data-scope', 'data-part', 'data-state']);

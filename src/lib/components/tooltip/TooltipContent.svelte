@@ -8,7 +8,7 @@ unless Ark's `interactive` is set. Internal to the kit.
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Tooltip } from '@ark-ui/svelte/tooltip';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -22,7 +22,7 @@ unless Ark's `interactive` is set. Internal to the kit.
 	} = $props();
 </script>
 
-<Portal>
+<OverlayPortal>
 	<!-- The positioner lies over what the tooltip covers until the tooltip has closed, so it would
 	     take a press meant for that. The content sets its own `pointer-events`. -->
 	<Tooltip.Positioner class="pointer-events-none">
@@ -42,4 +42,4 @@ unless Ark's `interactive` is set. Internal to the kit.
 			{/if}
 		</Tooltip.Content>
 	</Tooltip.Positioner>
-</Portal>
+</OverlayPortal>

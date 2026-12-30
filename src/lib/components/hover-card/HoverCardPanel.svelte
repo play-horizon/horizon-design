@@ -7,7 +7,7 @@ translucent surface.
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { HoverCard } from '@ark-ui/svelte/hover-card';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -24,7 +24,7 @@ translucent surface.
 	} = $props();
 </script>
 
-<Portal>
+<OverlayPortal>
 	<HoverCard.Positioner>
 		<HoverCard.Content
 			class={cn(
@@ -37,4 +37,4 @@ translucent surface.
 			{@render children?.()}
 		</HoverCard.Content>
 	</HoverCard.Positioner>
-</Portal>
+</OverlayPortal>

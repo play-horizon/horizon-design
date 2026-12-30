@@ -7,6 +7,7 @@
  * @module
  */
 import type { Attachment } from 'svelte/attachments';
+import { windowOf } from '#lib/own-window.js';
 
 /**
  * Tracks the button of `row` that matches `chosen` (a CSS selector, such as
@@ -43,7 +44,7 @@ export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 			attributeFilter: ['aria-pressed']
 		});
 		// The row is as wide as its buttons, so a button that grows resizes the row too.
-		const sizes = new ResizeObserver(place);
+		const sizes = new (windowOf(row).ResizeObserver)(place);
 		sizes.observe(row);
 		return () => {
 			cancelAnimationFrame(frame);

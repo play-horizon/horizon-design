@@ -29,6 +29,7 @@ target.
 	import { tick } from 'svelte';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
+	import { pixelRatioOf, windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { theme } from '#lib/theme.svelte.js';
@@ -242,7 +243,7 @@ target.
 
 	/**
 	 * Draws the grid, the area under the curve and the curve on the canvas, in the theme's tokens,
-	 * at the device's pixel ratio; again when the points, the range, the theme or the canvas's
+	 * at the pixel ratio of its window; again when the points, the range, the theme or the canvas's
 	 * size change.
 	 */
 	function drawCurve(canvas: HTMLCanvasElement) {
@@ -253,7 +254,7 @@ target.
 		const [low, high] = [min, max];
 		void theme.resolved;
 		const draw = () => {
-			const ratio = devicePixelRatio;
+			const ratio = pixelRatioOf(canvas);
 			const [width, height] = [canvas.clientWidth * ratio, canvas.clientHeight * ratio];
 			canvas.width = width;
 			canvas.height = height;
@@ -295,7 +296,7 @@ target.
 			context.stroke();
 		};
 		draw();
-		const observer = new ResizeObserver(draw);
+		const observer = new (windowOf(canvas).ResizeObserver)(draw);
 		observer.observe(canvas);
 		return () => observer.disconnect();
 	}

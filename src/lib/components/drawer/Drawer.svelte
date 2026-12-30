@@ -11,7 +11,8 @@ button).
 <script lang="ts">
 	import { tick, type ComponentProps, type Snippet } from 'svelte';
 	import { Drawer, type DrawerOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
@@ -74,6 +75,7 @@ button).
 	const componentId = $props.id();
 	const triggerId = `${componentId}-trigger`;
 	const contentId = `${componentId}-content`;
+	const environment = useEnvironmentContext();
 
 	/**
 	 * Brings the drawer back where it was before the swipe the app refused to close it for. Ark leaves
@@ -83,13 +85,16 @@ button).
 	async function undoSwipe() {
 		// Once Ark is done with the end of the swipe.
 		await tick();
-		document.getElementById(contentId)?.dispatchEvent(new PointerEvent('lostpointercapture'));
+		environment()
+			.getDocument()
+			.getElementById(contentId)
+			?.dispatchEvent(new PointerEvent('lostpointercapture'));
 	}
 </script>
 
 <Drawer.Root
 	ids={{ ...appIds, trigger: triggerId, content: contentId }}
-	initialFocusEl={firstFieldOrContent(contentId)}
+	initialFocusEl={firstFieldOrContent(contentId, () => environment().getDocument())}
 	swipeDirection="end"
 	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
@@ -111,7 +116,7 @@ button).
 		{triggerIcon}
 		{triggerLabel}
 	/>
-	<Portal>
+	<OverlayPortal>
 		<Drawer.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
@@ -166,5 +171,5 @@ button).
 				{/if}
 			</Drawer.Content>
 		</Drawer.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Drawer.Root>

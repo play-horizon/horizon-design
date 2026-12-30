@@ -13,7 +13,8 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 -->
 <script lang="ts">
 	import { Dialog } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import PaletteSearch from './PaletteSearch.svelte';
@@ -51,7 +52,9 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 
 	// The search field keeps the focus while a command is clicked, and a text field always shows
 	// its ring, so the focus the dialog gives back would inherit it.
+	const environment = useEnvironmentContext();
 	const focusReturn = new QuietFocusReturn();
+	$effect(() => focusReturn.listen(environment().getDocument()));
 
 	function run(command: Command) {
 		chosen = command;
@@ -66,12 +69,6 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 	}
 </script>
 
-<svelte:document
-	onpointerdowncapture={focusReturn.onpointerdown}
-	onkeydowncapture={focusReturn.onkeydown}
-	onfocusincapture={focusReturn.onfocusin}
-/>
-
 <Dialog.Root
 	{open}
 	onOpenChange={(details) => {
@@ -82,7 +79,7 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 	lazyMount
 	unmountOnExit
 >
-	<Portal>
+	<OverlayPortal>
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
@@ -105,5 +102,5 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 				/>
 			</Dialog.Content>
 		</Dialog.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Dialog.Root>
