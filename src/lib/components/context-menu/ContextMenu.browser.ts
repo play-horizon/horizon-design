@@ -1,6 +1,6 @@
 /**
  * Browser tests of `ContextMenu`, on its docs page: its group titles, items and disabled items are
- * drawn as `Menu`'s, it gives the focus back to what had it before the right click (without a
+ * drawn as `Menu`'s, the shortcuts line up at the items' end, whole beside a label that wraps, it gives the focus back to what had it before the right click (without a
  * ring after a close with the mouse, with one after Escape), and it stays inside the window; the
  * keyboard opens it from its focused area by Shift+F10 or the Menu key, at the area's top left
  * corner, and Escape gives the focus back to the area, or to the field in it the key came from.
@@ -81,6 +81,33 @@ test('a long and tall menu stays inside a small window', async ({ page }) => {
 	await last.scrollIntoViewIfNeeded();
 	const item = await boxOf(last);
 	expect(item.y + item.height).toBeLessThanOrEqual(box.y + box.height);
+});
+
+test('the shortcuts line up at the end of their items', async ({ page }) => {
+	await openDocsPage(page, 'context-menu');
+	const menu = await openIn(page, 'One plain group');
+	for (const [name, keys] of [
+		['Rename', 'F2'],
+		['Duplicate', 'Ctrl D']
+	] as const) {
+		const item = await boxOf(menu.getByRole('menuitem', { name }));
+		const shortcut = await boxOf(menu.getByText(keys, { exact: true }));
+		// The item's padding, 8 px, is all there is after it.
+		expect(shortcut.x + shortcut.width).toBeCloseTo(item.x + item.width - 8, 0);
+	}
+});
+
+test('a shortcut stays whole beside a label that wraps', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 600 });
+	await openDocsPage(page, 'context-menu');
+	const menu = await openIn(page, 'Long and many items');
+	const item = await boxOf(menu.getByRole('menuitem', { name: 'Delete the game' }));
+	const shortcut = menu.getByText('Ctrl Shift Delete', { exact: true });
+	const box = await boxOf(shortcut);
+	expect(box.x + box.width).toBeCloseTo(item.x + item.width - 8, 0);
+	expect(item.height).toBeGreaterThan(2 * box.height);
+	expect(await shortcut.evaluate((keys) => keys.getClientRects().length)).toBe(1);
+	expect(box.height).toBeLessThan(28);
 });
 
 for (const key of ['Shift+F10', 'ContextMenu']) {
