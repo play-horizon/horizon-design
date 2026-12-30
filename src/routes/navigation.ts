@@ -128,7 +128,8 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'pagination', label: 'Pagination' },
 			{ id: 'sidebar', label: 'Sidebar' },
 			{ id: 'skip-nav', label: 'Skip Nav' },
-			{ id: 'steps', label: 'Steps' }
+			{ id: 'steps', label: 'Steps' },
+			{ id: 'top-navigation', label: 'Top Navigation' }
 		]
 	},
 	{
