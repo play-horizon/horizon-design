@@ -87,6 +87,7 @@ export * from './components/segment-group';
 export * from './components/select';
 export * from './components/separator';
 export * from './components/sheet';
+export * from './components/shelf';
 export * from './components/sidebar';
 export * from './components/signature-pad';
 export * from './components/skeleton';

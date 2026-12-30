@@ -94,6 +94,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'qr-code', label: 'QR Code' },
 			{ id: 'scroll-area', label: 'Scroll Area' },
 			{ id: 'separator', label: 'Separator' },
+			{ id: 'shelf', label: 'Shelf' },
 			{ id: 'status', label: 'Status' },
 			{ id: 'table', label: 'Table' },
 			{ id: 'theme-switch', label: 'Theme Switch' },
