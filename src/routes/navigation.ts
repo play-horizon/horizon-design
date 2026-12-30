@@ -172,6 +172,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'horizon-layout', label: 'Horizon Layout' },
 			{ id: 'inspector-panel', label: 'Inspector Panel' },
 			{ id: 'property-grid', label: 'Property Grid' },
+			{ id: 'thumbnail-grid', label: 'Thumbnail Grid' },
 			{ id: 'timeline', label: 'Timeline' },
 			{ id: 'vector3-input', label: 'Vector3 Input' }
 		]

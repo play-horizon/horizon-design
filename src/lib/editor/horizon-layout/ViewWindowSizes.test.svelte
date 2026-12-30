@@ -12,6 +12,7 @@ each frame, as an app wraps it.
 	import ConsolePanel from '../console-panel/ConsolePanel.svelte';
 	import CurveEditor from '../curve-editor/CurveEditor.svelte';
 	import InspectorPanel from '../inspector-panel/InspectorPanel.svelte';
+	import ThumbnailGrid from '../thumbnail-grid/ThumbnailGrid.svelte';
 	import ViewWindow from './ViewWindow.svelte';
 
 	const view = { setAngle: () => {}, resize: () => {}, destroy: () => {} };
@@ -64,4 +65,7 @@ each frame, as an app wraps it.
 		}}
 	/>
 	<InspectorPanel cards={[{ id: 'mesh', title: 'Mesh' }]} handleLabel="Drag to reorder" />
+	<ThumbnailGrid items={['Rock']} keyOf={(name) => name} nameOf={(name) => name} label="Assets">
+		{#snippet thumbnail(name)}{name}{/snippet}
+	</ThumbnailGrid>
 </ViewWindow>

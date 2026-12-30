@@ -29,6 +29,7 @@ const editorPages = new Set([
 	'curve-editor',
 	'gradient-editor',
 	'property-grid',
+	'thumbnail-grid',
 	'timeline',
 	'vector3-input'
 ]);

@@ -67,7 +67,8 @@ it.each([
 	'asset-preview-turntable',
 	'console-panel',
 	'curve-editor',
-	'inspector-panel'
+	'inspector-panel',
+	'thumbnail-grid'
 ])('follows the size of the %s through its own window', (slot) => {
 	const component = frame.contentDocument?.querySelector(`[data-slot=${slot}]`);
 	expect(component).toBeTruthy();
