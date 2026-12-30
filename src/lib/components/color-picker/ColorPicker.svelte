@@ -549,7 +549,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 												class={cn(
 													'hit-area size-6 shrink-0 rounded-md border border-border shadow-sm ring-offset-2 ring-offset-raised transition-transform hover:scale-110 data-[state=checked]:ring-2 data-[state=checked]:ring-fg',
 													focusRing.control,
-													'data-[state=checked]:focus-visible:ring-primary'
+													'data-[state=checked]:focus-visible:ring-primary-strong'
 												)}
 												data-slot="color-picker-swatch"
 											>

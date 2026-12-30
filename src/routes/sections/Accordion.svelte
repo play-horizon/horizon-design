@@ -97,7 +97,7 @@ their tooltips.
 				<AccordionItem value="tokens">
 					{#snippet trigger()}
 						<span class="flex items-center gap-2">
-							<MingcutePaletteLine class="size-4 text-primary" aria-hidden="true" />
+							<MingcutePaletteLine class="size-4 text-primary-strong" aria-hidden="true" />
 							Colour tokens
 						</span>
 					{/snippet}
@@ -106,7 +106,7 @@ their tooltips.
 				<AccordionItem value="dark">
 					{#snippet trigger()}
 						<span class="flex items-center gap-2">
-							<MingcuteMoonLine class="size-4 text-primary" aria-hidden="true" />
+							<MingcuteMoonLine class="size-4 text-primary-strong" aria-hidden="true" />
 							Dark by default
 						</span>
 					{/snippet}
@@ -121,13 +121,13 @@ their tooltips.
 			<Accordion>
 				<AccordionItem value="colours" triggerLabel="Colours">
 					{#snippet triggerIcon()}
-						<MingcutePaletteLine class="size-4 text-primary" aria-hidden="true" />
+						<MingcutePaletteLine class="size-4 text-primary-strong" aria-hidden="true" />
 					{/snippet}
 					Components use only the semantic tokens, never a colour literal.
 				</AccordionItem>
 				<AccordionItem value="theme" triggerLabel="Theme">
 					{#snippet triggerIcon()}
-						<MingcuteMoonLine class="size-4 text-primary" aria-hidden="true" />
+						<MingcuteMoonLine class="size-4 text-primary-strong" aria-hidden="true" />
 					{/snippet}
 					<code>data-theme="light"</code> on the root switches to the light theme.
 				</AccordionItem>

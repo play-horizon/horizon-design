@@ -82,7 +82,7 @@ dimmed, and its files can't be removed.
 		bind:ref={dropzone}
 		aria-label={null}
 		class={cn(
-			'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-surface p-8 text-center transition-colors hover:bg-hover data-disabled:pointer-events-none data-disabled:opacity-50 data-dragging:border-primary data-dragging:bg-primary-subtle',
+			'flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-surface bg-linear-to-r from-transparent to-transparent p-8 text-center transition-colors hover:from-hover hover:to-hover data-disabled:pointer-events-none data-disabled:opacity-50 data-dragging:border-primary-strong data-dragging:bg-primary-subtle',
 			focusRing.control
 		)}
 		data-slot="file-upload-dropzone"

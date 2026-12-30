@@ -97,7 +97,7 @@ each avatar's image is named after its person.
 		<!-- Positioned like the avatars, so it is drawn over the one before it, as they are. -->
 		<span
 			class={cn(
-				'relative inline-grid place-items-center rounded-full bg-active px-1.5 font-bold whitespace-nowrap text-fg-2 ring-2 ring-surface',
+				'relative inline-grid place-items-center rounded-full bg-surface bg-linear-to-r from-active to-active px-1.5 font-bold whitespace-nowrap text-fg-2 ring-2 ring-surface',
 				overlaps[size],
 				chipSizes[size]
 			)}

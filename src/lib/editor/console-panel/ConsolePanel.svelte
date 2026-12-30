@@ -128,7 +128,7 @@ the list starts again at its end.
 		info: 'text-info',
 		log: 'text-fg-2'
 	};
-	/** Each level's message: its icon's colour, but for a warning, whose amber is no text colour. */
+	/** Each level's message: its icon's colour, but for a warning, whose yellow is no text colour. */
 	const messageColour: Record<ConsoleLevel, string> = { ...iconColour, warning: 'text-fg' };
 
 	const counts = $derived.by(() => {

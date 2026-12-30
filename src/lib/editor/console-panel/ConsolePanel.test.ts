@@ -62,7 +62,7 @@ describe('ConsolePanel', () => {
 		expect(within(list()).getAllByRole('option')[0].textContent).toContain('12:00:01');
 	});
 
-	it("writes a message in its level's colour, a warning's in the text colour beside its amber icon", () => {
+	it("writes a message in its level's colour, a warning's in the text colour beside its yellow icon", () => {
 		const { list } = setup();
 		const [, error, warning] = within(list()).getAllByRole('option');
 		expect(within(error).getByText('Index 7 is out of range').classList).toContain('text-danger');

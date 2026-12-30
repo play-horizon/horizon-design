@@ -40,7 +40,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		page
 	}) => {
 		await openDocsPage(page, 'toggle', theme);
-		const primary = await tokenRgb(page, '--primary');
+		const primary = await tokenRgb(page, '--primary-strong');
 		for (const name of ['Default, on', 'Ghost, on']) {
 			const toggle = cardTitled(page, 'Variants').getByRole('button', { name });
 			await expect(toggle).toHaveAttribute('aria-pressed', 'true');

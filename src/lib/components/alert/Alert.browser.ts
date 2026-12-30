@@ -109,7 +109,7 @@ for (const theme of ['dark', 'light'] satisfies Theme[]) {
 				return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)] as Rgb;
 			});
 			expect(isNear(colour, await tokenRgb(page, token), 1), variant).toBe(true);
-			// The light theme's `warning` is a vivid amber, about 2:1: the text beside it says it all.
+			// The light theme's `warning` is a vivid yellow, about 2:1: the text beside it says it all.
 			if (!(theme === 'light' && variant === 'warning')) {
 				expect(await contrastOf(icon), variant).toBeGreaterThanOrEqual(3);
 			}

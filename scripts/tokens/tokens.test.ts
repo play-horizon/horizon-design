@@ -70,20 +70,20 @@ describe('tokenValues', () => {
 	// Converted by hand with CSS Color 4's matrices (OKLab → LMS → XYZ → linear sRGB) and its sRGB
 	// transfer function, then checked against the pixels a Chromium canvas paints for the OKLCH.
 	it('gives the OKLCH and hand-converted hex of two tokens of each theme', () => {
-		// oklch(0.202 0.029 268.7) → sRGB 16.94, 21.89, 35.79
+		// oklch(0.165 0.005 285) → sRGB 14.00, 14.04, 16.45
 		expect(tokenValues.dark.background).toEqual({
-			oklch: 'oklch(0.202 0.029 268.7)',
-			hex: '#111624'
+			oklch: 'oklch(0.165 0.005 285)',
+			hex: '#0e0e10'
 		});
-		// oklch(0.672 0.172 263.8) → sRGB 93.68, 144.34, 254.46
-		expect(tokenValues.dark.primary).toEqual({ oklch: 'oklch(0.672 0.172 263.8)', hex: '#5e90fe' });
-		// oklch(0.985 0.003 255) → sRGB 248.69, 250.16, 252.08
+		// oklch(0.765 0.156 52) → sRGB 254.79, 146.78, 74.22
+		expect(tokenValues.dark.primary).toEqual({ oklch: 'oklch(0.765 0.156 52)', hex: '#ff934a' });
+		// oklch(0.975 0.002 285) → sRGB 246.44, 246.49, 248.00
 		expect(tokenValues.light.background).toEqual({
-			oklch: 'oklch(0.985 0.003 255)',
-			hex: '#f9fafc'
+			oklch: 'oklch(0.975 0.002 285)',
+			hex: '#f6f6f8'
 		});
-		// oklch(0.208 0.04 265.8) → sRGB 15.05, 23.06, 42.16
-		expect(tokenValues.light.fg).toEqual({ oklch: 'oklch(0.208 0.04 265.8)', hex: '#0f172a' });
+		// oklch(0.2 0.008 285) → sRGB 21.51, 21.57, 25.60
+		expect(tokenValues.light.fg).toEqual({ oklch: 'oklch(0.2 0.008 285)', hex: '#16161a' });
 	});
 
 	it('has every colour token in both themes', () => {
@@ -179,15 +179,21 @@ describe('contrast', () => {
 		}
 	}
 
+	/** Asserts 4.5:1 for the token `text` on each surface, plain and hovered. */
+	function expectReadableOnSurfaces(theme: Theme, text: keyof typeof colorTokenDocs): void {
+		for (const surface of surfaces) {
+			expect(
+				contrast(value(theme, text), value(theme, surface)),
+				`${theme}: ${text} on ${surface}`
+			).toBeGreaterThanOrEqual(4.5);
+		}
+		expectReadable(theme, value(theme, text), value(theme, 'hover'), `${text} on hover`);
+	}
+
 	it('keeps the neutral text at 4.5:1 on every neutral fill, in both themes', () => {
 		for (const theme of themes) {
 			for (const text of ['fg', 'fg-2', 'muted', 'faint'] as const) {
-				for (const fill of [...surfaces, 'hover'] as const) {
-					expect(
-						contrast(value(theme, text), value(theme, fill)),
-						`${theme}: ${text} on ${fill}`
-					).toBeGreaterThanOrEqual(4.5);
-				}
+				expectReadableOnSurfaces(theme, text);
 			}
 			// Alerts, toasts and selected rows set neutral text on a status tint.
 			for (const tint of ['primary', 'danger', 'success', 'warning', 'info', 'accent'] as const) {
@@ -202,30 +208,28 @@ describe('contrast', () => {
 			}
 			// A pressed or current item (`active`) carries the three louder neutral texts only.
 			for (const text of ['fg', 'fg-2', 'muted'] as const) {
-				expect(
-					contrast(value(theme, text), value(theme, 'active')),
-					`${theme}: ${text} on active`
-				).toBeGreaterThanOrEqual(4.5);
+				expectReadable(theme, value(theme, text), value(theme, 'active'), `${text} on active`);
 			}
 		}
 	});
 
 	it('keeps coloured text at 4.5:1 on every surface, on a hovered row and on its own tint', () => {
 		for (const theme of themes) {
-			// The light theme's `warning` is the one exception: a vivid amber, about 2:1 on white, for
-			// fills, icons and marks. An amber dark enough for text would be brown, so text beside it is
+			// The light theme's `warning` is the one exception: a vivid yellow, about 2:1 on white, for
+			// fills, icons and marks. A yellow dark enough for text would be brown, so text beside it is
 			// `fg`, and text on it is `on-warning`.
-			const tinted = (
-				['primary', 'danger', 'success', 'warning', 'info', 'accent'] as const
-			).filter((tint) => !(theme === 'light' && tint === 'warning'));
-			for (const text of [...tinted, 'primary-hover', 'server', 'local'] as const) {
-				for (const fill of [...surfaces, 'hover'] as const) {
-					expect(
-						contrast(value(theme, text), value(theme, fill)),
-						`${theme}: ${text} on ${fill}`
-					).toBeGreaterThanOrEqual(4.5);
-				}
+			const tinted = (['danger', 'success', 'warning', 'info', 'accent'] as const).filter(
+				(tint) => !(theme === 'light' && tint === 'warning')
+			);
+			for (const text of [...tinted, 'primary-strong', 'server', 'local'] as const) {
+				expectReadableOnSurfaces(theme, text);
 			}
+			expectReadable(
+				theme,
+				value(theme, 'primary-strong'),
+				value(theme, 'primary-subtle'),
+				'primary-strong on the primary tint'
+			);
 			for (const text of tinted) {
 				expectReadable(
 					theme,
@@ -244,13 +248,19 @@ describe('contrast', () => {
 
 	it('keeps the ring of a highlighted option at 3:1 on its fill, chosen or not', () => {
 		for (const theme of themes) {
-			const primary = value(theme, 'primary');
-			const hover = value(theme, 'hover');
-			expect(contrast(primary, hover), theme).toBeGreaterThanOrEqual(3);
-			expect(
-				contrast(primary, value(theme, 'primary-subtle'), hover),
-				`${theme}: chosen`
-			).toBeGreaterThanOrEqual(3);
+			const ring = value(theme, 'primary-strong');
+			for (const surface of surfaces) {
+				const highlighted = over(value(theme, 'hover'), value(theme, surface));
+				expect(
+					new Color(ring).contrast(highlighted, 'WCAG21'),
+					`${theme}: over ${surface}`
+				).toBeGreaterThanOrEqual(3);
+				const chosen = over(value(theme, 'primary-subtle'), highlighted.toString());
+				expect(
+					new Color(ring).contrast(chosen, 'WCAG21'),
+					`${theme}: chosen over ${surface}`
+				).toBeGreaterThanOrEqual(3);
+			}
 		}
 	});
 
@@ -311,6 +321,27 @@ describe('contrast', () => {
 					`${theme} block-${hue}`
 				).toBeGreaterThanOrEqual(4.5);
 			}
+		}
+	});
+
+	it('keeps text on the frosted fill at 4.5:1 over any picture, black and white ones included', () => {
+		for (const theme of themes) {
+			for (const text of ['fg', 'fg-2', 'muted'] as const) {
+				for (const picture of ['oklch(0 0 0)', 'oklch(1 0 0)']) {
+					expect(
+						contrast(value(theme, text), value(theme, 'frosted'), picture),
+						`${theme}: ${text} over ${picture}`
+					).toBeGreaterThanOrEqual(4.5);
+				}
+			}
+		}
+	});
+
+	it('keeps the warning yellow apart from the orange accent', () => {
+		// OKLCH hues: a yellow is near 100, an orange near 50. Under 35 apart they read as one colour.
+		for (const theme of themes) {
+			const hue = (token: 'warning' | 'primary') => new Color(value(theme, token)).oklch.h ?? 0;
+			expect(hue('warning') - hue('primary'), theme).toBeGreaterThanOrEqual(35);
 		}
 	});
 

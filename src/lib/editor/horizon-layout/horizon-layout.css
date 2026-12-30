@@ -38,7 +38,7 @@
 	--hl-card: var(--surface);
 	--hl-secondary: var(--surface);
 	--hl-muted-foreground: var(--fg);
-	--hl-ring: var(--primary);
+	--hl-ring: var(--primary-strong);
 	--hl-accent: var(--hover);
 	--hl-radius: var(--radius-lg);
 	--hl-tab-inactive-color: var(--muted);
@@ -196,7 +196,7 @@
 	background: var(--hl-popover);
 	border: 1px solid var(--border-strong);
 	box-shadow: var(--elevation-sm);
-	color: var(--hl-primary);
+	color: var(--primary-strong);
 	font-size: 0.7rem;
 	font-variant-numeric: tabular-nums;
 	pointer-events: none;

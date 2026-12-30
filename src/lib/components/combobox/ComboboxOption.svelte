@@ -34,6 +34,6 @@ options it leaves and reaches, not every option of the list (`OptionProps`).
 <div {...parts.option} class={optionClass} data-slot="combobox-item">
 	<span {...parts.text}>{item.label}</span>
 	<div {...parts.indicator} class="ml-auto">
-		<MingcuteCheckLine class="size-4 text-primary" aria-hidden="true" />
+		<MingcuteCheckLine class="size-4 text-primary-strong" aria-hidden="true" />
 	</div>
 </div>

@@ -56,7 +56,7 @@ primary, so it doesn't stand out by its colour alone.
 			class={cn(
 				'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 py-0.5 text-xs transition-colors',
 				focusRing.control,
-				item.active ? 'font-semibold text-primary' : 'font-medium text-muted hover:text-fg'
+				item.active ? 'font-semibold text-primary-strong' : 'font-medium text-muted hover:text-fg'
 			)}
 			aria-current={item.active ? 'page' : undefined}
 			data-slot="bottom-navigation-item"

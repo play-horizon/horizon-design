@@ -13,7 +13,7 @@ import { focusRing } from '#lib/focus/focus-ring.js';
 // shrinks it for a moment, unless motion is reduced. Under the touch density, its hit area is at
 // least 48 px each way, whatever its size.
 const base = cn(
-	'hit-area inline-flex max-w-full shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-[background-color,border-color,color,opacity,transform] duration-150 active:scale-98 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+	'hit-area inline-flex max-w-full shrink-0 items-center justify-center whitespace-nowrap border font-medium transition-[background-color,--tw-gradient-from,--tw-gradient-to,border-color,color,opacity,transform] duration-150 active:scale-98 motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
 	focusRing.control
 );
 
@@ -30,10 +30,10 @@ const focusableOff =
  * while it stays focusable and hoverable (`aria-disabled`) can leave the hover out.
  */
 const variants = {
-	/** A neutral button on a surface: most actions. */
+	/** A neutral button on a surface: most actions. The hover, translucent, is laid over its fill. */
 	default: {
-		rest: 'bg-surface border-border text-fg inset-shadow-highlight',
-		hover: 'hover:bg-hover'
+		rest: 'bg-surface bg-linear-to-r from-transparent to-transparent border-border text-fg inset-shadow-highlight',
+		hover: 'hover:from-hover hover:to-hover'
 	},
 	/** The one main action of a screen. */
 	primary: {
@@ -45,8 +45,8 @@ const variants = {
 	 * takes the full colour: a darker tint behind the text would take it under 4.5:1.
 	 */
 	tint: {
-		rest: 'bg-primary-subtle border-primary-border text-primary',
-		hover: 'hover:border-primary'
+		rest: 'bg-primary-subtle border-primary-border text-primary-strong',
+		hover: 'hover:border-primary-strong'
 	},
 	/** A quiet action in toolbars and lists. */
 	ghost: {
@@ -68,7 +68,7 @@ const variants = {
 		rest: 'bg-success border-success text-on-success font-semibold',
 		hover: 'hover:opacity-90'
 	},
-	/** An action that interrupts something under way, such as Restart: a solid amber. */
+	/** An action that interrupts something under way, such as Restart: a solid yellow. */
 	'warning-solid': {
 		rest: 'bg-warning border-warning text-on-warning font-semibold',
 		hover: 'hover:opacity-90'
@@ -76,7 +76,10 @@ const variants = {
 	/** An action over game art, such as a game page's Back: a dark translucent button in both themes. */
 	art: { rest: 'bg-art-scrim border-transparent text-on-art', hover: 'hover:bg-art-scrim-hover' },
 	/** Text that acts like a link. */
-	link: { rest: 'border-transparent text-primary underline-offset-4', hover: 'hover:underline' }
+	link: {
+		rest: 'border-transparent text-primary-strong underline-offset-4',
+		hover: 'hover:underline'
+	}
 } as const;
 
 const sizes = {

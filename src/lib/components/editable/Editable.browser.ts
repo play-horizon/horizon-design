@@ -41,7 +41,9 @@ for (const key of ['Enter', 'Escape']) {
 		await nextFrames(page);
 		await expect(preview).toBeFocused();
 		await expect(input).toBeHidden();
-		expect(await styleOf(preview, 'border-top-color')).toBe(await tokenColour(page, '--primary'));
+		expect(await styleOf(preview, 'border-top-color')).toBe(
+			await tokenColour(page, '--primary-strong')
+		);
 		expect(await styleOf(preview, 'box-shadow')).toMatch(/ \/ 0\.2\) 0px 0px 0px 3px/);
 	});
 }
@@ -100,7 +102,7 @@ test('the text and the field share the size, the field drawn with the field reci
 }) => {
 	await openDocsPage(page, 'editable');
 	const card = cardTitled(page, 'Sizes');
-	const primary = await tokenColour(page, '--primary');
+	const primary = await tokenColour(page, '--primary-strong');
 	for (const [index, height] of [26, 30, 40].entries()) {
 		const preview = card.locator('[data-slot=editable-preview]').nth(index);
 		const input = card.locator('[data-slot=editable-input]').nth(index);

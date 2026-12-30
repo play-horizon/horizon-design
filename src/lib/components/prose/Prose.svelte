@@ -32,7 +32,7 @@ nested. Its text is selectable, unlike the rest of the interface.
 		'[&_li]:mb-1 [&_li>ol]:mt-1 [&_li>ul]:mt-1 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul_ul]:list-[circle]',
 		'[&_blockquote]:mb-3 [&_blockquote]:border-l-4 [&_blockquote]:border-primary-border [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_blockquote]:italic',
 		'[&_hr]:my-4 [&_hr]:border-border',
-		'[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-primary-hover',
+		'[&_a]:text-primary-strong [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-fg',
 		'[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-hover [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-sm',
 		'[&_pre]:mb-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-sunken [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-sm',
 		'[&_:last-child]:mb-0',

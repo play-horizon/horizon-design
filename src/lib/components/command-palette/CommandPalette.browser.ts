@@ -54,7 +54,7 @@ test('the focused search field has the primary line under it', async ({ page }) 
 	expect(await styleOf(line, 'scale')).toBe('1 2');
 	const box = await boxOf(line);
 	const painted = await pixelAt(page, box.x + box.width / 2, box.y + box.height / 2);
-	expect(isNear(painted, await tokenRgb(page, '--primary'))).toBe(true);
+	expect(isNear(painted, await tokenRgb(page, '--primary-strong'))).toBe(true);
 });
 
 test('its scrim, rows and disabled commands are the other overlays’', async ({ page }) => {

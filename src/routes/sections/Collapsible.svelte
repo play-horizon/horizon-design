@@ -20,7 +20,7 @@ named by its tooltip.
 </script>
 
 {#snippet folder(label: string)}
-	<MingcuteFolder2Line class="size-4 text-primary" aria-hidden="true" />
+	<MingcuteFolder2Line class="size-4 text-primary-strong" aria-hidden="true" />
 	<span>{label}</span>
 	<MingcuteRightLine
 		class="ml-auto size-4 transition-transform in-data-[state=open]:rotate-90"
@@ -114,7 +114,7 @@ named by its tooltip.
 		>
 			<Collapsible triggerLabel="Branches">
 				{#snippet triggerIcon()}
-					<MingcuteGitBranchLine class="size-4 text-primary" aria-hidden="true" />
+					<MingcuteGitBranchLine class="size-4 text-primary-strong" aria-hidden="true" />
 				{/snippet}
 				{@render list()}
 			</Collapsible>

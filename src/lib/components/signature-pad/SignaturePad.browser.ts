@@ -89,7 +89,7 @@ test("keyboard focus draws the field's ring on the pad and the controls' on the 
 	const pad = playgroundPad(page);
 	const control = pad.locator('[data-part=control]');
 	const clear = pad.locator('[data-part=clear-trigger]');
-	const primary = await tokenColour(page, '--primary');
+	const primary = await tokenColour(page, '--primary-strong');
 	await control.focus();
 	expect(await styleOf(control, 'border-top-color')).toBe(primary);
 	expect(await styleOf(control, 'box-shadow')).toMatch(/ \/ 0\.2\) 0px 0px 0px 3px/);

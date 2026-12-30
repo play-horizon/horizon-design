@@ -29,7 +29,9 @@ export async function expectFieldRecipe(field: Locator, control: Locator = field
 
 	// The pointer only moved, so a focus given by script is a keyboard one, as after Tab.
 	await control.focus();
-	expect(await styleOf(field, 'border-top-color'), name).toBe(await tokenColour(page, '--primary'));
+	expect(await styleOf(field, 'border-top-color'), name).toBe(
+		await tokenColour(page, '--primary-strong')
+	);
 	// The halo: a 3 px ring of the primary colour at 20%, among the shadow layers Tailwind writes.
 	expect(await styleOf(field, 'box-shadow'), name).toMatch(/ \/ 0\.2\) 0px 0px 0px 3px/);
 }

@@ -336,7 +336,7 @@ target.
 					data-slot="curve-editor-point"
 					data-selected={index === selectedIndex ? '' : undefined}
 					class={cn(
-						'hit-area absolute size-3 -translate-1/2 cursor-grab touch-none rounded-full border-2 border-primary active:cursor-grabbing',
+						'hit-area absolute size-3 -translate-1/2 cursor-grab touch-none rounded-full border-2 border-primary-strong active:cursor-grabbing',
 						index === selectedIndex ? 'bg-primary' : 'bg-paper',
 						disabled && 'pointer-events-none',
 						focusRing.control
