@@ -894,6 +894,10 @@ these two components are reordered with the keyboard only.
   of three checkboxes at most is on one line, unless its fields have a `description`. A field that the
   app draws with `custom` loses its border too, if `fieldVariants` draws it: remove a `text-xs` you
   gave it.
+- **`PropertyGrid` takes its width from its parent**, never from its content: in a parent that is as
+  wide as its content (`w-fit`, a flex row's item without `flex-1`), give it a width.
+- **`PropertyGrid` narrower than 22 rem** puts less space round a vector's letters and numbers, and one
+  narrower than 16 rem puts a vector's fields under its label.
 - **`quiet-fields`** is new: a utility that does the same to every field inside an element.
 - **`Vector3Input` writes its numbers in the interface's font**, at `text-sm`, as every number field of
   the editor kit does.

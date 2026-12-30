@@ -8,7 +8,8 @@ most has them on its row. A field's label carries
 its tooltip, when it has something to say (the label itself when the column cuts it short, and the
 field's description if it has one), shown under the pointer and while the field holds the keyboard's
 focus; an element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
-vector's letters do. The grid's `rowEnd` marks come last on the first row, and can outline the whole
+vector's letters do. In a grid narrower than 16 rem, a vector's three fields go under its label, at the
+grid's whole width. The grid's `rowEnd` marks come last on the first row, and can outline the whole
 group.
 -->
 <script lang="ts">
@@ -165,6 +166,7 @@ group.
 		return [];
 	});
 
+	const isVector = $derived(shown.kind === 'vec3' || shown.kind === 'quat');
 	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
 	const onRow = $derived(isSet && !(named?.kind === 'struct') && shown.kind !== 'list');
 	let valueEditor = $state<ValueEditor>();
@@ -280,7 +282,10 @@ group.
 	class="relative col-span-2 grid grid-cols-subgrid gap-y-1 touch:gap-y-0"
 >
 	<div
-		class="col-span-2 grid min-h-control-sm grid-cols-subgrid items-center gap-x-2"
+		class={cn(
+			'col-span-2 grid min-h-control-sm grid-cols-subgrid items-center gap-x-2',
+			isVector && '@max-[16rem]/property-grid:*:col-span-2'
+		)}
 		data-slot="property-line"
 		{@attach keyboardFocus}
 	>
