@@ -24,6 +24,7 @@ pointer or the focus is still there, as it would have: the open delay usually hi
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import {
 		TriggerFocus,
@@ -101,6 +102,7 @@ pointer or the focus is still there, as it would have: the open delay usually hi
 		closeOnScroll
 	}));
 
+	const environment = useEnvironmentContext();
 	const root = $derived({
 		...rest,
 		closeOnScroll,
@@ -108,7 +110,7 @@ pointer or the focus is still there, as it would have: the open delay usually hi
 		ids: { ...ids, trigger: triggerElementId },
 		openDelay: onDemand.openDelay(openDelay),
 		closeDelay,
-		positioning: tooltipPositioning('top', positioning)
+		positioning: tooltipPositioning('top', positioning, () => environment().getDocument())
 	});
 	const triggerProps = $derived(
 		mergeProps(focusAttributes, onDemand.triggerProps(), { 'data-slot': 'tooltip-trigger' })

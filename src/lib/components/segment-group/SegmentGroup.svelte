@@ -27,6 +27,7 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SegmentGroup, type SegmentGroupValueChangeDetails } from '@ark-ui/svelte';
 	import { mergeProps } from '@ark-ui/svelte/utils';
+	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
 	import { segmentedTrack } from '#lib/segmented-track/segmented-track.js';
@@ -115,7 +116,7 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		const segments = [
 			...group.querySelectorAll<HTMLElement>(':scope > [data-slot=segment-group-item]')
 		];
-		const sizes = new ResizeObserver(() => {
+		const sizes = new (windowOf(group).ResizeObserver)(() => {
 			const chosen = segments.find((segment) => segment.dataset.state === 'checked');
 			start = chosen ? { left: `${chosen.offsetLeft}px`, top: `${chosen.offsetTop}px` } : arkStart;
 		});

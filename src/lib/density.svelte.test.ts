@@ -1,10 +1,10 @@
 /**
  * Tests of the touch density as script sees it: a touch target is 3 rem at the root font size
  * under `data-density="touch"`, on an element or any of its ancestors, and none without it; a
- * reactive reader follows the attribute as it is set and removed.
+ * reactive reader follows the attribute as it is set and removed, in the element's own document.
  * @module
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { touchTargetPixels } from './density.svelte';
 
@@ -66,5 +66,35 @@ describe('touchTargetPixels', () => {
 		flushSync();
 		stop();
 		expect(seen).toEqual([null, 48, null]);
+	});
+
+	it("follows the element's own document, in a window of its own", async () => {
+		const frame = document.body.appendChild(document.createElement('iframe'));
+		const own = frame.contentDocument as Document;
+		// The root font size's probe is observed through its window: the page's own observers wait
+		// while the page is hidden.
+		const observe = vi.fn();
+		class OwnResizeObserver {
+			observe = observe;
+			unobserve() {}
+			disconnect() {}
+		}
+		Object.assign(own.defaultView as Window, { ResizeObserver: OwnResizeObserver });
+		const button = own.body.appendChild(own.createElement('button'));
+		document.documentElement.style.fontSize = '32px';
+		own.documentElement.style.fontSize = '16px';
+		const seen: (number | null)[] = [];
+		const stop = $effect.root(() => {
+			$effect(() => {
+				seen.push(touchTargetPixels(button));
+			});
+		});
+		flushSync();
+		own.documentElement.dataset.density = 'touch';
+		await observed();
+		flushSync();
+		expect(observe).toHaveBeenCalledOnce();
+		stop();
+		expect(seen).toEqual([null, 48]);
 	});
 });

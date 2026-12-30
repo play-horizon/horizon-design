@@ -13,6 +13,7 @@ group.
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { on } from 'svelte/events';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import MingcuteCodeLine from '~icons/mingcute/code-line';
@@ -195,8 +196,10 @@ group.
 	 */
 	let isLabelCut = $state(false);
 
+	const environment = useEnvironmentContext();
+
 	function measureLabel() {
-		const labelText = document.getElementById(labelId);
+		const labelText = environment().getDocument().getElementById(labelId);
 		isLabelCut = labelText !== null && isTextCut(labelText);
 	}
 
@@ -233,7 +236,7 @@ group.
 		// state.
 		const stopListening = [
 			on(line, 'pointerdown', press),
-			on(window, 'keydown', pressKey, { capture: true }),
+			on(environment().getWindow(), 'keydown', pressKey, { capture: true }),
 			on(line, 'focusin', focusIn),
 			on(line, 'focusout', focusOut)
 		];

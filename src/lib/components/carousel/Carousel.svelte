@@ -115,7 +115,8 @@ at once instead of scrolling to it.
 		if (!move) return;
 		event.preventDefault();
 		move();
-		document.getElementById(ids.indicator(carousel().page))?.focus({ preventScroll: true });
+		const { ownerDocument } = event.currentTarget;
+		ownerDocument.getElementById(ids.indicator(carousel().page))?.focus({ preventScroll: true });
 	}
 	const { roleDescription, slideRoleDescription, ...arkTranslations } = $derived(translations);
 </script>

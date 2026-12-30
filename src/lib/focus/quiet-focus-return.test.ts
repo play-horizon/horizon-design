@@ -1,26 +1,15 @@
 /**
  * Tests of `QuietFocusReturn`: once armed, the next focus after a pointer input is given again
- * without the ring; after a keyboard input, on a text field, or unarmed, it is left alone.
+ * without the ring; after a keyboard input, on a text field, or unarmed or no longer listening, it is left alone.
  * @module
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QuietFocusReturn } from './quiet-focus-return';
 
-/** A focus return listening on the document, as a component's `<svelte:document>` does. */
+/** A focus return listening on the document. */
 function listening(): { focusReturn: QuietFocusReturn; stop: () => void } {
 	const focusReturn = new QuietFocusReturn();
-	const options = { capture: true };
-	document.addEventListener('pointerdown', focusReturn.onpointerdown, options);
-	document.addEventListener('keydown', focusReturn.onkeydown, options);
-	document.addEventListener('focusin', focusReturn.onfocusin, options);
-	return {
-		focusReturn,
-		stop() {
-			document.removeEventListener('pointerdown', focusReturn.onpointerdown, options);
-			document.removeEventListener('keydown', focusReturn.onkeydown, options);
-			document.removeEventListener('focusin', focusReturn.onfocusin, options);
-		}
-	};
+	return { focusReturn, stop: focusReturn.listen(document) };
 }
 
 /** Appends `element` to the page and spies on its `focus`. */
@@ -100,6 +89,20 @@ describe('QuietFocusReturn', () => {
 		const trigger = document.createElement('button');
 		const focus = placed(trigger);
 		document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+		trigger.focus();
+		await microtask();
+		expect(focus).toHaveBeenCalledTimes(1);
+	});
+
+	it('hears nothing more once stopped', async () => {
+		const listener = listening();
+		const trigger = document.createElement('button');
+		const focus = placed(trigger);
+		document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+		listener.focusReturn.arm();
+		listener.stop();
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' }));
+		expect(listener.focusReturn.keyboard).toBe(false);
 		trigger.focus();
 		await microtask();
 		expect(focus).toHaveBeenCalledTimes(1);

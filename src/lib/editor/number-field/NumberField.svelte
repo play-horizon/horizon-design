@@ -30,6 +30,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 		useNumberInput,
 		type NumberInputValueChangeDetails
 	} from '@ark-ui/svelte/number-input';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { useFieldContext } from '@ark-ui/svelte/field';
 	import { useLocaleContext } from '@ark-ui/svelte/locale';
 	import { onMount } from 'svelte';
@@ -234,7 +235,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 
 	/** While the pointer is locked, the browser keeps Escape for itself, and only unlocks it. */
 	function giveUpOnUnlock() {
-		if (!document.pointerLockElement) giveUpScrub();
+		if (!environment().getDocument().pointerLockElement) giveUpScrub();
 	}
 
 	function change(details: NumberInputValueChangeDetails) {
@@ -309,20 +310,25 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	const typedBeforeHydration = textsTypedBeforeHydration([hydrationKey])?.[0];
 	if (typedBeforeHydration !== undefined) keepTypedBeforeHydration(typedBeforeHydration);
 
-	// `<svelte:document>` has no type for this event.
-	onMount(() => on(document, 'pointerlockchange', giveUpOnUnlock));
+	const environment = useEnvironmentContext();
+	// The pointer can be let go anywhere in the window.
+	$effect(() => {
+		const window = environment().getWindow();
+		const stopListening = [
+			on(window, 'mousemove', readMove, { capture: true }),
+			on(window, 'mouseup', endScrub),
+			on(window, 'keydown', giveUpOnEscape, { capture: true }),
+			on(environment().getDocument(), 'pointerlockchange', giveUpOnUnlock)
+		];
+		return () => {
+			for (const stop of stopListening) stop();
+		};
+	});
 
 	// A field the user focused before hydration is handed to the machine once it has started (in
 	// `useNumberInput`'s own `onMount`, registered first).
 	onMount(() => handFocusToMachine([hydrationKey]));
 </script>
-
-<!-- The pointer can be let go anywhere on the page. -->
-<svelte:window
-	onmousemovecapture={readMove}
-	onmouseup={endScrub}
-	onkeydowncapture={giveUpOnEscape}
-/>
 
 <NumberInput.RootProvider
 	value={numberInput}

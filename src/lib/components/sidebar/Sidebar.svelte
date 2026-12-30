@@ -13,6 +13,7 @@ sidebar is collapsed (`TooltipOnDemand`).
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { cn } from '#lib/utils.js';
 	import {
 		TriggerFocus,
@@ -81,12 +82,13 @@ sidebar is collapsed (`TooltipOnDemand`).
 	}));
 	// The tooltip shows only while the sidebar is collapsed (`disabled` otherwise), so its code
 	// loads only then; its content is mounted only while it shows.
+	const environment = useEnvironmentContext();
 	const root = $derived({
 		id: tooltipId,
 		ids: { trigger: triggerId },
 		openDelay: onDemand.openDelay(tooltipOpenDelay),
 		closeDelay: tooltipCloseDelay,
-		positioning: tooltipPositioning('right'),
+		positioning: tooltipPositioning('right', undefined, () => environment().getDocument()),
 		closeOnScroll,
 		disabled: !collapsed,
 		onTriggerValueChange: (details: { value: string | null }) => (currentItem = details.value),

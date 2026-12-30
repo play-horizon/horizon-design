@@ -23,7 +23,8 @@ with the keyboard, with one.
 		type SelectOpenChangeDetails,
 		type SelectValueChangeDetails
 	} from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import MingcuteDownLine from '~icons/mingcute/down-line';
 	import { cn } from '#lib/utils.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
@@ -100,14 +101,10 @@ with the keyboard, with one.
 	const describedBy = useDescribedBy(() => (description ? descriptionId : undefined));
 	const collection = $derived(createListCollection({ items }));
 
+	const environment = useEnvironmentContext();
 	const focusReturn = new QuietFocusReturn();
+	$effect(() => focusReturn.listen(environment().getDocument()));
 </script>
-
-<svelte:document
-	onpointerdowncapture={focusReturn.onpointerdown}
-	onkeydowncapture={focusReturn.onkeydown}
-	onfocusincapture={focusReturn.onfocusin}
-/>
 
 <Select.Root
 	{collection}
@@ -122,7 +119,7 @@ with the keyboard, with one.
 	}}
 	class={cn('relative flex min-w-0 flex-col gap-1.5', className)}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	<Select.Label class={cn('text-sm font-medium', hideLabel && 'sr-only')} data-slot="select-label">
@@ -148,7 +145,7 @@ with the keyboard, with one.
 			{description}
 		</p>
 	{/if}
-	<Portal>
+	<OverlayPortal>
 		<Select.Positioner>
 			<Select.Content
 				class={cn(
@@ -169,6 +166,6 @@ with the keyboard, with one.
 				{/each}
 			</Select.Content>
 		</Select.Positioner>
-	</Portal>
+	</OverlayPortal>
 	<Select.HiddenSelect />
 </Select.Root>

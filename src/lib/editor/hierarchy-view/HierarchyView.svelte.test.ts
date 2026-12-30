@@ -459,6 +459,35 @@ describe('HierarchyView', () => {
 			// The dragged object wasn't selected: it becomes the selection.
 			expect(onSelectionChange).toHaveBeenLastCalledWith({ selectedValue: ['player'] });
 		});
+
+		it("doesn't drag a row in another window, where no drop would be heard", async () => {
+			const isDraggable = (root: ParentNode) =>
+				root.querySelector('[data-value="light"][draggable="true"]') !== null;
+			expect(isDraggable(setup().tree)).toBe(true);
+
+			const other = document.body.appendChild(document.createElement('iframe'));
+			const own = other.contentDocument as Document;
+			// A browser has it in every window; `src/test/setup.ts` gives it to the page's alone.
+			Object.assign(own.defaultView as Window, { ResizeObserver });
+			const { unmount } = render(
+				HierarchyView,
+				{
+					target: own.body,
+					props: {
+						data: scene(),
+						label: 'Scene hierarchy',
+						renameLabel: 'Name',
+						dragLabel: (count: number) => `${count} objects`
+					}
+				},
+				{ baseElement: own.body }
+			);
+			await tick();
+			expect(own.querySelector('[data-value="light"]')).not.toBeNull();
+			expect(isDraggable(own)).toBe(false);
+			await unmount();
+			other.remove();
+		});
 	});
 
 	describe('with custom accessors', () => {

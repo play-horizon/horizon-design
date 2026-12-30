@@ -16,6 +16,7 @@ scroll it), the list draws its focus ring 2 px inside it, where its own clipping
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { focusRing } from '#lib/focus/focus-ring.js';
+	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import { visibleRange } from './range';
 
@@ -76,7 +77,9 @@ scroll it), the list draws its focus ring 2 px inside it, where its own clipping
 	function measure(node: HTMLDivElement) {
 		viewport = node;
 		viewportHeight = node.clientHeight;
-		const observer = new ResizeObserver(() => (viewportHeight = node.clientHeight));
+		const observer = new (windowOf(node).ResizeObserver)(
+			() => (viewportHeight = node.clientHeight)
+		);
 		observer.observe(node);
 		return () => {
 			observer.disconnect();

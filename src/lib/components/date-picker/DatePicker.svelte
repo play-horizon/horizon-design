@@ -18,7 +18,8 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		DatePickerValueChangeDetails,
 		DateValue
 	} from '@ark-ui/svelte/date-picker';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
@@ -116,6 +117,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 	const triggerId = `${componentId}-trigger`;
 	const ids = calendarTriggerIds(componentId);
 
+	const environment = useEnvironmentContext();
 	const triggerSizing = $derived(triggerSizes[size]);
 </script>
 
@@ -132,7 +134,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		onValueChange?.(details);
 	}}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	<DatePicker.Label class="text-sm font-medium text-fg">{label}</DatePicker.Label>
@@ -162,7 +164,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 			{/snippet}
 		</DatePicker.Context>
 	</DatePicker.Control>
-	<Portal>
+	<OverlayPortal>
 		<DatePicker.Positioner>
 			<DatePicker.Content
 				aria-roledescription={contentRoleDescription}
@@ -172,5 +174,5 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 				<CalendarViews {ids} translations={arkTranslations} {tableRoleDescription} {visibleRange} />
 			</DatePicker.Content>
 		</DatePicker.Positioner>
-	</Portal>
+	</OverlayPortal>
 </DatePicker.Root>

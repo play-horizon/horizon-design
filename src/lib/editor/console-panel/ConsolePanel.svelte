@@ -57,6 +57,7 @@ the list starts again at its end.
 	import MingcuteMessage4Line from '~icons/mingcute/message-4-line';
 	import MingcuteSearchLine from '~icons/mingcute/search-line';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
+	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import { touchTargetPixels } from '#lib/density.svelte.js';
 	import { Button } from '../../components/button/index.js';
@@ -215,7 +216,7 @@ the list starts again at its end.
 			const isInView = top >= -1 && top + rowHeight <= element.clientHeight + 1;
 			isChosenKept = isChosenKept && isInView;
 		};
-		const observer = new ResizeObserver(settle);
+		const observer = new (windowOf(element).ResizeObserver)(settle);
 		observer.observe(element);
 		element.addEventListener('scroll', measure);
 		return () => {

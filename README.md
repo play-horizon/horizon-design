@@ -21,13 +21,13 @@ them.
 
 ## Entry points
 
-| Import                              | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                                                                                                                                                                                                                       |
-| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `PropertyGrid` (with its metadata types), `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `Vector3Input`, `GradientEditor`, `CurveEditor`, `ConsolePanel`, `Timeline`, `AssetPreview` (with its renderer's types), `HorizonLayout` (with everything horizon-layout exports), `createMonacoTheme`, `createBlocklyTheme` and `blockHues`. |
-| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                                                                                                                                                                                                                            |
-| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                                                                                                                                                                                                                                                 |
-| `horizon-design/xyflow.css`         | The theme of xyflow's Svelte Flow, for a node graph (see [Code, graph and block editors](#code-graph-and-block-editors)).                                                                                                                                                                                                                                                                                                                             |
+| Import                              | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `horizon-design`                    | The general kit: every component below but the editor kit's, `theme` and `THEME_STORAGE_KEY`, `slidePage` and `prefersReducedMotion`, `focusRing`, `cn`, `isApplePlatform`, and Ark's `createTreeCollection` for `VirtualTree`.                                                                                                                                                                                                                                     |
+| `horizon-design/editor`             | The editor kit, for a game editor's window: `HierarchyView`, `InspectorPanel`, `PropertyGrid` (with its metadata types), `FileTree` (with Ark's `createTreeCollection` and `createFileTreeCollection`), `Vector3Input`, `GradientEditor`, `CurveEditor`, `ConsolePanel`, `Timeline`, `AssetPreview` (with its renderer's types), `HorizonLayout` (with everything horizon-layout exports), `ViewWindow`, `createMonacoTheme`, `createBlocklyTheme` and `blockHues`. |
+| `horizon-design/tokens`             | `tokenValues`: every colour token of each theme as OKLCH and as sRGB hex, plain TypeScript with no Svelte.                                                                                                                                                                                                                                                                                                                                                          |
+| `horizon-design/horizon-design.css` | The stylesheet: fonts, theme tokens, the Tailwind theme, base styles, the touch density, page motion.                                                                                                                                                                                                                                                                                                                                                               |
+| `horizon-design/xyflow.css`         | The theme of xyflow's Svelte Flow, for a node graph (see [Code, graph and block editors](#code-graph-and-block-editors)).                                                                                                                                                                                                                                                                                                                                           |
 
 ## Setup
 
@@ -657,6 +657,37 @@ before it opens.
 | [`Timeline`](https://play-horizon.github.io/horizon-design/timeline)              | A game editor's history: a document's entries (`TimelineEntry`: a title and a formatted detail, such as who and when), newest first, on a line drawn down a virtual list, each at its dot or the app's `marker` (an author's avatar). The list is a listbox: the keyboard or a press chooses an entry, `selectedId` binds and `onSelect` reports each choice (for a preview); with `actions`, the chosen entry's title and actions (a Restore button, given the title's id for its `aria-describedby`) show in a bar under the list. `label` and `emptyText`, required, name it and fill an empty history.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [`Vector3Input`](https://play-horizon.github.io/horizon-design/vector3-input)     | A 3D vector's three number fields (Ark NumberInput) side by side, each starting with its axis letter in the axis colour (X red, Y green, Z blue), which scrubs the value when dragged sideways, and the arrows step it, both by ten steps with Shift and a tenth with Alt, Escape gives a drag up and brings back the value it started from, or another the app set meanwhile, and the values are written in the locale's format. `value` binds, `onValueChange` reports every change as it happens (with whether its letter is being dragged) and `onValueCommit` once, as the letter is let go, as the focus leaves or on Enter, unless the value is back to the one it started from, each with its axis; `labels`, required, names the fields; `mixed` shows axes that differ between objects empty, with `mixedText`; `readOnly` shows the values as text with no boxes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+### Windows of their own
+
+horizon-layout shows the views listed in its config's `popouts` in browser windows of their own, run
+by the page's scripts. Wrap what such a view shows in `ViewWindow`: its menus, lists, tooltips and
+dialogs then open in the window the view is in, and its fields listen to the keys and the pointer
+there. In the page, it changes nothing.
+
+```svelte
+{#snippet console()}
+	<ViewWindow><ConsolePanel {lines} {labels} /></ViewWindow>
+{/snippet}
+```
+
+With `theme.initialize({ blockContextMenu: true })`, the browser's own context menu is blocked there
+too.
+
+Three limits come from the scripts running in the page:
+
+- **Overlays need the page's animation frames**, which place them and move the focus into them. A
+  browser stops them while the page's tab is in the background or its window is minimised: an overlay
+  opened in the other window shows once the page does. An Electron app keeps them with
+  `backgroundThrottling: false`.
+- **Dragging works in the page only**: in another window, `InspectorPanel`'s cards have no handle and
+  `HierarchyView`'s objects aren't dragged. The keyboard moves both (Shift+arrows).
+- **Svelte 5.51 or later**: before it, removing a component with an overlay stops the clicks of the
+  window's other components.
+
+It gives the kit, and Ark's components, their document through Ark's `EnvironmentProvider`. A
+component of the app's own that listens on a document, or carries content to its end, reads it the same way
+(`useEnvironmentContext` from `@ark-ui/svelte/environment`), never as the global `document`.
+
 ### The turntable's renderer
 
 `AssetPreview` never draws a model itself, so the kit depends on no engine: the app's renderer
@@ -804,6 +835,14 @@ Confluence, and built on native HTML5 drag and drop, which Electron's Chromium s
 package computes exactly the instructions a hierarchy needs (reorder above or below, make child,
 reparent by indent level) and a list's closest edge. `@dnd-kit/svelte` was the alternative; its
 Svelte port is younger and less proven. The keyboard does the same moves (Shift+arrows).
+
+It listens to the drags of the page's document alone, so in a [window of its own](#windows-of-their-own)
+these two components are reordered with the keyboard only.
+
+## Upgrading from 7.0.0
+
+- **`ViewWindow`** is new, in `horizon-design/editor`: a view shown in a window of its own (`popouts`
+  in `HorizonLayout`'s config) is wrapped in it, and its overlays then open in that window.
 
 ## Upgrading from 6.3.4
 

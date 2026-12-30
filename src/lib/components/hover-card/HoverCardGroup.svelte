@@ -10,6 +10,7 @@ open; it keeps the content of the trigger it was on while it closes.
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { HoverCard } from '@ark-ui/svelte/hover-card';
 	import { cn } from '#lib/utils.js';
 	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
@@ -68,6 +69,7 @@ open; it keeps the content of the trigger it was on while it closes.
 	} = $props();
 
 	const groupId = $props.id();
+	const environment = useEnvironmentContext();
 	const opening = new HoverCardOpening(() => ({ pointer: openDelay, focus: focusOpenDelay }));
 	setHoverCardOpening(opening);
 	// Each mounted trigger's value, read when needed: the card ignores the pointer while the trigger
@@ -98,7 +100,7 @@ open; it keeps the content of the trigger it was on while it closes.
 	ids={{ ...appIds, trigger: triggerId }}
 	openDelay={opening.openDelay}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	{@render children()}

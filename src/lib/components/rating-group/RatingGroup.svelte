@@ -14,6 +14,8 @@ star. Read-only stars show no pointer, and a disabled group dims its label and i
 		type RatingGroupRootProps,
 		type RatingGroupValueChangeDetails
 	} from '@ark-ui/svelte';
+	import { on } from 'svelte/events';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { cn } from '#lib/utils.js';
 	import MingcuteStarFill from '~icons/mingcute/star-fill';
 
@@ -58,12 +60,20 @@ star. Read-only stars show no pointer, and a disabled group dims its label and i
 		if (event.metaKey || event.altKey || event.ctrlKey) return;
 		keyboardModality = true;
 	}
-</script>
 
-<svelte:document
-	onkeydowncapture={onKeyDown}
-	onpointerdowncapture={() => (keyboardModality = false)}
-/>
+	const environment = useEnvironmentContext();
+	$effect(() => {
+		const document = environment().getDocument();
+		const stopKeys = on(document, 'keydown', onKeyDown, { capture: true });
+		const stopPresses = on(document, 'pointerdown', () => (keyboardModality = false), {
+			capture: true
+		});
+		return () => {
+			stopKeys();
+			stopPresses();
+		};
+	});
+</script>
 
 <RatingGroup.Root
 	translations={arkTranslations}

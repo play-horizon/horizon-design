@@ -13,7 +13,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 		type FloatingPanelOpenChangeDetails,
 		type FloatingPanelPositionChangeDetails
 	} from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { followsApp } from '#lib/overlay/open.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
@@ -120,7 +120,7 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 		{triggerIcon}
 		{triggerLabel}
 	/>
-	<Portal>
+	<OverlayPortal>
 		<!-- A key bubbles to the positioner once the panel's own handler, which moves it, has run. -->
 		<FloatingPanel.Positioner
 			class="z-80"
@@ -175,5 +175,5 @@ has the keyboard's focus, the arrows move it. It zooms in as it opens and out as
 				{/each}
 			</FloatingPanel.Content>
 		</FloatingPanel.Positioner>
-	</Portal>
+	</OverlayPortal>
 </FloatingPanel.Root>

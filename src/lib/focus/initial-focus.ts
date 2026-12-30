@@ -21,13 +21,17 @@ const fields = [
 ].join(', ');
 
 /**
- * Ark's `initialFocusEl` for the panel whose content has the id `contentId`: the marked element,
+ * Ark's `initialFocusEl` for the panel whose content has the id `contentId` in the document
+ * `ownDocument` returns (read as the panel opens): the marked element,
  * else the first field the keyboard can reach, else the content (which Ark makes focusable). It
  * returns `null` while the content isn't in the page, and Ark then falls back on its own choice.
  */
-export function firstFieldOrContent(contentId: string): () => HTMLElement | null {
+export function firstFieldOrContent(
+	contentId: string,
+	ownDocument: () => Document
+): () => HTMLElement | null {
 	return () => {
-		const content = document.getElementById(contentId);
+		const content = ownDocument().getElementById(contentId);
 		if (!content) return null;
 		return content.querySelector<HTMLElement>(marked) ?? firstField(content) ?? content;
 	};

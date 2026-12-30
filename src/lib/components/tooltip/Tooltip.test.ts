@@ -140,12 +140,13 @@ describe('Tooltip', () => {
 	});
 
 	it("merges the app's positioning over the kit's, the app's side winning", () => {
-		expect(tooltipPositioning('top', { placement: 'bottom', gutter: 4 })).toMatchObject({
+		const page = () => document;
+		expect(tooltipPositioning('top', { placement: 'bottom', gutter: 4 }, page)).toMatchObject({
 			placement: 'bottom',
 			hideWhenDetached: true,
 			gutter: 4
 		});
-		expect(tooltipPositioning('right')).toMatchObject({
+		expect(tooltipPositioning('right', undefined, page)).toMatchObject({
 			placement: 'right',
 			hideWhenDetached: true
 		});

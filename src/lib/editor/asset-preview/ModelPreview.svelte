@@ -11,6 +11,7 @@ view is ready, and the failure text if it fails; the view is destroyed with the 
 <script lang="ts">
 	import MingcutePlayFill from '~icons/mingcute/play-fill';
 	import MingcutePauseFill from '~icons/mingcute/pause-fill';
+	import { pixelRatioOf, windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { prefersReducedMotion } from '#lib/motion/page-transition.js';
@@ -66,12 +67,13 @@ view is ready, and the failure text if it fails; the view is destroyed with the 
 	function turntable(canvas: HTMLCanvasElement) {
 		let gone = false;
 		const resize = () => {
-			canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
-			canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
+			const ratio = pixelRatioOf(canvas);
+			canvas.width = Math.round(canvas.clientWidth * ratio);
+			canvas.height = Math.round(canvas.clientHeight * ratio);
 			view?.resize(canvas.width, canvas.height);
 		};
 		resize();
-		const observer = new ResizeObserver(resize);
+		const observer = new (windowOf(canvas).ResizeObserver)(resize);
 		observer.observe(canvas);
 		Promise.resolve()
 			.then(() => renderer.mount(canvas))
@@ -98,16 +100,17 @@ view is ready, and the failure text if it fails; the view is destroyed with the 
 		};
 	}
 
-	/** Turns the view on each animation frame, while it turns by itself and is ready. */
-	function spin() {
+	/** Turns the view on each animation frame of its window, while it turns by itself and is ready. */
+	function spin(slider: HTMLElement) {
 		if (!turning || status !== 'ready') return;
+		const own = windowOf(slider);
 		let previous: number | null = null;
-		let frame = requestAnimationFrame(function step(time) {
+		let frame = own.requestAnimationFrame(function step(time) {
 			if (previous !== null) turnTo(angleAfter(angle, time - previous, secondsPerTurn));
 			previous = time;
-			frame = requestAnimationFrame(step);
+			frame = own.requestAnimationFrame(step);
 		});
-		return () => cancelAnimationFrame(frame);
+		return () => own.cancelAnimationFrame(frame);
 	}
 
 	let dragFrom: number | null = null;
