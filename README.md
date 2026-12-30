@@ -676,8 +676,9 @@ too.
 Two limits come from the scripts running in the page:
 
 - **Overlays wait for the page to show**: Ark places them in the page's animation frames, which a
-  browser stops while the page's tab is in the background or its window is minimised. An Electron app
-  keeps them with `backgroundThrottling: false`.
+  browser stops while the page's tab is in the background or its window is minimised
+  ([Zag's issue](https://github.com/chakra-ui/zag/issues/3948)). An Electron app keeps them with
+  `backgroundThrottling: false`.
 - **Dragging works in the page only**: in another window, `InspectorPanel`'s cards have no handle and
   `HierarchyView`'s objects aren't dragged. The keyboard moves both (Shift+arrows).
 
