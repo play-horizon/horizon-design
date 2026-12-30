@@ -184,7 +184,7 @@ window's width. The sidebar scrolls the current page's entry into view.
 			bind:this={main}
 			id="main-content"
 			class="min-w-0 flex-1 overflow-y-auto outline-none"
-			data-slide-region
+			data-slide-region="alone"
 		>
 			<!-- A page's examples sit in a grid, whose implicit column would grow to its widest
 			     example: the column takes the page's width instead, so an example wider than a phone

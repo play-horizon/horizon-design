@@ -1,12 +1,14 @@
 /**
  * Browser tests of the docs site's shell (`+layout.svelte`): the skip link moves the focus to the
  * page, which a click doesn't focus; a phone gets the sidebar behind a menu button, and no page
- * scrolls sideways on it; a link clicked while a page slides opens its page; the sidebar shows the
+ * scrolls sideways on it; a link clicked while a page slides, alone or in the
+ * document's transition, opens its page, and what floats over the
+ * page stays there and takes clicks; the sidebar shows the
  * current page's entry; and a search with no match says so.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../test/browser.js';
+import { boxOf, cardTitled, openDocsPage, pixelAt, styleOf } from '../test/browser.js';
 import { pageOrder } from './navigation.js';
 
 test('the skip link moves the focus to the page, which draws no ring', async ({ page }) => {
@@ -53,17 +55,63 @@ for (const id of pageOrder) {
 	});
 }
 
-test('a link clicked while a page slides opens its page', async ({ page }) => {
+for (const { name, mark } of [
+	{ name: 'the page alone', mark: 'alone' },
+	{ name: 'the whole document', mark: '' }
+]) {
+	test(`a link clicked while a page slides opens its page (${name})`, async ({ page }) => {
+		await openDocsPage(page, 'action-bar');
+		await page
+			.locator('[data-slide-region]')
+			.evaluate((region, value) => region.setAttribute('data-slide-region', value), mark);
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		// The slide is held at its first frame, so the click falls inside it whatever the machine's load.
+		await page.addStyleTag({
+			content: `::view-transition-group(hd-slide), ::view-transition-old(hd-slide),
+			::view-transition-new(hd-slide) { animation-play-state: paused !important; }`
+		});
+		const sidebar = page.getByRole('navigation', { name: 'Components' });
+		const next = await boxOf(sidebar.getByRole('link', { name: 'Clipboard' }));
+		await sidebar.getByRole('link', { name: 'Button Group' }).click();
+		await page.waitForFunction(() =>
+			document
+				.getAnimations()
+				.some(
+					({ effect }) =>
+						effect instanceof KeyframeEffect && effect.pseudoElement?.includes('hd-slide')
+				)
+		);
+		await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+		await expect(page).toHaveURL(/\/clipboard$/);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clipboard');
+	});
+}
+
+test('what floats over a page that slides stays over it and takes clicks', async ({ page }) => {
 	await openDocsPage(page, 'action-bar');
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
-	// The slide is held at its first frame, so the click falls inside it whatever the machine's load.
+	const region = page.locator('[data-slide-region]');
+	const { x, y } = await boxOf(region);
+	await region.evaluate((element) => {
+		const button = document.createElement('button');
+		button.style.cssText =
+			'position: fixed; width: 80px; height: 40px; z-index: 5; background: rgb(0 255 0)';
+		button.style.left = `${element.getBoundingClientRect().left + 40}px`;
+		button.style.top = `${element.getBoundingClientRect().top + 40}px`;
+		button.addEventListener('click', () => (button.dataset.clicked = ''));
+		button.dataset.testid = 'floating';
+		element.after(button);
+	});
+	// Held at its first frame, where the page left covers the whole region.
 	await page.addStyleTag({
 		content: `::view-transition-group(hd-slide), ::view-transition-old(hd-slide),
 			::view-transition-new(hd-slide) { animation-play-state: paused !important; }`
 	});
-	const sidebar = page.getByRole('navigation', { name: 'Components' });
-	const next = await boxOf(sidebar.getByRole('link', { name: 'Clipboard' }));
-	await sidebar.getByRole('link', { name: 'Button Group' }).click();
+	await page
+		.getByRole('navigation', { name: 'Components' })
+		.getByRole('link', { name: 'Button Group' })
+		.click();
+	await expect(region).toHaveAttribute('data-slide');
 	await page.waitForFunction(() =>
 		document
 			.getAnimations()
@@ -72,9 +120,9 @@ test('a link clicked while a page slides opens its page', async ({ page }) => {
 					effect instanceof KeyframeEffect && effect.pseudoElement?.includes('hd-slide')
 			)
 	);
-	await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
-	await expect(page).toHaveURL(/\/clipboard$/);
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clipboard');
+	expect(await pixelAt(page, x + 50, y + 50)).toEqual([0, 255, 0]);
+	await page.mouse.click(x + 80, y + 60);
+	await expect(page.getByTestId('floating')).toHaveAttribute('data-clicked');
 });
 
 test("the sidebar scrolls the current page's entry into view", async ({ page }) => {
