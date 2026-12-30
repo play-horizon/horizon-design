@@ -93,13 +93,12 @@ a keyboard shortcut that goes to a view.
 
 <div class="flex h-full w-full flex-col" data-slot="horizon-layout" bind:this={layoutElement}>
 	{#if config.maximizedView !== undefined}
-		<!-- As high as a tab bar (32 px), on the layout's background; the view's frame, below it,
-		     draws the line between them. -->
+		<!-- As high as a tab bar (40 px), on the view's background: the two are one panel. -->
 		<div
-			class="flex h-8 shrink-0 items-center gap-2 border-x border-t border-border bg-background pr-1 pl-3"
+			class="flex h-10 shrink-0 items-center gap-2 rounded-t-lg bg-background pr-1.5 pl-4"
 			data-slot="horizon-layout-maximized-bar"
 		>
-			<span class="min-w-0 flex-1 truncate text-xs font-semibold text-fg">
+			<span class="min-w-0 flex-1 truncate text-sm font-semibold text-fg">
 				{rest.views.get(config.maximizedView)?.title}
 			</span>
 			{#if restoreButton}
