@@ -748,6 +748,7 @@ interface FieldMetadata {
 	unit: string | null; // in camel case, shown through `labels.unit`
 	min: number | null;
 	max: number | null;
+	sliderMax?: number; // where its slider ends, for a number that goes higher; it needs a `min`
 }
 
 type NamedTypeMetadata =
@@ -890,8 +891,9 @@ these two components are reordered with the keyboard only.
   is cut short.
 - **`PropertyGrid`'s labels take three eighths of its width**, from two fifths.
 - **`PropertyGrid`'s fields have no border** until they are pointed at or hold the focus, and its text
-  is `text-sm`. A number whose range is 1,000 wide at most has a slider beside its field, and a struct
-  of three checkboxes at most is on one line, unless its fields have a `description`. A field that the
+  is `text-sm`. A number whose range is 1,000 wide at most has a slider beside its field, and `sliderMax`,
+  new, ends the slider of one that goes higher. A struct of three checkboxes at most is on one line,
+  unless its fields have a `description`. A field that the
   app draws with `custom` loses its border too, if `fieldVariants` draws it: remove a `text-xs` you
   gave it.
 - **`PropertyGrid` takes its width from its parent**, never from its content: in a parent that is as

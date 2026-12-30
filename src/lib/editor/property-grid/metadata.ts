@@ -51,6 +51,11 @@ export interface FieldMetadata {
 	readonly min: number | null;
 	/** The highest value of a number. */
 	readonly max: number | null;
+	/**
+	 * Where the slider of a number ends when its `max` is higher, or null: over it, the number is typed
+	 * or scrubbed. A number has a slider only with a `min`, at most 1,000 under its slider's end.
+	 */
+	readonly sliderMax?: number;
 }
 
 /** A struct or an enum the fields name, by its name in the `types` record. */

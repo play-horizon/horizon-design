@@ -27,6 +27,7 @@ export interface FieldMetadata {
 	readonly unit: string | null;
 	readonly min: number | null;
 	readonly max: number | null;
+	readonly sliderMax?: number;
 }
 
 /** A component. */
@@ -195,6 +196,7 @@ export const components: readonly ComponentMetadata[] = [
 				max: null,
 				min: 0,
 				name: 'friction',
+				sliderMax: 1,
 				type: { kind: 'float' },
 				unit: null
 			},

@@ -7,6 +7,9 @@ it started from.
 A slide under way shows where the user has it, whatever the app writes meanwhile. A finished one stays
 where it ended until the app writes a number, so the next step of a key goes on from there; when the
 app keeps its own number, the slider goes back to it as it loses the focus.
+
+A number over the slider's end shows at that end, where assistive technology is told the number
+itself, and stays as it is until the slider is moved.
 -->
 <script lang="ts">
 	import { on } from 'svelte/events';
@@ -47,6 +50,9 @@ app keeps its own number, the slider goes back to it as it loses the focus.
 	let slide = $state.raw<{ from: number; to: number } | null>(null);
 	/** The last reset of a form of its document, during which Ark tells a change of the slider with no end. */
 	let reset: Event | null = null;
+
+	/** Where the slider is, which may be over its end. */
+	const at = $derived(slide?.to ?? resting);
 
 	function moveTo({ value: [to] }: SliderValueChangeDetails) {
 		const isReset = reset !== null && reset.eventPhase !== Event.NONE;
@@ -92,7 +98,8 @@ app keeps its own number, the slider goes back to it as it loses the focus.
 	class="min-w-0 flex-1"
 	{label}
 	hideLabel
-	value={[slide?.to ?? resting]}
+	value={[Math.min(at, max)]}
+	getAriaValueText={() => (at > max ? String(at) : undefined)}
 	{min}
 	{max}
 	{step}
