@@ -79,7 +79,7 @@ is smaller, so its two lines hold more of it.
 		/>
 	{/if}
 	<div
-		class="absolute inset-x-0 bottom-0 -z-2 h-1/4 bg-linear-to-t from-background to-transparent"
+		class="absolute inset-x-0 bottom-0 -z-2 h-1/3 bg-linear-to-t from-background via-background/40 via-45% to-transparent"
 	></div>
 	<div class="flex flex-col gap-8 px-4 py-4 @lg:px-6 @4xl:px-10 @4xl:pb-10">
 		{#if top}

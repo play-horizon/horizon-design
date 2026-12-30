@@ -1,13 +1,21 @@
 /**
  * Browser tests of `GameHero`, on its docs page: at a phone's width (390 px) a long name wraps on two
  * lines of the smaller heading size and the aside goes under the text; in a wide hero it sits beside
- * it; a name that is a link draws its focus ring whole; and every block of text keeps its contrast
- * over the picture that is worst for the theme.
+ * it; a name that is a link draws its focus ring whole; every block of text keeps its contrast over the picture that is worst for the theme; and the veil
+ * that gives it fades with no line the eye finds.
  * @module
  */
 import { expect, test } from '@playwright/test';
 import Color from 'colorjs.io';
-import { boxOf, isNear, openDocsPage, pixelAt, styleOf, tokenRgb } from '../../../test/browser.js';
+import {
+	boxOf,
+	isNear,
+	openDocsPage,
+	pixelAt,
+	pixelsOf,
+	styleOf,
+	tokenRgb
+} from '../../../test/browser.js';
 
 test("at a phone's width a long name wraps on two lines", async ({ page }) => {
 	await openDocsPage(page, 'game-hero');
@@ -76,4 +84,44 @@ for (const theme of ['dark', 'light'] as const) {
 			}
 		}
 	});
+
+	for (const direction of [
+		{ page: 'ltr', hero: 'ltr' },
+		{ page: 'ltr', hero: 'rtl' },
+		{ page: 'rtl', hero: 'ltr' }
+	]) {
+		const directions = `${direction.hero} in ${direction.page}`;
+		test(`the veil has no edge over a plain picture (${theme}, ${directions})`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width: 1600, height: 900 });
+			await openDocsPage(page, 'game-hero', theme);
+			const hero = page.getByTestId('worst-picture');
+			await hero.evaluate((element, value) => {
+				document.documentElement.setAttribute('dir', value.page);
+				element.setAttribute('dir', value.hero);
+			}, direction);
+			await hero.scrollIntoViewIfNeeded();
+			const box = await boxOf(hero);
+			const text = await boxOf(hero.locator('[data-slot=game-hero-text]'));
+			// Clear of what is written on it: a column at its left margin, a row above the name.
+			const column = { x: Math.ceil(box.x) + 12, y: Math.ceil(box.y) + 24, width: 1 };
+			const row = { x: Math.ceil(box.x) + 24, y: Math.floor(text.y) - 24, height: 1 };
+			const lines = {
+				down: { ...column, height: Math.floor(box.height) - 48 },
+				across: { ...row, width: Math.floor(box.width) - 48 }
+			};
+			for (const [name, area] of Object.entries(lines)) {
+				const levels = (await pixelsOf(page, area)).map(([, green]) => green);
+				// How much the slope changes from 8 px to the next 8: a straight fade of 8 rem that starts at
+				// once changes it by 12 levels there, a slow start by one or two.
+				const turns = levels
+					.slice(16)
+					.map((level, index) =>
+						Math.abs(level - 2 * (levels[index + 8] ?? 0) + (levels[index] ?? 0))
+					);
+				expect(Math.max(...turns), name).toBeLessThanOrEqual(5);
+			}
+		});
+	}
 }

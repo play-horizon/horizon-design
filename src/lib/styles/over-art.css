@@ -7,9 +7,10 @@
    number of lines.
 
    `veil-start` and `veil-end` go on a block of the page's own text (`fg` and `fg-2`) at the bottom
-   left or the bottom right of a large picture. A veil of the page's colour, 82 % opaque, lies
-   behind the block, goes on to the picture's edges on its own side and under it (the element that
-   holds the picture clips it), and fades out above the block and beyond its inner side. */
+   left or the bottom right of a large picture, or the other way round in a right-to-left page. A
+   veil of the page's colour, 82 % opaque, lies behind the block, goes on to the picture's edges on
+   its own side and under it (the element that holds the picture clips it), and fades out above the
+   block and beyond its inner side. */
 
 @utility art-caption {
 	--art-caption-fade: 3rem;
@@ -29,15 +30,11 @@
 	position: relative;
 
 	&::before {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		inset: -8rem -16rem -100vmax -100vmax;
-		background-color: color-mix(in oklab, var(--background) 82%, transparent);
-		mask-image:
-			linear-gradient(to left, transparent, black 16rem),
-			linear-gradient(to bottom, transparent, black 8rem);
-		mask-composite: intersect;
+		--veil-beyond: 44rem;
+		--veil-above: 20rem;
+		inset-block: calc(-1 * var(--veil-above)) -100vmax;
+		inset-inline: calc(-100vmax - var(--veil-beyond)) calc(-1 * var(--veil-beyond));
+		@apply veil;
 	}
 }
 
@@ -45,14 +42,50 @@
 	position: relative;
 
 	&::before {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		inset: -6rem -100vmax -100vmax -12rem;
-		background-color: color-mix(in oklab, var(--background) 82%, transparent);
-		mask-image:
-			linear-gradient(to right, transparent, black 12rem),
-			linear-gradient(to bottom, transparent, black 6rem);
-		mask-composite: intersect;
+		--veil-beyond: 24rem;
+		--veil-above: 16rem;
+		inset-block: calc(-1 * var(--veil-above)) -100vmax;
+		inset-inline: calc(-1 * var(--veil-beyond)) calc(-100vmax - var(--veil-beyond));
+		@apply veil;
 	}
+}
+
+/* The veil itself, which those two place. It fades over `--veil-beyond` at both sides, the outer one
+   past the picture's edge (so it reads the same in either direction), and over `--veil-above` at its
+   top: far, and slowly at both ends, since a short fade shows the veil as a box, and one that starts
+   or stops at once shows a line there, over a plain picture above all. */
+@utility veil {
+	--veil-across:
+		transparent, rgb(0 0 0 / 0.9%) calc(var(--veil-beyond) * 0.1),
+		rgb(0 0 0 / 5.8%) calc(var(--veil-beyond) * 0.2),
+		rgb(0 0 0 / 16.3%) calc(var(--veil-beyond) * 0.3),
+		rgb(0 0 0 / 31.7%) calc(var(--veil-beyond) * 0.4),
+		rgb(0 0 0 / 50%) calc(var(--veil-beyond) * 0.5),
+		rgb(0 0 0 / 68.3%) calc(var(--veil-beyond) * 0.6),
+		rgb(0 0 0 / 83.7%) calc(var(--veil-beyond) * 0.7),
+		rgb(0 0 0 / 94.2%) calc(var(--veil-beyond) * 0.8),
+		rgb(0 0 0 / 99.1%) calc(var(--veil-beyond) * 0.9), black var(--veil-beyond);
+	content: '';
+	position: absolute;
+	z-index: -1;
+	background-color: color-mix(in oklab, var(--background) 82%, transparent);
+	mask-image:
+		linear-gradient(to left, var(--veil-across)), linear-gradient(to right, var(--veil-across)),
+		linear-gradient(
+			to bottom,
+			transparent,
+			rgb(0 0 0 / 0.9%) calc(var(--veil-above) * 0.1),
+			rgb(0 0 0 / 5.8%) calc(var(--veil-above) * 0.2),
+			rgb(0 0 0 / 16.3%) calc(var(--veil-above) * 0.3),
+			rgb(0 0 0 / 31.7%) calc(var(--veil-above) * 0.4),
+			rgb(0 0 0 / 50%) calc(var(--veil-above) * 0.5),
+			rgb(0 0 0 / 68.3%) calc(var(--veil-above) * 0.6),
+			rgb(0 0 0 / 83.7%) calc(var(--veil-above) * 0.7),
+			rgb(0 0 0 / 94.2%) calc(var(--veil-above) * 0.8),
+			rgb(0 0 0 / 99.1%) calc(var(--veil-above) * 0.9),
+			black var(--veil-above)
+		);
+	mask-composite: intersect;
+	/* Repeated, its opaque end would show at the other one, on a box that ends within a pixel. */
+	mask-repeat: no-repeat;
 }
