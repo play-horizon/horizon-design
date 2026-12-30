@@ -13,9 +13,9 @@ disabled state, pressed and not. An icon-only toggle is an `IconToggle`.
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
 
-	const variants = ['default', 'ghost', 'art'] as const;
+	const variants = ['default', 'ghost', 'art', 'floating'] as const;
 	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
-	// The variants drawn on the card; `art` has its own card, over game art.
+	// The variants drawn on the card; `art` and `floating` have their own card, over game art.
 	const cardVariants = [
 		{ variant: 'default', name: 'Default' },
 		{ variant: 'ghost', name: 'Ghost' }

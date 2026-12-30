@@ -2,9 +2,23 @@
    `frosted` prop of Dialog, AlertDialog, Sheet, Drawer, Popover, Menu, ContextMenu, HoverCard,
    FloatingPanel and CommandPalette, which use it instead of their opaque raised fill). Nothing is
    blurred by default: a full-surface backdrop-filter costs GPU time next to a running game
-   viewport. */
+   viewport.
+
+   `floating` is the whole panel of an interface laid over a full-window picture (a navigation bar, a
+   settings page, a group of buttons): frosted, with a border, the large radius and the large
+   shadow. It is for any element, and other utilities win over it: `rounded-full` for a pill,
+   `backdrop-filter-none` over a live view, where the blur would be paid at every frame (the fill
+   alone keeps the text readable). */
 
 @utility frosted {
 	background-color: var(--frosted);
 	backdrop-filter: blur(28px) saturate(1.25);
+}
+
+@utility floating {
+	background-color: var(--frosted);
+	backdrop-filter: blur(28px) saturate(1.25);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-2xl);
+	box-shadow: var(--elevation-lg), var(--elevation-highlight);
 }

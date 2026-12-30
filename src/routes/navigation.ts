@@ -34,6 +34,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'swap', label: 'Swap' },
 			{ id: 'toggle', label: 'Toggle' },
 			{ id: 'toggle-group', label: 'Toggle Group' },
+			{ id: 'toolbar', label: 'Toolbar' },
 			{ id: 'vote-buttons', label: 'Vote Buttons' }
 		]
 	},

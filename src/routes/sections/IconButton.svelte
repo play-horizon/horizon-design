@@ -20,7 +20,8 @@ placed with Ark's options, and the disabled state, which keeps its tooltip.
 		'danger-solid',
 		'success-solid',
 		'warning-solid',
-		'art'
+		'art',
+		'floating'
 	] as const;
 	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 </script>

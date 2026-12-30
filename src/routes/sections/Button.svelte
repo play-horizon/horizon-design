@@ -26,6 +26,7 @@ at the end of a narrow column.
 		'success-solid',
 		'warning-solid',
 		'art',
+		'floating',
 		'link'
 	] as const;
 	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -76,12 +77,16 @@ at the end of a narrow column.
 			<Button variant="link">Profile</Button>
 		</div>
 	</Card>
-	<Card title="Over game art" description="The art variant stays readable over any art.">
+	<Card
+		title="Over game art"
+		description="Both stay readable over any art: art is dark in both themes, floating follows the theme."
+	>
 		<div
-			class="flex h-28 items-start rounded-lg bg-cover bg-center p-3"
+			class="flex h-28 items-start gap-2 rounded-lg bg-cover bg-center p-3"
 			style:background-image="url({art.skyline})"
 		>
 			<Button size="sm" variant="art"><MingcuteArrowLeftLine aria-hidden="true" />Back</Button>
+			<Button size="sm" variant="floating"><MingcuteAddLine aria-hidden="true" />Follow</Button>
 		</div>
 	</Card>
 	<Card title="Sizes">

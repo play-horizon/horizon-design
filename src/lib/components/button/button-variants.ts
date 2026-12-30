@@ -75,6 +75,12 @@ const variants = {
 	},
 	/** An action over game art, such as a game page's Back: a dark translucent button in both themes. */
 	art: { rest: 'bg-art-scrim border-transparent text-on-art', hover: 'hover:bg-art-scrim-hover' },
+	/** An action over a picture that belongs to the interface, such as a page's favourite: the
+	 * theme's own frosted surface, beside `floating` panels. */
+	floating: {
+		rest: 'frosted border-border text-fg shadow-md inset-shadow-highlight',
+		hover: 'hover:bg-raised'
+	},
 	/** Text that acts like a link. */
 	link: {
 		rest: 'border-transparent text-primary-strong underline-offset-4',

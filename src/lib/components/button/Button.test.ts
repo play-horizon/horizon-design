@@ -81,6 +81,13 @@ describe('Button', () => {
 		expect(classes).toContain('text-on-art');
 		expect(classes).not.toContain('hover:bg-hover');
 	});
+
+	it('keeps the floating variant frosted, and opaque under the pointer', () => {
+		const { getByRole } = render(Button, { variant: 'floating', children });
+		const classes = getByRole('button', { name: 'Publish' }).classList;
+		expect(classes).toContain('frosted');
+		expect(classes).toContain('hover:bg-raised');
+	});
 });
 
 describe('iconButtonVariants', () => {
