@@ -1,22 +1,47 @@
 <!--
 @component
-Docs: GameHero. A playground over every prop: a game page's banner with its icon, name, creator
-and tags, and a Back button of the `art` variant, readable over the art when hovered; then the
-same banner at a phone's width, its long name on two lines.
+Docs: GameHero. A playground over every prop: a game page's hero with its name, creator, tags,
+description, Play, a Back button and other games at its side; then the hero over the picture that is
+worst for the theme (white in the dark one, black in the light one), and at a phone's width, its long
+name on two lines.
 -->
 <script lang="ts">
+	import { GameCard } from '#lib/components/game-card/index.js';
 	import { GameHero } from '#lib/components/game-hero/index.js';
-	import { Avatar } from '#lib/components/avatar/index.js';
 	import { Button } from '#lib/components/button/index.js';
+	import { IconToggle } from '#lib/components/icon-toggle/index.js';
 	import MingcuteArrowLeftLine from '~icons/mingcute/arrow-left-line';
+	import MingcuteHeartLine from '~icons/mingcute/heart-line';
+	import MingcutePlayFill from '~icons/mingcute/play-fill';
+	import { theme } from '#lib/theme.svelte.js';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
+
+	/** A picture of one colour. */
+	const plain = (fill: string) =>
+		`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'><rect width='16' height='9' fill='${fill}'/></svg>`;
 </script>
 
-{#snippet phoneByline()}
-	<Avatar size="xs" personId="lena-novak" fallback="LN" />
-	<span>by <b class="text-fg">lena_n</b></span>
+{#snippet back()}
+	<Button variant="floating"><MingcuteArrowLeftLine aria-hidden="true" />Back</Button>
+{/snippet}
+{#snippet creator()}<b class="font-semibold text-fg">Lena Novak</b>{/snippet}
+{#snippet kinds()}Obby · Platformer{/snippet}
+{#snippet play()}
+	<p class="mb-5 max-w-130 text-md text-fg-2">
+		Run across the roofs of a city at dusk, alone or with up to eleven friends.
+	</p>
+	<div class="flex items-center gap-3">
+		<Button variant="primary" size="lg" pill><MingcutePlayFill aria-hidden="true" />Play</Button>
+		<IconToggle label="Favourite" variant="floating" size="lg" class="rounded-full">
+			<MingcuteHeartLine aria-hidden="true" />
+		</IconToggle>
+	</div>
+{/snippet}
+{#snippet others()}
+	<h2 class="mb-3 text-md font-semibold">More by Lena Novak</h2>
+	<GameCard class="w-44" name="Quiet Woods" thumbnail={art.woods} href="#top" />
 {/snippet}
 
 <div class="grid gap-8">
@@ -24,49 +49,58 @@ same banner at a phone's width, its long name on two lines.
 		controls={{
 			name: text('Skyline Obby'),
 			thumbnail: choice(['skyline', 'frost', 'neon', 'woods', 'none']),
-			icon: boolean(true),
-			back: boolean(true),
+			top: boolean(true),
 			byline: boolean(true),
-			tags: boolean(true)
+			tags: boolean(true),
+			content: boolean(true),
+			aside: boolean()
 		}}
 	>
 		{#snippet example(values)}
-			{#snippet top()}
-				<Button size="sm" variant="art"><MingcuteArrowLeftLine aria-hidden="true" />Back</Button>
-			{/snippet}
-			{#snippet byline()}
-				<Avatar size="xs" personId="lena-novak" fallback="LN" />
-				<span>by <b class="text-fg">lena_n</b></span>
-			{/snippet}
-			{#snippet tags()}
-				<span>obby · platformer · social</span>
-			{/snippet}
-			<div class="w-full overflow-hidden rounded-xl border border-border bg-background pb-6">
+			<div class="w-full overflow-hidden rounded-xl border border-border">
 				<GameHero
 					name={values.name}
 					thumbnail={values.thumbnail === 'none' ? undefined : art[values.thumbnail]}
-					icon={values.icon ? art.icon : undefined}
-					top={values.back ? top : undefined}
-					byline={values.byline ? byline : undefined}
-					tags={values.tags ? tags : undefined}
+					top={values.top ? back : undefined}
+					byline={values.byline ? creator : undefined}
+					tags={values.tags ? kinds : undefined}
+					aside={values.aside ? others : undefined}
+					children={values.content ? play : undefined}
 				/>
 			</div>
 		{/snippet}
 	</Playground>
 	<div>
-		<h3 class="mb-1 text-md font-bold">At a phone's width</h3>
+		<h2 class="mb-1 text-md font-bold">Any picture</h2>
 		<p class="mb-3 text-sm text-muted">
-			390 px wide: a smaller name, on up to two lines, and a smaller icon.
+			The worst one for the theme: white in the dark one, black in the light one.
+		</p>
+		<div class="overflow-hidden rounded-xl border border-border" data-testid="worst-picture">
+			<GameHero
+				name="Skyline Obby"
+				headingLevel={2}
+				thumbnail={plain(theme.resolved === 'dark' ? 'white' : 'black')}
+				byline={creator}
+				tags={kinds}
+				aside={others}
+				children={play}
+			/>
+		</div>
+	</div>
+	<div>
+		<h2 class="mb-1 text-md font-bold">At a phone's width</h2>
+		<p class="mb-3 text-sm text-muted">
+			390 px wide: a smaller name, on up to two lines, and the aside under the rest.
 		</p>
 		<div
-			class="w-[390px] max-w-full overflow-hidden rounded-xl border border-border bg-background pb-6"
+			class="w-[390px] max-w-full overflow-hidden rounded-xl border border-border"
 			data-testid="phone-width"
 		>
 			<GameHero
 				name="The extraordinarily long adventure of the lighthouse keeper"
 				thumbnail={art.woods}
-				icon={art.icon}
-				byline={phoneByline}
+				byline={creator}
+				aside={others}
 			/>
 		</div>
 	</div>

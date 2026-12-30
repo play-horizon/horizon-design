@@ -1,5 +1,6 @@
 /**
- * Tests of `GameHero`: it heads the page with the game's name, with its byline and tags.
+ * Tests of `GameHero`: it heads the page with the game's name, at the level asked for, with its byline,
+ * its tags, the page's content and its aside, and leaves out what it isn't given.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -10,14 +11,24 @@ import GameHero from './GameHero.svelte';
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
 describe('GameHero', () => {
-	it('heads the page with the game name and shows its byline and tags', () => {
+	it('heads the page with the game name and shows its byline, tags, content and aside', () => {
 		const { getByRole, getByText } = render(GameHero, {
 			name: 'Skyline Obby',
 			byline: text('by lena_n'),
-			tags: text('obby')
+			tags: text('obby'),
+			children: text('Run across the roofs.'),
+			aside: text('More by lena_n')
 		});
 		expect(getByRole('heading', { level: 1, name: 'Skyline Obby' })).toBeTruthy();
-		expect(getByText('by lena_n')).toBeTruthy();
-		expect(getByText('obby')).toBeTruthy();
+		for (const shown of ['by lena_n', 'obby', 'Run across the roofs.', 'More by lena_n']) {
+			expect(getByText(shown)).toBeTruthy();
+		}
+	});
+
+	it('takes a heading of the second level, and no empty parts', () => {
+		const { container, getByRole } = render(GameHero, { name: 'Skyline Obby', headingLevel: 2 });
+		expect(getByRole('heading', { level: 2, name: 'Skyline Obby' })).toBeTruthy();
+		expect(container.querySelector('img')).toBeNull();
+		expect(container.querySelector('[data-slot=game-hero-aside]')).toBeNull();
 	});
 });

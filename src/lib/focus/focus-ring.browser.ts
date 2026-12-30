@@ -51,11 +51,11 @@ interface RingCase {
 
 const first = (page: Page, selector: string) => page.locator(`main ${selector}`).first();
 
-/** The stretched button of the docs' `feature` game card with a long name. */
-const featureCard = (page: Page) =>
-	page.getByTestId('long-names').locator('[data-variant=feature]');
+/** The docs' first game card with a long name, and its stretched button. */
+const gameCard = (page: Page) =>
+	page.getByTestId('long-names').locator('[data-slot=game-card]').first();
 const longName = (page: Page) =>
-	featureCard(page).getByRole('button', { name: /^The extraordinarily long adventure/ });
+	gameCard(page).getByRole('button', { name: /^The extraordinarily long adventure/ });
 
 /** The lists and menus that open: what opens the first of the page, and their options. */
 const highlights = [
@@ -249,7 +249,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 				if (value) document.documentElement.style.setProperty('--focus-lift-scale', value);
 			}, scale);
 		await openDocsPage(page, 'game-card', theme);
-		const card = featureCard(page);
+		const card = gameCard(page);
 		await focusFromKeyboard(longName(page));
 		expect(await styleOf(card, 'scale')).toBe('none');
 		await turnOn(null);
