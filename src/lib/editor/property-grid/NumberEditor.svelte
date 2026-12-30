@@ -1,9 +1,10 @@
 <!--
 @component
 The editor of a number in a `PropertyGrid` row: a `NumberField`, and before it a slider when the field
-says both ends of its range and they are close enough to be worth sliding between (1,000 apart at
-most; `NumberSlider`). The slider moves by the field's step; what it passes through goes to the grid's
-`onValueChange`, and where it ends to `onValueChangeEnd`. A mixed number has no slider: it would sit at
+says both ends of its slider's range (its `min`, and the lower of its `sliderMax` and its `max`) and
+they are close enough to be worth sliding between (1,000 apart at most; `NumberSlider`). The slider
+moves by the field's step; what it passes through goes to the grid's `onValueChange`, and where it
+ends to `onValueChangeEnd`. A mixed number has no slider: it would sit at
 one object's value.
 -->
 <script lang="ts">
@@ -44,11 +45,11 @@ one object's value.
 
 	const mixed = $derived(grid.isMixed(path));
 	const unit = $derived(field.unit === null ? undefined : grid.labels.unit(field.unit));
-	const range = $derived(
-		field.min !== null && field.max !== null && field.max - field.min <= widestSlide
-			? { min: field.min, max: field.max }
-			: null
-	);
+	const range = $derived.by(() => {
+		const { min } = field;
+		const max = Math.min(field.sliderMax ?? Infinity, field.max ?? Infinity);
+		return min !== null && max > min && max - min <= widestSlide ? { min, max } : null;
+	});
 	/** A number with a fraction steps by a hundredth of a range under 10, by a tenth otherwise. */
 	const step = $derived.by(() => {
 		if (isWhole) return 1;

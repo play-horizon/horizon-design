@@ -3,7 +3,7 @@
  * hand-written module of the shape a schema generator writes, passed as it is: each type's editor
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
  * worked out by hand; a colour typed as hex, and one without opacity), optionals set and emptied,
- * a slider for a number of a short range, a struct of checkboxes on one line,
+ * a slider for a number of a short range or with an end of its own, a struct of checkboxes on one line,
  * enums of both shapes and their variants' fields, layers, lists and the focus as their elements go,
  * the app's own kinds handed to `custom`, mixed values, a disabled grid, the translated texts, the
  * names its icon-only buttons require, the marks at a row's end, and the field's tooltip.
@@ -177,6 +177,59 @@ describe('PropertyGrid', () => {
 		expect(spawner.onValueChangeEnd.mock.calls).toEqual([[['most_copies'], 19]]);
 		// From 0 to 100,000.
 		expect(setup('Lamp').row('Intensity').queryByRole('slider')).toBeNull();
+	});
+
+	it('slides a number up to its `sliderMax`, over which it is typed', async () => {
+		const user = userEvent.setup();
+		const { row, rerender, onValueChange, onValueChangeEnd } = setup('Body');
+		const slider = row('Friction').getByRole('slider', { name: 'Friction' });
+		const field = row('Friction').getByRole<HTMLInputElement>('spinbutton');
+		expect(slider.getAttribute('aria-valuemax')).toBe('1');
+		await rerender({ value: { ...values.Body, friction: 50 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('1');
+		expect(slider.getAttribute('aria-valuetext')).toBe('50');
+		expect(field.value).toBe('50');
+		// The thumb pressed and let go where it is, then a key that would go on past the end.
+		await fireEvent.pointerDown(slider, { button: 0, clientX: 100, clientY: 5 });
+		await letGo(100);
+		slider.focus();
+		await user.keyboard('{ArrowRight}');
+		await fireEvent.blur(slider);
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+		await user.clear(field);
+		await user.type(field, '60{Enter}');
+		expect(onValueChangeEnd.mock.calls).toEqual([[['friction'], 60]]);
+		slider.focus();
+		await user.keyboard('{ArrowLeft}');
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['friction'], 0.99);
+	});
+
+	it.each([
+		{ about: 'a `sliderMax` over the `max`', min: 0, max: 1, sliderMax: 5, end: '1' },
+		{ about: 'a `sliderMax` under the `min`', min: 1, max: null, sliderMax: 0, end: undefined },
+		{ about: 'a `sliderMax` and no `min`', min: null, max: null, sliderMax: 1, end: undefined }
+	])('ends the slider of a number with $about at $end', ({ min, max, sliderMax, end }) => {
+		const field = componentNamed('Body').fields.find(({ name }) => name === 'friction')!;
+		const { queryByRole } = render(PropertyGrid, {
+			fields: [{ ...field, min, max, sliderMax }],
+			types,
+			value: values.Body,
+			labels
+		});
+		expect(queryByRole('slider')?.getAttribute('aria-valuemax')).toBe(end);
+	});
+
+	it.each([1, 0.234])('commits nothing for a press of the thumb at %d', async (friction) => {
+		const { row, onValueChange, onValueChangeEnd } = setup('Body', {
+			value: { ...values.Body, friction }
+		});
+		const slider = row('Friction').getByRole('slider');
+		await fireEvent.pointerDown(slider, { button: 0, clientX: 100 * friction, clientY: 5 });
+		await letGo(100 * friction);
+		await fireEvent.blur(slider);
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
 	});
 
 	it('steps on from where the slider is while the app writes back late', async () => {

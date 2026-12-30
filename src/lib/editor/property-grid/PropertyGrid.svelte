@@ -17,7 +17,7 @@ The grid is as wide as its parent, whatever it holds: a parent as wide as its co
 
 Each type has its editor, in the kit's small sizes: a checkbox for a `bool`; a number field for a
 `count` (whole, from the field's `min`, 0 by default) and a `float` (in its range, its unit after
-it), beside a slider when both ends of the range are given, 1,000 apart at most, which commits as the focus leaves or on Enter, or as its name, dragged sideways to scrub it (ten
+it), beside a slider when it has a `min`, and a `max` or a `sliderMax` at most 1,000 over it: the field commits as the focus leaves or on Enter, or as its name, dragged sideways to scrub it (ten
 steps at a time with Shift, a tenth with Alt), is let go; a text field for a `string` or a `label`,
 committed the same way; a `Vector3Input` for a `vec3`, each axis committed on its own (the path
 ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
