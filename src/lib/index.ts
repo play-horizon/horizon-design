@@ -109,6 +109,7 @@ export * from './components/toggle';
 export * from './components/toggle-group';
 export * from './components/toolbar';
 export * from './components/tooltip';
+export * from './components/top-navigation';
 export * from './components/tour';
 export * from './components/virtual-list';
 export * from './components/virtual-tree';
