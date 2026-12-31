@@ -231,8 +231,11 @@ test("the area's thumb stays in view as the arrows move it in a short window", a
 	await openDocsPage(page, 'color-picker');
 	const content = await openPicker(page, page.locator('[data-slot=color-picker]').first());
 	const box = await boxOf(content);
+	const area = content.locator('[data-part=area]');
 	const thumb = content.locator('[data-part=area-thumb]');
 	await thumb.focus();
+	// At the right edge, half of the thumb is out of the area, which must not scroll to it.
+	for (let step = 0; step < 11; step++) await page.keyboard.press('Shift+ArrowRight');
 	// Ten steps of a tenth, to the bottom of the area, then back to its top.
 	for (const [key, value] of [
 		['Shift+ArrowDown', 'brightness 0'],
@@ -246,5 +249,8 @@ test("the area's thumb stays in view as the arrows move it in a short window", a
 				return y >= box.y && y + height <= box.y + box.height;
 			})
 			.toBe(true);
+		expect(await area.evaluate((element) => [element.scrollLeft, element.scrollTop])).toEqual([
+			0, 0
+		]);
 	}
 });

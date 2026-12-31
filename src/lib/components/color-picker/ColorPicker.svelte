@@ -428,9 +428,9 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 						{@const area = toAreaColor(api().value, api().format)}
 						{@const [, xChannel, yChannel] = area.getChannels()}
 						<!-- A key bubbles to the area once its thumb's own handler, which changes the colour,
-						     has run. -->
+						     has run. Clipped, not hidden: `revealThumb` would scroll it too, to a thumb at its edge. -->
 						<ColorPicker.Area
-							class="h-36 w-full overflow-hidden rounded-lg"
+							class="h-36 w-full overflow-clip rounded-lg"
 							onpointerdowncapture={() => startDrag(api)}
 							onkeydowncapture={() => startChoice(api())}
 							onkeydown={(event: KeyboardEvent) => {
