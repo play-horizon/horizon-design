@@ -1,17 +1,19 @@
 /**
  * Tests of `ThumbnailGrid`: how many tiles fit in a width, worked out by hand, and the tile each key
  * moves to; then the component: its roles, the tile a press and the keys choose, what opens an item,
- * the tooltip of a tile that goes, the app's attributes on a tile, and the list's lines. jsdom has no
+ * the tooltip of a tile that goes, the app's attributes on a tile, the list's lines, and choosing
+ * several, by presses and by keys. jsdom has no
  * layout, so the component's tiles are one a row here.
  * @module
  */
 import { onTestFinished, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAttachmentKey } from 'svelte/attachments';
 import { createRawSnippet, tick, type ComponentProps } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { tooltipOpenDelay } from '../../../test/tooltip';
 import { gridLayout, tileAfterKey } from './grid-layout';
+import { selectionAfter } from './selection';
 import ThumbnailGrid from './ThumbnailGrid.svelte';
 
 describe('gridLayout', () => {
@@ -65,6 +67,25 @@ describe('tileAfterKey', () => {
 	});
 });
 
+describe('selectionAfter', () => {
+	const keys = ['a', 'b', 'c', 'd'];
+
+	it('chooses one alone, or adds it to the others and takes it off', () => {
+		expect(selectionAfter(['a', 'b'], keys, 2, 'only', 'a')).toEqual(['c']);
+		expect(selectionAfter(['a'], keys, 2, 'toggle', 'a')).toEqual(['a', 'c']);
+		expect(selectionAfter(['a', 'c'], keys, 0, 'toggle', 'c')).toEqual(['c']);
+		expect(selectionAfter(['gone', 'a'], keys, 2, 'toggle', 'a')).toEqual(['a', 'c']);
+		expect(selectionAfter(['a'], keys, 2, 'move', 'a')).toEqual(['a']);
+	});
+
+	it('chooses a range either way, from the tile itself without a start', () => {
+		expect(selectionAfter(['d'], keys, 2, 'range', 'a')).toEqual(['a', 'b', 'c']);
+		expect(selectionAfter(['d'], keys, 1, 'range', 'd')).toEqual(['b', 'c', 'd']);
+		expect(selectionAfter(['d'], keys, 1, 'range', null)).toEqual(['b']);
+		expect(selectionAfter(['d'], keys, 1, 'range', 'gone')).toEqual(['b']);
+	});
+});
+
 describe('ThumbnailGrid', () => {
 	/** Has `:focus-visible` match, as when the keyboard gives the focus, or not, until the test ends. */
 	function matchFocusVisible(isVisible: boolean) {
@@ -99,6 +120,7 @@ describe('ThumbnailGrid', () => {
 		{ id: 'b', name: 'Pine' },
 		{ id: 'c', name: 'Oak' }
 	];
+	const five: Asset[] = [...items, { id: 'd', name: 'Rock' }, { id: 'e', name: 'Sand' }];
 	const thumbnail = createRawSnippet(() => ({ render: () => '<i></i>' }));
 
 	function setup(props: Partial<ComponentProps<typeof ThumbnailGrid<Asset>>> = {}) {
@@ -300,5 +322,178 @@ describe('ThumbnailGrid', () => {
 		onKeydown.mockClear();
 		await fireEvent.keyDown(grid, { key: 'Escape' });
 		expect(onKeydown).toHaveBeenCalledOnce();
+	});
+
+	it('writes a caption under the names of a grid, and none in a list', async () => {
+		const caption = createRawSnippet((asset: () => Asset) => ({
+			render: () => `<b>kind of ${asset().id}</b>`
+		}));
+		const { grid, queryByText, rerender } = setup({ caption });
+		const heightOfRows = () => (grid.firstElementChild as HTMLElement).style.height;
+		expect(queryByText('kind of b')).toBeTruthy();
+		// Three rows of the 4 px over a tile, a name, a caption and the 6 px between two rows.
+		expect(heightOfRows()).toBe('222px');
+		await rerender({ caption: undefined });
+		expect(heightOfRows()).toBe('126px');
+		await rerender({ caption });
+		await rerender({ layout: 'list' });
+		expect(queryByText('kind of b')).toBeNull();
+	});
+
+	describe('with several to choose', () => {
+		function setupSeveral(props: Partial<ComponentProps<typeof ThumbnailGrid<Asset>>> = {}) {
+			const onSelectionChange = vi.fn();
+			const result = setup({ multiple: true, onSelectionChange, ...props });
+			const chosen = () =>
+				result
+					.getAllByRole('option')
+					.filter((option) => option.getAttribute('aria-selected') === 'true')
+					.map((option) => option.title.replace('asset ', ''));
+			return { ...result, chosen, onSelectionChange };
+		}
+
+		it('says so to assistive technology, and only then', () => {
+			expect(setupSeveral().grid.getAttribute('aria-multiselectable')).toBe('true');
+			cleanup();
+			expect(setup().grid.getAttribute('aria-multiselectable')).toBeNull();
+		});
+
+		it('chooses one with a press, more with Ctrl or Cmd, and a range with Shift', async () => {
+			const { option, chosen, onSelectionChange } = setupSeveral();
+			await fireEvent.pointerDown(option('Beacon'), { button: 0 });
+			await fireEvent.pointerDown(option('Oak'), { button: 0, ctrlKey: true });
+			expect(chosen()).toEqual(['a', 'c']);
+			await fireEvent.pointerDown(option('Beacon'), { button: 0, metaKey: true });
+			expect(chosen()).toEqual(['c']);
+			await fireEvent.pointerDown(option('Oak'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['a', 'b', 'c']);
+			await fireEvent.pointerDown(option('Pine'), { button: 0 });
+			await fireEvent.click(option('Pine'));
+			expect(chosen()).toEqual(['b']);
+			expect(onSelectionChange.mock.calls).toEqual([
+				[['a']],
+				[['a', 'c']],
+				[['c']],
+				[['a', 'b', 'c']],
+				[['b']]
+			]);
+		});
+
+		it('chooses none with a press beside the tiles, unless a key is held', async () => {
+			const { grid, chosen } = setupSeveral({ selection: ['a', 'b'], selected: 'b' });
+			const beside = grid.firstElementChild as Element;
+			await fireEvent.pointerDown(beside, { button: 0, ctrlKey: true });
+			expect(chosen()).toEqual(['a', 'b']);
+			await fireEvent.pointerDown(beside, { button: 0 });
+			expect(chosen()).toEqual([]);
+		});
+
+		it('keeps the others chosen as a chosen tile is dragged, until it is clicked', async () => {
+			const { option, chosen } = setupSeveral({ selection: ['a', 'b'], selected: 'b' });
+			await fireEvent.pointerDown(option('Beacon'), { button: 0 });
+			expect(chosen()).toEqual(['a', 'b']);
+			// A drag ends without a click.
+			await fireEvent.pointerDown(option('Pine'), { button: 0 });
+			await fireEvent.click(option('Beacon'));
+			expect(chosen()).toEqual(['a', 'b']);
+			await fireEvent.pointerDown(option('Pine'), { button: 0 });
+			await fireEvent.click(option('Pine'));
+			expect(chosen()).toEqual(['b']);
+		});
+
+		it('takes Ctrl and a press on macOS as another button', async () => {
+			vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)' });
+			onTestFinished(() => {
+				vi.unstubAllGlobals();
+			});
+			const { option, chosen } = setupSeveral({ selection: ['a', 'b'], selected: 'b' });
+			await fireEvent.pointerDown(option('Beacon'), { button: 0, ctrlKey: true });
+			await fireEvent.click(option('Beacon'), { ctrlKey: true });
+			expect(chosen()).toEqual(['a', 'b']);
+			await fireEvent.pointerDown(option('Beacon'), { button: 0, metaKey: true });
+			expect(chosen()).toEqual(['b']);
+		});
+
+		it('keeps the others chosen as another button presses a chosen tile', async () => {
+			const { option, chosen } = setupSeveral({ selection: ['a', 'b'], selected: 'b' });
+			await fireEvent.pointerDown(option('Beacon'), { button: 2 });
+			expect(chosen()).toEqual(['a', 'b']);
+			await fireEvent.pointerDown(option('Oak'), { button: 2 });
+			expect(chosen()).toEqual(['c']);
+		});
+
+		it('chooses with the keys: a range, one more, one less, all', async () => {
+			const user = userEvent.setup();
+			const { grid, chosen, onOpen } = setupSeveral();
+			await user.tab();
+			await user.keyboard('{ArrowDown}{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+			expect(chosen()).toEqual(['a', 'b', 'c']);
+			await user.keyboard('{Shift>}{ArrowUp}{/Shift}');
+			expect(chosen()).toEqual(['a', 'b']);
+			await user.keyboard('{Home}{Control>}{End}{/Control}');
+			expect(chosen()).toEqual(['a']);
+			expect(grid.getAttribute('aria-activedescendant')).toMatch(/-tile-c$/);
+			await user.keyboard(' ');
+			expect(chosen()).toEqual(['a', 'c']);
+			await user.keyboard(' ');
+			expect(chosen()).toEqual(['a']);
+			await user.keyboard('{Control>}a{/Control}');
+			expect(chosen()).toEqual(['a', 'b', 'c']);
+			await user.keyboard('{Control>}{Enter}{/Control}{Enter}');
+			expect(onOpen.mock.calls).toEqual([[items[2]]]);
+		});
+
+		it("starts a range at the app's own choice", async () => {
+			const { option, chosen } = setupSeveral({ selection: ['c'], selected: 'c' });
+			await fireEvent.pointerDown(option('Pine'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['b', 'c']);
+		});
+
+		it('starts a range at the choice the app made since', async () => {
+			const { option, chosen, rerender } = setupSeveral();
+			await fireEvent.pointerDown(option('Beacon'), { button: 0 });
+			await rerender({ selection: ['b'], selected: 'b' });
+			await fireEvent.pointerDown(option('Oak'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['b', 'c']);
+		});
+
+		it('starts a range at the last tile chosen, wherever the keys went since', async () => {
+			const user = userEvent.setup();
+			const { chosen } = setupSeveral();
+			await user.tab();
+			await user.keyboard('{ArrowDown}{Control>}{ArrowDown}{/Control}{Shift>}{ArrowDown}{/Shift}');
+			expect(chosen()).toEqual(['a', 'b', 'c']);
+		});
+
+		it('keeps the start of a range through Ctrl+A and another button', async () => {
+			const { grid, option, chosen } = setupSeveral({ items: five });
+			await fireEvent.pointerDown(option('Beacon'), { button: 0 });
+			await fireEvent.pointerDown(option('Oak'), { button: 0, shiftKey: true });
+			await fireEvent.keyDown(grid, { key: 'a', ctrlKey: true });
+			await fireEvent.pointerDown(option('Rock'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['a', 'b', 'c', 'd']);
+			await fireEvent.pointerDown(option('Pine'), { button: 2 });
+			await fireEvent.pointerDown(option('Oak'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['a', 'b', 'c']);
+		});
+
+		it('starts a range anew once its start is gone', async () => {
+			const { option, chosen, rerender } = setupSeveral({ items: five });
+			await fireEvent.pointerDown(option('Beacon'), { button: 0 });
+			await rerender({ items: five.slice(1) });
+			await fireEvent.pointerDown(option('Oak'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['c']);
+			await fireEvent.pointerDown(option('Sand'), { button: 0, shiftKey: true });
+			expect(chosen()).toEqual(['c', 'd', 'e']);
+		});
+
+		it('marks the tile the keys are on once Space takes it off', async () => {
+			const { grid, option, chosen } = setupSeveral();
+			await fireEvent.pointerDown(option('Pine'), { button: 0 });
+			expect(option('Pine').hasAttribute('data-active')).toBe(false);
+			await fireEvent.keyDown(grid, { key: ' ' });
+			expect(chosen()).toEqual([]);
+			expect(option('Pine').hasAttribute('data-active')).toBe(true);
+		});
 	});
 });

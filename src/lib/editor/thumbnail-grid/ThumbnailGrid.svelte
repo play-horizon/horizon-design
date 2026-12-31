@@ -10,8 +10,15 @@ app says of it (`details`).
 The grid is a listbox, one tile chosen at a time (`selected` binds): a press of any button chooses a
 tile, so a context menu around the grid acts on the one pressed, and so do the arrows, Page Up and Page
 Down, Home and End. A double click or Enter opens the item (`onOpen`). A press beside the tiles
-chooses nothing. The chosen tile stays rendered out of view. A name cut short shows whole in a tooltip,
+chooses none. The chosen tile stays rendered out of view. A name cut short shows whole in a tooltip,
 under the pointer and, for the chosen tile, while the grid holds the keyboard's focus.
+
+With `multiple`, several tiles can be chosen (`selection` binds their keys): Ctrl (Cmd on macOS) and a
+press adds a tile or takes it off, Shift and a press or a moving key chooses all the tiles from the last
+one chosen without Shift, Ctrl and a moving key goes to a tile without choosing it, Space adds it or
+takes it off, and Ctrl+A chooses all. `selected` is then the tile the keys are on. A press on a chosen
+tile keeps the others chosen, for a drag or a context menu of them all, and the click that ends it
+chooses that one alone.
 
 `tile` gives a tile attributes of the app's own: what makes it draggable, a `data-` attribute. Call
 `reveal(key)` (through `bind:this`) to scroll to an item, such as one chosen elsewhere.
@@ -23,8 +30,10 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	import Tooltip from '../../components/tooltip/Tooltip.svelte';
 	import VirtualList from '../../components/virtual-list/VirtualList.svelte';
 	import { windowOf } from '#lib/own-window.js';
+	import { isApplePlatform } from '#lib/platform.js';
 	import { isTextCut } from '../cut-text';
 	import { gridLayout, sidePadding, tileAfterKey, tileGap } from './grid-layout';
+	import { choiceModeOf, selectionAfter, type ChoiceMode } from './selection';
 
 	let {
 		class: className = '',
@@ -35,11 +44,15 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		thumbnail,
 		marks,
 		details,
+		caption,
 		tile,
 		layout = 'grid',
 		minTileSize = 84,
 		selected = $bindable(null),
 		onSelectedChange,
+		multiple = false,
+		selection = $bindable([]),
+		onSelectionChange,
 		onOpen
 	}: {
 		/** Classes merged onto the grid, which scrolls: give it a height. */
@@ -61,16 +74,27 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		marks?: Snippet<[T]>;
 		/** What else to say of an item at the end of its line, such as its kind: in a list only. */
 		details?: Snippet<[T]>;
+		/** A second line under an item's name, such as its kind, cut where it is too long: in the grid only. */
+		caption?: Snippet<[T]>;
 		/** Attributes and attachments of the app's own for an item's tile. */
 		tile?: (item: T) => HTMLAttributes<HTMLDivElement>;
 		/** Square pictures side by side with their names under them, or a line for each item. */
 		layout?: 'grid' | 'list';
 		/** The least width of a tile of the grid, in pixels. */
 		minTileSize?: number;
-		/** The chosen item's key (bindable); `null` for none. */
+		/** The chosen item's key (bindable), or, with `multiple`, the one the keys are on; `null` for none. */
 		selected?: string | null;
 		/** Called with the key of the item the user chooses, or `null` as they choose nothing. */
 		onSelectedChange?: (selected: string | null) => void;
+		/** Whether several items can be chosen. */
+		multiple?: boolean;
+		/**
+		 * With `multiple`, the keys of the items chosen (bindable). Those the grid holds no more are left
+		 * out as the user next changes the choice.
+		 */
+		selection?: readonly string[];
+		/** Called, with `multiple`, with the keys of the items chosen once the user changes them. */
+		onSelectionChange?: (selection: readonly string[]) => void;
 		/** Called with the item to open: a double click on it, or Enter while it is chosen. */
 		onOpen?: (item: T) => void;
 	} = $props();
@@ -80,17 +104,22 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	const rowPadding = 4;
 
 	let list = $state<VirtualList<{ key: string; items: T[] }>>();
-	/** The width the tiles share, and the heights of the view, a name and a list's line, in pixels. */
+	/** The width the tiles share, and the heights of the view, a name, a caption and a list's line, in pixels. */
 	let width = $state(0);
 	let height = $state(0);
 	let nameHeight = $state(0);
+	let captionHeight = $state(0);
 	let lineHeight = $state(0);
 
 	const isList = $derived(layout === 'list');
 	const { columns, tileSize } = $derived(
 		isList ? { columns: 1, tileSize: 0 } : gridLayout(width, minTileSize)
 	);
-	const rowHeight = $derived(isList ? lineHeight : rowPadding + tileSize + nameHeight + tileGap);
+	const rowHeight = $derived(
+		isList
+			? lineHeight
+			: rowPadding + tileSize + nameHeight + (caption ? captionHeight : 0) + tileGap
+	);
 	const rows = $derived(
 		Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => {
 			const start = row * columns;
@@ -102,6 +131,15 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	);
 	const selectedRow = $derived(selectedIndex < 0 ? undefined : Math.floor(selectedIndex / columns));
 
+	const chosenKeys = $derived(new Set(multiple ? selection : selected === null ? [] : [selected]));
+	/**
+	 * Where a range starts: at the last tile chosen here without one (`key`), as long as the choice is
+	 * still the one made here (`selected` and `selection`), and not one the app made since.
+	 */
+	let anchor: { key: string; selected: string | null; selection: readonly string[] } | null = null;
+	/** The key of a chosen tile pressed among others: the others stay chosen until the click, for a drag. */
+	let pressedKey: string | null = null;
+
 	const tileId = (item: T) => `${id}-tile-${encodeURIComponent(keyOf(item))}`;
 
 	/** The attributes of the tile of `item`, but the app's own, which are read apart: they don't follow the choice. */
@@ -109,7 +147,8 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		return {
 			id: tileId(item),
 			role: 'option',
-			'aria-selected': keyOf(item) === selected,
+			'aria-selected': chosenKeys.has(keyOf(item)),
+			'data-active': (multiple && usesKeyboard && keyOf(item) === selected) || undefined,
 			'aria-setsize': items.length,
 			'aria-posinset': index + 1,
 			'data-index': index,
@@ -167,13 +206,72 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		};
 	}
 	const measureNameHeight = measureHeight((value) => (nameHeight = value));
+	const measureCaptionHeight = measureHeight((value) => (captionHeight = value));
 	const measureLineHeight = measureHeight((value) => (lineHeight = value));
 
-	function choose(item: T | undefined) {
+	/** Goes to `item` and chooses it, or none; as `mode` says where several can be chosen. */
+	function choose(item: T | undefined, mode: ChoiceMode = 'only') {
 		const next = item === undefined ? null : keyOf(item);
+		if (multiple) {
+			if (item === undefined && mode !== 'only') return;
+			const start = rangeStart();
+			select(
+				item === undefined
+					? []
+					: selectionAfter(selection, items.map(keyOf), items.indexOf(item), mode, start)
+			);
+			const key = mode === 'only' || mode === 'toggle' ? next : start;
+			anchor = key === null ? null : { key, selected: next, selection };
+		}
 		if (next === selected) return;
 		selected = next;
 		onSelectedChange?.(next);
+	}
+
+	/** The key of the tile a range starts at: the app's choice once it made one, or the start is gone. */
+	function rangeStart(): string | null {
+		return anchor?.selected === selected &&
+			isChosen(anchor.selection) &&
+			items.some((item) => keyOf(item) === anchor?.key)
+			? anchor.key
+			: selected;
+	}
+
+	/** Chooses every item, a range still starting where it did. */
+	function chooseAll() {
+		const key = rangeStart();
+		select(items.map(keyOf));
+		anchor = key === null ? null : { key, selected, selection };
+	}
+
+	/** Whether `keys` are those of the items chosen. */
+	function isChosen(keys: readonly string[]): boolean {
+		return keys.length === selection.length && keys.every((key) => chosenKeys.has(key));
+	}
+
+	function select(next: readonly string[]) {
+		if (isChosen(next)) return;
+		selection = next;
+		onSelectionChange?.(next);
+	}
+
+	/** Chooses the tile pressed, with the main button as the keys held say. */
+	function choosePressed(event: PointerEvent) {
+		const item = itemAt(event);
+		const isAmongChosen =
+			multiple && item !== undefined && chosenKeys.has(keyOf(item)) && selection.length > 1;
+		// On macOS, Ctrl and the main button open the context menu.
+		const isMain = event.button === 0 && !(event.ctrlKey && isApplePlatform());
+		const mode = multiple && isMain ? choiceModeOf(event) : 'only';
+		pressedKey = isAmongChosen && isMain && mode === 'only' ? keyOf(item) : null;
+		choose(item, isAmongChosen && mode === 'only' ? 'move' : mode);
+	}
+
+	/** Chooses alone the chosen tile pressed, now that it wasn't dragged. */
+	function chooseClicked(event: MouseEvent) {
+		const item = itemAt(event);
+		if (item !== undefined && keyOf(item) === pressedKey) choose(item);
+		pressedKey = null;
 	}
 
 	/** The item of the tile a pointer event happened in, if it happened in one. */
@@ -183,14 +281,28 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	}
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
-		// A modified key is the app's: a shortcut, or the end of a selected range.
-		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		const isControl = event.ctrlKey || event.metaKey;
+		if (multiple && isControl && !event.altKey && event.key.toLowerCase() === 'a') {
+			event.preventDefault();
+			usesKeyboard = true;
+			chooseAll();
+			return;
+		}
+		// A modified key is the app's, but for those that choose several.
+		if ((isControl && !multiple) || event.altKey) return;
 		if (event.key === 'Enter') {
-			if (selectedIndex >= 0) onOpen?.(items[selectedIndex]);
+			if (selectedIndex >= 0 && !isControl) onOpen?.(items[selectedIndex]);
 			return;
 		}
 		// The page's Space scrolls, while a list's chooses: the tile under the keys is chosen already.
-		if (event.key === ' ') event.preventDefault();
+		if (event.key === ' ') {
+			event.preventDefault();
+			if (multiple && selectedIndex >= 0) {
+				usesKeyboard = true;
+				choose(items[selectedIndex], 'toggle');
+			}
+			return;
+		}
 		const next = tileAfterKey(event.key, selectedIndex, {
 			count: items.length,
 			columns,
@@ -198,7 +310,10 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		});
 		if (next === null) return;
 		event.preventDefault();
-		choose(items[next]);
+		choose(
+			items[next],
+			!multiple ? 'only' : event.shiftKey ? 'range' : isControl ? 'move' : 'only'
+		);
 		reveal(keyOf(items[next]));
 		usesKeyboard = true;
 		void measureChosenName(event.currentTarget);
@@ -214,7 +329,7 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	 * Whether the grid holds the focus and the keyboard was used in it last. Not `:focus-visible`: a
 	 * browser may still not match it once a key follows a click.
 	 */
-	let usesKeyboard = false;
+	let usesKeyboard = $state(false);
 
 	/** Has Escape close the tooltip, whoever opened it, before the page or the app hears of the key. */
 	function closeTooltipOnEscape(element: HTMLElement) {
@@ -257,8 +372,14 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 	async function measureChosenName(grid: HTMLElement) {
 		await tick();
 		if (!grid.matches(':focus')) return;
-		const name = grid.querySelector('[aria-selected=true] [data-slot=thumbnail-name]');
-		focusedCutName = name !== null && isTextCut(name) ? selected : null;
+		const chosen = items[selectedIndex];
+		const name =
+			chosen === undefined
+				? undefined
+				: grid.ownerDocument
+						.getElementById(tileId(chosen))
+						?.querySelector('[data-slot=thumbnail-name]');
+		focusedCutName = name && isTextCut(name) ? selected : null;
 	}
 </script>
 
@@ -284,6 +405,9 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 
 <div class={cn('relative min-h-0', className)} data-slot="thumbnail-grid" data-layout={layout}>
 	<div class="invisible absolute h-6" aria-hidden="true" {@attach measureNameHeight}></div>
+	{#if caption}
+		<div class="invisible absolute h-4" aria-hidden="true" {@attach measureCaptionHeight}></div>
+	{/if}
 	<div
 		class="invisible absolute h-8 touch:h-touch-target"
 		aria-hidden="true"
@@ -300,6 +424,7 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 		role="listbox"
 		tabindex={0}
 		aria-label={label}
+		aria-multiselectable={multiple || undefined}
 		aria-activedescendant={selectedIndex < 0 ? undefined : tileId(items[selectedIndex])}
 		onkeydown={handleKeydown}
 		onfocus={(event) => {
@@ -315,8 +440,9 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 			focusedCutName = null;
 			// Not on the scrollbar, which is outside of what the view holds.
 			if (event.offsetX < event.currentTarget.clientWidth || event.target !== event.currentTarget)
-				choose(itemAt(event));
+				choosePressed(event);
 		}}
+		onclick={chooseClicked}
 		ondblclick={(event) => {
 			const item = itemAt(event);
 			if (item !== undefined) onOpen?.(item);
@@ -333,7 +459,7 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 					<div
 						{...tile?.(item)}
 						{...attributesOf(item, rowIndex)}
-						class="flex h-full min-w-0 items-center gap-2 rounded-md px-1.5 text-sm text-fg-2 hover:bg-hover aria-selected:bg-primary-subtle aria-selected:text-fg"
+						class="flex h-full min-w-0 items-center gap-2 rounded-md px-1.5 text-sm text-fg-2 outline-0 -outline-offset-1 outline-primary-strong outline-dashed hover:bg-hover aria-selected:bg-primary-subtle aria-selected:text-fg data-active:outline-1"
 					>
 						<div
 							class="relative grid size-6 shrink-0 place-items-center overflow-hidden rounded-sm bg-sunken text-muted"
@@ -366,7 +492,7 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 							class="group/tile min-w-0"
 						>
 							<div
-								class="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-sunken text-muted ring-primary-strong transition-colors group-hover/tile:bg-active group-aria-selected/tile:ring-2"
+								class="relative grid aspect-square place-items-center overflow-hidden rounded-md bg-sunken text-muted ring-primary-strong outline-0 outline-offset-2 outline-primary-strong transition-colors outline-dashed group-hover/tile:bg-active group-aria-selected/tile:ring-2 group-data-active/tile:outline-1"
 							>
 								{@render thumbnail(item)}
 								{#if marks}
@@ -379,6 +505,9 @@ under the pointer and, for the chosen tile, while the grid holds the keyboard's 
 								item,
 								'block h-6 truncate px-0.5 pt-1 text-xs text-fg-2 group-aria-selected/tile:text-fg'
 							)}
+							{#if caption}
+								<div class="h-4 truncate px-0.5 text-2xs text-muted">{@render caption(item)}</div>
+							{/if}
 						</div>
 					{/each}
 				</div>
