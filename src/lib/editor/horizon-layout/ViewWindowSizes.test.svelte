@@ -10,7 +10,6 @@ each frame, as an app wraps it.
 	import { VirtualList } from '#lib/components/virtual-list/index.js';
 	import AssetPreview from '../asset-preview/AssetPreview.svelte';
 	import ConsolePanel from '../console-panel/ConsolePanel.svelte';
-	import CurveEditor from '../curve-editor/CurveEditor.svelte';
 	import InspectorPanel from '../inspector-panel/InspectorPanel.svelte';
 	import ThumbnailGrid from '../thumbnail-grid/ThumbnailGrid.svelte';
 	import ViewWindow from './ViewWindow.svelte';
@@ -47,21 +46,6 @@ each frame, as an app wraps it.
 			openLocation: (location) => `Open ${location}`,
 			empty: 'No output',
 			noMatch: 'No match'
-		}}
-	/>
-	<CurveEditor
-		value={[{ at: 0, value: 1 }]}
-		min={0}
-		max={10}
-		labels={{
-			curve: 'Size',
-			point: (index) => `Point ${index + 1}`,
-			pointValue: (at, value) => `${at}, ${value}`,
-			pointRoleDescription: '2D slider',
-			at: 'Position',
-			value: 'Value',
-			add: 'Add a point',
-			remove: 'Remove the point'
 		}}
 	/>
 	<InspectorPanel cards={[{ id: 'mesh', title: 'Mesh' }]} handleLabel="Drag to reorder" />

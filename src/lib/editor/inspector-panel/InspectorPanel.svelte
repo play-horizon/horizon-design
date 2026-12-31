@@ -2,7 +2,10 @@
 @component
 A game editor's inspector: a column of flat collapsible sections divided by hairlines, a component
 each (`cards` in the API). A section opens and closes by its header row, and the sections can be
-reordered by drag or keyboard.
+reordered by drag or keyboard. A header is a plain bold heading: its arrow, at its end, shows while
+the pointer or the keyboard is on it, on a closed section, and on a screen without hover. The body of a card marked
+`dimmed`, such as that of a component turned off, has its texts and the accent of its controls grey,
+while an axis and an error keep their colour.
 
 Every header is the same height, with or without a subtitle. The subtitle takes at most half the
 header and the title what remains, each cut with an ellipsis when longer, so what ends the header
@@ -44,6 +47,8 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		 * ellipsis beyond half the header.
 		 */
 		subtitle?: string;
+		/** Greys the card's body, whose values count for nothing now, and which stays usable. */
+		dimmed?: boolean;
 		/** `false` leaves the removal out of the card's menu, for a component the object can't lose. */
 		removable?: boolean;
 		/** The app's own data for the card's body (`content`), such as the component's fields. */
@@ -131,9 +136,12 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		handleLabel?: string;
 	} & MenuProps = $props();
 
-	/** What shows with the pointer or the focus on its header, where there is a pointer that hovers. */
+	/**
+	 * What shows with the pointer or the keyboard's focus on its header, where there is a pointer that
+	 * hovers.
+	 */
 	const onHeaderHover =
-		'transition-opacity [@media(hover:hover)]:opacity-0 group-hover/header:opacity-100 group-focus-within/header:opacity-100 data-[state=open]:opacity-100';
+		'transition-opacity [@media(hover:hover)]:opacity-0 group-hover/header:opacity-100 group-has-focus-visible/header:opacity-100 data-[state=open]:opacity-100';
 
 	const componentId = $props.id();
 	/** Tags this panel's drags: its cards take nothing else, and other views ignore them. */
@@ -325,7 +333,7 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 	{@attach panelDrop}
 	data-slot="inspector-panel"
 	tabindex={cards.length === 0 ? -1 : undefined}
-	class={cn('flex flex-col text-sm', focusRing.row, cards.length === 0 && 'min-h-7', className)}
+	class={cn('flex flex-col text-sm', focusRing.row, cards.length === 0 && 'min-h-8', className)}
 >
 	{#each cards as card, i (card.id)}
 		{@const isExpanded = expandedIds.includes(card.id)}
@@ -379,21 +387,21 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 								? undefined
 								: 'Shift+ArrowUp Shift+ArrowDown'}
 							class={cn(
-								'flex h-7 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 px-2 text-left',
+								'flex h-8 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 pr-1 pl-3 text-left',
 								focusRing.row
 							)}
 						>
-							<MingcuteRightLine
-								aria-hidden="true"
-								class={cn(
-									'size-3.5 shrink-0 text-muted transition-transform duration-200',
-									isExpanded && 'rotate-90'
-								)}
-							/>
-							<span class="min-w-0 flex-1 truncate font-medium">{card.title}</span>
+							<span class="min-w-0 flex-1 truncate font-semibold">{card.title}</span>
 							{#if card.subtitle}
 								<span class="max-w-1/2 min-w-0 truncate text-xs text-muted">{card.subtitle}</span>
 							{/if}
+							<MingcuteRightLine
+								aria-hidden="true"
+								class={cn(
+									isExpanded && ['rotate-90', onHeaderHover],
+									'size-3.5 shrink-0 text-muted transition-[opacity,rotate] duration-200'
+								)}
+							/>
 						</button>
 					{/snippet}
 				</Tooltip>
@@ -452,7 +460,16 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 				inert={!isExpanded}
 			>
 				<div class="overflow-hidden">
-					<div class="px-3 pt-0.5 pb-2.5">
+					<div
+						data-slot="inspector-panel-body"
+						class={[
+							'px-3 pb-3',
+							// The texts and the accent in the grey of a label, which stays legible: a faded one
+							// wouldn't. What names something by its colour (an axis, an error) keeps it.
+							card.dimmed &&
+								'text-muted [--fg-2:var(--muted)] [--fg:var(--muted)] [--on-primary:var(--background)] [--primary-border:var(--muted)] [--primary-hover:var(--muted)] [--primary-strong:var(--muted)] [--primary-subtle:transparent] [--primary:var(--muted)]'
+						]}
+					>
 						{#if content}
 							{@render content(card)}
 						{/if}

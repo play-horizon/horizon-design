@@ -42,11 +42,6 @@ beforeEach(async () => {
 	// A browser has it in every window; `src/test/setup.ts` gives it to the page's alone.
 	contentWindow.document.defaultView!.Element.prototype.checkVisibility =
 		Element.prototype.checkVisibility;
-	// jsdom draws nothing, and the curve follows its canvas's size only to draw on it: what it is
-	// given answers every call. The canvas is made by the page's scripts, so of the page's class.
-	vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-		new Proxy({} as CanvasRenderingContext2D, { get: () => () => {}, set: () => true })
-	);
 	view = mount(ViewFixture, { target: contentWindow.document.body });
 	// The preview's renderer settles a few microtasks deep.
 	for (let round = 0; round < 10; round++) await tick();
@@ -56,7 +51,6 @@ afterEach(async () => {
 	await unmount(view);
 	frame.remove();
 	vi.unstubAllGlobals();
-	vi.restoreAllMocks();
 });
 
 it.each([
@@ -66,7 +60,6 @@ it.each([
 	'virtual-list',
 	'asset-preview-turntable',
 	'console-panel',
-	'curve-editor',
 	'inspector-panel',
 	'thumbnail-grid'
 ])('follows the size of the %s through its own window', (slot) => {

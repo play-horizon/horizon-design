@@ -1,5 +1,5 @@
 /**
- * Tests of `CurveEditor`: each point a named 2D slider announcing its place and value, moved by
+ * Tests of `CurveEditor`: the curve drawn through its points, flat beyond them; each point a named 2D slider announcing its place and value, moved by
  * the keyboard (and committed when it moves) within its neighbours and the range, the selected point following
  * the focus, its place and value typed in, a point added on the curve in the widest gap and
  * removed (by button or Delete, which gives the focus to the point then selected), the selection
@@ -55,6 +55,25 @@ function setup(
 }
 
 describe('CurveEditor', () => {
+	it.each([
+		{ points: [], min: 0, max: 1, drawn: undefined },
+		{ points: [{ at: 0.4, value: 0.7 }], min: 0, max: 1, drawn: 'M0 30L40 30L100 30' },
+		{
+			points: [
+				{ at: 0.1, value: -20 },
+				{ at: 0.5, value: 40 },
+				{ at: 0.9, value: 0 }
+			],
+			min: -20,
+			max: 60,
+			drawn: 'M0 100L10 100L50 25L90 75L100 75'
+		}
+	])('draws $points.length points from $min to $max', ({ points, min, max, drawn }) => {
+		const { container } = render(CurveEditor, { labels, value: points, min, max });
+		const line = container.querySelector('[data-slot=curve-editor-line]');
+		expect(line?.getAttribute('d')).toBe(drawn);
+	});
+
 	it('names each point and announces its place and value', () => {
 		const { point, getByRole } = setup(twoPoints);
 		expect(getByRole('group', { name: 'Size over life' })).toBeTruthy();

@@ -2,7 +2,7 @@
 @component
 The editor kit's compact number field (Ark NumberInput): a small field of the kit
 (`fieldVariants`, 26 px, 48 px under the touch density) with no step buttons, the number in
-digits of one width (one too long for the field ends with an ellipsis while the field hasn't the focus),
+monospace digits at the field's end, or at its start in a read-only one, which has no box (one too long for the field ends with an ellipsis while the field hasn't the focus),
 an optional scrubber at its start (a short text, such as an axis letter, that scrubs the value by
 `step` when dragged sideways, committed as it is let go) and an optional unit at its end. The arrows
 and the scrubber step the value by ten steps with Shift, and by a tenth with Alt (the scrubber by a
@@ -355,7 +355,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 				data-slot="number-field-scrubber"
 				onmousedown={pressScrubber}
 				class={cn(
-					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 font-semibold @max-[22rem]/property-grid:px-1',
+					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 text-xs font-semibold @max-[22rem]/property-grid:px-1',
 					scrubber.class,
 					(disabled || readOnly) && 'pointer-events-none'
 				)}
@@ -368,13 +368,15 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 			aria-label={label}
 			placeholder={mixed ? placeholder : undefined}
 			class={cn(
-				'h-full min-w-0 flex-1 bg-transparent text-ellipsis tabular-nums outline-none placeholder:text-muted disabled:cursor-not-allowed',
-				scrubber ? 'pr-1.5 @max-[22rem]/property-grid:pr-0' : 'px-2',
+				'h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-ellipsis outline-none placeholder:font-sans placeholder:text-muted disabled:cursor-not-allowed',
+				// With no box, a number is beside its own letter, not the next.
+				!readOnly && 'text-right',
+				scrubber ? 'pr-2 @max-[22rem]/property-grid:pr-1 @max-[18rem]/property-grid:pr-0' : 'px-2',
 				unit && 'pr-0'
 			)}
 		/>
 		{#if unit}
-			<span class="shrink-0 pr-2 pl-1 text-muted">{unit}</span>
+			<span class="shrink-0 pr-2 pl-1 text-xs text-muted">{unit}</span>
 		{/if}
 	</NumberInput.Control>
 </NumberInput.RootProvider>
