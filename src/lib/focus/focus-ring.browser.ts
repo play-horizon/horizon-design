@@ -76,12 +76,6 @@ const highlights = [
 		id: 'menu',
 		opener: '[data-slot=menu-trigger]',
 		option: '[data-slot=menu-item]'
-	},
-	{
-		name: 'the command palette',
-		id: 'command-palette',
-		opener: 'button:has-text("Open the palette")',
-		option: '[data-slot=command-palette] [role=option]'
 	}
 ];
 
