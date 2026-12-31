@@ -7,11 +7,14 @@ the roles the popover and its tables are announced as) are passed in. The calend
 button, the ghost icon button at the field's end, as far from its end as from its top and bottom
 (22, 26 or 30 px at `sm`, `md` and `lg`); `openOnClick` opens it as soon as the field is
 pressed too. The popover's calendar is `Calendar`'s: six weeks, and month and year views of the
-same size. In a window too short for it, the calendar scrolls. Disabled, the field and its button are dimmed; the button stays focusable
-(`aria-disabled`), so its tooltip still names it.
+same size. In a window too short for it, the calendar scrolls, and follows the keyboard's focus.
+Disabled, the field and its button are dimmed; the button stays focusable (`aria-disabled`), so its
+tooltip still names it.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import { DatePicker, type DatePickerRootProps } from '@ark-ui/svelte';
 	import type {
 		DatePickerDateView,
@@ -119,6 +122,35 @@ same size. In a window too short for it, the calendar scrolls. Disabled, the fie
 
 	const environment = useEnvironmentContext();
 	const triggerSizing = $derived(triggerSizes[size]);
+
+	/** The calendar's padding, kept between its edge and the focused day, in pixels. */
+	const edgeGap = 12;
+
+	/**
+	 * Scrolls the calendar to what the keyboard focuses in it, since Ark moves the focus without
+	 * scrolling: as the focus moves, and as the calendar takes its height, which comes after the first
+	 * focus. Only the calendar scrolls: `scrollIntoView` would also scroll the page to a calendar that
+	 * isn't placed yet. A pressed day stays under the pointer.
+	 */
+	const revealFocus: Attachment<HTMLElement> = (calendar) => {
+		function reveal() {
+			const focused = calendar.querySelector(':focus-visible')?.getBoundingClientRect();
+			if (!focused) return;
+			const { top, bottom } = calendar.getBoundingClientRect();
+			if (focused.top < top + edgeGap) {
+				calendar.scrollTop += focused.top - top - edgeGap;
+			} else if (focused.bottom > bottom - edgeGap) {
+				calendar.scrollTop += focused.bottom - bottom + edgeGap;
+			}
+		}
+		const resizeObserver = new ResizeObserver(reveal);
+		resizeObserver.observe(calendar);
+		const stopListening = on(calendar, 'focusin', reveal);
+		return () => {
+			resizeObserver.disconnect();
+			stopListening();
+		};
+	};
 </script>
 
 <DatePicker.Root
@@ -168,8 +200,9 @@ same size. In a window too short for it, the calendar scrolls. Disabled, the fie
 		<DatePicker.Positioner>
 			<DatePicker.Content
 				aria-roledescription={contentRoleDescription}
-				class="z-80 max-h-(--available-height) w-fit scroll-p-3 overflow-y-auto rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:[--cell-size:var(--spacing-touch-target)]"
+				class="z-80 max-h-(--available-height) w-fit overflow-y-auto rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:[--cell-size:var(--spacing-touch-target)]"
 				data-slot="date-picker-content"
+				{@attach revealFocus}
 			>
 				<CalendarViews {ids} translations={arkTranslations} {tableRoleDescription} {visibleRange} />
 			</DatePicker.Content>

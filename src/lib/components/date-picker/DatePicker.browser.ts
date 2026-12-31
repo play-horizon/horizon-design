@@ -2,7 +2,8 @@
  * Browser tests of `DatePicker`, on its docs page: the field is drawn with the field recipe, 26,
  * 30 and 40 px high at `sm`, `md` and `lg`, its calendar button (22, 26 and 30 px) as far from the
  * field's end as from its top and bottom; a disabled picker dims its field and its button by half;
- * and in a short window the calendar stays inside it and scrolls down to its last week.
+ * and in a short window the calendar stays inside it, and scrolls to its last week and to the day the
+ * keyboard focuses.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -53,13 +54,13 @@ for (const density of ['pointer', 'touch']) {
 		await openDocsPage(page, 'date-picker');
 		if (density === 'touch') await useTouchDensity(page);
 		await page.locator('[data-slot=date-picker-trigger]').first().click();
-		const calendar = page.locator('[data-slot=date-picker-content]:visible');
+		const calendar = page.locator('[data-slot=date-picker-content]').filter({ visible: true });
 		const box = await restingBoxOf(calendar);
 		expect(box.y).toBeGreaterThanOrEqual(0);
 		expect(box.y + box.height).toBeLessThanOrEqual(400);
 		for (const part of [
-			calendar.locator('[data-slot=calendar-previous-trigger]:visible'),
-			calendar.locator('[data-part=table-cell-trigger]:visible').last()
+			calendar.locator('[data-slot=calendar-previous-trigger]').filter({ visible: true }),
+			calendar.locator('[data-part=table-cell-trigger]').filter({ visible: true }).last()
 		]) {
 			await part.scrollIntoViewIfNeeded();
 			const { y, height } = await boxOf(part);
@@ -67,4 +68,76 @@ for (const density of ['pointer', 'touch']) {
 			expect(y + height).toBeLessThanOrEqual(box.y + box.height);
 		}
 	});
+
+	test(`the day the keyboard focuses stays in view in a short window (${density})`, async ({
+		page
+	}) => {
+		// In the last of the calendar's six weeks.
+		await page.clock.setFixedTime(new Date('2026-05-31T12:00:00'));
+		await page.setViewportSize({ width: 960, height: 400 });
+		await openDocsPage(page, 'date-picker');
+		if (density === 'touch') await useTouchDensity(page);
+		await page.locator('[data-slot=date-picker-trigger]').first().focus();
+		await page.keyboard.press('Enter');
+		const calendar = page.locator('[data-slot=date-picker-content]').filter({ visible: true });
+		const box = await restingBoxOf(calendar);
+		const focused = calendar.locator('[data-part=table-cell-trigger]:focus');
+		const isInView = async () => {
+			const { y, height } = await boxOf(focused);
+			return y >= box.y && y + height <= box.y + box.height;
+		};
+		await expect(focused).toHaveText('31');
+		await expect.poll(isInView).toBe(true);
+		// Up to the first week, then down again.
+		for (const [key, days] of [
+			['ArrowUp', ['24', '17', '10', '3']],
+			['ArrowDown', ['10', '17', '24', '31']]
+		] as const) {
+			for (const day of days) {
+				await page.keyboard.press(key);
+				await expect(focused).toHaveText(day);
+				await expect.poll(isInView).toBe(true);
+			}
+		}
+	});
 }
+
+test('opening the calendar leaves a scrolled page where it is', async ({ page }) => {
+	await openDocsPage(page, 'date-picker');
+	// The page itself scrolls, rather than an area of it.
+	await page.addStyleTag({
+		content: 'html, body { height: auto !important; overflow: visible !important; }'
+	});
+	await page.evaluate(() => {
+		document.body.style.paddingTop = '600px';
+		window.scrollTo(0, 500);
+	});
+	await page.locator('[data-slot=date-picker-trigger]').first().focus();
+	const scrolled = await page.evaluate(() => window.scrollY);
+	expect(scrolled).toBeGreaterThan(0);
+	await page.keyboard.press('Enter');
+	const calendar = page.locator('[data-slot=date-picker-content]').filter({ visible: true });
+	await restingBoxOf(calendar);
+	await expect(calendar.locator('[data-part=table-cell-trigger]:focus')).toHaveCount(1);
+	expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
+test('a day cut by the edge of the calendar is chosen by a click', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-05-01T12:00:00'));
+	await page.setViewportSize({ width: 960, height: 400 });
+	await openDocsPage(page, 'date-picker');
+	const picker = page.locator('[data-slot=date-picker]').first();
+	await picker.locator('[data-slot=date-picker-trigger]').click();
+	const calendar = page.locator('[data-slot=date-picker-content]').filter({ visible: true });
+	const box = await restingBoxOf(calendar);
+	const day = calendar.getByRole('button', { name: /May 20,/ });
+	// The top 16 px of the day shows.
+	await day.evaluate((element) => {
+		const scroller = element.closest('[data-slot=date-picker-content]')!;
+		scroller.scrollTop +=
+			element.getBoundingClientRect().top + 16 - scroller.getBoundingClientRect().bottom;
+	});
+	const { x, width } = await boxOf(day);
+	await page.mouse.click(x + width / 2, box.y + box.height - 4);
+	await expect(picker.locator('[data-part=input]')).toHaveValue('05/20/2026');
+});
