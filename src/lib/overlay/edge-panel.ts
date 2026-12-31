@@ -44,8 +44,9 @@ export const edgeHeaderClass = cn(
 	'group-has-[[data-panel-close]]/edge-panel:pr-[calc(--spacing(7.5)+var(--spacing-control-sm)+var(--panel-right))]'
 );
 
+/** The scroll padding keeps a focused field, scrolled into view, far enough from the edge for its ring. */
 export const edgeBodyClass = cn(
-	'flex-1 overflow-auto pt-2 pb-6',
+	'flex-1 scroll-py-2 overflow-auto pt-2 pb-6',
 	gutters,
 	lastPadding,
 	'last:scroll-pb-[calc(--spacing(6)+var(--panel-bottom))]'

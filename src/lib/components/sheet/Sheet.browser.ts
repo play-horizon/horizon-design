@@ -1,7 +1,8 @@
 /**
  * The Sheet docs page in Chromium. The close button lines up with the title at both
  * densities and stays clear of scrolling content, even when there is no title.
- * Also checks the footer band and initial keyboard focus.
+ * Also checks the footer band, initial keyboard focus, and the room left for the ring of a field
+ * scrolled into view.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -9,6 +10,7 @@ import {
 	boxOf,
 	cardTitled,
 	openDocsPage,
+	resizeWindow,
 	restingBoxOf,
 	styleOf,
 	useTouchDensity
@@ -100,4 +102,25 @@ test('without a heading, the close button still has room above the body', async 
 	expect(body.y).toBeGreaterThan(close.y + close.height);
 	// The first line starts where it would with a one-line title.
 	expect((await boxOf(sheet.getByRole('paragraph'))).y).toBeCloseTo(72, 0);
+});
+
+test('a field cut by the edge of the body scrolls into view with its ring', async ({ page }) => {
+	await openDocsPage(page, 'sheet');
+	await page.getByRole('button', { name: 'First focus' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Rename the world' });
+	await restingBoxOf(sheet);
+	const field = sheet.getByRole('textbox', { name: 'Name' });
+	const footer = await boxOf(sheet.locator('[data-slot=sheet-footer]'));
+	const resting = await boxOf(field);
+	await field.blur();
+	// The footer's top edge at the middle of the field.
+	await resizeWindow(page, {
+		width: 1280,
+		height: Math.round(resting.y + resting.height / 2 + footer.height)
+	});
+	await field.focus();
+	const body = await boxOf(sheet.locator('[data-slot=sheet-body]'));
+	const { y, height } = await boxOf(field);
+	// The field's ring is 3 px wide, around its border.
+	expect(body.y + body.height - (y + height)).toBeGreaterThanOrEqual(3);
 });
