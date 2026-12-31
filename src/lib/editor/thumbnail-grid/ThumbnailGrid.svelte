@@ -327,7 +327,8 @@ chooses that one alone.
 	let focusedCutName = $state<string | null>(null);
 	/**
 	 * Whether the grid holds the focus and the keyboard was used in it last. Not `:focus-visible`: a
-	 * browser may still not match it once a key follows a click.
+	 * browser may still not match it once a key follows a click, and matches it once Shift is held to
+	 * click a range.
 	 */
 	let usesKeyboard = $state(false);
 
@@ -415,7 +416,10 @@ chooses that one alone.
 	></div>
 	<VirtualList
 		bind:this={list}
-		class="size-full [scrollbar-gutter:stable] overflow-x-hidden rounded-md"
+		class={cn(
+			'size-full [scrollbar-gutter:stable] overflow-x-hidden rounded-md',
+			!usesKeyboard && 'focus-visible:ring-0'
+		)}
 		items={rows}
 		itemHeight={rowHeight}
 		key={(row) => row.key}

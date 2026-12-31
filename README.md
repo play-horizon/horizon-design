@@ -853,6 +853,7 @@ does the same moves (Shift+arrows).
   `@atlaskit/pragmatic-drag-and-drop` and its hitbox package. Remove both from your `ssr.noExternal`.
   An app whose own drop targets or monitors hear the kit's drags imports them from the new library:
   neither hears the other's.
+- **`ThumbnailGrid` has its focus ring for the keyboard only**, no longer once Shift is held to click a range.
 
 ## Upgrading from 8.1.0
 

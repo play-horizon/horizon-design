@@ -6,7 +6,8 @@
  * fits shows none; Space scrolls nothing; an item revealed as the grid is mounted is in view; and a
  * list has a line an item, which grows with the text, and shows the chosen item revealed as it takes the
  * grid's place; where several can be chosen, each chosen tile has its ring, and one the keys are on
- * without it being chosen, an outline; and a caption takes its line under the name.
+ * without it being chosen, an outline; the grid has a ring for the keyboard alone; and a caption takes
+ * its line under the name.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -232,6 +233,30 @@ test('several tiles are ringed, and the one the keys are on is outlined', async 
 	await expect(tile(1)).toHaveAttribute('aria-selected', 'false');
 	expect(await styleOf(1, 'outline-width')).toBe('1px');
 	expect(await styleOf(0, 'outline-width')).toBe('0px');
+});
+
+test('the grid is ringed for the keyboard, not for a Shift held to click a range', async ({
+	page
+}) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	const several = page.getByRole('listbox', { name: 'Assets to pick' });
+	await several.scrollIntoViewIfNeeded();
+	// A shadow whose lengths are all zero draws nothing.
+	const isRinged = () =>
+		several.evaluate((element) => /[1-9]\d*px/.test(getComputedStyle(element).boxShadow));
+	const tiles = several.getByRole('option');
+	await tiles.nth(0).click();
+	await tiles.nth(2).click({ modifiers: ['Shift'] });
+	await expect(several.getByRole('option', { selected: true })).toHaveCount(3);
+	expect(await isRinged()).toBe(false);
+	await page.keyboard.press('ArrowRight');
+	expect(await isRinged()).toBe(true);
+	await tiles.nth(0).click();
+	expect(await isRinged()).toBe(false);
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	await expect(several).toBeFocused();
+	expect(await isRinged()).toBe(true);
 });
 
 test('a caption has a line of its own, inside its row', async ({ page }) => {
