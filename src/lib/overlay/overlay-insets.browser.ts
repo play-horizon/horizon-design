@@ -6,7 +6,13 @@
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, restingBoxOf } from '../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	openDocsPage,
+	restingBoxOf,
+	scrollIntoView
+} from '../../test/browser.js';
 
 /** The window of the tests (the configuration's), and what is left of it inside the insets. */
 const size = { width: 1280, height: 900 };
@@ -207,6 +213,25 @@ test('a drawer and its footer reach the window but their controls stay inside th
 	expect(await isInside(drawer.getByRole('button', { name: 'Close' }))).toBe(true);
 	expect(await isInside(drawer.getByRole('button', { name: 'Apply' }))).toBe(true);
 });
+
+for (const panel of ['sheet', 'drawer']) {
+	test(`a ${panel} without a footer scrolls to the edge but keeps the last field clear`, async ({
+		page
+	}) => {
+		await openDocsPage(page, panel);
+		await reserveEdges(page);
+		await page.getByRole('button', { name: 'Choose the notifications' }).click();
+		const body = shown(page, `${panel}-body`);
+		const box = await restingBoxOf(body);
+		expect(box.y + box.height).toBeCloseTo(size.height, 0);
+
+		const last = body.locator('[data-slot=switch]').last();
+		await last.getByRole('switch').focus();
+		expect(await isInside(last)).toBe(true);
+		await scrollIntoView(last, 'end');
+		expect(await isInside(last)).toBe(true);
+	});
+}
 
 test('the command palette fits in what is left of a short window', async ({ page }) => {
 	await openDocsPage(page, 'command-palette');

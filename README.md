@@ -854,6 +854,11 @@ reading, so an `InspectorPanel` card also moves from its menu: `reorder` require
 
 ## Upgrading from 10.0.0
 
+- **A `Sheet` with a close button but no title or description** starts its content lower, below
+  the button. Remove any extra top padding you added to keep the first field clear of it.
+- **A `max-w-*` or `max-h-*` in a `Sheet` or `Drawer`'s `class` includes the [reserved edges](#reserved-edges)**.
+  To keep the same room for content, add the inset to the limit. For example, on a right panel
+  use `max-w-[calc(28rem+var(--overlay-inset-right))]` in place of `max-w-md`.
 - **`PropertyGrid` has no `layers` kind**, nor `labels.layer`: a 32-bit mask shown as 32 numbered
   toggles said nothing of what each bit is. Give such a field the type `encodedValue`, and draw it
   in the `custom` snippet.

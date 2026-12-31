@@ -98,4 +98,6 @@ test('without a heading, the close button still has room above the body', async 
 	const close = await restingBoxOf(sheet.getByRole('button', { name: 'Close' }));
 	const body = await boxOf(sheet.locator('[data-slot=sheet-body]'));
 	expect(body.y).toBeGreaterThan(close.y + close.height);
+	// The first line starts where it would with a one-line title.
+	expect((await boxOf(sheet.getByRole('paragraph'))).y).toBeCloseTo(72, 0);
 });

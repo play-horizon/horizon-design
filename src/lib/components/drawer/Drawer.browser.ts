@@ -7,7 +7,16 @@
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, restingBoxOf, styleOf } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	isNear,
+	openDocsPage,
+	pixelAt,
+	restingBoxOf,
+	styleOf,
+	tokenRgb
+} from '../../../test/browser.js';
 import { expectCloseOnTitle, expectFooterBand } from '../../../test/overlay.js';
 import { expectOnlyBodyScrolls } from '../../../test/scrolling.js';
 
@@ -46,13 +55,19 @@ test('it is rounded on its inner edge, as a sheet from the right is', async ({ p
 	expect(await styleOf(drawer, 'border-top-right-radius')).toBe('0px');
 });
 
-test('opened with the keyboard, it focuses its first field', async ({ page }) => {
+test('opened with the keyboard, it shows the whole ring of its first field', async ({ page }) => {
 	await openDocsPage(page, 'drawer');
 	await cardTitled(page, 'Filters').getByRole('button').first().focus();
 	await page.keyboard.press('Enter');
 	const drawer = page.getByRole('dialog', { name: 'Filters' });
 	await expect(drawer.getByRole('checkbox', { name: 'Multiplayer' })).toBeFocused();
 	await expect(page.getByRole('tooltip')).toHaveCount(0);
+	// The top of the ring is outside the checkbox but must still be inside the scroller.
+	const box = await restingBoxOf(
+		drawer.locator('[data-scope=checkbox][data-part=control]').first()
+	);
+	const ring = await pixelAt(page, box.x + box.width / 2, box.y - 3);
+	expect(isNear(ring, await tokenRgb(page, '--primary'))).toBe(true);
 });
 
 test('the icon form of DrawerClose has the same room as the built-in button', async ({ page }) => {

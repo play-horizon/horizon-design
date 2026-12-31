@@ -145,9 +145,9 @@ that is swiped away.
 				class={cn(
 					'absolute flex flex-col overflow-clip border-border-strong shadow-lg inset-shadow-highlight outline-none',
 					sides[side],
-					edgePanelClass(side, Boolean(footer)),
+					edgePanelClass(side),
 					// Without a heading the close button still needs its own row, outside the scroller.
-					!hasHeader && showClose && 'pt-[calc(var(--panel-top)+--spacing(18))]',
+					!hasHeader && showClose && 'pt-[calc(var(--panel-top)+--spacing(16))]',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}

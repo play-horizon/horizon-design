@@ -9,10 +9,9 @@ import { overlayFooterClass } from './footer.js';
 type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** A side panel grows by its inset. On a narrow screen its other edge can reach the opposite inset too. */
-export function edgePanelClass(side: Side, footer: boolean) {
+export function edgePanelClass(side: Side) {
 	return cn(
 		'group/edge-panel pt-(--panel-top)',
-		!footer && 'pb-(--panel-bottom)',
 		side === 'left' && 'max-w-[calc(var(--container-sm)+var(--overlay-inset-left))]',
 		side === 'right' && 'max-w-[calc(var(--container-sm)+var(--overlay-inset-right))]',
 		side === 'top' && 'max-h-[min(80vh,100%-var(--overlay-inset-bottom))]',
@@ -31,17 +30,27 @@ export function edgePanelClass(side: Side, footer: boolean) {
 const gutters =
 	'pl-[calc(--spacing(6)+var(--panel-left))] pr-[calc(--spacing(6)+var(--panel-right))]';
 
+// Without a footer the body (or a heading on its own) reaches the bottom edge.
+const lastPadding = 'last:pb-[calc(--spacing(6)+var(--panel-bottom))]';
+
 /**
- * The gap below the heading stays with it when the body scrolls. A DrawerClose icon in
- * the body needs the same room beside the title as the panel's own close button.
+ * Leave part of the gap below the heading inside the scroller for the first field's focus ring.
+ * A DrawerClose icon in the body needs the same room beside the title as the panel's own close button.
  */
 export const edgeHeaderClass = cn(
-	'flex shrink-0 flex-col space-y-1.5 py-6',
+	'flex shrink-0 flex-col space-y-1.5 pt-6 pb-4',
 	gutters,
+	lastPadding,
 	'group-has-[[data-panel-close]]/edge-panel:pr-[calc(--spacing(7.5)+var(--spacing-control-sm)+var(--panel-right))]'
 );
 
-export const edgeBodyClass = cn('flex-1 overflow-auto pb-6', gutters);
+export const edgeBodyClass = cn(
+	'flex-1 overflow-auto pt-2 pb-6',
+	gutters,
+	lastPadding,
+	'last:scroll-pb-[calc(--spacing(6)+var(--panel-bottom))]'
+);
+
 export const edgeFooterClass = cn(
 	overlayFooterClass,
 	gutters,

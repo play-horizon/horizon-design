@@ -130,7 +130,7 @@ button).
 			<Drawer.Content
 				class={cn(
 					'relative flex h-full w-full min-w-0 flex-col overflow-clip rounded-l-xl border-l border-border-strong shadow-lg inset-shadow-highlight outline-none data-[state=closed]:animate-sheet-exit-right data-[state=open]:animate-sheet-enter-right',
-					edgePanelClass('right', Boolean(footer)),
+					edgePanelClass('right'),
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}
