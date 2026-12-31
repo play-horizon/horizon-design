@@ -854,6 +854,8 @@ does the same moves (Shift+arrows).
   An app whose own drop targets or monitors hear the kit's drags imports them from the new library:
   neither hears the other's.
 - **`ThumbnailGrid` has its focus ring for the keyboard only**, no longer once Shift is held to click a range.
+- **Several objects of a `HierarchyView` dropped further down their group** land where the line shows,
+  not one or more places below.
 
 ## Upgrading from 8.1.0
 

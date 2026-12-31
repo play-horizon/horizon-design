@@ -434,6 +434,31 @@ describe('HierarchyView', () => {
 			expect(lastData()).toEqual(['light', ['ui', ['hud']], ['player', ['camera', 'mesh']]]);
 		});
 
+		it('drops several objects of a group further down it, in their order', async () => {
+			const names = ['a', 'b', 'c', 'd', 'e'];
+			const { row, lastData } = setup({
+				data: names.map((id) => ({ id, name: id })),
+				selectedValue: ['a', 'b', 'c']
+			});
+			layOut(row('d'), 80);
+			const drag = await startDrag(row('a'), { clientX: 50, clientY: 5 });
+			// D's lower quarter: just after it.
+			await drop(row('d'), { clientX: 50, clientY: 98 }, drag);
+			expect(lastData()).toEqual(['d', 'a', 'b', 'c', 'e']);
+		});
+
+		it('drops into an object that follows those moved', async () => {
+			const { row, lastData } = setup({
+				expandedValue: ['ui'],
+				selectedValue: ['player', 'light']
+			});
+			layOut(row('hud'), 80);
+			const drag = await startDrag(row('player'), { clientX: 50, clientY: 5 });
+			// HUD's upper quarter: before it, in UI, whose own place changes.
+			await drop(row('hud'), { clientX: 50, clientY: 82 }, drag);
+			expect(lastData()).toEqual([['ui', [['player', ['camera', 'mesh']], 'light', 'hud']]]);
+		});
+
 		it('drops out of a group from the left of its last row, at the level pointed at', async () => {
 			const { row, lastData } = setup({ expandedValue: ['player'] });
 			layOut(row('mesh'), 40);

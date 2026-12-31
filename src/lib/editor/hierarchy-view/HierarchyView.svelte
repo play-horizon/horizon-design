@@ -211,9 +211,27 @@ elsewhere.
 		});
 	}
 
-	/** Moves the objects `values` (with their children) to `to`, an index path of the tree as it is. */
+	/** The index path `to` once the objects at `paths` are gone: those before it no longer count. */
+	function without(paths: number[][], to: number[]): number[] {
+		return to.map((index, level) => {
+			const parent = to.slice(0, level).join();
+			const isBefore = (path: number[]) =>
+				path.length === level + 1 && path[level] < index && path.slice(0, level).join() === parent;
+			return index - paths.filter(isBefore).length;
+		});
+	}
+
+	/**
+	 * Moves the objects `values` (with their children) to `to`, an index path of the tree as it is.
+	 * Removed then inserted, since the collection's own `move` misplaces several objects moved down
+	 * among their siblings.
+	 */
 	function moveTo(values: string[], to: number[]) {
-		commit(collection.move(topmostPaths(values), to));
+		const paths = topmostPaths(values);
+		const next = collection
+			.remove(paths)
+			.insertBefore(without(paths, to), collection.findNodes(topmost(values)));
+		if (next) commit(next);
 	}
 
 	/**
