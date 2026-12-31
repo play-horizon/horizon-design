@@ -240,8 +240,6 @@ test('a committed change reaches the app with its path', async ({ page }) => {
 	await mass.fill('4');
 	await mass.press('Enter');
 	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.mass = 4');
-	await line(page, 'Body', 'Layers').getByRole('button', { name: 'Layer 2', exact: true }).click();
-	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.layers = 7');
 });
 
 test('dragging a letter reports the value on the way, then once let go', async ({ page }) => {
@@ -378,7 +376,7 @@ test('only a number that can change has a name to drag', async ({ page }) => {
 	const cursorOf = (component: string, label: string) =>
 		styleOf(line(page, component, label).locator('[data-slot=property-label]'), 'cursor');
 	expect(await cursorOf('Body', 'Mass')).toBe('ew-resize');
-	expect(await cursorOf('Body', 'Layers')).not.toBe('ew-resize');
+	expect(await cursorOf('Body', 'Shape')).not.toBe('ew-resize');
 	expect(await cursorOf('Placement', 'Scale')).not.toBe('ew-resize');
 	// An optional number once it is set.
 	expect(await cursorOf('Lamp', 'Range')).not.toBe('ew-resize');

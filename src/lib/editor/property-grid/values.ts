@@ -43,8 +43,6 @@ export function defaultValue(
 		case 'count':
 		case 'float':
 			return { value: Math.min(Math.max(0, field?.min ?? 0), field?.max ?? Infinity) };
-		case 'layers':
-			return { value: 0 };
 		case 'string':
 		case 'label':
 			return { value: '' };

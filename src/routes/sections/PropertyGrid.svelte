@@ -3,7 +3,7 @@
 Docs: PropertyGrid. A scrolling panel with the grid of each component of the example schema
 (`property-schema.ts`), under the component's name, with every type the grid edits: vectors and
 a rotation, a checkbox, a colour, numbers with units and ranges, an optional number and an
-optional struct, an enum of names and one whose variants hold fields, layers, a count, a label,
+optional struct, an enum of names and one whose variants hold fields, a count, a label,
 a list of labels and a text, and the app's own kinds (a prefab, a mesh) drawn by a
 `custom` editor, a native select here. The playground disables the grid, marks a few values mixed (as with several objects
 selected), drops the custom editor and, with rowMarks, ends two of the body's rows with a mark (its
@@ -33,7 +33,6 @@ to the example's values and written under the panel, each value a drag passes th
 		mixed: 'Mixed',
 		unit: (unit) => units[unit] ?? unit,
 		axes: { x: 'X', y: 'Y', z: 'Z' },
-		layer: (layer) => `Layer ${layer}`,
 		set: (label) => `Use ${label}`,
 		add: (label) => `Add to ${label}`,
 		element: (index) => `${index + 1}`,

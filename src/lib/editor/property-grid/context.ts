@@ -21,8 +21,6 @@ export interface PropertyGridLabels {
 	unit: (unit: string) => string;
 	/** Each axis of a vector or a rotation, its field's name and letter: "X". */
 	axes: Record<Axis, string>;
-	/** The name of a layer's toggle, from its number (1 to 32), such as `Layer ${layer}`. */
-	layer: (layer: number) => string;
 	/** The name of an optional field's checkbox, from the field's name, such as `Use ${label}`. */
 	set: (label: string) => string;
 	/** The name and tooltip of a list's add button, from its name, such as `Add to ${label}`. */

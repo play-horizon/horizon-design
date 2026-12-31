@@ -4,7 +4,7 @@
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
  * worked out by hand; a colour typed as hex, and one without opacity), optionals set and emptied,
  * a slider for a number of a short range or with an end of its own, a struct of checkboxes on one line,
- * enums of both shapes and their variants' fields, layers, lists and the focus as their elements go,
+ * enums of both shapes and their variants' fields, lists and the focus as their elements go,
  * the app's own kinds handed to `custom`, mixed values, a disabled grid, the translated texts, the
  * names its icon-only buttons require, the marks at a row's end, and the field's tooltip.
  * @module
@@ -128,7 +128,6 @@ describe('PropertyGrid', () => {
 		expect(marks(setup('Body', { rowEnd }).container)).toEqual([
 			'["motion"]',
 			'["mass"]',
-			'["layers"]',
 			'["shape"]',
 			'["shape","half_extents"]',
 			'["bounce"]',
@@ -619,21 +618,6 @@ describe('PropertyGrid', () => {
 		expect(getByRole('option', { name: 'Mesh' }).dataset.disabled).toBe('');
 		await user.click(getByRole('option', { name: 'Sphere' }));
 		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['shape'], { kind: 'Sphere', radius: 0 });
-	});
-
-	it('toggles layers, layer 1 being bit 0', async () => {
-		const { row, onValueChangeEnd } = setup('Body');
-		const layers = row('Layers');
-		// 0b101: layers 1 and 3.
-		const pressed = layers
-			.getAllByRole('button')
-			.filter((button) => button.getAttribute('aria-pressed') === 'true')
-			.map((button) => button.textContent?.trim());
-		expect(pressed).toEqual(['1', '3']);
-		await fireEvent.click(layers.getByRole('button', { name: 'Layer 2' }));
-		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['layers'], 0b111);
-		await fireEvent.click(layers.getByRole('button', { name: 'Layer 32' }));
-		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['layers'], 2 ** 31 + 0b101);
 	});
 
 	it("edits a list's elements, removes one and adds one", async () => {

@@ -23,7 +23,7 @@ committed the same way; a `Vector3Input` for a `vec3`, each axis committed on it
 ends with the axis), and for a `quat`, as Euler angles in degrees (yaw about Y, then pitch about X,
 then roll about Z), the whole rotation committed (a mixed rotation shows no angle, and an angle
 typed in commits a whole rotation, its other angles taken from `value`); a `ColorPicker` for a
-`color`, committed when a drag ends; 32 toggles for `layers`; a select of its variants for an enum, the chosen variant's
+`color`, committed when a drag ends; a select of its variants for an enum, the chosen variant's
 fields under it; a struct's fields under its label, indented, or on its row when they are three checkboxes at most
 ("Locked position: X, Y, Z"); a checkbox that sets or empties an
 optional, the inner type's editor beside it or under it; a list's elements under its label, each

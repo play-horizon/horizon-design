@@ -10,7 +10,6 @@
  * | `bool` | a boolean |
  * | `count` | a whole number from 0 to 2³² − 1 |
  * | `float` | a finite number |
- * | `layers` | a 32-bit mask, a number: layer 1 is bit 0 |
  * | `string`, `label` | a string (a label is a short name, on one line) |
  * | `vec3` | `{ x, y, z }` |
  * | `quat` | `{ x, y, z, w }`, a unit quaternion, edited as Euler angles in degrees |
@@ -26,7 +25,7 @@
 /** A field's type, as the grid edits it. */
 export type TypeMetadata =
 	| { readonly kind: 'bool' | 'count' | 'float' | 'string' | 'label' | 'text' }
-	| { readonly kind: 'vec3' | 'quat' | 'layers' | 'object' | 'image' }
+	| { readonly kind: 'vec3' | 'quat' | 'object' | 'image' }
 	/** `opacity: false` says the colour's opacity means nothing: it is edited without it, opaque. */
 	| { readonly kind: 'color'; readonly opacity?: boolean }
 	| { readonly kind: 'typeDescription' | 'encodedValue' }

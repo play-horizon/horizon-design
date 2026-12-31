@@ -97,7 +97,6 @@ describe('defaultValue', () => {
 	it('makes each simple type', () => {
 		expect(defaultValue({ kind: 'bool' }, types)).toEqual({ value: false });
 		expect(defaultValue({ kind: 'count' }, types)).toEqual({ value: 0 });
-		expect(defaultValue({ kind: 'layers' }, types)).toEqual({ value: 0 });
 		expect(defaultValue({ kind: 'label' }, types)).toEqual({ value: '' });
 		expect(defaultValue({ kind: 'vec3' }, types)).toEqual({ value: { x: 0, y: 0, z: 0 } });
 		expect(defaultValue({ kind: 'quat' }, types)).toEqual({ value: { x: 0, y: 0, z: 0, w: 1 } });

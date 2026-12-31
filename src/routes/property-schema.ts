@@ -10,7 +10,7 @@
 /** A field's type, as the inspector edits it. */
 export type TypeMetadata =
 	| { readonly kind: 'bool' | 'count' | 'float' | 'string' | 'label' | 'text' }
-	| { readonly kind: 'vec3' | 'quat' | 'color' | 'layers' | 'object' | 'image' }
+	| { readonly kind: 'vec3' | 'quat' | 'color' | 'object' | 'image' }
 	| { readonly kind: 'typeDescription' | 'encodedValue' }
 	| { readonly kind: 'asset'; readonly asset: string }
 	| { readonly kind: 'document'; readonly document: string }
@@ -163,15 +163,6 @@ export const components: readonly ComponentMetadata[] = [
 				name: 'mass',
 				type: { kind: 'float' },
 				unit: 'kilograms'
-			},
-			{
-				description: 'The collision layers the body is on.',
-				label: 'Layers',
-				max: null,
-				min: null,
-				name: 'layers',
-				type: { kind: 'layers' },
-				unit: null
 			},
 			{
 				description: "The body's collision shape.",
@@ -405,7 +396,6 @@ export const values: Readonly<Record<string, Readonly<Record<string, unknown>>>>
 	Body: {
 		motion: 'Dynamic',
 		mass: 2.5,
-		layers: 0b101,
 		shape: { kind: 'Box', half_extents: { x: 0.5, y: 1, z: 0.5 } },
 		bounce: 0.35,
 		friction: 0.6,
