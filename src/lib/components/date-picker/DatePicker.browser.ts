@@ -3,7 +3,7 @@
  * 30 and 40 px high at `sm`, `md` and `lg`, its calendar button (22, 26 and 30 px) as far from the
  * field's end as from its top and bottom; a disabled picker dims its field and its button by half;
  * and in a short window the calendar stays inside it, and scrolls to its last week and to the day the
- * keyboard focuses, but never under the pointer.
+ * keyboard focuses, but never under the pointer. On a phone, the calendar is no wider than the window.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -176,4 +176,20 @@ test('the calendar stays still under the pointer that chooses the end of a range
 	// The calendar closes on a whole range.
 	await expect(calendar).toHaveCount(0);
 	await expect(page.locator('[data-range-end]')).toHaveAttribute('data-value', '2026-05-20');
+});
+
+test('the calendar fits a phone 360 px wide under the touch density', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 740 });
+	await openDocsPage(page, 'date-picker');
+	await useTouchDensity(page);
+	await page.locator('[data-slot=date-picker-trigger]').first().click();
+	const calendar = page.locator('[data-slot=date-picker-content]').filter({ visible: true });
+	// The window less 8 px on each side.
+	const box = await restingBoxOf(calendar);
+	expect([box.x, box.width]).toEqual([8, 344]);
+	expect(await calendar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+	const day = await boxOf(calendar.locator('[data-part=table-cell-trigger]').first());
+	expect(day.height).toBe(48);
+	// A seventh of the 318 px inside the padding (12 px) and the border (1 px).
+	expect(day.width).toBeCloseTo(318 / 7, 1);
 });

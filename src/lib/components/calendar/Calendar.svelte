@@ -6,7 +6,7 @@ in a tooltip too), give the role the table of each view is announced as, and wri
 year view shows. The day view always shows six weeks, and the month and year views take exactly
 its size, so the calendar never changes size as the user moves between them. Its size follows
 `--cell-size` (36 px by default), which the app can set through `class`, such as
-`[--cell-size:--spacing(8)]`. The view switch hands the keyboard focus to the view it opens.
+`[--cell-size:--spacing(8)]`; with a limited width, such as `max-w-full`, its cells get narrower to fit it. The view switch hands the keyboard focus to the view it opens.
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
