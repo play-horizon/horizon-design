@@ -861,6 +861,9 @@ these two components are reordered with the keyboard only.
   system's scrollbar again. On macOS they take their own room, as `ScrollArea`'s don't.
 - **`CommandPalette` is quieter**: its highlighted command is filled, with no ring, and the line under
   its field stays neutral. Both were in the accent from the moment it opened.
+- **`PropertyGrid` puts a lone checkbox at its line's end**, so its label has the rest of the line; it was
+  at the start of the values' column. A struct's checkboxes share the line in thirds, and go under
+  their label, as a vector's fields do, in a grid narrower than 16 rem.
 
 ## Upgrading from 7.1.0
 

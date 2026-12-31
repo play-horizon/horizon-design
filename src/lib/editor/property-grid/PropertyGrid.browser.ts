@@ -1,7 +1,7 @@
 /**
  * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
  * control high (26 px), 48 px under the touch density; the labels and the values share two
- * columns, a nested field's label indented by 0.75 rem; a vector's short numbers show whole in a narrow grid, whose three fields go under their label in a narrower one; a colour's field is as high as a number's;
+ * columns, a nested field's label indented by 0.75 rem; a vector's short numbers show whole in a narrow grid, whose three fields go under their label in a narrower one, as do the checkboxes of a struct; a lone checkbox is at its line's end; a colour's field is as high as a number's;
  * the labels keep 4.5:1; a field has a border
  * only under the pointer and the focus; a slider reports each value it passes through, then the last; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
@@ -12,7 +12,7 @@
  * next one, with no error.
  * @module
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	boxOf,
 	contrastOf,
@@ -32,6 +32,13 @@ function line(page: Page, component: string, label: string) {
 		.locator('[data-slot=property-line]', {
 			has: page.locator('[data-slot=property-label]', { hasText: new RegExp(`^${label}$`) })
 		});
+}
+
+/** Makes the grid that `line` is in `width` pixels wide. */
+function narrowGrid(line: Locator, width: number) {
+	return line.evaluate((element, pixels) => {
+		element.closest<HTMLElement>('[data-slot=property-grid]')!.style.width = `${pixels}px`;
+	}, width);
 }
 
 /** The tooltip on screen. */
@@ -103,6 +110,52 @@ for (const { width, isUnder } of [
 		expect(fields.y >= label.y + label.height).toBe(isUnder);
 	});
 }
+
+test("a checkbox is at its line's end, and its label isn't cut in a narrow grid", async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const enabled = line(page, 'Lamp', 'Enabled');
+	const checkbox = enabled.locator('[data-slot=checkbox]');
+	const row = await boxOf(enabled);
+	const box = await boxOf(checkbox);
+	expect(box.x + box.width).toBeCloseTo(row.x + row.width, 1);
+	// Its label's room: a line of 100 px, less the 14 px checkbox and the 8 px gap.
+	await narrowGrid(enabled, 100);
+	const label = enabled.locator('[data-slot=property-label]');
+	expect(await label.evaluate((text) => text.scrollWidth - text.clientWidth)).toBe(0);
+	// Under the touch density, the checkbox is at the end of its 48 px target.
+	await useTouchDensity(page);
+	const narrowRow = await boxOf(enabled);
+	const drawn = await boxOf(checkbox.locator('[data-part=control]'));
+	expect(drawn.x + drawn.width).toBeCloseTo(narrowRow.x + narrowRow.width, 1);
+});
+
+test('checkboxes on a row share it as a vector does, and go under a narrow label', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const locked = line(page, 'Body', 'Locked position');
+	const fields = line(page, 'Placement', 'Position').locator('[data-field-frame]');
+	const left = async (locator: Locator) => (await boxOf(locator)).x;
+	for (const axis of [0, 1, 2]) {
+		expect(await left(locked.locator('[data-slot=checkbox]').nth(axis))).toBeCloseTo(
+			await left(fields.nth(axis)),
+			0
+		);
+	}
+	// A label as wide as its third or wider stays away from the next checkbox: 8 px of its own and the 4 px gap.
+	const [first, second] = [0, 1].map((axis) => locked.locator('[data-slot=checkbox]').nth(axis));
+	await first.locator('[data-part=label]').evaluate((text) => (text.textContent = 'Sideways too'));
+	const firstBox = await boxOf(first);
+	expect((await left(second)) - (firstBox.x + firstBox.width)).toBeCloseTo(12, 0);
+	const label = locked.locator('[data-slot=property-label]');
+	const checkbox = locked.locator('[data-slot=checkbox]').first();
+	expect((await boxOf(checkbox)).x).toBeGreaterThan((await boxOf(label)).x);
+	await narrowGrid(locked, 200);
+	const { y, height } = await boxOf(label);
+	expect((await boxOf(checkbox)).y).toBeGreaterThanOrEqual(y + height);
+});
 
 test("a colour's field and button are as high as a number's field", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');

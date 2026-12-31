@@ -8,8 +8,9 @@ most has them on its row. A field's label carries
 its tooltip, when it has something to say (the label itself when the column cuts it short, and the
 field's description if it has one), shown under the pointer and while the field holds the keyboard's
 focus; an element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
-vector's letters do. In a grid narrower than 16 rem, a vector's three fields go under its label, at the
-grid's whole width. The grid's `rowEnd` marks come last on the first row, and can outline the whole
+vector's letters do. A lone checkbox is at the line's end, and its label has the rest of the line. In
+a grid narrower than 16 rem, a vector's three fields, or a struct's checkboxes, go under their label, at
+the grid's whole width. The grid's `rowEnd` marks come last on the first row, and can outline the whole
 group.
 -->
 <script lang="ts">
@@ -166,7 +167,10 @@ group.
 		return [];
 	});
 
-	const isVector = $derived(shown.kind === 'vec3' || shown.kind === 'quat');
+	/** Whether the value has a control for each axis, or flag, side by side. */
+	const isWide = $derived(shown.kind === 'vec3' || shown.kind === 'quat' || flags.length > 0);
+	/** Whether the value is a checkbox and nothing else. */
+	const isCheckbox = $derived(type.kind === 'bool');
 	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
 	const onRow = $derived(isSet && !(named?.kind === 'struct') && shown.kind !== 'list');
 	let valueEditor = $state<ValueEditor>();
@@ -283,8 +287,9 @@ group.
 >
 	<div
 		class={cn(
-			'col-span-2 grid min-h-control-sm grid-cols-subgrid items-center gap-x-2',
-			isVector && '@max-[16rem]/property-grid:*:col-span-2'
+			'col-span-2 min-h-control-sm items-center gap-x-2',
+			isCheckbox ? 'flex justify-between' : 'grid grid-cols-subgrid',
+			isWide && '@max-[16rem]/property-grid:*:col-span-2'
 		)}
 		data-slot="property-line"
 		{@attach keyboardFocus}
@@ -328,7 +333,12 @@ group.
 				<span class="shrink-0 text-faint" data-slot="property-mixed">{grid.labels.mixed}</span>
 			{/if}
 		</div>
-		<div class="flex min-w-0 items-center gap-1.5">
+		<div
+			class={[
+				'flex items-center gap-1.5',
+				isCheckbox ? 'shrink-0 [&_[data-slot=checkbox]]:justify-end' : 'min-w-0'
+			]}
+		>
 			{#if optional}
 				<Checkbox
 					size="sm"
@@ -346,11 +356,16 @@ group.
 					<ValueEditor bind:this={valueEditor} {field} type={shown} {path} {value} label={name} />
 				</div>
 			{:else if flags.length > 0}
-				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 touch:gap-x-6">
+				<!-- Each a third of the line, as a vector's fields, or as wide as its label, which stays closer
+				     to its own checkbox than to the next. -->
+				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
 					{#each flags as flag (flag.name)}
 						{@const flagPath = [...path, flag.name]}
 						<!-- The containing block of the outline a mark may draw. -->
-						<span class="relative flex items-center gap-1" data-path={flagPath.join('.')}>
+						<span
+							class="relative flex min-w-[calc((100%-0.5rem)/3)] items-center gap-1 not-last:pr-2"
+							data-path={flagPath.join('.')}
+						>
 							<Checkbox
 								size="sm"
 								label={grid.translate(flag.label)}
