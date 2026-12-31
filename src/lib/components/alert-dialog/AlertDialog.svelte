@@ -1,8 +1,9 @@
 <!--
 @component
-A confirmation dialog for a destructive or irreversible action: a title, a description, Cancel and
+A confirmation dialog for an action that needs an explicit yes: a title, a description, Cancel and
 the confirming action, whose labels the app passes translated. Cancel takes the focus when it
 opens, so Enter never confirms by accident; the confirming button calls `onAction` and closes it.
+That button is red, for a destructive or irreversible action, unless `actionVariant` is `primary`.
 Without a `title`, `label` names it. Its trigger shows `trigger`, or an icon (`triggerIcon`) named
 by `triggerLabel`, its tooltip too. The buttons sit in the footer band, on the surface colour; they
 wrap onto another line, and a long label onto more lines, so both stay inside a narrow window.
@@ -16,7 +17,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
-	import { buttonVariants } from '../button/button-variants';
+	import { buttonVariants, type ButtonVariant } from '../button/button-variants';
 
 	/** What names the dialog: its title, or `label` when it has none. */
 	type Naming =
@@ -44,6 +45,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 		description,
 		cancelLabel,
 		actionLabel,
+		actionVariant = 'danger-solid',
 		onAction,
 		frosted = false,
 		cancelClass = '',
@@ -57,12 +59,17 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 		OverlayTriggerContent & {
 			/** Classes of the trigger button, such as `buttonVariants(…)`. */
 			triggerClass?: string;
-			/** What the action does and that it can't be undone. */
+			/** What the action does, and that it can't be undone when it can't. */
 			description?: string;
 			/** The cancel button's text, such as "Cancel". */
 			cancelLabel: string;
 			/** The confirming button's text, which names the action, such as "Delete game". */
 			actionLabel: string;
+			/**
+			 * The confirming button's look: `danger-solid` (the default) for a destructive or
+			 * irreversible action, `primary` for one that destroys nothing, such as giving an access.
+			 */
+			actionVariant?: Extract<ButtonVariant, 'danger-solid' | 'primary'>;
 			/** Called when the action is confirmed, just before the dialog closes. */
 			onAction: () => void;
 			/** A translucent, blurred surface: for overlays above busy content only. */
@@ -157,7 +164,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 						{#snippet render(dialog)}
 							<button
 								type="button"
-								class={cn(buttonVariants({ variant: 'danger-solid' }), footerButton, actionClass)}
+								class={cn(buttonVariants({ variant: actionVariant }), footerButton, actionClass)}
 								data-slot="alert-dialog-action"
 								onclick={() => {
 									onAction();
