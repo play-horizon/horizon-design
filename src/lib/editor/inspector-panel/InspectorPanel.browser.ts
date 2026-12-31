@@ -8,7 +8,8 @@
  * are as grey as their labels, at 4.5:1, a card's menu button is 24 px, shown with
  * the pointer or the keyboard on its header, a drag handle shows its tooltip under the pointer, and a header whose title or
  * subtitle is cut shows both whole in one, under the pointer and on keyboard focus, which stays open
- * as the app replaces the cards, and follows a font that loads.
+ * as the app replaces the cards, and follows a font that loads. What scrolls the panel does so under a
+ * card's drag near its edge, and a card moves from its menu, whose button keeps the focus.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
@@ -97,7 +98,9 @@ test('a panel emptied from the keyboard draws the focus ring', async ({ page }) 
 	for (const title of ['Third Person Character Controller', 'Audio Source', 'Box Collider']) {
 		await panel.getByRole('button', { name: `Actions of ${title}` }).press('Enter');
 		const removes = page.getByRole('menuitem', { name: `Remove ${title}` });
-		// The menu highlights its first item once it is placed; Enter before that does nothing.
+		// The menu highlights an item once it is placed; a key before that does nothing.
+		await expect(page.locator('[role=menuitem][data-highlighted]')).toBeVisible();
+		await page.keyboard.press('End');
 		await expect(removes).toHaveAttribute('data-highlighted');
 		await removes.press('Enter');
 		await expect(panel.getByRole('button', { name: title, exact: true })).toHaveCount(0);
@@ -226,6 +229,47 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		}
 	});
 }
+
+test('a card is dragged past those in view, as what scrolls the panel does', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=inspector-panel]').first();
+	// An element around the panel that only scrolls sideways isn't what scrolls it.
+	await panel.evaluate((element) => {
+		if (element.parentElement) element.parentElement.style.overflowX = 'auto';
+	});
+	const cards = panel.locator('[data-slot=inspector-panel-card]');
+	const column = page.getByRole('region', { name: 'Components', exact: true });
+	/** How far the panel can still be scrolled down, in pixels. */
+	const below = () =>
+		column.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
+	expect(await below()).toBeGreaterThan(50);
+
+	await cards.first().locator('[data-slot=inspector-panel-header]').hover();
+	await cards.first().locator('[data-slot=inspector-panel-handle]').hover();
+	await page.mouse.down();
+	const view = await boxOf(column);
+	// Twice: the first move starts the drag.
+	await page.mouse.move(view.x + 60, view.y + view.height - 100);
+	// Further from the edge than where the browser scrolls by itself, and a pixel at a time: a longer
+	// move that ends on another element is told as the entering of it alone.
+	await page.mouse.move(view.x + 60, view.y + view.height - 45, { steps: 55 });
+	await expect.poll(below).toBeLessThan(1);
+	await page.mouse.up();
+	await expect(cards.last()).toContainText('Transform');
+	await expect(page.getByText('Transform moved, 4 of 4')).toHaveRole('status');
+});
+
+test('a card moves from its menu, whose button keeps the focus', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const button = page.getByRole('button', { name: 'Actions of Transform' });
+	await button.focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('menuitem', { name: 'Move down' }).click();
+	await expect(page.locator('[data-slot=inspector-panel-header]').nth(1)).toContainText(
+		'Transform'
+	);
+	await expect(button).toBeFocused();
+});
 
 test('a drag handle shows its tooltip under the pointer', async ({ page }) => {
 	await openDocsPage(page, 'inspector-panel');

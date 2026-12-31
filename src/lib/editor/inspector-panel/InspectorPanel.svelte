@@ -16,18 +16,20 @@ is drawn inside it, so a panel placed edge to edge in a scrolling column shows a
 Each card's header is a button that opens and closes it. On a header, the up and down arrows move
 the focus to the card above or below, Home and End to the first and the last.
 
-With `handleLabel`, the cards can be reordered: Shift+up and Shift+down on a header move the card
-itself, and with the pointer, a card is dragged by its handle, whose tooltip says so, and dropped on
-the upper or lower half of another card to go before or after it. Assistive technologies
-don't see the handle: the header's Shift+arrows are their way to reorder.
+With `reorder`, the cards can be reordered: Shift+up and Shift+down on a header move the card
+itself, as do two items of its menu, and with the pointer, a card is dragged by its handle, whose
+tooltip says so, and dropped on the upper or lower half of another card to go before or after it. What
+scrolls the panel does so while the pointer is near its top or bottom edge. Assistive technologies
+don't see the handle, and screen readers keep a button's arrow keys for reading: the menu is their way
+to reorder, so `reorder` requires `menuLabel`. Where a card went is
+said to them (`reorder.movedLabel`).
 
 `headerEnd` draws the controls each card keeps at hand at the end of its header, such as a checkbox
 that turns the component off. With `menuLabel`, a header has the menu of the card's other actions
-before them: the app's own items (`menu`), then, with `onRemove`, the one that removes the card, named
-`removeLabel(card)`, except on cards marked `removable: false`. A card whose menu would hold nothing
-has none. The menu's button and the handle show
-while the pointer is on the header or the keyboard's focus in it, and always on a screen without
-hover.
+before them: the app's own items (`menu`), those that move the card, then, with `onRemove`, the one
+that removes it, named `removeLabel(card)`, except on cards marked `removable: false`. A card whose
+menu would hold nothing has none. The menu's button and the handle show while the pointer is on the
+header or the keyboard's focus in it, and always on a screen without hover.
 
 The panel only reports a removal: the app removes the card from `cards`. When it does so during
 `onRemove`, the focus, which fell with the card, moves to the header that took its place, or to the
@@ -73,6 +75,30 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 				removeLabel?: undefined;
 		  }
 	);
+
+	/** The texts of each way to reorder the cards. */
+	type Reorder = {
+		/** The drag handle's tooltip, translated, such as "Drag to reorder". */
+		handleLabel: string;
+		/** The text of the menu's item that moves a card before the one above, such as "Move up". */
+		moveUpLabel: string;
+		/** The text of the menu's item that moves a card after the one below, such as "Move down". */
+		moveDownLabel: string;
+		/**
+		 * What screen readers are told once a card moved, translated, such as "Transform moved, 2 of
+		 * 4", from the card and its new place, from 1.
+		 */
+		movedLabel: (card: InspectorCard, position: number, count: number) => string;
+	};
+
+	/** Reordering: its menu's button is named, since a screen reader reorders from there. */
+	type ReorderProps =
+		| {
+				/** Lets the user reorder the cards; without it, their order is fixed. */
+				reorder: Reorder | undefined;
+				menuLabel: (card: InspectorCard) => string;
+		  }
+		| { reorder?: undefined };
 </script>
 
 <script lang="ts">
@@ -87,12 +113,14 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		monitorForElements
 	} from 'horizon-drag-and-drop/element';
 	import { combine } from 'horizon-drag-and-drop';
+	import { autoScrollForElements } from 'horizon-drag-and-drop/auto-scroll/element';
 	import {
 		attachClosestEdge,
 		extractClosestEdge,
 		reorderWithEdge,
 		type Edge
 	} from 'horizon-drag-and-drop/closest-edge';
+	import { announce } from 'horizon-drag-and-drop/live-region';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
@@ -117,7 +145,7 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		menu,
 		onRemove,
 		removeLabel,
-		handleLabel
+		reorder
 	}: {
 		/** Classes added to the column's element. */
 		class?: string;
@@ -133,9 +161,8 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		onExpandedChange?: (expandedIds: string[]) => void;
 		/** Small controls at the end of a card's header, after its menu, each with its own name. */
 		headerEnd?: Snippet<[InspectorCard]>;
-		/** The drag handle's tooltip, translated, such as "Drag to reorder"; without it, the order is fixed. */
-		handleLabel?: string;
-	} & MenuProps = $props();
+	} & MenuProps &
+		ReorderProps = $props();
 
 	/**
 	 * What shows with the pointer or the keyboard's focus on its header, where there is a pointer that
@@ -221,28 +248,41 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		else focusHeader(ids[index] ?? ids[index - 1]);
 	}
 
-	function setCards(next: InspectorCard[]) {
+	/**
+	 * Shows the cards in the order `next`, reports it, and tells screen readers where the card that was
+	 * at `from` is now, unless the app put it back.
+	 */
+	function showMoved(next: InspectorCard[], from: number) {
+		const card = cards[from];
 		cards = next;
 		onCardsChange?.(next);
+		const index = cards.findIndex((c) => c.id === card.id);
+		if (reorder && index !== -1 && index !== from)
+			announce(reorder.movedLabel(card, index + 1, cards.length));
 	}
 
-	async function moveCard(index: number, delta: -1 | 1) {
+	/** Moves the card at `index` before the one above it (-1), or after the one below (1). */
+	function moveCard(index: number, delta: -1 | 1) {
 		const to = index + delta;
 		if (to < 0 || to >= cards.length) return;
-		const next = [...cards];
-		[next[index], next[to]] = [next[to], next[index]];
-		setCards(next);
+		showMoved(cards.toSpliced(index, 1).toSpliced(to, 0, cards[index]), index);
+	}
+
+	/** Moves the card at `index` as Shift+arrows on its header ask, and keeps the focus on that header. */
+	async function moveWithKey(index: number, delta: -1 | 1) {
+		const { id } = cards[index];
+		moveCard(index, delta);
 		// Reordering moves the header's element, which loses the focus in some browsers.
 		await tick();
-		focusHeader(next[to].id);
+		focusHeader(id);
 	}
 
 	function handleHeaderKeydown(event: KeyboardEvent, index: number) {
 		const last = cards.length - 1;
 		if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-			if (handleLabel === undefined) return;
+			if (!reorder) return;
 			event.preventDefault();
-			void moveCard(index, event.key === 'ArrowUp' ? -1 : 1);
+			void moveWithKey(index, event.key === 'ArrowUp' ? -1 : 1);
 			return;
 		}
 		const targets: Record<string, number> = {
@@ -294,17 +334,39 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 			});
 	}
 
+	/** The nearest element around `element`, or itself, that has something to scroll up or down. */
+	function scrollerOf(element: HTMLElement): HTMLElement | null {
+		for (let around: HTMLElement | null = element; around; around = around.parentElement) {
+			// One that only hides or scrolls what is too wide computes to `auto` here too.
+			const canScroll = /auto|scroll/.test(getComputedStyle(around).overflowY);
+			if (canScroll && around.scrollHeight > around.clientHeight) return around;
+		}
+		return null;
+	}
+
 	/**
 	 * Makes the panel a drop target of its own cards, so a card stays hovered only across the gaps
 	 * between cards (stickiness ends where the panel does), and ends every drag of the panel,
-	 * moving a card dropped on another next to it.
+	 * moving a card dropped on another next to it. Meanwhile, what scrolls the panel does so near its
+	 * edges: the app's own element most often, looked for as a drag starts, once it is laid out.
 	 */
 	function panelDrop(element: HTMLElement) {
+		let stopScrolling: (() => void) | undefined;
 		return combine(
+			() => stopScrolling?.(),
 			dropTargetForElements({ element, canDrop: ({ source }) => isOwnDrag(source.data) }),
 			monitorForElements({
 				canMonitor: ({ source }) => isOwnDrag(source.data),
+				onDragStart: () => {
+					const scroller = scrollerOf(element);
+					if (scroller)
+						stopScrolling = autoScrollForElements({
+							element: scroller,
+							getAllowedAxis: () => 'vertical'
+						});
+				},
 				onDrop: ({ source, location }) => {
+					stopScrolling?.();
 					draggingId = null;
 					dropTarget = null;
 					// The innermost target: a card, or the panel itself, which moves nothing.
@@ -318,7 +380,7 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 						closestEdgeOfTarget: extractClosestEdge(target),
 						axis: 'vertical'
 					});
-					if (next.some((card, i) => card !== cards[i])) setCards(next);
+					if (next.some((card, i) => card !== cards[i])) showMoved(next, startIndex);
 				}
 			})
 		);
@@ -336,6 +398,8 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 >
 	{#each cards as card, i (card.id)}
 		{@const isExpanded = expandedIds.includes(card.id)}
+		{@const moveLabels = cards.length > 1 ? reorder : undefined}
+		{@const isRemovable = onRemove !== undefined && card.removable !== false}
 
 		<div
 			{@attach cardDrop(card)}
@@ -382,9 +446,7 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 							data-slot="inspector-panel-header"
 							aria-expanded={isExpanded}
 							aria-controls={bodyId(card.id)}
-							aria-keyshortcuts={handleLabel === undefined
-								? undefined
-								: 'Shift+ArrowUp Shift+ArrowDown'}
+							aria-keyshortcuts={reorder ? 'Shift+ArrowUp Shift+ArrowDown' : undefined}
 							class={cn(
 								'flex h-8 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 pr-1 pl-3 text-left',
 								focusRing.row
@@ -404,7 +466,7 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 						</button>
 					{/snippet}
 				</Tooltip>
-				{#if menuLabel && (menu || (onRemove && card.removable !== false))}
+				{#if menuLabel && (menu || moveLabels || isRemovable)}
 					<Menu
 						triggerLabel={menuLabel(card)}
 						triggerClass={cn(
@@ -417,8 +479,23 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 							<MingcuteMore1Line aria-hidden="true" />
 						{/snippet}
 						{@render menu?.(card)}
-						{#if onRemove && removeLabel && card.removable !== false}
+						{#if moveLabels}
 							{#if menu}
+								<MenuSeparator />
+							{/if}
+							<MenuItem value="move-up" disabled={i === 0} onSelect={() => moveCard(i, -1)}>
+								{moveLabels.moveUpLabel}
+							</MenuItem>
+							<MenuItem
+								value="move-down"
+								disabled={i === cards.length - 1}
+								onSelect={() => moveCard(i, 1)}
+							>
+								{moveLabels.moveDownLabel}
+							</MenuItem>
+						{/if}
+						{#if isRemovable && removeLabel}
+							{#if menu || moveLabels}
 								<MenuSeparator />
 							{/if}
 							<MenuItem value="remove" onSelect={() => void removeCard(card, i)}>
@@ -428,8 +505,8 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 					</Menu>
 				{/if}
 				{@render headerEnd?.(card)}
-				{#if handleLabel !== undefined}
-					<Tooltip content={handleLabel}>
+				{#if reorder}
+					<Tooltip content={reorder.handleLabel}>
 						{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
 							<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
 							<div

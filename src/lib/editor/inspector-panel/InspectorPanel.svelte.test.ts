@@ -1,12 +1,13 @@
 /**
  * Tests of `InspectorPanel`: opening and closing cards, moving the focus between headers,
- * reordering with the keyboard and by drag, only with a handle's tooltip, the ids it reports, the
+ * reordering with the keyboard, from the menu and by drag, only with `reorder`, and what screen readers
+ * are told of it, the ids it reports, the
  * controls at a header's end, and the cards' menus (named, with the app's items and the removal, their
  * button's place kept empty on a card with none, the focus kept after the app removes the card).
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
-import { tick } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { dragOver, drop, startDrag } from '../../../test/drag';
@@ -20,6 +21,14 @@ const cards = [
 	{ id: 'collider', title: 'Collider' }
 ];
 
+const reorder = {
+	handleLabel: 'Drag to reorder',
+	moveUpLabel: 'Move up',
+	moveDownLabel: 'Move down',
+	movedLabel: (card: { title: string }, position: number, count: number) =>
+		`${card.title} moved, ${position} of ${count}`
+};
+
 function setup(expandedIds: string[] = []) {
 	const onCardsChange = vi.fn();
 	const onExpandedChange = vi.fn();
@@ -28,7 +37,8 @@ function setup(expandedIds: string[] = []) {
 		expandedIds,
 		onCardsChange,
 		onExpandedChange,
-		handleLabel: 'Drag to reorder'
+		reorder,
+		menuLabel: (card) => `Actions of ${card.title}`
 	});
 	const header = (title: string) => result.getByRole('button', { name: title });
 	const order = () => onCardsChange.mock.lastCall![0].map((c: { id: string }) => c.id);
@@ -92,6 +102,83 @@ describe('InspectorPanel', () => {
 		expect(onCardsChange).toHaveBeenCalledTimes(1);
 	});
 
+	it("moves a card from its menu, up to the ends, and keeps the focus on the menu's button", async () => {
+		const user = userEvent.setup();
+		const onCardsChange = vi.fn();
+		render(InspectorPanel, {
+			cards,
+			onCardsChange,
+			reorder,
+			menuLabel: (card) => `Actions of ${card.title}`
+		});
+		const button = screen.getByRole('button', { name: 'Actions of Transform' });
+		await user.click(button);
+		const items = await screen.findAllByRole('menuitem');
+		expect(items.map((item) => item.textContent?.trim())).toEqual(['Move up', 'Move down']);
+		expect(items.map((item) => item.getAttribute('aria-disabled'))).toEqual(['true', null]);
+
+		await user.click(items[1]);
+		expect(onCardsChange.mock.lastCall![0].map((c: { id: string }) => c.id)).toEqual([
+			'mesh',
+			'transform',
+			'collider'
+		]);
+		await waitFor(() => expect(document.activeElement).toBe(button));
+	});
+
+	it('has no menu for a lone card that only could be moved', () => {
+		const { queryByRole } = render(InspectorPanel, {
+			cards: [cards[0]],
+			reorder,
+			menuLabel: (card) => `Actions of ${card.title}`
+		});
+		expect(queryByRole('button', { name: 'Actions of Transform' })).toBeNull();
+	});
+
+	it('tells screen readers where a card is once it moved, by keyboard and by drag', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		const said = () => document.querySelector('body > [role=status]')?.textContent;
+		const { container, header } = setup();
+		await fireEvent.keyDown(header('Transform'), { key: 'ArrowDown', shiftKey: true });
+		vi.runAllTimers();
+		expect(said()).toBe('Transform moved, 2 of 3');
+
+		const [mesh, , collider] = [
+			...container.querySelectorAll<HTMLElement>('[data-slot="inspector-panel-card"]')
+		];
+		collider.getBoundingClientRect = () => new DOMRect(0, 80, 200, 40);
+		const handle = mesh.querySelector<HTMLElement>('[data-slot="inspector-panel-handle"]')!;
+		const drag = await startDrag(handle, { clientX: 10, clientY: 10 });
+		await drop(collider, { clientX: 10, clientY: 110 }, drag);
+		vi.runAllTimers();
+		expect(said()).toBe('Mesh moved, 3 of 3');
+	});
+
+	it('says nothing of a move the app refuses', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		const shown = $state({ cards: [...cards] });
+		render(InspectorPanel, {
+			props: {
+				get cards() {
+					return shown.cards;
+				},
+				onCardsChange: () => (shown.cards = [...cards]),
+				reorder,
+				menuLabel: (card: { title: string }) => `Actions of ${card.title}`
+			}
+		});
+		const header = screen.getByRole('button', { name: 'Transform' });
+		await fireEvent.keyDown(header, { key: 'ArrowDown', shiftKey: true });
+		vi.runAllTimers();
+		expect(document.querySelector('body > [role=status]')).toBeNull();
+	});
+
+	it('requires the name of the menu to reorder from', () => {
+		// @ts-expect-error a screen reader reorders the cards from their menu, whose button has a name
+		const props: ComponentProps<typeof InspectorPanel> = { cards, reorder };
+		expect(props.menuLabel).toBeUndefined();
+	});
+
 	it('moves a dropped card before or after the card under the pointer, and none dropped in place', async () => {
 		const { container, order, onCardsChange } = setup();
 		const rows = [...container.querySelectorAll<HTMLElement>('[data-slot="inspector-panel-card"]')];
@@ -99,7 +186,7 @@ describe('InspectorPanel', () => {
 			row.getBoundingClientRect = () => new DOMRect(0, i * 40, 200, 40);
 		});
 		const handle = rows[0].querySelector<HTMLElement>('[data-slot="inspector-panel-handle"]')!;
-		// Pointer only: assistive technologies reorder with the header's Shift+arrows.
+		// Pointer only: assistive technologies reorder with the card's menu.
 		expect(handle.getAttribute('aria-hidden')).toBe('true');
 
 		let drag = await startDrag(handle, { clientX: 10, clientY: 10 });
@@ -136,7 +223,7 @@ describe('InspectorPanel', () => {
 	});
 
 	it('has no menu without menuLabel', () => {
-		const { container } = setup();
+		const { container } = render(InspectorPanel, { cards });
 		// The three headers, and nothing else.
 		expect(container.querySelectorAll('button')).toHaveLength(3);
 	});

@@ -257,9 +257,20 @@ take the focus from buttons outside it (`focusView`).
 					label="Scene"
 					renameLabel="Name"
 					dragLabel={(count) => `${count} objects`}
+					movedLabel={({ nodes, parent, position, count }) =>
+						`${nodes.length === 1 ? nodes[0].name : `${nodes.length} objects`} moved${parent ? ` into ${parent.name}` : ''}, ${position} of ${count}`}
 				/>
 			</div>
-			<InspectorPanel bind:cards={components} handleLabel="Drag to reorder" />
+			<InspectorPanel
+				bind:cards={components}
+				menuLabel={(card) => `Actions of ${card.title}`}
+				reorder={{
+					handleLabel: 'Drag to reorder',
+					moveUpLabel: 'Move up',
+					moveDownLabel: 'Move down',
+					movedLabel: (card, position, count) => `${card.title} moved, ${position} of ${count}`
+				}}
+			/>
 		</div>
 	</ViewWindow>
 {/snippet}

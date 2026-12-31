@@ -2,7 +2,8 @@
  * Tests of `HierarchyView`: keyboard navigation, selection, reordering and reparenting with the
  * keyboard, renaming, deletion, drag and drop, nodes read through custom accessors, the tab stop
  * of an empty tree, following a new `data` and one changed in place, the default icon, a box,
- * names drawn by the app, revealing an object, and the marks at a row's end.
+ * names drawn by the app, revealing an object, the marks at a row's end, and what screen readers are
+ * told of a move.
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,7 @@ import { fireEvent, render } from '@testing-library/svelte';
 import { cancelDrag, drop, dragOver, startDrag } from '../../../test/drag';
 import MingcuteBox3Line from '~icons/mingcute/box-3-line';
 import HierarchyView from './HierarchyView.svelte';
-import type { AnyNode } from '.';
+import type { AnyNode, HierarchyMove } from '.';
 
 /** Player (Camera, Mesh), Light, UI (HUD); every branch closed. */
 function scene(): AnyNode[] {
@@ -39,6 +40,15 @@ function shape(nodes: AnyNode[]): Shape {
 /** The tree moves the focus after scrolling the row into view, in the next animation frame. */
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
+/** What was last said to screen readers; the timers are fake: it is said a second after the move. */
+const said = () => document.querySelector('body > [role=status]')?.textContent;
+
+/** Says a move as an app would. */
+function movedLabel({ nodes, parent, position, count }: HierarchyMove): string {
+	const names = nodes.map((node) => node.name).join(' and ');
+	return `${names} moved to ${parent?.name ?? 'the root'}, ${position} of ${count}`;
+}
+
 function setup(props: Partial<ComponentProps<typeof HierarchyView>> = {}) {
 	const onDataChange = vi.fn();
 	const onSelectionChange = vi.fn();
@@ -48,6 +58,7 @@ function setup(props: Partial<ComponentProps<typeof HierarchyView>> = {}) {
 		label: 'Scene hierarchy',
 		renameLabel: 'Name',
 		dragLabel: (count: number) => `${count} objects`,
+		movedLabel,
 		onDataChange,
 		onSelectionChange,
 		onExpandedChange,
@@ -242,6 +253,44 @@ describe('HierarchyView', () => {
 
 		await press('ArrowUp', { shiftKey: true });
 		expect(lastData()).toEqual([['player', ['camera', 'mesh']], 'light', ['ui', ['hud']]]);
+	});
+
+	it('tells screen readers where the keyboard moved an object, and nothing when it stays', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		const { focusTree, press } = setup();
+		await focusTree();
+		await press('ArrowUp', { shiftKey: true });
+		vi.runAllTimers();
+		expect(said()).toBeUndefined();
+
+		await press('ArrowDown', { shiftKey: true });
+		vi.runAllTimers();
+		expect(said()).toBe('Player moved to the root, 2 of 3');
+		// Into Light, the sibling above it.
+		await press('ArrowRight', { shiftKey: true });
+		vi.runAllTimers();
+		expect(said()).toBe('Player moved to Light, 1 of 1');
+	});
+
+	it('says nothing of a move the app refuses', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		let data = $state.raw(scene());
+		const { getByRole } = render(HierarchyView, {
+			props: {
+				get data() {
+					return data;
+				},
+				label: 'Scene hierarchy',
+				renameLabel: 'Name',
+				dragLabel: (count: number) => `${count} objects`,
+				movedLabel,
+				onDataChange: () => (data = scene())
+			}
+		});
+		const player = getByRole('treeitem', { name: 'Player' });
+		await fireEvent.keyDown(player, { key: 'ArrowDown', shiftKey: true });
+		vi.runAllTimers();
+		expect(said()).toBeUndefined();
 	});
 
 	it('renames with F2 and Enter, and keeps the name on Escape', async () => {
@@ -485,11 +534,50 @@ describe('HierarchyView', () => {
 			expect(onSelectionChange).toHaveBeenLastCalledWith({ selectedValue: ['player'] });
 		});
 
+		it('tells screen readers where dropped objects are', async () => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			const { row } = setup({
+				expandedValue: ['player', 'ui'],
+				selectedValue: ['camera', 'light']
+			});
+			layOut(row('ui'), 100);
+			const drag = await startDrag(row('camera'), { clientX: 50, clientY: 30 });
+			await drop(row('ui'), { clientX: 50, clientY: 110 }, drag);
+			vi.runAllTimers();
+			// Camera and Light, after HUD.
+			expect(said()).toBe('Camera and Light moved to UI, 2 of 3');
+		});
+
+		it('reports and says nothing of objects dropped where they are', async () => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+			const { row, onDataChange } = setup({ selectedValue: ['player', 'light'] });
+			layOut(row('ui'), 100);
+			const drag = await startDrag(row('player'), { clientX: 50, clientY: 5 });
+			// UI's upper quarter: just before it, where Player and Light are.
+			await drop(row('ui'), { clientX: 50, clientY: 102 }, drag);
+			vi.runAllTimers();
+			expect(onDataChange).not.toHaveBeenCalled();
+			expect(said()).toBeUndefined();
+		});
+
+		it('still follows data changed in place after a drop that moves nothing', async () => {
+			const data = $state(scene());
+			const { row } = setup({ data });
+			layOut(row('light'), 80);
+			const drag = await startDrag(row('player'), { clientX: 50, clientY: 5 });
+			// Light's upper quarter: just before it, where Player is.
+			await drop(row('light'), { clientX: 50, clientY: 82 }, drag);
+			data.push({ id: 'sky', name: 'Sky' });
+			await tick();
+			expect(row('sky')).toBeTruthy();
+		});
+
 		it('drags a row in another window', async () => {
 			const other = document.body.appendChild(document.createElement('iframe'));
 			const own = other.contentDocument as Document;
 			// A browser has it in every window; `src/test/setup.ts` gives it to the page's alone.
 			Object.assign(own.defaultView as Window, { ResizeObserver });
+			own.elementsFromPoint = () => [];
 			const onDataChange = vi.fn<(data: AnyNode[]) => void>();
 			const { unmount } = render(
 				HierarchyView,
@@ -500,6 +588,7 @@ describe('HierarchyView', () => {
 						label: 'Scene hierarchy',
 						renameLabel: 'Name',
 						dragLabel: (count: number) => `${count} objects`,
+						movedLabel,
 						onDataChange
 					}
 				},
