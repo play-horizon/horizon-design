@@ -45,7 +45,12 @@ one, the cards, stars and pictures that listen to the keys and the pointer of th
 	{:else}
 		<InspectorPanel
 			bind:cards
-			handleLabel="Drag to reorder"
+			reorder={{
+				handleLabel: 'Drag to reorder',
+				moveUpLabel: 'Move up',
+				moveDownLabel: 'Move down',
+				movedLabel: (card, position, count) => `${card.title} moved, ${position} of ${count}`
+			}}
 			menuLabel={(card) => `More for ${card.title}`}
 			onRemove={(card) => (cards = cards.filter(({ id }) => id !== card.id))}
 			removeLabel={(card) => `Remove ${card.title}`}

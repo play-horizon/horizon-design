@@ -10,6 +10,7 @@ titles and subtitles are cut with an ellipsis, and shown whole in a tooltip, wit
 the first card another subtitle.
 -->
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { Button } from '#lib/components/button/index.js';
 	import { Checkbox } from '#lib/components/checkbox/index.js';
 	import { Slider } from '#lib/components/slider/index.js';
@@ -76,6 +77,13 @@ the first card another subtitle.
 		cards = cards.map((other) => (other.id === card.id ? { ...other, dimmed: !isOn } : other));
 	}
 
+	const reorder: ComponentProps<typeof InspectorPanel>['reorder'] = {
+		handleLabel: 'Drag to reorder',
+		moveUpLabel: 'Move up',
+		moveDownLabel: 'Move down',
+		movedLabel: (card, position, count) => `${card.title} moved, ${position} of ${count}`
+	};
+
 	function remove(card: InspectorCard) {
 		cards = cards.filter((c) => c.id !== card.id);
 	}
@@ -122,7 +130,7 @@ the first card another subtitle.
 							bind:expandedIds
 							content={body}
 							{headerEnd}
-							handleLabel={values.reordering ? 'Drag to reorder' : undefined}
+							reorder={values.reordering ? reorder : undefined}
 							menuLabel={(card) => `Actions of ${card.title}`}
 							onRemove={remove}
 							removeLabel={(card) => `Remove ${card.title}`}
@@ -146,7 +154,7 @@ the first card another subtitle.
 					menuLabel={(card) => `Actions of ${card.title}`}
 					removeLabel={(card) => `Remove ${card.title}`}
 					onRemove={(card) => (longCards = longCards.filter((c) => c.id !== card.id))}
-					handleLabel="Drag to reorder"
+					{reorder}
 				/>
 			</ScrollArea>
 		</div>

@@ -124,6 +124,8 @@ is closed above it, and Add 20 objects reveals the last one added.
 					label={values.label}
 					renameLabel="Name"
 					dragLabel={(count) => `${count} objects`}
+					movedLabel={({ nodes, parent, position, count }) =>
+						`${nodes.length === 1 ? nodes[0].name : `${nodes.length} objects`} moved${parent ? ` into ${parent.name}` : ''}, ${position} of ${count}`}
 					icon={values.customIcons ? objectIcon : undefined}
 					name={values.markedLetters ? markedName : undefined}
 					rowEnd={values.rowMarks ? objectMarks : undefined}

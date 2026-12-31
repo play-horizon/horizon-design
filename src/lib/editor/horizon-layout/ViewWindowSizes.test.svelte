@@ -48,7 +48,16 @@ each frame, as an app wraps it.
 			noMatch: 'No match'
 		}}
 	/>
-	<InspectorPanel cards={[{ id: 'mesh', title: 'Mesh' }]} handleLabel="Drag to reorder" />
+	<InspectorPanel
+		cards={[{ id: 'mesh', title: 'Mesh' }]}
+		menuLabel={(card) => `Actions of ${card.title}`}
+		reorder={{
+			handleLabel: 'Drag to reorder',
+			moveUpLabel: 'Move up',
+			moveDownLabel: 'Move down',
+			movedLabel: (card, position, count) => `${card.title} moved, ${position} of ${count}`
+		}}
+	/>
 	<ThumbnailGrid items={['Rock']} keyOf={(name) => name} nameOf={(name) => name} label="Assets">
 		{#snippet thumbnail(name)}{name}{/snippet}
 	</ThumbnailGrid>

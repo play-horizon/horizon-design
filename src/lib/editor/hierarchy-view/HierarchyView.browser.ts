@@ -3,7 +3,8 @@
  * for its row truncates before the marks, which keep their size and their place at the row's right
  * end, also while the row is selected, hovered and renamed; what a mark positions absolutely is
  * laid out against the whole row; a row is dragged from a mark too, an avatar's picture; a name with
- * marked letters keeps its text and still truncates; and an object is revealed under closed branches,
+ * marked letters keeps its text and still truncates; the tree scrolls under a drag near its edge, and
+ * says where the object went; and an object is revealed under closed branches,
  * or just after it is added.
  * @module
  */
@@ -79,6 +80,31 @@ test("a drag from an avatar's picture moves the row's object", async ({ page }) 
 		.dragTo(page.getByRole('treeitem', { name: 'Directional Light' }));
 	// Dropped on the middle of the light's row: inside it.
 	await expect(player).toHaveAttribute('aria-level', '3');
+});
+
+test('an object is dragged to a row out of view, and said to be there', async ({ page }) => {
+	await openDocsPage(page, 'hierarchy-view');
+	await page.getByRole('button', { name: 'Add 20 objects' }).click();
+	const last = page.getByRole('treeitem', { name: 'Object 20' });
+	await expect(last).toBeInViewport({ ratio: 1 });
+	const light = page.getByRole('treeitem', { name: 'Directional Light' });
+	await expect(light).not.toBeInViewport();
+
+	await last.hover();
+	await page.mouse.down();
+	const tree = await boxOf(page.getByRole('tree'));
+	// Twice: the first move starts the drag.
+	await page.mouse.move(tree.x + 100, tree.y + 100);
+	// Further from the edge than where the browser scrolls by itself, and a pixel at a time: a longer
+	// move that ends on another element is told as the entering of it alone.
+	await page.mouse.move(tree.x + 100, tree.y + 45, { steps: 55 });
+	await expect(page.getByRole('treeitem', { name: 'Scene' })).toBeInViewport({ ratio: 1 });
+	await light.hover();
+	await page.mouse.up();
+	await expect(last).toHaveAttribute('aria-level', '3');
+	await expect(page.getByText('Object 20 moved into Directional Light, 1 of 1')).toHaveRole(
+		'status'
+	);
 });
 
 test('a name with marked letters keeps its text, and truncates', async ({ page }) => {
