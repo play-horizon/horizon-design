@@ -5,7 +5,7 @@ popover of `DatePicker`; rendered inside Ark's `DatePicker.Content`, whose state
 view always shows six weeks (the root sets `fixedWeeks`), and the month and year views take exactly
 its size, so the calendar never changes size as the user moves between them. The month and year
 views are drawn while they show only: Ark rebuilds every cell on each move of the focus. Its cells follow
-`--cell-size`, which the root sets. The previous and next buttons, `default` icon buttons, and the
+`--cell-size`, which the root sets, and get narrower where there isn't room for seven. The previous and next buttons, `default` icon buttons, and the
 view switch are medium controls (30 px). The previous and next buttons show their accessible name
 in a tooltip too, and stay focusable while they are off (at `min` or `max`, or in a disabled
 picker); the view switch is named by what it shows, the visible month, year or decade (WCAG
@@ -57,7 +57,7 @@ band never covers it.
 
 	const cellClass = cn(
 		'hit-area inline-flex items-center justify-center',
-		'h-(--cell-size) w-full min-w-(--cell-size)',
+		'h-(--cell-size) w-full',
 		'whitespace-nowrap font-normal text-sm text-fg leading-none',
 		'rounded-lg border border-transparent',
 		'hover:bg-hover hover:text-fg',
@@ -82,10 +82,10 @@ band never covers it.
 	);
 
 	// Every view has the day view's size (cells of --cell-size, which the root sets): seven cells
-	// wide; the view control (a medium control), the gap under it (gap-1) and seven rows (the
+	// wide at most; the view control (a medium control), the gap under it (gap-1) and seven rows (the
 	// weekday names and six weeks) of a cell and its top margin (mt-1) high.
 	const viewClass =
-		'flex h-[calc(var(--spacing-control-md)+var(--spacing)*8+var(--cell-size)*7)] w-[calc(var(--cell-size)*7)] flex-col gap-1';
+		'flex h-[calc(var(--spacing-control-md)+var(--spacing)*8+var(--cell-size)*7)] w-[calc(var(--cell-size)*7)] max-w-full flex-col gap-1';
 
 	// The month and year grids stretch their rows and cells over that size, four to a row (the
 	// columns Ark's arrow keys move by in those views, and the grid-cols-4 of their rows).
