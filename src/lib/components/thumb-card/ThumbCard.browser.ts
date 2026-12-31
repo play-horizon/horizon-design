@@ -1,6 +1,6 @@
 /**
- * Browser tests of `ThumbCard`, on its docs page: it is rounded like the other cards, and the
- * keyboard focus ring of a card that links or acts is the control ring, drawn around its border,
+ * Browser tests of `ThumbCard`, on its docs page: it is rounded like the other cards, the pointer
+ * colours its border and draws no shadow around it, and the keyboard focus ring of a card that links or acts is the control ring, drawn around its border,
  * not clipped by the card.
  * @module
  */
@@ -19,6 +19,16 @@ test('a card is rounded like the other cards, 10 px', async ({ page }) => {
 	await openDocsPage(page, 'thumb-card');
 	const card = page.locator('[data-slot=thumb-card]').first();
 	expect(await styleOf(card, 'border-top-left-radius')).toBe('10px');
+});
+
+test('the pointer colours the border of a card, with no shadow around it', async ({ page }) => {
+	await openDocsPage(page, 'thumb-card');
+	const card = page.locator('[data-slot=thumb-card][data-interactive]').first();
+	const resting = await styleOf(card, 'border-top-color');
+	await card.hover();
+	expect(await styleOf(card, 'border-top-color')).not.toBe(resting);
+	expect(await styleOf(card, 'border-top-width')).toBe('1px');
+	expect(await styleOf(card, 'box-shadow')).toBe('none');
 });
 
 for (const theme of ['dark', 'light'] as const) {

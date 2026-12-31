@@ -290,7 +290,7 @@ controls with their own ring) and a focused card (`GameCard`, `ThumbCard`, `Asse
 neighbours; `focus-lift:` is the Tailwind variant of an element under it. Without the attribute
 the kit sets no `scale` on focus, so a component's own (a swatch's zoom under the pointer) stays.
 
-A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border, shadow and title
+A card's look under the pointer (`GameCard`'s lift, `ThumbCard`'s border and title
 colour) shows under the keyboard's focus too.
 
 ## Touch density
@@ -895,7 +895,8 @@ these two components are reordered with the keyboard only.
   the same band around a `current` card. An `outline` of your own on any of them needs another element.
 - **`ThemeSwitch` changes the theme on the click**, and its thumb slides while the page crossfades: the
   crossfade used to wait 200 ms for it. A test that waits for the theme need no longer do so.
-- **`Switch` draws no ring under the pointer** any more.
+- **`Switch`, `Slider` and the ring of `AngleSlider` draw no ring under the pointer** any more, and
+  `ThumbCard` no shadow, there or under the keyboard's focus: its border and label change colour.
 
 ## Upgrading from 7.1.0
 

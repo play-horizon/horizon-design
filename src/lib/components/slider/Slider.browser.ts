@@ -1,6 +1,6 @@
 /**
  * Browser tests of `Slider`, on its docs page: a long label wraps with its normal line height and
- * leaves the values on one line, the thumb shows a grab cursor and a ring under the pointer, and a
+ * leaves the values on one line, the thumb shows a grab cursor, with no ring under the pointer, and a
  * click on the label focuses the thumb without a focus ring, which the keyboard still draws: the
  * control ring.
  * @module
@@ -25,13 +25,14 @@ test('a long label wraps with its line height, the values on one line', async ({
 	);
 });
 
-test('the thumb shows a grab cursor and a ring under the pointer', async ({ page }) => {
+test('the thumb shows a grab cursor, and the pointer draws no ring around it', async ({ page }) => {
 	await openDocsPage(page, 'slider');
 	const thumb = cardTitled(page, 'One value and a range').locator('[data-part=thumb]').first();
 	expect(await styleOf(thumb, 'cursor')).toBe('grab');
 	const resting = await styleOf(thumb, 'box-shadow');
 	await thumb.hover();
-	await expect.poll(() => styleOf(thumb, 'box-shadow')).not.toBe(resting);
+	expect(await thumb.evaluate((element) => element.matches(':hover'))).toBe(true);
+	expect(await styleOf(thumb, 'box-shadow')).toBe(resting);
 });
 
 test('a click on the label focuses the thumb without a focus ring, a key with one', async ({

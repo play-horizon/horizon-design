@@ -6,6 +6,7 @@
  * string (a quoted string or a `class` attribute) showing it under a focus variant
  * (`focus-visible:`, `focus-within:`, `group-focus-within:`, `has-focus-visible:` and the like;
  * not a negated one, such as `not-focus-visible:`, nor the focus lift's switch, `focus-lift:`).
+ * Nor does the pointer draw a ring or an outline around anything: those tell the keyboard's focus.
  * @module
  */
 import { describe, expect, it } from 'vitest';
@@ -62,6 +63,31 @@ function hoverOnlyRevealsOf(classString: string): string[] {
 function hoverOnlyReveals(source: string): string[] {
 	return (source.match(quoted) ?? []).flatMap(hoverOnlyRevealsOf);
 }
+
+/** The rings and outlines a source draws under hover. */
+function hoverRings(source: string): string[] {
+	return (source.match(quoted) ?? [])
+		.flatMap((classString) => classString.split(/[\s'"`{}]+/).map(parse))
+		.filter(
+			({ variants, utility }) => variants.some(isHover) && /^(?:ring|outline)\b/.test(utility)
+		)
+		.map(({ variants, utility }) => [...variants, utility].join(':'));
+}
+
+describe('hover rings', () => {
+	it('finds a ring and an outline under hover, and no focus ring', () => {
+		expect(
+			hoverRings('class="hover:ring-4 data-hover:not-disabled:outline-2 focus-visible:ring-2"')
+		).toEqual(['hover:ring-4', 'data-hover:not-disabled:outline-2']);
+	});
+
+	it('has none in the kit', () => {
+		const found = Object.entries(sources).flatMap(([file, source]) =>
+			hoverRings(source).map((name) => `${file}: ${name}`)
+		);
+		expect(found).toEqual([]);
+	});
+});
 
 describe('hover reveals', () => {
 	it('finds the sources it checks', () => {

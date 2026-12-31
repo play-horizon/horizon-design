@@ -2,7 +2,7 @@
 @component
 A card showing a preview (its content) with a label under it. It is interactive only when given
 something to do: with `href`, the label is a link; with `onclick`, a button; either covers the
-whole card (pointer cursor, hover border and shadow, focus ring, Enter, and Space for a button).
+whole card (pointer cursor, hover border and label, focus ring, Enter, and Space for a button).
 With neither, it is a plain display. An interactive card needs its `label`, which names it. It is
 rounded like the other cards (10 px), and the keyboard focus draws the control ring around it.
 -->
@@ -48,7 +48,7 @@ rounded like the other cards (10 px), and the keyboard focus draws the control r
 	class={cn(
 		'group relative flex flex-col rounded-lg border border-border bg-surface transition-all',
 		interactive &&
-			'hover:border-primary-strong/40 hover:shadow-lg has-focus-visible:border-primary-strong/40 has-focus-visible:shadow-lg focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
+			'hover:border-primary-strong/40 has-focus-visible:border-primary-strong/40 focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
 		className
 	)}
 	data-slot="thumb-card"

@@ -6,9 +6,8 @@ values; without it, Ark's `defaultValue` sets the first ones, and their count se
 assistive technology only; `description` is a help text under the track, which describes the
 thumbs. Ark's `orientation="vertical"` stands it up, 160 px tall or the height of the root's classes;
 `disabled` dims it and `readOnly` keeps its values. A long label wraps, the values staying on one
-line beside it. The thumbs show a grab cursor and a soft ring under the pointer, and the control
-focus ring (`focusRing.control`) on keyboard focus; a click on the label moves the focus to the
-first thumb without it.
+line beside it. The thumbs show a grab cursor, and the control focus ring (`focusRing.control`)
+on keyboard focus; a click on the label moves the focus to the first thumb without it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -119,7 +118,7 @@ first thumb without it.
 						{index}
 						aria-describedby={describedBy()}
 						class={cn(
-							'block size-4 cursor-grab rounded-full border border-primary-strong bg-paper shadow-sm transition-shadow hover:ring-4 hover:ring-primary/15 active:cursor-grabbing data-disabled:pointer-events-none data-readonly:cursor-default',
+							'block size-4 cursor-grab rounded-full border border-primary-strong bg-paper shadow-sm transition-shadow active:cursor-grabbing data-disabled:pointer-events-none data-readonly:cursor-default',
 							focusRing.control
 						)}
 					>
