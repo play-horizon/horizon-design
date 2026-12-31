@@ -18,7 +18,13 @@ that is swiped away.
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import { followsApp } from '#lib/overlay/open.js';
-	import { overlayFooterClass } from '#lib/overlay/footer.js';
+	import {
+		edgePanelClass,
+		edgeHeaderClass,
+		edgeBodyClass,
+		edgeCloseClass,
+		edgeFooterClass
+	} from '#lib/overlay/edge-panel.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
 	import type { OverlayClose } from '#lib/overlay/close.js';
@@ -90,13 +96,15 @@ that is swiped away.
 			[key: string]: unknown;
 		} = $props();
 
+	const hasHeader = $derived(Boolean(title || description));
+
 	const sides: Record<Side, string> = {
-		top: 'inset-x-0 top-0 border-b data-[state=open]:animate-sheet-enter-top data-[state=closed]:animate-sheet-exit-top max-h-[calc(80vh-var(--overlay-inset-top)-var(--overlay-inset-bottom))] w-full rounded-b-xl',
+		top: 'inset-x-0 top-0 border-b data-[state=open]:animate-sheet-enter-top data-[state=closed]:animate-sheet-exit-top w-full rounded-b-xl',
 		bottom:
-			'inset-x-0 bottom-0 border-t data-[state=open]:animate-sheet-enter-bottom data-[state=closed]:animate-sheet-exit-bottom max-h-[calc(80vh-var(--overlay-inset-top)-var(--overlay-inset-bottom))] w-full rounded-t-xl',
-		left: 'inset-y-0 left-0 border-r data-[state=open]:animate-sheet-enter-left data-[state=closed]:animate-sheet-exit-left h-full w-full max-w-sm rounded-r-xl',
+			'inset-x-0 bottom-0 border-t data-[state=open]:animate-sheet-enter-bottom data-[state=closed]:animate-sheet-exit-bottom w-full rounded-t-xl',
+		left: 'inset-y-0 left-0 border-r data-[state=open]:animate-sheet-enter-left data-[state=closed]:animate-sheet-exit-left h-full w-full rounded-r-xl',
 		right:
-			'inset-y-0 right-0 border-l data-[state=open]:animate-sheet-enter-right data-[state=closed]:animate-sheet-exit-right h-full w-full max-w-sm rounded-l-xl'
+			'inset-y-0 right-0 border-l data-[state=open]:animate-sheet-enter-right data-[state=closed]:animate-sheet-exit-right h-full w-full rounded-l-xl'
 	};
 
 	// The trigger's id, shared by Ark's dialog and the trigger's tooltip, which both find it by id,
@@ -132,18 +140,19 @@ that is swiped away.
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
-		<Dialog.Positioner class="fixed overlay-inset z-70 overflow-hidden">
+		<Dialog.Positioner class="fixed inset-0 z-70 overflow-hidden">
 			<Dialog.Content
 				class={cn(
 					'absolute flex flex-col overflow-clip border-border-strong shadow-lg inset-shadow-highlight outline-none',
 					sides[side],
+					edgePanelClass(side),
+					// Without a heading the close button still needs its own row, outside the scroller.
+					!hasHeader && showClose && 'pt-[calc(var(--panel-top)+--spacing(16))]',
 					frosted ? 'frosted' : 'bg-raised',
 					className
 				)}
 				data-slot="sheet-content"
 			>
-				<!-- The close button is centred on the title's first line: the header's 24 px padding plus
-				     half the title's 24.6 px line, less half the 26 px button. -->
 				{#if showClose && closeLabel !== undefined}
 					<Dialog.CloseTrigger>
 						{#snippet asChild(props)}
@@ -151,7 +160,8 @@ that is swiped away.
 								{...props()}
 								label={closeLabel}
 								size="sm"
-								class="absolute top-5.75 right-5.75 text-muted"
+								class={edgeCloseClass}
+								data-panel-close=""
 								data-slot="sheet-close"
 							>
 								<MingcuteCloseLine aria-hidden="true" />
@@ -159,11 +169,8 @@ that is swiped away.
 						{/snippet}
 					</Dialog.CloseTrigger>
 				{/if}
-				{#if title || description}
-					<div
-						class={cn('flex flex-col space-y-1.5 p-6 pb-0', showClose && 'pr-14')}
-						data-slot="sheet-header"
-					>
+				{#if hasHeader}
+					<div class={edgeHeaderClass} data-slot="sheet-header">
 						{#if title}
 							<Dialog.Title class="text-[1.0625rem] font-bold" data-slot="sheet-title">
 								{title}
@@ -177,12 +184,12 @@ that is swiped away.
 					</div>
 				{/if}
 				{#if children}
-					<div class="flex-1 overflow-auto p-6" data-slot="sheet-body">
+					<div class={cn(edgeBodyClass, !hasHeader && !showClose && 'pt-6')} data-slot="sheet-body">
 						{@render children()}
 					</div>
 				{/if}
 				{#if footer}
-					<div class={cn(overlayFooterClass, 'px-6')} data-slot="sheet-footer">
+					<div class={edgeFooterClass} data-slot="sheet-footer">
 						{@render footer()}
 					</div>
 				{/if}

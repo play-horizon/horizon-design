@@ -8,6 +8,7 @@ then also its tooltip.
 	import type { Snippet } from 'svelte';
 	import { Drawer } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
+	import { edgeCloseClass } from '#lib/overlay/edge-panel.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import IconButton from '../icon-button/IconButton.svelte';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
@@ -58,7 +59,8 @@ then also its tooltip.
 				{id}
 				{label}
 				size="sm"
-				class={cn('absolute top-5.75 right-5.75 text-muted', className)}
+				class={cn(edgeCloseClass, className)}
+				data-panel-close=""
 				data-slot="drawer-close"
 			>
 				<MingcuteCloseLine aria-hidden="true" />

@@ -395,15 +395,18 @@ and counts as 0: write `vh` or `vw` for a share of the window.
 }
 ```
 
-Everything the kit places over the page stays inside them:
+The kit keeps controls and text inside these edges.
 
 - `Select`, `Combobox`, `DatePicker`, `ColorPicker`, `Menu`, `ContextMenu`, `Popover`, `HoverCard`,
   `HoverCardGroup` and the tooltips flip, shift and take their available height and width from what
   is left, their `overflowPadding` (8 px unless `positioning` sets it) kept inside the edges. A
   change shows as the overlay is next placed: as it opens, as the page scrolls or as the window
   changes size.
-- `Dialog`, `AlertDialog`, `CommandPalette` and a `Tour`'s dialog steps are centred in what is left,
-  and `Sheet` and `Drawer` slide from the reserved edge. Their scrim still covers the window.
+- `Dialog`, `AlertDialog`, `CommandPalette` and a `Tour`'s dialog steps are centred in what is left.
+  Their scrim still covers the window.
+- `Sheet` and `Drawer` slide from the window's edge. Their surfaces and footer bands reach the
+  edge, with their contents and close buttons inside the insets. A side panel grows by its
+  side's inset so the space for content stays the same.
 - `Toaster`, `Float` and `ActionBar` add them to their own distance from the edges.
 
 What doesn't follow them: a `Tour`'s step anchored to its target, whose placement Ark doesn't let
@@ -851,6 +854,11 @@ reading, so an `InspectorPanel` card also moves from its menu: `reorder` require
 
 ## Upgrading from 10.0.0
 
+- **A `Sheet` with a close button but no title or description** starts its content lower, below
+  the button. Remove any extra top padding you added to keep the first field clear of it.
+- **A `max-w-*` or `max-h-*` in a `Sheet` or `Drawer`'s `class` includes the [reserved edges](#reserved-edges)**.
+  To keep the same room for content, add the inset to the limit. For example, on a right panel
+  use `max-w-[calc(28rem+var(--overlay-inset-right))]` in place of `max-w-md`.
 - **`PropertyGrid` has no `layers` kind**, nor `labels.layer`: a 32-bit mask shown as 32 numbered
   toggles said nothing of what each bit is. Give such a field the type `encodedValue`, and draw it
   in the `custom` snippet.
