@@ -11,7 +11,8 @@ digits), and shows, takes and reports each one opaque, whatever the alpha it is 
 controls, the colour is written in each of `formats` at once (hex, `rgba()` and `hsla()` by
 default), each value in a `Clipboard` that copies it, and under them the `swatches`, preset colours
 of 24 px that wrap onto as many lines as they need, the chosen one ringed in the text colour and
-pressed (`aria-pressed`), each named in a tooltip; no swatches, no row. `labels` names every control
+pressed (`aria-pressed`), each named in a tooltip; no swatches, no row. In a window too short for
+it, the popover scrolls. `labels` names every control
 for assistive technology and gives the values the sliders announce, rounded; the trigger's
 tooltip is `labels.trigger`. `label` names the hex fields and the trigger, before their own names, so
 each says which colour it is; it shows above the field unless `hideLabel` keeps it for assistive technology only. Disabled, the
@@ -413,7 +414,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		<ColorPicker.Positioner>
 			<ColorPicker.Content
 				aria-label={labels.trigger}
-				class="z-80 flex w-64 flex-col gap-3 rounded-xl border border-border bg-raised p-4 shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:gap-4.5"
+				class="z-80 flex max-h-(--available-height) w-64 scroll-p-4 flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-raised p-4 shadow-lg outline-none *:shrink-0 data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:gap-4.5"
 				data-slot="color-picker-content"
 			>
 				<ColorPicker.Context>

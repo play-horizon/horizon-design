@@ -7,11 +7,19 @@
  * control ring on the trigger and a swatch, the chosen one's ring turning from the text colour to the focus ring's. A
  * hex typed before the page hydrates is committed by hydration when the field was left, and kept as
  * typed while the field still has the focus. A drag in the area, a hex typed as the focus leaves and
- * a hex typed before the page hydrates each report their end.
+ * a hex typed before the page hydrates each report their end. In a short window the popover stays inside
+ * it, and scrolls to its last preset.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, cardTitled, focusRingOf, openDocsPage, styleOf } from '../../../test/browser.js';
+import {
+	boxOf,
+	cardTitled,
+	focusRingOf,
+	openDocsPage,
+	styleOf,
+	useTouchDensity
+} from '../../../test/browser.js';
 import { openDocsPageBeforeHydration } from '../../../test/hydration.js';
 
 /** Opens the picker `picker` and resolves with its popover, once its opening animation has ended. */
@@ -194,3 +202,25 @@ test('a drag, a typed hex and one typed before hydration report their end', asyn
 	await page.mouse.click(alpha.x + alpha.width / 2, alpha.y + alpha.height / 2);
 	await expect(committed('#33669980')).toBeVisible();
 });
+
+for (const density of ['pointer', 'touch']) {
+	test(`the popover scrolls inside a short window (${density})`, async ({ page }) => {
+		await page.setViewportSize({ width: 960, height: 540 });
+		await openDocsPage(page, 'color-picker');
+		if (density === 'touch') await useTouchDensity(page);
+		const content = await openPicker(page, page.locator('[data-slot=color-picker]').first());
+		const box = await boxOf(content);
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y + box.height).toBeLessThanOrEqual(540);
+		// What is in it keeps its height, 9 rem for the area, and its width.
+		const area = content.locator('[data-part=area]');
+		expect((await boxOf(area)).height).toBe(144);
+		expect(await content.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+		for (const part of [content.locator('[data-slot=color-picker-swatch]').last(), area]) {
+			await part.scrollIntoViewIfNeeded();
+			const { y, height } = await boxOf(part);
+			expect(y).toBeGreaterThanOrEqual(box.y);
+			expect(y + height).toBeLessThanOrEqual(box.y + box.height);
+		}
+	});
+}
