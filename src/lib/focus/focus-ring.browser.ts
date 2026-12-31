@@ -5,7 +5,8 @@
  * rings the components draw themselves, and the browser's outline) takes the new width and offset;
  * a focused control or card takes the lift's scale once the app turns the lift on
  * (`data-focus-lift`), and no scale of its own otherwise. In a list or a menu that opens, the ring
- * is on the option the keys highlight, and never on the one the pointer does.
+ * is on the option the keys highlight, and never on the one the pointer does. The band outside a ring
+ * (`--focus-ring-band`) is transparent unless it is set, and never fades in from the text's colour.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -180,6 +181,20 @@ const cases: RingCase[] = [
 		kind: 'row' as const
 	}))
 ];
+
+test("the band's colour is set at rest, so an animated control never fades it in", async ({
+	page
+}) => {
+	await openDocsPage(page, 'nav-link');
+	const link = first(page, '[data-slot=nav-link]');
+	expect(await styleOf(link, 'transition-property')).toContain('outline-color');
+	// The computed value of `transparent`.
+	expect(await styleOf(link, 'outline-color')).toBe('rgba(0, 0, 0, 0)');
+	await page.addStyleTag({
+		content: '* { transition: none !important; } :root { --focus-ring-band: rgb(1 2 3); }'
+	});
+	expect(await styleOf(link, 'outline-color')).toBe('rgb(1, 2, 3)');
+});
 
 for (const theme of ['dark', 'light'] as Theme[]) {
 	for (const { name, id, focus, ring, pseudo, kind } of cases) {

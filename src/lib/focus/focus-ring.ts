@@ -11,7 +11,11 @@
  * focusable element; a link or button stretched over a card by its `::after` takes `stretched`,
  * the control ring drawn on that `::after`, around the card. Where the app turns the focus lift
  * on (`data-focus-lift`, `styles/focus.css`), a focused control also takes the `scale` of
- * `--focus-lift-scale`.
+ * `--focus-lift-scale`. `control` and `stretched` have a band of the page's colour inside the ring;
+ * over a picture they take the same band outside it, where the element that holds the picture sets
+ * `--focus-ring-band` (transparent by default) to `var(--background)`.
+ * The band's colour is set at rest too: a control that animates its colours would otherwise fade it from
+ * its text's colour, as a second ring.
  * @module
  */
 
@@ -29,7 +33,7 @@ export const focusRing = {
 	 * box (2 px each); scaled by `--focus-lift-scale` where the focus lift is on.
 	 */
 	control:
-		'outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary-strong focus-visible:ring-offset-[length:var(--focus-ring-offset)] focus-visible:ring-offset-background focus-lift:focus-visible:[scale:var(--focus-lift-scale)]',
+		'outline-none focus-visible:outline-[length:var(--focus-ring-width)] focus-visible:outline-offset-[calc(var(--focus-ring-width)+var(--focus-ring-offset))] outline-(color:--focus-ring-band) focus-visible:outline-solid focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary-strong focus-visible:ring-offset-[length:var(--focus-ring-offset)] focus-visible:ring-offset-background focus-lift:focus-visible:[scale:var(--focus-lift-scale)]',
 	/**
 	 * Text fields, and the frames that hold one: the primary border and a soft halo, one and a
 	 * half times `--focus-ring-width` (3 px).
@@ -41,7 +45,7 @@ export const focusRing = {
 	 * ring, drawn around that `::after`, which the component places and rounds as the card.
 	 */
 	stretched:
-		'outline-none focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary-strong focus-visible:after:ring-offset-[length:var(--focus-ring-offset)] focus-visible:after:ring-offset-background',
+		'outline-none focus-visible:after:outline-[length:var(--focus-ring-width)] focus-visible:after:outline-offset-[calc(var(--focus-ring-width)+var(--focus-ring-offset))] after:outline-(color:--focus-ring-band) focus-visible:after:outline-solid focus-visible:after:ring-[length:var(--focus-ring-width)] focus-visible:after:ring-primary-strong focus-visible:after:ring-offset-[length:var(--focus-ring-offset)] focus-visible:after:ring-offset-background',
 	/** Rows of lists, trees and menus: a `--focus-ring-width` ring inside the row. */
 	row: 'outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-primary-strong focus-visible:ring-inset'
 } as const;

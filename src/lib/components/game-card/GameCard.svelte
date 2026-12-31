@@ -8,8 +8,9 @@ It is interactive only when given something to do: with `href`, the name is a li
 a button; either covers the whole card (a lift under the pointer and under the keyboard's focus, the
 focus ring), what the other parts draw included, while their links and controls stay their own. With
 neither, it is a plain display: no hover, no focus. `current` rings the card of the game the page is
-about. A long name truncates on one line; the card keeps the width its container gives it, and its
-name is larger on a wide one.
+about. Both rings lie between two bands of the page's colour, so they show over any picture too. A long
+name truncates on one line; the card keeps the width its container gives it, and its name is larger on
+a wide one.
 
 Its images load as they come near the view, so a long list loads those looked at. Without a
 thumbnail, a game icon stands in on the sunken fill, apart from the page in both themes.
@@ -91,10 +92,12 @@ thumbnail, a game icon stands in on the sunken fill, apart from the page in both
      `--focus-lift-scale` while focused. -->
 <div
 	class={cn(
-		'@container relative min-w-0 rounded-xl shadow-sm transition-[translate,scale,box-shadow] duration-200 ease-standard',
+		'@container relative min-w-0 rounded-xl shadow-sm transition-[translate,scale,box-shadow] duration-200 ease-standard [--focus-ring-band:var(--background)]',
 		interactive &&
 			'hover:-translate-y-0.5 hover:shadow-md has-focus-visible:-translate-y-0.5 has-focus-visible:shadow-md focus-lift:has-focus-visible:[scale:var(--focus-lift-scale)]',
-		current && 'ring-3 ring-primary-strong ring-offset-3 ring-offset-background',
+		// The focus ring's band, outside this ring too.
+		current &&
+			'ring-3 ring-primary-strong ring-offset-3 ring-offset-background outline-2 outline-offset-6 outline-background',
 		className
 	)}
 	data-slot="game-card"

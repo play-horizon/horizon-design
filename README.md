@@ -109,7 +109,7 @@ the same, and never write a colour literal.
 | Actions and status   | `primary` (fills and marks), `primary-hover`, `on-primary`, `primary-strong` (the accent as text, icons and rings), `danger`, `on-danger`, `success`, `on-success`, `warning` (no text colour in light), `on-warning`, `info`, `accent`, each with `-subtle` (a tinted fill) and `-border`                                                          |
 | Editor               | `server`, `local` (the two object modes), `grid-line`, the code colours `code-keyword`, `code-function`, `code-string`, `code-number`, `code-type`, `code-comment`, `code-attribute`, `code-line`                                                                                                                                                   |
 | Fixed in both themes | `paper` (switch and slider thumbs, QR codes), `on-art`, `art-scrim` and `art-scrim-hover` (text, labels and buttons over game art), `avatar-1` to `avatar-5`, and a block editor's category colours `block-red`, `block-orange`, `block-gold`, `block-green`, `block-teal`, `block-blue`, `block-violet` and `block-magenta`, each under white text |
-| Overlays             | `scrim`                                                                                                                                                                                                                                                                                                                                             |
+| Overlays             | `scrim`, `art-shadow` (under a title over game art)                                                                                                                                                                                                                                                                                                 |
 
 - **Theme:** dark is the default; `data-theme="light"` on `<html>` (or on any element, for a
   light island) switches to light. `color-scheme` follows, and the browser's own scrollbars take the
@@ -122,8 +122,8 @@ the same, and never write a colour literal.
   buttons, toggles and floating votes); a navigation entry, which isn't a control, is `h-nav-item`,
   34 px. Under the [touch density](#touch-density) they are 32, 48, 48, 56 and 64 px, and 48 px. `touch-target` (`--spacing-touch-target`) is the side
   of a touch target: 3 rem.
-- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, and the focus lift's
-  `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
+- **Focus rings:** `--focus-ring-width` and `--focus-ring-offset`, 2 px each, `--focus-ring-band`,
+  transparent, and the focus lift's `--focus-lift-scale`, 1.05 (see [Focus rings](#focus-rings)).
 - **Reserved edges:** `--overlay-inset-top`, `-right`, `-bottom` and `-left`, 0 each: what overlays
   keep clear of the window's edges (see [Reserved edges](#reserved-edges)).
 - **Elevation:** `shadow-sm`, `shadow-md`, `shadow-lg`, and `inset-shadow-highlight`, the light
@@ -143,12 +143,19 @@ the same, and never write a colour literal.
 - **Dense panels:** the `quiet-fields` utility takes the border off every field inside an element until
   it is pointed at or holds the focus, as `PropertyGrid` does.
 - **Over a picture:** the `art-caption` utility lays light text over the bottom of a picture, on a
-  veil sized by the text, which keeps 4.5:1 over any picture. `veil-start` and `veil-end` lay a veil
-  of the page's colour behind a block of the page's own text, at the bottom left or right of a large
-  picture. The `floating` utility makes any element a panel of an interface laid over a full-window
-  picture: the `frosted` fill, a border, the `2xl` radius and the large shadow. Other utilities win
-  over it, such as `rounded-full`. Over a live 3D view, add `backdrop-filter-none`: the blur would be
-  computed again at every frame, and the fill alone keeps the text readable.
+  veil sized by the text, which keeps 4.5:1 over any picture. `veil-rise` lays a veil of the page's
+  colour behind a block of the page's own text along a large picture's whole bottom, falling evenly
+  to nothing above it. A large title in `fg` at the block's top keeps 3:1, and the lines under it
+  4.5:1. Over the worst picture (white in the dark theme, black in the light one) they can go lower:
+  the title to 2.6:1 in the dark theme, and the first lines of a long text to 3.7:1 there and 4.3:1
+  in the light theme. The picture's element clips the veil and isolates it (`relative isolate
+overflow-clip`), with the picture at `-z-2`; `--veil-foot` is the room between the block and the
+  picture's bottom, and `--veil-lift` strengthens the veil as if the block were that much higher,
+  for small text near its top. `art-shadow` colours a soft shadow under a title there. The
+  `floating` utility makes any element a panel of an interface laid over a full-window picture: the
+  `frosted` fill, a border, the `2xl` radius and the large shadow. Other utilities win over it, such
+  as `rounded-full`. Over a live 3D view, add `backdrop-filter-none`: the blur would be computed
+  again at every frame, and the fill alone keeps the text readable.
 - Tailwind's default palette and shadows are removed: only these tokens produce colour utilities.
 - **Contrast:** every text colour keeps 4.5:1 (WCAG 2.2 AA) on every fill it is drawn on, in both
   themes: the neutral texts on every surface and on `hover`, and `fg`, `fg-2` and `muted` also on
@@ -269,6 +276,10 @@ raises them where it needs a ring seen from further away, in both themes alike:
 	}
 }
 ```
+
+Over a picture, `--focus-ring-band: var(--background)` on the element that holds it gives the control
+and stretched rings under it a band of the page's colour outside them, as the one inside, so they
+show over any picture. `GameHero` and `GameCard` do it.
 
 The focus lift is off unless the app turns it on, such as on a TV: with `data-focus-lift` on
 `<html>`, or on any element for its subtree, a focused control (`focusRing.control`, and the
@@ -576,7 +587,7 @@ instead, so the buttons of a stacked form or the links of a column are all as wi
 | [`DataList`](https://play-horizon.github.io/horizon-design/data-list)        | A list of label and value pairs (`items`), such as the details of a game: the values line up in one column, and long text wraps.                                                                                                                                                                                                                                                                                                                                                                             |
 | [`Frame`](https://play-horizon.github.io/horizon-design/frame)               | A window-like frame around content, such as a code sample or a screenshot; with a `title`, a title bar shows it, with three window controls at its end. The content scrolls in a `ScrollArea`, a region named by `label` or else by `title`, so a frame without a title takes a `label`.                                                                                                                                                                                                                     |
 | [`GameCard`](https://play-horizon.github.io/horizon-design/game-card)        | A game in a list: its 16:9 thumbnail (a game icon without one), with its name over the bottom, readable over any picture, a `meta` line under it, an `icon` beside it, and an `end` at its right (a count, or a control such as Play); `overlay` and `corner` draw at the top left and right. A link with `href`, a button with `onclick`, either covering the whole card, but for the links and controls drawn on it; a plain display with neither. `current` rings the card of the game the page is about. |
-| [`GameHero`](https://play-horizon.github.io/horizon-design/game-hero)        | The top of a page about a game, as tall as its `class` makes it: the thumbnail over its whole width, and at its bottom left the name (a link with `href`), a `byline`, the `tags` and what the page adds (the description, Play), on a veil of the page's colour that keeps them readable over any picture; an `aside` at its bottom right, under them when room runs out, and a `top` slot at its top left (Back).                                                                                          |
+| [`GameHero`](https://play-horizon.github.io/horizon-design/game-hero)        | The top of a page about a game, as tall as its `class` makes it: the thumbnail over its whole width, and at its bottom left the name (a link with `href`), a `byline`, the `tags` and what the page adds (the description, Play), on a veil of the page's colour that rises from the bottom and keeps them readable over any picture; an `aside` at its bottom right, under them when room runs out, and a `top` slot at its top left (Back).                                                                |
 | [`Item`](https://play-horizon.github.io/horizon-design/item)                 | A row of a list, laying out what it is given (media, a title, a description, actions) in a line: a link with `href`, a button with `onclick` (its content then holds no other control), a plain row with neither. Its children shrink (`min-w-0`) and a long word wraps, so nothing runs out of the row.                                                                                                                                                                                                     |
 | [`Kbd`](https://play-horizon.github.io/horizon-design/kbd)                   | A keyboard key or shortcut, such as `Ctrl K`, drawn as a raised key. With `command` (its names, translated), the platform's command key: ⌘ on Apple's platforms, Ctrl elsewhere, from the user agent once mounted, without changing size. `isApplePlatform` tells the app which key its shortcuts use.                                                                                                                                                                                                       |
 | [`Marquee`](https://play-horizon.github.io/horizon-design/marquee)           | Content (`MarqueeItem`s) that scrolls continuously, pausing while hovered or focused (the region itself takes the keyboard focus) and still under reduced motion (Ark Marquee); `label` and `roleDescription`, required, name the region and its role.                                                                                                                                                                                                                                                       |
@@ -873,6 +884,13 @@ these two components are reordered with the keyboard only.
   controls while its values count for nothing (a component turned off).
 - **`ThumbnailGrid` can have several items chosen** (`multiple`, `selection`, `onSelectionChange`), and
   a second line under each name (`caption`).
+- **`GameHero` has one lighter veil** over its whole width, and a soft shadow under the name. The
+  `byline` and the `tags` are semibold, in `text-fg`. The `aside` has no veil of its own any more:
+  write its text in `text-fg`, since `text-fg-2` can be too quiet at its top.
+- **`veil-start` and `veil-end` are gone**: `veil-rise`, along a picture's whole bottom, replaces them.
+- **The control and stretched focus rings own the `outline`** of what they are on, at rest too, for a
+  band outside the ring, transparent unless `--focus-ring-band` is set. `GameCard` sets it, and draws
+  the same band around a `current` card. An `outline` of your own on any of them needs another element.
 
 ## Upgrading from 7.1.0
 

@@ -2,9 +2,9 @@
  * Browser tests of `GameCard`, on its docs page: a long name truncates inside a card that keeps its
  * width, with or without an icon and a button; the caption is readable over a white picture; the
  * icon in place of a missing thumbnail is centred; the keyboard's focus ring is drawn around the card,
- * and outside the ring of the current one; a card that leads somewhere lifts 2 px under the pointer
- * and under the keyboard's focus alike. A click on the text, the count or an avatar drawn on a card
- * opens it, and one on a link or a button there doesn't.
+ * and outside the ring of the current one, and both show over any picture; a card that leads somewhere
+ * lifts 2 px under the pointer and under the keyboard's focus alike. A click on the text, the count or
+ * an avatar drawn on a card opens it, and one on a link or a button there doesn't.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -63,6 +63,51 @@ test('the icon in place of a missing thumbnail is centred in the art', async ({ 
 	expect(icon.x + icon.width / 2).toBeCloseTo(art.x + art.width / 2, 0);
 	expect(icon.y + icon.height / 2).toBeCloseTo(art.y + art.height / 2, 0);
 });
+
+for (const theme of ['dark', 'light'] as const) {
+	test(`the rings of a card over a picture lie between two bands of the page's colour (${theme})`, async ({
+		page
+	}) => {
+		await openDocsPage(page, 'game-card', theme);
+		const cards = page.getByTestId('continue');
+		// A mid grey is the hardest ground for the ring in both themes.
+		await cards.evaluate((element) => {
+			element.style.background = 'grey';
+			element.style.padding = '24px';
+		});
+		const ring = await tokenRgb(page, '--primary-strong');
+		const background = await tokenRgb(page, '--background');
+		/** Checks the colours to the left of a card, by their distance from it. */
+		const expectAround = async (
+			card: Locator,
+			colours: [number, Awaited<ReturnType<typeof tokenRgb>>][]
+		) => {
+			await card.scrollIntoViewIfNeeded();
+			const box = await boxOf(card);
+			for (const [distance, colour] of colours) {
+				const painted = await pixelAt(page, box.x - distance, box.y + box.height / 2);
+				expect(isNear(painted, colour), `${distance} px out: ${painted}`).toBe(true);
+			}
+		};
+		// The current card's ring is 3 px wide, 3 px out, and the band around it 2 px wide.
+		const current = cards.locator('[data-slot=game-card]').first();
+		await expectAround(current, [
+			[1.5, background],
+			[4.5, ring],
+			[7, background]
+		]);
+		// The focus ring is 2 px wide, 2 px out, and the band around it as wide.
+		const other = cards.locator('[data-slot=game-card]').nth(1);
+		await other.getByRole('button').focus();
+		await page.keyboard.press('Shift+Tab');
+		await page.keyboard.press('Tab');
+		await expectAround(other, [
+			[1, background],
+			[3, ring],
+			[5, background]
+		]);
+	});
+}
 
 for (const theme of ['dark', 'light'] as const) {
 	test(`the focus ring is drawn around the card (${theme})`, async ({ page }) => {
