@@ -6,7 +6,7 @@
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, openDocsPage, styleOf } from '../../../test/browser.js';
+import { boxOf, openDocsPage, restingBoxOf, styleOf } from '../../../test/browser.js';
 
 /** The playground's "Open the palette" button. */
 function opener(page: Page): Locator {
@@ -33,11 +33,12 @@ function fillOf(page: Page, fill: string): Promise<string> {
 	}, fill);
 }
 
-/** Opens the playground's palette with a click and waits for it. */
+/** Opens the playground's palette with a click and waits until it rests: it zooms in as it opens. */
 async function openPalette(page: Page): Promise<Locator> {
 	await opener(page).click();
 	const palette = page.getByRole('dialog', { name: 'Commands' });
 	await expect(palette).toBeVisible();
+	await restingBoxOf(palette);
 	return palette;
 }
 
