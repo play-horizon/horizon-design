@@ -854,6 +854,8 @@ reading, so an `InspectorPanel` card also moves from its menu: `reorder` require
 
 ## Upgrading from 10.0.0
 
+- **`Menu` and `ContextMenu` stack at z-index 80**, over the dialogs and panels they may open in, as
+  `Select` and `Popover` do; it was 50. Give a layer of the app that must stay over them more than 80.
 - **A `Sheet` with a close button but no title or description** starts its content lower, below
   the button. Remove any extra top padding you added to keep the first field clear of it.
 - **A `max-w-*` or `max-h-*` in a `Sheet` or `Drawer`'s `class` includes the [reserved edges](#reserved-edges)**.
