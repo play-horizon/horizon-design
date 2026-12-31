@@ -1,7 +1,8 @@
 /* The focus rings' tokens and the focus lift. Every ring (`focusRing`, the components' own rings,
    the browser's outline in base.css) is `--focus-ring-width` wide and `--focus-ring-offset` out
    from the box, in px so a raised root font size leaves them as they are: an app raises them
-   where a ring must be seen from further away, such as 4 px on a TV.
+   where a ring must be seen from further away, such as 4 px on a TV. `--focus-ring-band` colours a band
+   outside the ring, as wide as it: none by default, the page's colour where a picture lies behind.
 
    The lift is off unless the app turns it on: `data-focus-lift` on `<html>`, or on any element
    for its subtree, makes a focused control or card take `--focus-lift-scale` as its CSS `scale`
@@ -13,5 +14,6 @@
 :root {
 	--focus-ring-width: 2px;
 	--focus-ring-offset: 2px;
+	--focus-ring-band: transparent;
 	--focus-lift-scale: 1.05;
 }

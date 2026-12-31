@@ -1,6 +1,7 @@
 /**
  * Tests of `ContextMenu`: a titled group is a menu group named by its title and holding its items,
- * an untitled group's items sit in the menu itself, and a line separates the groups; its area is in
+ * an untitled group's items sit in the menu itself, a line separates the groups, and an item's
+ * shortcut shows beside its name; its area is in
  * the tab order, named by its `label` (required by the types), and Shift+F10 or the Menu key opens
  * the menu from it, other keys don't.
  * @module
@@ -37,6 +38,26 @@ describe('ContextMenu', () => {
 		expect(within(menu).getAllByRole('separator')).toHaveLength(1);
 		const remove = within(menu).getByRole('menuitem', { name: 'Delete' });
 		expect(remove.parentElement).toBe(menu);
+	});
+
+	it("shows an item's shortcut, which describes it and isn't in its name", async () => {
+		const items = [
+			{ id: 'copy', label: 'Copy', shortcut: 'Ctrl C' },
+			{ id: 'delete', label: 'Delete' }
+		];
+		const { findByRole } = render(ContextMenu, {
+			label: 'Scene',
+			groups: [{ id: 'edit', items }],
+			open: true
+		});
+		const menu = await findByRole('menu');
+		const copy = within(menu).getByRole('menuitem', { name: 'Copy' });
+		// The queries by description don't know `aria-description`.
+		expect(copy.getAttribute('aria-description')).toBe('Ctrl C');
+		expect(within(copy).getByText('Ctrl C').tagName).toBe('KBD');
+		const remove = within(menu).getByRole('menuitem', { name: 'Delete' });
+		expect(remove.hasAttribute('aria-description')).toBe(false);
+		expect(remove.querySelector('kbd')).toBeNull();
 	});
 
 	it.each([

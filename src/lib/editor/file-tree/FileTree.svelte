@@ -116,9 +116,9 @@ leaves the selection as it is.
 		{:else if !state.isBranch}
 			<MingcuteFileLine class="size-4 shrink-0 text-muted" aria-hidden="true" />
 		{:else if state.expanded}
-			<MingcuteFolderOpenLine class="size-4 shrink-0 text-primary" aria-hidden="true" />
+			<MingcuteFolderOpenLine class="size-4 shrink-0 text-primary-strong" aria-hidden="true" />
 		{:else}
-			<MingcuteFolder2Line class="size-4 shrink-0 text-primary" aria-hidden="true" />
+			<MingcuteFolder2Line class="size-4 shrink-0 text-primary-strong" aria-hidden="true" />
 		{/if}
 		<span class="truncate">{collection.stringifyNode(node)}</span>
 	{/snippet}

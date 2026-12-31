@@ -3,7 +3,7 @@
 A small label for state the user must notice: a status, an unread or error count, a restriction
 badge. Metadata (tags, a kind, a role) is muted text, not a badge. `variant` sets its colour
 (neutral, primary, success, warning, danger, info, accent, and a game editor's server and local
-modes); `size` its height (md 20 px, sm 17 px). It is as wide as its content in any layout, a flex
+modes; a warning's text is the text colour, its icon yellow); `size` its height (md 20 px, sm 17 px). It is as wide as its content in any layout, a flex
 column or a grid included (`class="w-full"` stretches it), and never wider than what holds it: a
 long text, such as a translation, is cut short with an ellipsis, the icon kept whole.
 -->
@@ -13,9 +13,9 @@ long text, such as a translation, is cut short with an ellipsis, the icon kept w
 
 	const variants = {
 		neutral: 'bg-surface border-border text-fg-2',
-		primary: 'bg-primary-subtle border-primary-border text-primary',
+		primary: 'bg-primary-subtle border-primary-border text-primary-strong',
 		success: 'bg-success-subtle border-success-border text-success',
-		warning: 'bg-warning-subtle border-warning-border text-warning',
+		warning: 'bg-warning-subtle border-warning-border text-fg [&>svg]:text-warning',
 		danger: 'bg-danger-subtle border-danger-border text-danger',
 		info: 'bg-info-subtle border-info-border text-info',
 		accent: 'bg-accent-subtle border-accent-border text-accent font-medium',

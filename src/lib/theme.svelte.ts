@@ -19,8 +19,8 @@ export type ThemeMode = 'system' | 'dark' | 'light';
 /** Options of `theme.initialize()`. */
 export interface ThemeInitializeOptions {
 	/**
-	 * Blocks the browser's own context menu on the whole page, for desktop apps that show only
-	 * their own menus. Off by default.
+	 * Blocks the browser's own context menu on the whole page, and in the windows its views show in
+	 * (`ViewWindow`), for desktop apps that show only their own menus. Off by default.
 	 */
 	blockContextMenu?: boolean;
 }
@@ -65,6 +65,8 @@ class ThemeController {
 
 	#stopInitialize: (() => void) | undefined;
 
+	#blocksContextMenu = false;
+
 	/** The chosen mode (reactive). Change it with `set`, which saves it and crossfades the page. */
 	get mode(): ThemeMode {
 		return this.#mode;
@@ -74,6 +76,11 @@ class ThemeController {
 	get resolved(): Theme {
 		if (this.#mode !== 'system') return this.#mode;
 		return this.#systemDark.current ? 'dark' : 'light';
+	}
+
+	/** Whether the browser's own context menu is blocked, until the listeners are removed. */
+	get blocksContextMenu(): boolean {
+		return this.#blocksContextMenu;
 	}
 
 	/**
@@ -94,10 +101,14 @@ class ThemeController {
 		const blockMenu = (event: Event) => event.preventDefault();
 		systemDark.addEventListener('change', followSystem);
 		if (blockContextMenu) window.addEventListener('contextmenu', blockMenu);
+		this.#blocksContextMenu = blockContextMenu;
 		const stop = () => {
 			systemDark.removeEventListener('change', followSystem);
 			window.removeEventListener('contextmenu', blockMenu);
-			if (this.#stopInitialize === stop) this.#stopInitialize = undefined;
+			if (this.#stopInitialize === stop) {
+				this.#stopInitialize = undefined;
+				this.#blocksContextMenu = false;
+			}
 		};
 		this.#stopInitialize = stop;
 		return stop;

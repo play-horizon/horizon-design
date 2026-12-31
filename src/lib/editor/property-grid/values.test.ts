@@ -19,22 +19,16 @@ import {
 const types: NamedTypes = {
 	Shape: {
 		kind: 'enum',
-		description: '',
 		variants: [
-			{ name: 'Point', label: 'Point', description: '', fields: [] },
+			{ name: 'Point', label: 'Point', fields: [] },
 			{
 				name: 'Sphere',
 				label: 'Sphere',
-				description: '',
 				fields: [
 					{
 						name: 'radius',
 						label: 'Radius',
-						description: '',
 						type: { kind: 'float' },
-						access: 'writable',
-						editorOnly: false,
-						replicated: true,
 						unit: 'metres',
 						min: 0.5,
 						max: null
@@ -45,29 +39,22 @@ const types: NamedTypes = {
 	},
 	Blend: {
 		kind: 'enum',
-		description: '',
 		variants: [
-			{ name: 'Alpha', label: 'Alpha', description: '', fields: [] },
-			{ name: 'Add', label: 'Add', description: '', fields: [] }
+			{ name: 'Alpha', label: 'Alpha', fields: [] },
+			{ name: 'Add', label: 'Add', fields: [] }
 		]
 	},
 	Link: {
 		kind: 'enum',
-		description: '',
 		variants: [
 			{
 				name: 'Target',
 				label: 'Target',
-				description: '',
 				fields: [
 					{
 						name: 'target',
 						label: 'Target',
-						description: '',
 						type: { kind: 'object' },
-						access: 'writable',
-						editorOnly: false,
-						replicated: true,
 						unit: null,
 						min: null,
 						max: null
@@ -78,16 +65,11 @@ const types: NamedTypes = {
 	},
 	Emitter: {
 		kind: 'struct',
-		description: '',
 		fields: [
 			{
 				name: 'enabled',
 				label: 'Enabled',
-				description: '',
 				type: { kind: 'bool' },
-				access: 'writable',
-				editorOnly: false,
-				replicated: true,
 				unit: null,
 				min: null,
 				max: null
@@ -95,11 +77,7 @@ const types: NamedTypes = {
 			{
 				name: 'shape',
 				label: 'Shape',
-				description: '',
 				type: { kind: 'named', name: 'Shape' },
-				access: 'writable',
-				editorOnly: false,
-				replicated: true,
 				unit: null,
 				min: null,
 				max: null
@@ -119,7 +97,6 @@ describe('defaultValue', () => {
 	it('makes each simple type', () => {
 		expect(defaultValue({ kind: 'bool' }, types)).toEqual({ value: false });
 		expect(defaultValue({ kind: 'count' }, types)).toEqual({ value: 0 });
-		expect(defaultValue({ kind: 'layers' }, types)).toEqual({ value: 0 });
 		expect(defaultValue({ kind: 'label' }, types)).toEqual({ value: '' });
 		expect(defaultValue({ kind: 'vec3' }, types)).toEqual({ value: { x: 0, y: 0, z: 0 } });
 		expect(defaultValue({ kind: 'quat' }, types)).toEqual({ value: { x: 0, y: 0, z: 0, w: 1 } });

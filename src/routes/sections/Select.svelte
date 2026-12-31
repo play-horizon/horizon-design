@@ -14,7 +14,7 @@ too long for the field), and people and a badge at the end of an option.
 	import { boolean, choice, text } from '../playground/controls';
 
 	const genres = [
-		{ label: 'Obby', value: 'obby' },
+		{ label: 'Parkour', value: 'parkour' },
 		{ label: 'Racing', value: 'racing' },
 		{ label: 'Roleplay', value: 'roleplay' },
 		{ label: 'Simulator', value: 'simulator' },
@@ -102,7 +102,7 @@ too long for the field), and people and a badge at the end of an option.
 				items={genres}
 				label="Several"
 				multiple
-				defaultValue={['obby', 'roleplay']}
+				defaultValue={['parkour', 'roleplay']}
 				placeholder="Choose genres…"
 			/>
 		</div>

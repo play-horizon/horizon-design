@@ -10,7 +10,7 @@
 /** A field's type, as the inspector edits it. */
 export type TypeMetadata =
 	| { readonly kind: 'bool' | 'count' | 'float' | 'string' | 'label' | 'text' }
-	| { readonly kind: 'vec3' | 'quat' | 'color' | 'layers' | 'object' | 'image' }
+	| { readonly kind: 'vec3' | 'quat' | 'color' | 'object' | 'image' }
 	| { readonly kind: 'typeDescription' | 'encodedValue' }
 	| { readonly kind: 'asset'; readonly asset: string }
 	| { readonly kind: 'document'; readonly document: string }
@@ -22,14 +22,12 @@ export type TypeMetadata =
 export interface FieldMetadata {
 	readonly name: string;
 	readonly label: string;
-	readonly description: string;
+	readonly description?: string;
 	readonly type: TypeMetadata;
-	readonly access: 'readOnly' | 'writable';
-	readonly editorOnly: boolean;
-	readonly replicated: boolean;
 	readonly unit: string | null;
 	readonly min: number | null;
 	readonly max: number | null;
+	readonly sliderMax?: number;
 }
 
 /** A component. */
@@ -44,16 +42,13 @@ export interface ComponentMetadata {
 export type NamedTypeMetadata =
 	| {
 			readonly kind: 'struct';
-			readonly description: string;
 			readonly fields: readonly FieldMetadata[];
 	  }
 	| {
 			readonly kind: 'enum';
-			readonly description: string;
 			readonly variants: readonly {
 				readonly name: string;
 				readonly label: string;
-				readonly description: string;
 				readonly fields: readonly FieldMetadata[];
 			}[];
 	  };
@@ -66,38 +61,29 @@ export const components: readonly ComponentMetadata[] = [
 		description: 'Where the object is, relative to its parent.',
 		fields: [
 			{
-				access: 'writable',
 				description: 'The position, in metres.',
-				editorOnly: false,
 				label: 'Position',
 				max: null,
 				min: null,
 				name: 'position',
-				replicated: true,
 				type: { kind: 'vec3' },
 				unit: 'metres'
 			},
 			{
-				access: 'writable',
 				description: 'The rotation; shown as Euler angles.',
-				editorOnly: false,
 				label: 'Rotation',
 				max: null,
 				min: null,
 				name: 'rotation',
-				replicated: true,
 				type: { kind: 'quat' },
 				unit: null
 			},
 			{
-				access: 'writable',
 				description: 'The scale along each axis.',
-				editorOnly: false,
 				label: 'Scale',
 				max: null,
 				min: null,
 				name: 'scale',
-				replicated: true,
 				type: { kind: 'vec3' },
 				unit: null
 			}
@@ -109,62 +95,47 @@ export const components: readonly ComponentMetadata[] = [
 		description: 'A light shining in every direction.',
 		fields: [
 			{
-				access: 'writable',
 				description: 'Whether the lamp shines.',
-				editorOnly: false,
 				label: 'Enabled',
 				max: null,
 				min: null,
 				name: 'enabled',
-				replicated: true,
 				type: { kind: 'bool' },
 				unit: null
 			},
 			{
-				access: 'writable',
 				description: "The light's colour.",
-				editorOnly: false,
 				label: 'Colour',
 				max: null,
 				min: null,
 				name: 'colour',
-				replicated: true,
 				type: { kind: 'color' },
 				unit: null
 			},
 			{
-				access: 'writable',
 				description: 'How bright the lamp is.',
-				editorOnly: false,
 				label: 'Intensity',
 				max: 100000,
 				min: 0,
 				name: 'intensity',
-				replicated: true,
 				type: { kind: 'float' },
 				unit: 'lumens'
 			},
 			{
-				access: 'writable',
 				description: 'How far the light reaches; without it, as far as its intensity carries.',
-				editorOnly: false,
 				label: 'Range',
 				max: null,
 				min: 0,
 				name: 'range',
-				replicated: true,
 				type: { kind: 'optional', inner: { kind: 'float' } },
 				unit: 'metres'
 			},
 			{
-				access: 'readOnly',
 				description: 'Whether the lamp casts shadows.',
-				editorOnly: false,
 				label: 'Shadows',
 				max: null,
 				min: null,
 				name: 'shadows',
-				replicated: true,
 				type: { kind: 'bool' },
 				unit: null
 			}
@@ -176,62 +147,65 @@ export const components: readonly ComponentMetadata[] = [
 		description: 'Makes the object a physics body.',
 		fields: [
 			{
-				access: 'writable',
 				description: 'How the body moves.',
-				editorOnly: false,
 				label: 'Motion',
 				max: null,
 				min: null,
 				name: 'motion',
-				replicated: true,
 				type: { kind: 'named', name: 'Motion' },
 				unit: null
 			},
 			{
-				access: 'writable',
 				description: "The body's mass.",
-				editorOnly: false,
 				label: 'Mass',
 				max: null,
 				min: 0.001,
 				name: 'mass',
-				replicated: true,
 				type: { kind: 'float' },
 				unit: 'kilograms'
 			},
 			{
-				access: 'writable',
-				description: 'The collision layers the body is on.',
-				editorOnly: false,
-				label: 'Layers',
-				max: null,
-				min: null,
-				name: 'layers',
-				replicated: true,
-				type: { kind: 'layers' },
-				unit: null
-			},
-			{
-				access: 'writable',
 				description: "The body's collision shape.",
-				editorOnly: false,
 				label: 'Shape',
 				max: null,
 				min: null,
 				name: 'shape',
-				replicated: true,
 				type: { kind: 'named', name: 'Shape' },
 				unit: null
 			},
 			{
-				access: 'readOnly',
+				description: "How much of the body's speed a bounce keeps.",
+				label: 'Bounce',
+				max: 1,
+				min: 0,
+				name: 'bounce',
+				type: { kind: 'float' },
+				unit: null
+			},
+			{
+				label: 'Friction',
+				max: null,
+				min: 0,
+				name: 'friction',
+				sliderMax: 1,
+				type: { kind: 'float' },
+				unit: null
+			},
+			{
+				description: 'The axes the body may not move along.',
+				label: 'Locked position',
+				max: null,
+				min: null,
+				name: 'locked_position',
+				type: { kind: 'named', name: 'LockedAxes' },
+				unit: null
+			},
+			{
 				description: 'Stops the body from turning.',
-				editorOnly: false,
 				label: 'Turn lock',
 				max: null,
 				min: null,
 				name: 'turn_lock',
-				replicated: true,
 				type: { kind: 'optional', inner: { kind: 'named', name: 'TurnLock' } },
 				unit: null
 			}
@@ -243,62 +217,47 @@ export const components: readonly ComponentMetadata[] = [
 		description: 'Spawns copies of a prefab.',
 		fields: [
 			{
-				access: 'writable',
 				description: 'The name shown in the hierarchy.',
-				editorOnly: false,
 				label: 'Name',
 				max: null,
 				min: null,
 				name: 'name',
-				replicated: true,
 				type: { kind: 'label' },
 				unit: null
 			},
 			{
-				access: 'writable',
 				description: 'The most copies alive at once.',
-				editorOnly: false,
 				label: 'Most copies',
 				max: 500,
 				min: 1,
 				name: 'most_copies',
-				replicated: true,
 				type: { kind: 'count' },
 				unit: null
 			},
 			{
-				access: 'writable',
 				description: 'The prefab spawned.',
-				editorOnly: false,
 				label: 'Prefab',
 				max: null,
 				min: null,
 				name: 'prefab',
-				replicated: true,
 				type: { kind: 'optional', inner: { kind: 'document', document: 'prefab' } },
 				unit: null
 			},
 			{
-				access: 'readOnly',
 				description: 'Free labels for scripts.',
-				editorOnly: false,
 				label: 'Tags',
 				max: null,
 				min: null,
 				name: 'tags',
-				replicated: true,
 				type: { kind: 'list', element: { kind: 'label' } },
 				unit: null
 			},
 			{
-				access: 'readOnly',
 				description: 'A note for the people editing the game.',
-				editorOnly: true,
 				label: 'Note',
 				max: null,
 				min: null,
 				name: 'note',
-				replicated: false,
 				type: { kind: 'string' },
 				unit: null
 			}
@@ -310,29 +269,23 @@ export const components: readonly ComponentMetadata[] = [
 export const types: Readonly<Record<string, NamedTypeMetadata>> = {
 	Motion: {
 		kind: 'enum',
-		description: 'How a body moves.',
 		variants: [
-			{ description: 'Never moves.', fields: [], label: 'Static', name: 'Static' },
-			{ description: 'Moved by forces.', fields: [], label: 'Dynamic', name: 'Dynamic' },
-			{ description: 'Moved by scripts.', fields: [], label: 'Kinematic', name: 'Kinematic' }
+			{ fields: [], label: 'Static', name: 'Static' },
+			{ fields: [], label: 'Dynamic', name: 'Dynamic' },
+			{ fields: [], label: 'Kinematic', name: 'Kinematic' }
 		]
 	},
 	Shape: {
 		kind: 'enum',
-		description: 'A collision shape.',
 		variants: [
 			{
-				description: 'A box.',
 				fields: [
 					{
-						access: 'writable',
 						description: "Half the box's size along each axis.",
-						editorOnly: false,
 						label: 'Half extents',
 						max: null,
 						min: null,
 						name: 'half_extents',
-						replicated: true,
 						type: { kind: 'vec3' },
 						unit: 'metres'
 					}
@@ -341,17 +294,13 @@ export const types: Readonly<Record<string, NamedTypeMetadata>> = {
 				name: 'Box'
 			},
 			{
-				description: 'A sphere.',
 				fields: [
 					{
-						access: 'writable',
 						description: "The sphere's radius.",
-						editorOnly: false,
 						label: 'Radius',
 						max: null,
 						min: 0,
 						name: 'radius',
-						replicated: true,
 						type: { kind: 'float' },
 						unit: 'metres'
 					}
@@ -360,17 +309,13 @@ export const types: Readonly<Record<string, NamedTypeMetadata>> = {
 				name: 'Sphere'
 			},
 			{
-				description: 'The shape of a mesh.',
 				fields: [
 					{
-						access: 'writable',
 						description: 'The mesh.',
-						editorOnly: false,
 						label: 'Mesh',
 						max: null,
 						min: null,
 						name: 'mesh',
-						replicated: true,
 						type: { kind: 'asset', asset: 'mesh' },
 						unit: null
 					}
@@ -380,31 +325,53 @@ export const types: Readonly<Record<string, NamedTypeMetadata>> = {
 			}
 		]
 	},
-	TurnLock: {
+	LockedAxes: {
 		kind: 'struct',
-		description: 'The axes a body may not turn about.',
 		fields: [
 			{
-				access: 'readOnly',
-				description: 'Locks turning about X.',
-				editorOnly: false,
 				label: 'X',
 				max: null,
 				min: null,
 				name: 'x',
-				replicated: true,
 				type: { kind: 'bool' },
 				unit: null
 			},
 			{
-				access: 'readOnly',
-				description: 'Locks turning about Y.',
-				editorOnly: false,
 				label: 'Y',
 				max: null,
 				min: null,
 				name: 'y',
-				replicated: true,
+				type: { kind: 'bool' },
+				unit: null
+			},
+			{
+				label: 'Z',
+				max: null,
+				min: null,
+				name: 'z',
+				type: { kind: 'bool' },
+				unit: null
+			}
+		]
+	},
+	TurnLock: {
+		kind: 'struct',
+		fields: [
+			{
+				description: 'Locks turning about X.',
+				label: 'X',
+				max: null,
+				min: null,
+				name: 'x',
+				type: { kind: 'bool' },
+				unit: null
+			},
+			{
+				description: 'Locks turning about Y.',
+				label: 'Y',
+				max: null,
+				min: null,
+				name: 'y',
 				type: { kind: 'bool' },
 				unit: null
 			}
@@ -429,8 +396,10 @@ export const values: Readonly<Record<string, Readonly<Record<string, unknown>>>>
 	Body: {
 		motion: 'Dynamic',
 		mass: 2.5,
-		layers: 0b101,
 		shape: { kind: 'Box', half_extents: { x: 0.5, y: 1, z: 0.5 } },
+		bounce: 0.35,
+		friction: 0.6,
+		locked_position: { x: false, y: true, z: false },
 		turn_lock: { x: true, y: false }
 	},
 	Spawner: {

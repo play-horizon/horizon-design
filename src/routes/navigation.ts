@@ -34,6 +34,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'swap', label: 'Swap' },
 			{ id: 'toggle', label: 'Toggle' },
 			{ id: 'toggle-group', label: 'Toggle Group' },
+			{ id: 'toolbar', label: 'Toolbar' },
 			{ id: 'vote-buttons', label: 'Vote Buttons' }
 		]
 	},
@@ -93,6 +94,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'qr-code', label: 'QR Code' },
 			{ id: 'scroll-area', label: 'Scroll Area' },
 			{ id: 'separator', label: 'Separator' },
+			{ id: 'shelf', label: 'Shelf' },
 			{ id: 'status', label: 'Status' },
 			{ id: 'table', label: 'Table' },
 			{ id: 'theme-switch', label: 'Theme Switch' },
@@ -127,7 +129,8 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'pagination', label: 'Pagination' },
 			{ id: 'sidebar', label: 'Sidebar' },
 			{ id: 'skip-nav', label: 'Skip Nav' },
-			{ id: 'steps', label: 'Steps' }
+			{ id: 'steps', label: 'Steps' },
+			{ id: 'top-navigation', label: 'Top Navigation' }
 		]
 	},
 	{
@@ -170,6 +173,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'horizon-layout', label: 'Horizon Layout' },
 			{ id: 'inspector-panel', label: 'Inspector Panel' },
 			{ id: 'property-grid', label: 'Property Grid' },
+			{ id: 'thumbnail-grid', label: 'Thumbnail Grid' },
 			{ id: 'timeline', label: 'Timeline' },
 			{ id: 'vector3-input', label: 'Vector3 Input' }
 		]

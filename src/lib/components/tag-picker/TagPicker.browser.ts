@@ -18,7 +18,7 @@ test('a tag focused from the keyboard draws the ring 2 px outside its box', asyn
 	// The offset's 2 px band in the page's colour, then the 2 px primary ring: 4 px in all.
 	const shadow = await styleOf(tags.first(), 'box-shadow');
 	expect(shadow).toContain('0px 0px 0px 2px');
-	expect(shadow).toContain(`${await tokenColour(page, '--primary')} 0px 0px 0px 4px`);
+	expect(shadow).toContain(`${await tokenColour(page, '--primary-strong')} 0px 0px 0px 4px`);
 });
 
 test('a click on a tag draws no ring', async ({ page }) => {
@@ -32,7 +32,7 @@ test('a click on a tag draws no ring', async ({ page }) => {
 test('a tag past the maximum is dimmed to 0.5', async ({ page }) => {
 	await openDocsPage(page, 'tag-picker');
 	const tags = cardTitled(page, 'Game tags').getByRole('group', { name: 'Game tags' });
-	// Obby and platformer are chosen; a third reaches the card's maximum of 3.
+	// Parkour and platformer are chosen; a third reaches the card's maximum of 3.
 	await tags.getByRole('button', { name: 'Adventure', exact: true }).click();
 	const action = tags.getByRole('button', { name: 'Action', exact: true });
 	await expect(action).toBeDisabled();

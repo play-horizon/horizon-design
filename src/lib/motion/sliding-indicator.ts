@@ -7,6 +7,8 @@
  * @module
  */
 import type { Attachment } from 'svelte/attachments';
+import { boxWithin } from '#lib/box-within.js';
+import { windowOf } from '#lib/own-window.js';
 
 /**
  * Tracks the button of `row` that matches `chosen` (a CSS selector, such as
@@ -26,10 +28,10 @@ export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 				row.dataset.indicator = 'none';
 				return;
 			}
-			row.style.setProperty('--indicator-left', `${button.offsetLeft}px`);
-			row.style.setProperty('--indicator-top', `${button.offsetTop}px`);
-			row.style.setProperty('--indicator-width', `${button.offsetWidth}px`);
-			row.style.setProperty('--indicator-height', `${button.offsetHeight}px`);
+			const box = boxWithin(row, button);
+			for (const side of ['left', 'top', 'width', 'height'] as const) {
+				row.style.setProperty(`--indicator-${side}`, `${box[side]}px`);
+			}
 			if (row.dataset.indicator === 'moving') return;
 			row.dataset.indicator = 'placed';
 			cancelAnimationFrame(frame);
@@ -43,7 +45,7 @@ export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 			attributeFilter: ['aria-pressed']
 		});
 		// The row is as wide as its buttons, so a button that grows resizes the row too.
-		const sizes = new ResizeObserver(place);
+		const sizes = new (windowOf(row).ResizeObserver)(place);
 		sizes.observe(row);
 		return () => {
 			cancelAnimationFrame(frame);
@@ -52,9 +54,6 @@ export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 		};
 	};
 }
-
-/** How long the indicator slides, in milliseconds: the `duration-200` of its classes. */
-export const slidingIndicatorMs = 200;
 
 /**
  * The classes of the indicator element: placed from the row's variables, hidden until the

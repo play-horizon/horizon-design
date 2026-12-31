@@ -6,10 +6,11 @@ where a long selection text is cut short), then an icon-only bar, a labelled bar
 selection count. Elsewhere a class puts the bar back in the page's flow.
 -->
 <script lang="ts">
-	import { ActionBar, ActionBarSeparator } from '#lib/components/action-bar/index.js';
+	import { ActionBar } from '#lib/components/action-bar/index.js';
 	import { Button } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { IconButton } from '#lib/components/icon-button/index.js';
+	import { ToolbarSeparator } from '#lib/components/toolbar/index.js';
 	import MingcuteArchiveLine from '~icons/mingcute/archive-line';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import MingcuteCopy2Line from '~icons/mingcute/copy-2-line';
@@ -29,7 +30,7 @@ selection count. Elsewhere a class puts the bar back in the page's flow.
 		<IconButton label="Archive" size="sm"><MingcuteArchiveLine aria-hidden="true" /></IconButton>
 		<IconButton label="Duplicate" size="sm"><MingcuteCopy2Line aria-hidden="true" /></IconButton>
 	{/if}
-	{#if separator}<ActionBarSeparator />{/if}
+	{#if separator}<ToolbarSeparator />{/if}
 	{#if labels}
 		<Button variant="danger-solid" size="sm">
 			<MingcuteDelete2Line aria-hidden="true" />Delete
@@ -55,7 +56,7 @@ selection count. Elsewhere a class puts the bar back in the page's flow.
 			<ActionBar label="Selection actions" class={values.fixed ? '' : inFlow}>
 				{#if values.selection}
 					<span class="min-w-0 truncate px-2 text-sm font-medium">{values.selection}</span>
-					<ActionBarSeparator />
+					<ToolbarSeparator />
 				{/if}
 				{@render actions(values.labels, values.separator)}
 			</ActionBar>
@@ -75,7 +76,7 @@ selection count. Elsewhere a class puts the bar back in the page's flow.
 					<MingcuteCloseLine aria-hidden="true" />
 				</IconButton>
 				<span class="min-w-0 truncate pr-2 text-sm font-medium">12 assets selected</span>
-				<ActionBarSeparator />
+				<ToolbarSeparator />
 				{@render actions(false, false)}
 			</ActionBar>
 		</div>

@@ -31,7 +31,8 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		type ColorPickerValueChangeDetails,
 		type UseColorPickerContext
 	} from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { useLocaleContext } from '@ark-ui/svelte/locale';
 	import { mergeProps } from '@ark-ui/svelte/utils';
 	import { cn } from '#lib/utils.js';
@@ -216,6 +217,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	// The trigger's id, shared by Ark's color picker and its tooltip, which both find it by id; the
 	// label's and the hex fields', which name the fields.
 	const componentId = $props.id();
+	const environment = useEnvironmentContext();
 	const triggerId = `${componentId}-trigger`;
 	const labelId = `${componentId}-label`;
 	const hexId = `${componentId}-hex`;
@@ -227,6 +229,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	// it: it is sent again once the picker runs.
 	let typedHex = $state(textsTypedBeforeHydration([hexId])?.[0]);
 	onMount(() => {
+		const document = environment().getDocument();
 		if (typedHex === undefined || document.activeElement?.id === hexId) return;
 		document.getElementById(hexId)?.dispatchEvent(new Event('change', { bubbles: true }));
 	});
@@ -290,7 +293,8 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 	 * typed there is taken before the press writes over it.
 	 */
 	function startDrag(api: () => Api) {
-		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+		const { activeElement } = environment().getDocument();
+		if (activeElement instanceof HTMLInputElement) activeElement.blur();
 		startChoice(api());
 	}
 
@@ -364,7 +368,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		onOpenChange?.(details);
 	}}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	{#if label}
@@ -373,7 +377,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		<ColorPicker.Label
 			for={hexId}
 			class={cn('text-sm font-medium text-fg data-disabled:opacity-50', hideLabel && 'sr-only')}
-			onclick={() => document.getElementById(hexId)?.focus()}
+			onclick={() => environment().getDocument().getElementById(hexId)?.focus()}
 		>
 			{label}
 		</ColorPicker.Label>
@@ -405,7 +409,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 			{/snippet}
 		</Tooltip>
 	</ColorPicker.Control>
-	<Portal>
+	<OverlayPortal>
 		<ColorPicker.Positioner>
 			<ColorPicker.Content
 				aria-label={labels.trigger}
@@ -545,7 +549,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 												class={cn(
 													'hit-area size-6 shrink-0 rounded-md border border-border shadow-sm ring-offset-2 ring-offset-raised transition-transform hover:scale-110 data-[state=checked]:ring-2 data-[state=checked]:ring-fg',
 													focusRing.control,
-													'data-[state=checked]:focus-visible:ring-primary'
+													'data-[state=checked]:focus-visible:ring-primary-strong'
 												)}
 												data-slot="color-picker-swatch"
 											>
@@ -560,7 +564,7 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 				{/if}
 			</ColorPicker.Content>
 		</ColorPicker.Positioner>
-	</Portal>
+	</OverlayPortal>
 	<!-- It carries the value in a form; the hex field and the trigger are what is read and focused. -->
 	<ColorPicker.HiddenInput aria-hidden="true" />
 </ColorPicker.Root>

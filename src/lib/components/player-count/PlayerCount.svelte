@@ -46,7 +46,8 @@ for a game nobody is playing.
 	data-variant={variant}
 	{...rest}
 >
-	<!-- One line high, so the dot is centred on the first line of a wrapped label. -->
+	<!-- One line high, so the dot is centred on the first line of a wrapped label. Over art, the label is
+	     dark in both themes, so the dot takes the dark theme's colours. -->
 	<span class="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
 		<span
 			class={cn(
@@ -56,6 +57,7 @@ for a game nobody is playing.
 				live && variant === 'inline' && 'ring-3 ring-success/20'
 			)}
 			data-slot="player-count-dot"
+			data-theme={variant === 'overlay' ? 'dark' : undefined}
 		></span>
 	</span>
 	{#if variant === 'inline'}

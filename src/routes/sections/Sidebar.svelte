@@ -31,7 +31,7 @@ long entries cut short, and entries that are buttons rather than links.
 </script>
 
 {#snippet brand({ collapsed }: { collapsed: boolean })}
-	<MingcuteLayoutLeftLine class="size-5 shrink-0 text-primary" aria-hidden="true" />
+	<MingcuteLayoutLeftLine class="size-5 shrink-0 text-primary-strong" aria-hidden="true" />
 	{#if !collapsed}<span class="truncate text-sm font-semibold">Workspace</span>{/if}
 {/snippet}
 

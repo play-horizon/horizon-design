@@ -1,12 +1,12 @@
 /**
  * Tests of `ThemeSwitch`: its labelled buttons, whose names its types require, the pressed mode,
- * choosing a theme (the highlight moves at once and the theme follows once it has slid, or at once
- * under reduced motion), and a mode chosen from the keyboard closing its tooltip.
+ * choosing a theme (on the click), a second choice while the first still crossfades the page, and a
+ * mode chosen from the keyboard closing its tooltip.
  * @module
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ComponentProps } from 'svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { tick, type ComponentProps } from 'svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expectTooltip } from '../../../test/tooltip';
 import ThemeSwitch from './ThemeSwitch.svelte';
@@ -14,14 +14,6 @@ import { theme } from '#lib/theme.svelte.js';
 import { setMedia } from '../../../test/setup';
 
 const labels = { group: 'Theme', system: 'System', dark: 'Dark', light: 'Light' };
-
-/**
- * Fakes `setTimeout`, on which the theme follows the highlight's slide (and the tests' crossfade
- * ends), so a test moves the clock itself; `afterEach` puts the real one back.
- */
-function fakeTimers() {
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-}
 
 afterEach(async () => {
 	vi.useRealTimers();
@@ -31,19 +23,13 @@ afterEach(async () => {
 
 describe('ThemeSwitch', () => {
 	it('presses the chosen mode and applies the theme', async () => {
-		fakeTimers();
 		const { getByRole } = render(ThemeSwitch, { labels });
 		expect(getByRole('group', { name: 'Theme' })).toBeTruthy();
 		expect(getByRole('button', { name: 'System' }).getAttribute('aria-pressed')).toBe('true');
 
 		await fireEvent.click(getByRole('button', { name: 'Light' }));
-		// The highlight moves at once; the theme follows once it has slid.
 		expect(getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('true');
 		expect(getByRole('button', { name: 'System' }).getAttribute('aria-pressed')).toBe('false');
-		await vi.advanceTimersByTimeAsync(199);
-		expect(document.documentElement.dataset.theme).not.toBe('light');
-		// The slide lasts 200 ms.
-		await vi.advanceTimersByTimeAsync(1);
 		expect(document.documentElement.dataset.theme).toBe('light');
 		expect(theme.mode).toBe('light');
 		expect(getByRole('group').querySelector('[data-slot="theme-switch-indicator"]')).toBeTruthy();
@@ -67,39 +53,28 @@ describe('ThemeSwitch', () => {
 		expect(dark.hasAttribute('aria-describedby')).toBe(false);
 	});
 
-	it('applies the theme at once under reduced motion, with nothing to slide', async () => {
-		setMedia('(prefers-reduced-motion: reduce)', true);
-		const { getByRole } = render(ThemeSwitch, { labels });
-		await fireEvent.click(getByRole('button', { name: 'Dark' }));
-		expect(theme.mode).toBe('dark');
-	});
-
-	it('keeps a second choice highlighted while the first one still crossfades', async () => {
-		// A crossfade that lasts 400 ms, as a view transition of the page would.
+	it('keeps the later of two choices once the crossfade of the first ends', async () => {
+		// Crossfades the test ends itself, as view transitions of the page would.
+		const ends: (() => void)[] = [];
 		const startViewTransition = (update: () => void) => {
 			update();
-			const finished = new Promise<void>((done) => setTimeout(done, 400));
+			const finished = new Promise<void>((end) => ends.push(end));
 			return { finished, ready: Promise.resolve(), updateCallbackDone: Promise.resolve() };
 		};
 		Object.assign(document, { startViewTransition });
-		fakeTimers();
 		try {
 			const { getByRole } = render(ThemeSwitch, { labels });
-			const pressed = () =>
-				['System', 'Dark', 'Light'].filter(
-					(name) => getByRole('button', { name }).getAttribute('aria-pressed') === 'true'
-				);
+			const slide = vi.spyOn(theme, 'set');
 			await fireEvent.click(getByRole('button', { name: 'Light' }));
-			// The first theme change starts once the highlight has slid (200 ms), then crossfades until
-			// 600 ms; Dark is chosen at 450 ms, and its own change waits for its slide, until 650 ms.
-			await vi.advanceTimersByTimeAsync(450);
 			await fireEvent.click(getByRole('button', { name: 'Dark' }));
-			for (let step = 0; step < 8; step++) {
-				expect(pressed()).toEqual(['Dark']);
-				await vi.advanceTimersByTimeAsync(40);
-			}
-			// 770 ms: Dark's change started at 650 ms.
-			expect(pressed()).toEqual(['Dark']);
+			ends[0]();
+			await slide.mock.results[0].value;
+			await tick();
+			expect(getByRole('button', { name: 'Dark' }).getAttribute('aria-pressed')).toBe('true');
+			expect(getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('false');
+			expect(document.documentElement.dataset.crossfade).toBe('');
+			ends[1]();
+			await waitFor(() => expect(document.documentElement.dataset.crossfade).toBeUndefined());
 			expect(theme.mode).toBe('dark');
 		} finally {
 			Reflect.deleteProperty(document, 'startViewTransition');

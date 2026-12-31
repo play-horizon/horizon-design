@@ -3,14 +3,17 @@
  * control (no fractional height), and the `default` track is rounded as a `Button` of its size, its
  * segments inset by its border and padding, apart by the same padding, and the raised segment's
  * curve concentric inside it (its radius the track's less the inset); the track is sunken and the
- * raised segment a surface, the look of every segmented track; an icon-only segment is square, its
+ * raised segment a surface, the look of every segmented track; the solid track is a control high, its
+ * segments all as wide, its chosen one filled in the text's colour under a readable label, before the
+ * page is hydrated too; an icon-only segment is square, its
  * tooltip shown on keyboard focus, which draws the kit's control ring; the arrow keys reach a
  * segment that is off, which names itself and isn't chosen, and through a group that is off; a
  * group is a row by default, which it says (`aria-orientation`) and Left and Right move along, and
  * a column when vertical, which Up and Down move along, its segments as high as a row's, and the
  * underline's bar on its left edge; and what follows a label or an icon (`itemEnd`) stays inside its
  * segment, the others keeping their width; and the raised segment follows the chosen one as another
- * grows before it, as another goes away, and as the group's own width moves them all; and
+ * grows before it, as another goes away, and as the group's own width moves them all,
+ * exactly, whatever the root font size; and
  * a group is as wide as its segments, and a column as high, in a flex row, a flex column or a grid
  * that would stretch it, unless its classes say otherwise.
  * @module
@@ -78,6 +81,30 @@ test('the underline track is a control high', async ({ page }) => {
 	const tracks = cardTitled(page, 'Underline').locator('[data-slot=segment-group]');
 	for (const [index, { size, height }] of sizes.entries()) {
 		expect((await boxOf(tracks.nth(index))).height, size).toBe(height);
+	}
+});
+
+test('the solid track is a control high, its label readable on the filled segment', async ({
+	page
+}) => {
+	await openDocsPage(page, 'segment-group');
+	const tracks = cardTitled(page, 'Solid').locator('[data-slot=segment-group]');
+	for (const [index, { size, height }] of sizes.entries()) {
+		const track = tracks.nth(index);
+		expect((await boxOf(track)).height, size).toBe(height);
+		const widths = await track
+			.locator('[data-slot=segment-group-item]')
+			.evaluateAll((segments) => segments.map((one) => one.getBoundingClientRect().width));
+		expect(Math.max(...widths) - Math.min(...widths), size).toBeLessThan(0.1);
+		const chosen = track.locator('[data-slot=segment-group-item][data-state=checked]');
+		const filled = track.locator('[data-slot=segment-group-indicator]');
+		const fill = await colourRgb(page, await styleOf(filled, 'background-color'));
+		expect(isNear(fill, await tokenRgb(page, '--fg')), size).toBe(true);
+		const text = await colourRgb(page, await styleOf(chosen, 'color'));
+		expect(isNear(text, await tokenRgb(page, '--background')), size).toBe(true);
+		const other = track.locator('[data-slot=segment-group-item]:not([data-state=checked])').first();
+		const quiet = await colourRgb(page, await styleOf(other, 'color'));
+		expect(isNear(quiet, await tokenRgb(page, '--fg-2')), size).toBe(true);
 	}
 });
 
@@ -175,6 +202,47 @@ test('a group is a row by default, which Left and Right move along', async ({ pa
 	await expect(day).toBeChecked();
 });
 
+test("a solid row's icons stay inside it, all as wide", async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const track = cardTitled(page, 'Solid').locator('[data-slot=segment-group]').last();
+	const segments = track.locator('[data-slot=segment-group-item]');
+	await track.evaluate((element) => element.style.setProperty('width', '450px'));
+	const trackBox = await boxOf(track);
+	for (const segment of await segments.all()) {
+		const box = await boxOf(segment);
+		// An `md` segment: 30 px less the track's inset at both ends.
+		expect(box.height).toBe(22);
+		// 450 px less the 4 px insets and the two 3 px gaps, in three.
+		expect(box.width).toBeCloseTo((450 - 8 - 6) / 3, 1);
+		expect(box.x + box.width).toBeLessThanOrEqual(trackBox.x + trackBox.width);
+	}
+});
+
+test("a solid column's segments are as high as the default one's", async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const tracks = cardTitled(page, 'Vertical').locator('[data-variant=solid]');
+	// A control's height (26, 30, 40 px) less the track's inset at both ends (4, 4, 5 px).
+	for (const [index, height] of [18, 22, 30].entries()) {
+		const segment = tracks.nth(index).locator('[data-slot=segment-group-item]').first();
+		expect((await boxOf(segment)).height).toBe(height);
+	}
+});
+
+test.describe('before the page is hydrated', () => {
+	test.use({ javaScriptEnabled: false });
+
+	test('the chosen segment of a solid track is filled', async ({ page }) => {
+		await page.goto('segment-group');
+		const chosen = page
+			.locator('[data-variant=solid] [data-slot=segment-group-item][data-state=checked]')
+			.first();
+		await expect(chosen).toHaveCSS(
+			'background-color',
+			await styleOf(page.locator('body'), 'color')
+		);
+	});
+});
+
 test('a vertical group is a column, which Up and Down move along', async ({ page }) => {
 	await openDocsPage(page, 'segment-group');
 	const card = cardTitled(page, 'Vertical');
@@ -208,7 +276,7 @@ test('a vertical group is a column, which Up and Down move along', async ({ page
 	await expect(day).toBeChecked();
 
 	// The underline's bar runs along the column's left border, beside the chosen label.
-	const views = card.locator('[data-slot=segment-group]').nth(1);
+	const views = card.locator('[data-slot=segment-group][data-variant=underline]');
 	await expect(views).toHaveAttribute('aria-orientation', 'vertical');
 	const viewsBox = await boxOf(views);
 	const chosen = await boxOf(views.locator('[data-slot=segment-group-item]').first());
@@ -266,12 +334,10 @@ test('the raised segment follows the chosen one as the segments move without a c
 	const raised = track.locator('[data-slot=segment-group-indicator]');
 	const segments = track.locator('[data-slot=segment-group-item]');
 	const [grid, map] = [segments.filter({ hasText: 'Grid' }), segments.filter({ hasText: 'Map' })];
-	// The indicator starts on a whole pixel (Ark's measure, and the group's), at most half a pixel
-	// from a segment that doesn't.
 	const isUnder = async (segment: typeof grid) =>
 		expect
 			.poll(async () => Math.abs((await boxOf(raised)).x - (await boxOf(segment)).x))
-			.toBeLessThan(0.6);
+			.toBeLessThan(0.05);
 	await grid.click();
 	await isUnder(grid);
 
@@ -288,8 +354,25 @@ test('the raised segment follows the chosen one as the segments move without a c
 	await isUnder(grid);
 });
 
+test('the raised segment stays on the chosen one when a rem is not 16 px', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	await page.evaluate(() => (document.documentElement.style.fontSize = '18px'));
+	const tracks = cardTitled(page, 'Default').locator('[data-slot=segment-group]');
+	for (const track of await tracks.all()) {
+		const raised = track.locator('[data-slot=segment-group-indicator]');
+		for (const segment of await track.locator('[data-slot=segment-group-item]').all()) {
+			await segment.click();
+			for (const side of ['x', 'y', 'width', 'height'] as const) {
+				await expect
+					.poll(async () => Math.abs((await boxOf(raised))[side] - (await boxOf(segment))[side]))
+					.toBeLessThan(0.05);
+			}
+		}
+	}
+});
+
 /**
- * The space around a group's segments: the default track's border and padding at `md`, 1 + 3 px,
+ * The space around a group's segments: the default and the solid track's border and padding at `md`, 1 + 3 px,
  * and the underline's 1 px border, under a row or left of a column.
  */
 const insets = {
@@ -305,7 +388,7 @@ test('a row is as wide as its segments in a flex column or a grid', async ({ pag
 	for (const layout of ['column', 'grid'] as const) {
 		await layOutStretching(column, layout);
 		// Each variant, natural then with `w-full`, in a parent of 320 px.
-		for (const [index, expected] of [insets.default, insets.row].entries()) {
+		for (const [index, expected] of [insets.default, insets.default, insets.row].entries()) {
 			const natural = groups.nth(2 * index);
 			const segments = natural.locator('[data-slot=segment-group-item]');
 			const around = await insetsOf(natural, segments.first(), segments.last());
@@ -331,7 +414,10 @@ test('a class of flex-1 gives a row what is left of a flex row', async ({ page }
 
 test('a column is as wide and as high as its segments, whatever stretches it', async ({ page }) => {
 	await openDocsPage(page, 'segment-group');
-	const groups = cardTitled(page, 'Vertical').locator('[data-slot=segment-group]');
+	// The default one, then the underline.
+	const groups = cardTitled(page, 'Vertical').locator(
+		'[data-slot=segment-group]:not([data-variant=solid])'
+	);
 	// The card's own row stretches nothing: each group is as wide there as its widest segment. The
 	// segments fill a wider group, so the space around them wouldn't tell.
 	const widths = [(await boxOf(groups.nth(0))).width, (await boxOf(groups.nth(1))).width];

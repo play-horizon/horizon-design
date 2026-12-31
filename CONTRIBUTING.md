@@ -81,8 +81,9 @@ pnpm dlx @sveltejs/mcp svelte-autofixer src/lib/components/button/Button.svelte
   measures every docs page and overlay of the general kit, and the pages of the editor kit's
   fields and panels it lists. A ring of the component's own reads the ring tokens
   (`--focus-ring-width`, `--focus-ring-offset`) as `focusRing`'s do, and nothing shows on hover
-  alone: what a hover reveals, keyboard focus reveals too (`src/lib/focus/hover-only.test.ts`
-  checks the classes).
+  alone: what a hover reveals, keyboard focus reveals too. The pointer changes colours, and draws no
+  ring, halo or thicker edge around a control. `src/lib/focus/hover-only.test.ts` checks the classes
+  for reveals, rings and outlines; a shadow or a wider border is for the component's own test.
 - A component whose natural size is its content's (an `inline-flex` root with a box of its own, such
   as a badge or a segmented track) sets it on its root, `w-fit` (and `h-fit` when nothing else sets
   its height), before the caller's `class`: as a flex or grid item its `inline-flex` counts for
@@ -138,6 +139,12 @@ When `package.json` on `main` holds a version that has no `v<version>` tag yet, 
 publishing (no npm token is stored) and creates the GitHub release and its tag. A version already
 tagged publishes nothing. Once CI passes on `main`, the docs site deploys to GitHub Pages
 (`.github/workflows/deploy-pages.yml`).
+
+Merge nothing else until the release's tag exists: GitHub lets no workflow tag a commit whose
+workflows differ from `main`'s. When one of these jobs fails, run the failed jobs of that run again.
+The built package is kept for a day: if the publication to npm failed longer ago than that, run all
+the jobs again. If npm holds the version and the tag still can't be made, create the release by hand:
+`gh release create v<version> --target <commit> --generate-notes`.
 
 ## Scheduled checks
 

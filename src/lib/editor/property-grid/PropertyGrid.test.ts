@@ -3,7 +3,8 @@
  * hand-written module of the shape a schema generator writes, passed as it is: each type's editor
  * and the path and value of each change it commits (vectors by axis, a rotation as Euler angles,
  * worked out by hand; a colour typed as hex, and one without opacity), optionals set and emptied,
- * enums of both shapes and their variants' fields, layers, lists and the focus as their elements go,
+ * a slider for a number of a short range or with an end of its own, a struct of checkboxes on one line,
+ * enums of both shapes and their variants' fields, lists and the focus as their elements go,
  * the app's own kinds handed to `custom`, mixed values, a disabled grid, the translated texts, the
  * names its icon-only buttons require, the marks at a row's end, and the field's tooltip.
  * @module
@@ -14,38 +15,10 @@ import userEvent from '@testing-library/user-event';
 import { createRawSnippet } from 'svelte';
 import { moveScrubber, pressScrubber, scrub } from '../../../test/scrub.js';
 import { components, types, values } from '../../../routes/property-schema';
+import { propertyGridLabels as labels } from '../../../test/property-grid-labels';
 import PropertyGrid from './PropertyGrid.svelte';
 import type { CustomEditor, PropertyGridLabels } from './context';
 import type { PropertyPath } from './metadata';
-
-const labels: PropertyGridLabels = {
-	mixed: 'Mixed',
-	scriptWritable: 'Scripts can change it.',
-	scriptReadOnly: 'Scripts can only read it.',
-	editorOnly: 'Editor only.',
-	unit: (unit) => ({ metres: 'm', lumens: 'lm' })[unit] ?? unit,
-	axes: { x: 'X', y: 'Y', z: 'Z' },
-	layer: (layer) => `Layer ${layer}`,
-	set: (label) => `Use ${label}`,
-	add: (label) => `Add to ${label}`,
-	element: (index) => `${index + 1}`,
-	remove: (list, element) => `Remove ${element} from ${list}`,
-	color: {
-		trigger: 'Choose a colour',
-		area: 'Saturation and brightness',
-		areaRoleDescription: '2D slider',
-		areaValue: (saturation, brightness) => `${saturation}, ${brightness}`,
-		hue: 'Hue',
-		hueValue: (hue) => `${hue}`,
-		alpha: 'Opacity',
-		alphaValue: (alpha) => `${alpha}`,
-		hex: 'Hex',
-		swatch: (color) => color,
-		formats: 'Values',
-		format: (format) => format,
-		copy: (value) => value
-	}
-};
 
 function componentNamed(name: string) {
 	const component = components.find((c) => c.name === name);
@@ -89,6 +62,34 @@ function setup(
 	return { ...result, onValueChange, onValueChangeEnd, row, rowElement };
 }
 
+/** The slider of "Bounce" in the grid of a "Body", inside an element of `tag`. */
+async function setupIn<Tag extends 'fieldset' | 'form'>(tag: Tag) {
+	const { container, row, rerender, onValueChangeEnd } = setup('Body');
+	const around = document.createElement(tag);
+	container.replaceWith(around);
+	around.append(container);
+	// The slider looks for its fieldset and its form as it is mounted: a mixed number has none.
+	await rerender({ mixed: () => true });
+	await rerender({ mixed: () => false });
+	return { slider: row('Bounce').getByRole('slider'), around, rerender, onValueChangeEnd };
+}
+
+/** Presses `slider`, on a track 100 px wide, at `x`. */
+async function hold(slider: HTMLElement, x: number) {
+	const control = slider.closest<HTMLElement>('[data-part=control]')!;
+	control.getBoundingClientRect = () => new DOMRect(0, 0, 100, 10);
+	await fireEvent.pointerDown(control, { button: 0, clientX: x, clientY: 5 });
+	await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe(String(x / 100)));
+}
+
+/** Moves the pointer that holds `slider` to `x`. */
+async function moveTo(slider: HTMLElement, x: number) {
+	await fireEvent.pointerMove(document, { button: 0, buttons: 1, clientX: x, clientY: 5 });
+	await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe(String(x / 100)));
+}
+
+const letGo = (x: number) => fireEvent.pointerUp(document, { button: 0, clientX: x, clientY: 5 });
+
 describe('PropertyGrid', () => {
 	it('labels each field, through translate', () => {
 		const { container } = setup('Lamp', { translate: (text) => text.toUpperCase() });
@@ -98,18 +99,19 @@ describe('PropertyGrid', () => {
 		expect(names).toEqual(['ENABLED', 'COLOUR', 'INTENSITY', 'RANGE', 'SHADOWS']);
 	});
 
-	it("describes each field with its description and what scripts may do, and the editor's own", () => {
+	it('describes a field with its description, and one without by nothing', () => {
 		const { rowElement } = setup('Spawner');
-		const description = (label: string) => {
-			const id = rowElement(label).getAttribute('aria-describedby');
-			return document.getElementById(id!)?.textContent?.replace(/\s+/g, ' ').trim();
-		};
-		expect(description('Most copies')).toBe(
-			'The most copies alive at once. Scripts can change it.'
-		);
-		expect(description('Note')).toBe(
-			'A note for the people editing the game. Scripts can only read it. Editor only.'
-		);
+		const id = rowElement('Most copies').getAttribute('aria-describedby');
+		expect(document.getElementById(id!)?.textContent).toBe('The most copies alive at once.');
+
+		const [name] = componentNamed('Spawner').fields;
+		const { getByRole } = render(PropertyGrid, {
+			fields: [{ ...name, label: 'Alone', description: undefined }],
+			types,
+			value: values.Spawner,
+			labels
+		});
+		expect(getByRole('group', { name: 'Alone' }).hasAttribute('aria-describedby')).toBe(false);
 	});
 
 	it("draws the marks of each row at its end, from the row's path", () => {
@@ -118,19 +120,26 @@ describe('PropertyGrid', () => {
 		}));
 		const marks = (container: HTMLElement) =>
 			[...container.querySelectorAll('[data-slot=property-row]')].map(
-				(row) => row.querySelector(':scope > [data-slot=property-line] i')?.textContent
+				(row) =>
+					row.querySelector(':scope > [data-slot=property-line] [data-slot=property-row-end] i')
+						?.textContent
 			);
 		// An enum's variant's field and a struct's fields are nested rows.
 		expect(marks(setup('Body', { rowEnd }).container)).toEqual([
 			'["motion"]',
 			'["mass"]',
-			'["layers"]',
 			'["shape"]',
 			'["shape","half_extents"]',
+			'["bounce"]',
+			'["friction"]',
+			'["locked_position"]',
 			'["turn_lock"]',
 			'["turn_lock","x"]',
 			'["turn_lock","y"]'
 		]);
+		// A struct's checkboxes on one line have theirs beside each.
+		const body = setup('Body', { rowEnd });
+		expect(within(body.container).getAllByText('["locked_position","y"]')).toHaveLength(1);
 		const spawner = setup('Spawner', { rowEnd });
 		expect(marks(spawner.container)).toEqual([
 			'["name"]',
@@ -145,6 +154,281 @@ describe('PropertyGrid', () => {
 		const remove = spawner.getByRole('button', { name: 'Remove 1 from Tags' });
 		const mark = spawner.getByText('["tags",0]');
 		expect(remove.compareDocumentPosition(mark)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it('puts a slider before a number whose range is 1,000 wide at most', async () => {
+		const user = userEvent.setup();
+		const body = setup('Body');
+		// From 0 to 1, by a hundredth.
+		const slider = body.row('Bounce').getByRole('slider', { name: 'Bounce' });
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.35');
+		slider.focus();
+		await user.keyboard('{ArrowRight}');
+		expect(body.onValueChange).toHaveBeenLastCalledWith(['bounce'], 0.36);
+		expect(body.onValueChangeEnd.mock.calls).toEqual([[['bounce'], 0.36]]);
+		// A mass has no highest value.
+		expect(body.row('Mass').queryByRole('slider')).toBeNull();
+
+		// From 1 to 500, whole.
+		const spawner = setup('Spawner');
+		spawner.row('Most copies').getByRole('slider').focus();
+		await user.keyboard('{ArrowLeft}');
+		expect(spawner.onValueChangeEnd.mock.calls).toEqual([[['most_copies'], 19]]);
+		// From 0 to 100,000.
+		expect(setup('Lamp').row('Intensity').queryByRole('slider')).toBeNull();
+	});
+
+	it('slides a number up to its `sliderMax`, over which it is typed', async () => {
+		const user = userEvent.setup();
+		const { row, rerender, onValueChange, onValueChangeEnd } = setup('Body');
+		const slider = row('Friction').getByRole('slider', { name: 'Friction' });
+		const field = row('Friction').getByRole<HTMLInputElement>('spinbutton');
+		expect(slider.getAttribute('aria-valuemax')).toBe('1');
+		await rerender({ value: { ...values.Body, friction: 50 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('1');
+		expect(slider.getAttribute('aria-valuetext')).toBe('50');
+		expect(field.value).toBe('50');
+		// The thumb pressed and let go where it is, then a key that would go on past the end.
+		await fireEvent.pointerDown(slider, { button: 0, clientX: 100, clientY: 5 });
+		await letGo(100);
+		slider.focus();
+		await user.keyboard('{ArrowRight}');
+		await fireEvent.blur(slider);
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+		await user.clear(field);
+		await user.type(field, '60{Enter}');
+		expect(onValueChangeEnd.mock.calls).toEqual([[['friction'], 60]]);
+		slider.focus();
+		await user.keyboard('{ArrowLeft}');
+		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['friction'], 0.99);
+	});
+
+	it.each([
+		{ about: 'a `sliderMax` over the `max`', min: 0, max: 1, sliderMax: 5, end: '1' },
+		{ about: 'a `sliderMax` under the `min`', min: 1, max: null, sliderMax: 0, end: undefined },
+		{ about: 'a `sliderMax` and no `min`', min: null, max: null, sliderMax: 1, end: undefined }
+	])('ends the slider of a number with $about at $end', ({ min, max, sliderMax, end }) => {
+		const field = componentNamed('Body').fields.find(({ name }) => name === 'friction')!;
+		const { queryByRole } = render(PropertyGrid, {
+			fields: [{ ...field, min, max, sliderMax }],
+			types,
+			value: values.Body,
+			labels
+		});
+		expect(queryByRole('slider')?.getAttribute('aria-valuemax')).toBe(end);
+	});
+
+	it.each([1, 0.234])('commits nothing for a press of the thumb at %d', async (friction) => {
+		const { row, onValueChange, onValueChangeEnd } = setup('Body', {
+			value: { ...values.Body, friction }
+		});
+		const slider = row('Friction').getByRole('slider');
+		await fireEvent.pointerDown(slider, { button: 0, clientX: 100 * friction, clientY: 5 });
+		await letGo(100 * friction);
+		await fireEvent.blur(slider);
+		expect(onValueChange).not.toHaveBeenCalled();
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('steps on from where the slider is while the app writes back late', async () => {
+		const user = userEvent.setup();
+		const { row, onValueChangeEnd } = setup('Body');
+		row('Bounce').getByRole('slider').focus();
+		await user.keyboard('{ArrowRight}{ArrowRight}{ArrowLeft}');
+		expect(onValueChangeEnd.mock.calls.map(([, next]) => next)).toEqual([0.36, 0.37, 0.36]);
+	});
+
+	it('commits where a pointer lets the slider go, whatever the app writes meanwhile', async () => {
+		const { row, rerender, onValueChangeEnd } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		const write = (bounce: number) => rerender({ value: { ...values.Body, bounce } });
+		await hold(slider, 40);
+		await moveTo(slider, 90);
+		await write(0.4);
+		await write(0.2);
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.9');
+		await letGo(90);
+		await waitFor(() => expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['bounce'], 0.9));
+		// Let go, it follows the app again.
+		await write(0.5);
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.5');
+	});
+
+	it('keeps a drag that a key interrupts', async () => {
+		const { row, rerender, onValueChangeEnd } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		await hold(slider, 40);
+		await moveTo(slider, 90);
+		await fireEvent.keyDown(slider, { key: 'Shift' });
+		await rerender({ value: { ...values.Body, bounce: 0.1 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.9');
+		await letGo(90);
+		await waitFor(() => expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['bounce'], 0.9));
+	});
+
+	it.each([
+		['writes what it passes through', true],
+		['writes only its end', false]
+	])('commits a drag that loses the focus, in an app that %s', async (_, isLive) => {
+		const { row, rerender, onValueChangeEnd } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		await hold(slider, 40);
+		await moveTo(slider, 90);
+		if (isLive) await rerender({ value: { ...values.Body, bounce: 0.9 } });
+		await fireEvent.blur(slider);
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.9');
+		await letGo(90);
+		await waitFor(() => expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['bounce'], 0.9));
+	});
+
+	it('forgets a drag cancelled by a fieldset turned off', async () => {
+		const { slider, around: fieldset, rerender, onValueChangeEnd } = await setupIn('fieldset');
+		await hold(slider, 72);
+		fieldset.disabled = true;
+		await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('0.35'));
+		fieldset.disabled = false;
+		await rerender({ value: { ...values.Body, bounce: 0.2 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.2');
+		await letGo(72);
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['at rest', false],
+		['with the focus', true]
+	])('follows the app after a reset of the form around it, %s', async (_, isFocused) => {
+		const { slider, around: form, rerender, onValueChangeEnd } = await setupIn('form');
+		await rerender({ value: { ...values.Body, bounce: 0.6 } });
+		if (isFocused) slider.focus();
+		form.reset();
+		await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('0.35'));
+		await rerender({ value: { ...values.Body, bounce: 0.2 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.2');
+		await fireEvent.pointerDown(slider, { button: 0 });
+		await letGo(20);
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('commits what it shows when a reset moves it during a drag', async () => {
+		const { slider, around: form, rerender, onValueChangeEnd } = await setupIn('form');
+		await rerender({ value: { ...values.Body, bounce: 0.6 } });
+		await hold(slider, 88);
+		form.reset();
+		await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('0.35'));
+		await letGo(88);
+		await waitFor(() => expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['bounce'], 0.35));
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.35');
+	});
+
+	it('takes a key pressed in the task of a reset', async () => {
+		const { slider, around: form, onValueChangeEnd } = await setupIn('form');
+		slider.focus();
+		form.reset();
+		await fireEvent.keyDown(slider, { key: 'ArrowRight' });
+		await waitFor(() => expect(onValueChangeEnd).toHaveBeenCalledExactlyOnceWith(['bounce'], 0.36));
+	});
+
+	it('follows the app after a press of the right button', async () => {
+		const { row, rerender, onValueChangeEnd } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		await fireEvent.pointerDown(slider, { button: 2 });
+		await fireEvent.pointerUp(slider, { button: 2 });
+		await rerender({ value: { ...values.Body, bounce: 0.2 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.2');
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('shows what the app wrote meanwhile once let go where it began', async () => {
+		const { row, rerender, onValueChangeEnd } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		await hold(slider, 40);
+		await moveTo(slider, 90);
+		await moveTo(slider, 35);
+		await rerender({ value: { ...values.Body, bounce: 0.2 } });
+		await letGo(35);
+		await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('0.2'));
+		expect(onValueChangeEnd).not.toHaveBeenCalled();
+	});
+
+	it('follows an app that writes only what is let go, an undo included', async () => {
+		const { row, rerender, onValueChangeEnd } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		await hold(slider, 90);
+		await moveTo(slider, 40);
+		await moveTo(slider, 90);
+		await letGo(90);
+		await waitFor(() => expect(onValueChangeEnd).toHaveBeenCalledWith(['bounce'], 0.9));
+		await rerender({ value: { ...values.Body, bounce: 0.9 } });
+		await rerender({ value: { ...values.Body, bounce: 0.4 } });
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.4');
+	});
+
+	it.each([
+		['the grid turned off', { disabled: true }, { disabled: false }],
+		['a mixed value', { mixed: () => true }, { mixed: () => false }]
+	])('lets the slider go when %s cuts the drag short', async (_, cut, over) => {
+		const { row, rerender } = setup('Body');
+		await hold(row('Bounce').getByRole('slider'), 90);
+		await rerender(cut);
+		await rerender({ ...over, value: { ...values.Body, bounce: 0.2 } });
+		const shown = () => row('Bounce').getByRole('slider').getAttribute('aria-valuenow');
+		await waitFor(() => expect(shown()).toBe('0.2'));
+		await rerender({ value: { ...values.Body, bounce: 0.5 } });
+		expect(shown()).toBe('0.5');
+	});
+
+	it('gives the slider back to a value the app kept, once it loses the focus', async () => {
+		const user = userEvent.setup();
+		const { row } = setup('Body');
+		const slider = row('Bounce').getByRole('slider');
+		slider.focus();
+		await user.keyboard('{ArrowRight}');
+		expect(slider.getAttribute('aria-valuenow')).toBe('0.36');
+		await user.tab();
+		await waitFor(() => expect(slider.getAttribute('aria-valuenow')).toBe('0.35'));
+	});
+
+	it.each([
+		['the grid turned off', { disabled: true }, { disabled: false }],
+		['a mixed value', { mixed: () => true }, { mixed: () => false }]
+	])('shows the value again after a slide cut short by %s', async (_, cut, over) => {
+		const user = userEvent.setup();
+		const { row, rerender } = setup('Body');
+		row('Bounce').getByRole('slider').focus();
+		await user.keyboard('{ArrowRight}');
+		await rerender(cut);
+		await rerender(over);
+		await waitFor(() =>
+			expect(row('Bounce').getByRole('slider').getAttribute('aria-valuenow')).toBe('0.35')
+		);
+	});
+
+	it('leaves the checkboxes of a struct with no value empty', () => {
+		const { row } = setup('Body', { value: { ...values.Body, locked_position: undefined } });
+		const boxes = row('Locked position').getAllByRole<HTMLInputElement>('checkbox');
+		expect(boxes.map((box) => box.checked)).toEqual([false, false, false]);
+	});
+
+	it('gives a mixed number no slider', () => {
+		const { row } = setup('Body', { mixed: (path) => path[0] === 'bounce' });
+		expect(row('Bounce').queryByRole('slider')).toBeNull();
+		expect(row('Bounce').getByRole('spinbutton').getAttribute('placeholder')).toBe('Mixed');
+	});
+
+	it("has a struct's three checkboxes on its own row", async () => {
+		const { row, onValueChangeEnd } = setup('Body', {
+			mixed: (path) => path.join('.') === 'locked_position.z'
+		});
+		const locks = row('Locked position').getAllByRole<HTMLInputElement>('checkbox');
+		expect(locks.map((lock) => [lock.checked, lock.indeterminate])).toEqual([
+			[false, false],
+			[true, false],
+			[false, true]
+		]);
+		expect(row('Locked position').queryAllByRole('group')).toHaveLength(0);
+		await fireEvent.click(row('Locked position').getByRole('checkbox', { name: 'X' }));
+		expect(onValueChangeEnd.mock.calls).toEqual([[['locked_position', 'x'], true]]);
 	});
 
 	it('adds nothing to the rows without rowEnd', () => {
@@ -214,7 +498,6 @@ describe('PropertyGrid', () => {
 			types: {
 				Rim: {
 					kind: 'struct',
-					description: '',
 					fields: [{ ...colour, name: 'edge', label: 'Edge' }]
 				}
 			},
@@ -335,21 +618,6 @@ describe('PropertyGrid', () => {
 		expect(getByRole('option', { name: 'Mesh' }).dataset.disabled).toBe('');
 		await user.click(getByRole('option', { name: 'Sphere' }));
 		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['shape'], { kind: 'Sphere', radius: 0 });
-	});
-
-	it('toggles layers, layer 1 being bit 0', async () => {
-		const { row, onValueChangeEnd } = setup('Body');
-		const layers = row('Layers');
-		// 0b101: layers 1 and 3.
-		const pressed = layers
-			.getAllByRole('button')
-			.filter((button) => button.getAttribute('aria-pressed') === 'true')
-			.map((button) => button.textContent?.trim());
-		expect(pressed).toEqual(['1', '3']);
-		await fireEvent.click(layers.getByRole('button', { name: 'Layer 2' }));
-		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['layers'], 0b111);
-		await fireEvent.click(layers.getByRole('button', { name: 'Layer 32' }));
-		expect(onValueChangeEnd).toHaveBeenLastCalledWith(['layers'], 2 ** 31 + 0b101);
 	});
 
 	it("edits a list's elements, removes one and adds one", async () => {
@@ -620,7 +888,11 @@ describe('PropertyGrid', () => {
 
 	it('turns every editor off when disabled, with no add or remove button', () => {
 		const { row, container } = setup('Spawner', { disabled: true });
-		for (const input of container.querySelectorAll('input')) expect(input.disabled).toBe(true);
+		for (const input of container.querySelectorAll('input:not([hidden])')) {
+			expect((input as HTMLInputElement).disabled).toBe(true);
+		}
+		const slider = row('Most copies').getByRole('slider');
+		expect(slider.getAttribute('aria-disabled')).toBe('true');
 		expect(row('Tags').queryAllByRole('button')).toHaveLength(0);
 	});
 
@@ -635,9 +907,32 @@ describe('PropertyGrid', () => {
 		await user.tab();
 		expect(document.activeElement).toBe(getByRole('textbox', { name: 'Name' }));
 		expect(tooltip()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-			'The name shown in the hierarchy. Scripts can change it.'
+			'The name shown in the hierarchy.'
 		);
 		expect(tooltip()?.closest('[data-state]')?.getAttribute('data-state')).toBe('open');
+	});
+
+	it("shows a label cut short in another window's document", async () => {
+		vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1);
+		const frame = document.body.appendChild(document.createElement('iframe'));
+		const own = frame.contentDocument!;
+		const [name] = componentNamed('Spawner').fields;
+		render(PropertyGrid, {
+			target: own.body,
+			props: {
+				fields: [{ ...name, description: undefined }],
+				types,
+				value: values.Spawner,
+				labels
+			}
+		});
+		const label = own.querySelector('[data-slot=property-label]')!;
+		await fireEvent.pointerOver(label);
+		await fireEvent.pointerEnter(label);
+		await waitFor(() =>
+			expect(document.querySelector('[data-slot=tooltip-content]')?.textContent).toContain('Name')
+		);
+		frame.remove();
 	});
 
 	it('opens no tooltip when a press focuses the editor', async () => {
@@ -677,9 +972,6 @@ describe('PropertyGrid', () => {
 				label: 'Effect',
 				description: '',
 				type: { kind: 'optional', inner: { kind: 'named', name: 'Effect' } },
-				access: 'writable',
-				editorOnly: false,
-				replicated: true,
 				unit: null,
 				min: null,
 				max: null
@@ -688,16 +980,12 @@ describe('PropertyGrid', () => {
 		const effectTypes = {
 			Effect: {
 				kind: 'struct',
-				description: '',
 				fields: [
 					{
 						name: 'preset',
 						label: 'Preset',
 						description: '',
 						type: { kind: 'document', document: 'particlePreset' },
-						access: 'writable',
-						editorOnly: false,
-						replicated: true,
 						unit: null,
 						min: null,
 						max: null

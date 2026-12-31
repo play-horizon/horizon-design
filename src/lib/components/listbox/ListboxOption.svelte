@@ -11,13 +11,13 @@ highlight touches the two options it leaves and reaches, not every option of the
 	import { optionStateClasses } from './option-classes.js';
 
 	const optionClass = cn(
-		'hit-area relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset touch:min-h-touch-target touch:min-w-touch-target [&_svg]:size-4 [&_svg]:shrink-0',
+		'hit-area relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary-strong data-highlighted:ring-inset touch:min-h-touch-target touch:min-w-touch-target [&_svg]:size-4 [&_svg]:shrink-0',
 		optionStateClasses,
 		'data-highlighted:bg-surface'
 	);
 
 	const iconOptionClass = cn(
-		'hit-area relative flex size-control-md items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary data-highlighted:ring-inset data-[state=checked]:text-primary [&_svg]:size-4',
+		'hit-area relative flex size-control-md items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface data-highlighted:ring-[length:var(--focus-ring-width)] data-highlighted:ring-primary-strong data-highlighted:ring-inset data-[state=checked]:text-primary-strong [&_svg]:size-4',
 		optionStateClasses,
 		'data-highlighted:bg-surface'
 	);
@@ -79,7 +79,7 @@ highlight touches the two options it leaves and reaches, not every option of the
 			{/if}
 		</span>
 		<div {...parts.indicator} class="ml-auto">
-			<MingcuteCheckLine class="text-primary" aria-hidden="true" />
+			<MingcuteCheckLine class="text-primary-strong" aria-hidden="true" />
 		</div>
 	</div>
 {/if}

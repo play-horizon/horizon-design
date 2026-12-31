@@ -18,9 +18,12 @@ placed with Ark's options, and the disabled state, which keeps its tooltip.
 		'ghost',
 		'danger',
 		'danger-solid',
-		'art'
+		'success-solid',
+		'warning-solid',
+		'art',
+		'floating'
 	] as const;
-	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 </script>
 
 <div class="grid gap-4">

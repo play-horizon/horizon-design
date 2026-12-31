@@ -13,6 +13,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { HoverCard } from '@ark-ui/svelte/hover-card';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
@@ -92,6 +93,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 
 	// The tooltip and the card share the kit's button, so both must know it by the same id.
 	const buttonId = $props.id();
+	const environment = useEnvironmentContext();
 	const opening = new HoverCardOpening(() => ({ pointer: openDelay, focus: focusOpenDelay }));
 	setHoverCardOpening(opening);
 
@@ -114,7 +116,7 @@ tooltip. Many triggers that show the same kind of card share one with `HoverCard
 	ids={asTrigger ? appIds : { ...appIds, trigger: buttonId }}
 	openDelay={opening.openDelay}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	{#if asTrigger}

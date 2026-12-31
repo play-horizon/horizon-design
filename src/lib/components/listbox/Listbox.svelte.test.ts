@@ -13,7 +13,7 @@ import Listbox from './Listbox.svelte';
 const icon: Snippet = createRawSnippet(() => ({ render: () => '<svg aria-hidden="true"></svg>' }));
 
 const items = [
-	{ label: 'Obby', value: 'obby' },
+	{ label: 'Parkour', value: 'parkour' },
 	{ label: 'Racing', value: 'racing' }
 ];
 

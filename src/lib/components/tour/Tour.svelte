@@ -12,9 +12,10 @@ button).
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { Tour, Portal, useTour, type TourStepDetails, type UseTourProps } from '@ark-ui/svelte';
+	import { Tour, useTour, type TourStepDetails, type UseTourProps } from '@ark-ui/svelte';
 	import { cn } from '#lib/utils.js';
 	import type { OverlayClose } from '#lib/overlay/close.js';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import MingcuteLeftLine from '~icons/mingcute/left-line';
@@ -67,7 +68,7 @@ button).
 	 */
 	const focusFirst: Attachment<HTMLElement> = (content) => {
 		if (!open) return;
-		firstFieldOrContent(content.id)()?.focus({ preventScroll: true });
+		firstFieldOrContent(content.id, () => content.ownerDocument)()?.focus({ preventScroll: true });
 	};
 
 	/**
@@ -90,7 +91,7 @@ button).
 	{#if trigger}
 		{@render trigger(handleStart)}
 	{/if}
-	<Portal>
+	<OverlayPortal>
 		<Tour.Backdrop
 			class="fixed inset-0 z-90 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 			data-slot="tour-overlay"
@@ -181,6 +182,6 @@ button).
 				</Tour.Context>
 			</Tour.Content>
 		</Tour.Positioner>
-		<Tour.Spotlight class="z-90 border-2 border-primary" data-slot="tour-spotlight" />
-	</Portal>
+		<Tour.Spotlight class="z-90 border-2 border-primary-strong" data-slot="tour-spotlight" />
+	</OverlayPortal>
 </Tour.Root>

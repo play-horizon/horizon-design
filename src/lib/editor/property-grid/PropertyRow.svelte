@@ -3,21 +3,22 @@
 One field of a `PropertyGrid`, or one element of a list field, and everything under it: a group
 named by its label, whose first row is the label and the value's editor (`ValueEditor`), and whose
 next rows, indented one step, are a struct's fields, the fields of an enum's chosen variant, a
-list's elements or an optional's struct, each a `PropertyRow` of its own. A field's label carries
-its tooltip (the label itself when the column cuts it short, its description, what scripts may do
-with it, editor only), shown under the pointer and while the field holds the keyboard's focus; an
-element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
-vector's letters do. The grid's `rowEnd` marks come last on the first row, and can outline the whole
+list's elements or an optional's struct, each a `PropertyRow` of its own. A struct of three checkboxes at
+most has them on its row. A field's label carries
+its tooltip, when it has something to say (the label itself when the column cuts it short, and the
+field's description if it has one), shown under the pointer and while the field holds the keyboard's
+focus; an element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
+vector's letters do. A lone checkbox is at the line's end, and its label has the rest of the line. In
+a grid narrower than 16 rem, a vector's three fields, or a struct's checkboxes, go under their label, at
+the grid's whole width. The grid's `rowEnd` marks come last on the first row, and can outline the whole
 group.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { on } from 'svelte/events';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
-	import MingcuteCodeLine from '~icons/mingcute/code-line';
-	import MingcuteLockLine from '~icons/mingcute/lock-line';
-	import MingcuteEyeCloseLine from '~icons/mingcute/eye-close-line';
 	import { cn } from '#lib/utils.js';
 	import { Checkbox } from '../../components/checkbox/index.js';
 	import { IconButton } from '../../components/icon-button/index.js';
@@ -115,6 +116,19 @@ group.
 		next?.focus();
 	}
 
+	/**
+	 * The fields of a struct drawn as checkboxes on the row itself, such as a lock of each axis: three
+	 * at most, with nothing to say beyond their labels.
+	 */
+	const flags = $derived(
+		!optional &&
+			named?.kind === 'struct' &&
+			named.fields.length <= 3 &&
+			named.fields.every((flag) => flag.type.kind === 'bool' && !flag.description)
+			? named.fields
+			: []
+	);
+
 	const children = $derived.by((): Child[] => {
 		// A mixed value's rows would show one object's: only a struct's fields, each mixed or not
 		// on its own, are shown.
@@ -129,6 +143,7 @@ group.
 				value: record[child.name],
 				label: grid.translate(child.label)
 			}));
+		if (flags.length > 0) return [];
 		if (named?.kind === 'struct') return fieldRows(named.fields);
 		if (named?.kind === 'enum') {
 			const variant = named.variants.find((v) => v.name === variantName(value));
@@ -152,6 +167,10 @@ group.
 		return [];
 	});
 
+	/** Whether the value has a control for each axis, or flag, side by side. */
+	const isWide = $derived(shown.kind === 'vec3' || shown.kind === 'quat' || flags.length > 0);
+	/** Whether the value is a checkbox and nothing else. */
+	const isCheckbox = $derived(type.kind === 'bool');
 	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
 	const onRow = $derived(isSet && !(named?.kind === 'struct') && shown.kind !== 'list');
 	let valueEditor = $state<ValueEditor>();
@@ -180,24 +199,25 @@ group.
 	/** Whether `labels.mixed` is written beside the label: for editors with no placeholder. */
 	const markMixed = $derived(
 		mixed &&
-			(shown.kind === 'color' ||
-				shown.kind === 'layers' ||
-				shown.kind === 'list' ||
-				(named?.kind === 'struct' && !optional))
+			(shown.kind === 'color' || shown.kind === 'list' || (named?.kind === 'struct' && !optional))
 	);
 
 	// The tooltip shows under the pointer (Ark's), and while the row holds the keyboard's focus.
 	let pointerOpen = $state(false);
 	let keyboardOpen = $state(false);
 	/**
-	 * Whether the column cuts the label short, measured each time the tooltip opens and kept while it
-	 * closes, so its text doesn't change as it fades out.
+	 * Whether the column cuts the label short, measured as the pointer comes over it and each time the
+	 * tooltip opens, and kept while it closes, so its text doesn't change as it fades out.
 	 */
 	let isLabelCut = $state(false);
+	/** Whether the tooltip has something to say. */
+	const hasTooltip = $derived(isLabelCut || !!field.description);
+
+	const environment = useEnvironmentContext();
 
 	function measureLabel() {
-		const labelText = document.getElementById(labelId);
-		isLabelCut = labelText !== null && isTextCut(labelText);
+		const labelText = group?.querySelector('[data-slot=property-label]');
+		isLabelCut = !!labelText && isTextCut(labelText);
 	}
 
 	function pointerOpenChange(details: { open: boolean }) {
@@ -233,7 +253,7 @@ group.
 		// state.
 		const stopListening = [
 			on(line, 'pointerdown', press),
-			on(window, 'keydown', pressKey, { capture: true }),
+			on(environment().getWindow(), 'keydown', pressKey, { capture: true }),
 			on(line, 'focusin', focusIn),
 			on(line, 'focusout', focusOut)
 		];
@@ -241,10 +261,6 @@ group.
 			for (const stop of stopListening) stop();
 		};
 	}
-
-	const access = $derived(
-		field.access === 'writable' ? grid.labels.scriptWritable : grid.labels.scriptReadOnly
-	);
 </script>
 
 {#snippet tooltipText()}
@@ -254,10 +270,6 @@ group.
 	{#if field.description}
 		<span class="block">{grid.translate(field.description)}</span>
 	{/if}
-	<span class="block">{access}</span>
-	{#if field.editorOnly}
-		<span class="block">{grid.labels.editorOnly}</span>
-	{/if}
 {/snippet}
 
 <div
@@ -265,13 +277,17 @@ group.
 	role="group"
 	aria-label={element ? name : undefined}
 	aria-labelledby={element ? undefined : labelId}
-	aria-describedby={element ? undefined : descriptionId}
+	aria-describedby={element || !field.description ? undefined : descriptionId}
 	data-slot="property-row"
 	data-path={path.join('.')}
 	class="relative col-span-2 grid grid-cols-subgrid gap-y-1 touch:gap-y-0"
 >
 	<div
-		class="col-span-2 grid min-h-control-sm grid-cols-subgrid items-center gap-x-2"
+		class={cn(
+			'col-span-2 min-h-control-sm items-center gap-x-2',
+			isCheckbox ? 'flex justify-between' : 'grid grid-cols-subgrid',
+			isWide && '@max-[16rem]/property-grid:*:col-span-2'
+		)}
 		data-slot="property-line"
 		{@attach keyboardFocus}
 	>
@@ -288,7 +304,8 @@ group.
 				<Tooltip
 					content={tooltipText}
 					triggerId={labelId}
-					open={pointerOpen || keyboardOpen}
+					disabled={!hasTooltip}
+					open={hasTooltip && (pointerOpen || keyboardOpen)}
 					onOpenChange={pointerOpenChange}
 					positioning={{ placement: 'top-start' }}
 				>
@@ -297,6 +314,7 @@ group.
 							{...props}
 							{...scrubberProps}
 							id={labelId}
+							onpointerover={measureLabel}
 							class={cn('min-w-0 truncate', scrubberClass)}
 							data-slot="property-label"
 						>
@@ -304,26 +322,20 @@ group.
 						</span>
 					{/snippet}
 				</Tooltip>
-				<span class="sr-only" id={descriptionId}>
-					{#if field.description}{grid.translate(field.description)}{/if}
-					{access}
-					{#if field.editorOnly}{grid.labels.editorOnly}{/if}
-				</span>
-				<!-- The tooltip says what each mark means. -->
-				{#if field.access === 'readOnly'}
-					<MingcuteLockLine class="size-3 shrink-0 text-faint" aria-hidden="true" />
-				{:else}
-					<MingcuteCodeLine class="size-3 shrink-0 text-faint" aria-hidden="true" />
-				{/if}
-				{#if field.editorOnly}
-					<MingcuteEyeCloseLine class="size-3 shrink-0 text-faint" aria-hidden="true" />
+				{#if field.description}
+					<span class="sr-only" id={descriptionId}>{grid.translate(field.description)}</span>
 				{/if}
 			{/if}
 			{#if markMixed}
 				<span class="shrink-0 text-faint" data-slot="property-mixed">{grid.labels.mixed}</span>
 			{/if}
 		</div>
-		<div class="flex min-w-0 items-center gap-1.5">
+		<div
+			class={[
+				'flex items-center gap-1.5',
+				isCheckbox ? 'shrink-0 [&_[data-slot=checkbox]]:justify-end' : 'min-w-0'
+			]}
+		>
 			{#if optional}
 				<Checkbox
 					size="sm"
@@ -339,6 +351,30 @@ group.
 			{#if onRow && !(optional && mixed)}
 				<div class="min-w-0 flex-1">
 					<ValueEditor bind:this={valueEditor} {field} type={shown} {path} {value} label={name} />
+				</div>
+			{:else if flags.length > 0}
+				<!-- Each a third of the line, as a vector's fields, or as wide as its label, which stays closer
+				     to its own checkbox than to the next. -->
+				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+					{#each flags as flag (flag.name)}
+						{@const flagPath = [...path, flag.name]}
+						<!-- The containing block of the outline a mark may draw. -->
+						<span
+							class="relative flex min-w-[calc((100%-0.5rem)/3)] items-center gap-1 not-last:pr-2"
+							data-path={flagPath.join('.')}
+						>
+							<Checkbox
+								size="sm"
+								label={grid.translate(flag.label)}
+								checked={grid.isMixed(flagPath)
+									? 'indeterminate'
+									: (value as Record<string, unknown> | undefined)?.[flag.name] === true}
+								disabled={grid.disabled}
+								onCheckedChange={(details) => grid.change(flagPath, details.checked === true)}
+							/>
+							{@render grid.rowEnd?.(flagPath)}
+						</span>
+					{/each}
 				</div>
 			{:else}
 				<div class="flex-1"></div>

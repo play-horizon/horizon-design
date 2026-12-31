@@ -3,9 +3,9 @@
 A menu opened by a right click (or a long press) on its content (Ark Menu), or from the keyboard
 by Shift+F10 or the Menu key while the area around the content, named by `label`, or an element in
 it has the focus (the area is in the tab order, with the focus ring of a control): its `groups` of
-items, with a line between groups and each titled group named by its title; Ark's `onSelect`
-reports the chosen item's `id`. A menu opened from the keyboard shows at the area's top left
-corner. `frosted` for a translucent surface. Its items, titles and lines are `Menu`'s, and it stays
+items, each with its keyboard shortcut if it has one, with a line between groups and each titled group
+named by its title; Ark's `onSelect` reports the chosen item's `id`. A menu opened from the keyboard
+shows at the area's top left corner. `frosted` for a translucent surface. Its items, titles and lines are `Menu`'s, and it stays
 inside the window and zooms in from where it was opened, as a `Menu` does. Once closed, it gives
 the focus back to what had it before the right click or the key, or to the area (without a focus
 ring after a close with the pointer). A context menu is hard to find: the app offers the same
@@ -13,12 +13,15 @@ actions elsewhere too (a menu button, a toolbar).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import { Menu, type MenuOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
+	import Kbd from '../kbd/Kbd.svelte';
 	import { menuContentClass } from '../menu/menu-content';
 	import MenuGroup from '../menu/MenuGroup.svelte';
 	import MenuGroupLabel from '../menu/MenuGroupLabel.svelte';
@@ -33,6 +36,11 @@ actions elsewhere too (a menu button, a toolbar).
 		label: string;
 		/** Shows an item that can't be chosen. */
 		disabled?: boolean;
+		/**
+		 * The shortcut that does the same, formatted ("Ctrl D"): shown at the item's end, and its
+		 * description for assistive technology. The app listens for the keys itself.
+		 */
+		shortcut?: string;
 	}
 
 	/** A group of items. */
@@ -88,7 +96,9 @@ actions elsewhere too (a menu button, a toolbar).
 		[key: string]: unknown;
 	} = $props();
 
+	const environment = useEnvironmentContext();
 	const focusReturn = new QuietFocusReturn();
+	$effect(() => focusReturn.listen(environment().getDocument()));
 
 	// The right click's press takes the focus from the element that had it (to the area, or to the
 	// body), so Ark, which gives the focus back to the element that has it when the menu opens, would
@@ -98,13 +108,15 @@ actions elsewhere too (a menu button, a toolbar).
 	let focusBeforePress: Element | null = null;
 	let returnFocusTo: HTMLElement | null = null;
 
-	function recordPress() {
-		focusBeforePress = document.activeElement;
-		focusReturn.onpointerdown();
-	}
+	$effect(() => {
+		const document = environment().getDocument();
+		const recordFocus = () => (focusBeforePress = document.activeElement);
+		return on(document, 'pointerdown', recordFocus, { capture: true });
+	});
 
 	function changeOpen(details: MenuOpenChangeDetails) {
 		if (details.open) {
+			const document = environment().getDocument();
 			const focused = document.activeElement;
 			const owner = focused === document.body || focused === area ? focusBeforePress : focused;
 			returnFocusTo = owner instanceof HTMLElement && owner !== document.body ? owner : null;
@@ -135,16 +147,18 @@ actions elsewhere too (a menu button, a toolbar).
 	}
 </script>
 
-<svelte:document
-	onpointerdowncapture={recordPress}
-	onkeydowncapture={focusReturn.onkeydown}
-	onfocusincapture={focusReturn.onfocusin}
-/>
-
 {#snippet menuItems(entries: ContextMenuItem[])}
 	{#each entries as item (item.id)}
-		<MenuItem value={item.id} disabled={item.disabled} data-slot="context-menu-item">
+		<MenuItem
+			value={item.id}
+			disabled={item.disabled}
+			aria-description={item.shortcut}
+			data-slot="context-menu-item"
+		>
 			{item.label}
+			{#if item.shortcut}
+				<Kbd class="ml-auto" aria-hidden="true">{item.shortcut}</Kbd>
+			{/if}
 		</MenuItem>
 	{/each}
 {/snippet}
@@ -153,7 +167,7 @@ actions elsewhere too (a menu button, a toolbar).
 	onOpenChange={changeOpen}
 	finalFocusEl={() => (returnFocusTo?.isConnected ? returnFocusTo : null)}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	<Menu.ContextTrigger data-slot="context-menu-trigger">
@@ -175,7 +189,7 @@ actions elsewhere too (a menu button, a toolbar).
 			</div>
 		{/snippet}
 	</Menu.ContextTrigger>
-	<Portal>
+	<OverlayPortal>
 		<Menu.Positioner>
 			<Menu.Content
 				class={menuContentClass(frosted)}
@@ -198,5 +212,5 @@ actions elsewhere too (a menu button, a toolbar).
 				{/each}
 			</Menu.Content>
 		</Menu.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Menu.Root>

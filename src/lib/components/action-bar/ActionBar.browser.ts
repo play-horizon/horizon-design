@@ -12,7 +12,7 @@ test('on a phone, the fixed bar stays inside the window', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByText('labels', { exact: true }).click();
 	await page.getByText('fixed', { exact: true }).click();
-	const selection = 'Sky Racer, Lobby, Castle Siege and 12 more games selected';
+	const selection = 'Sky Racer, Lparkour, Castle Siege and 12 more games selected';
 	await page.getByRole('textbox', { name: 'selection' }).fill(selection);
 
 	const bar = page.getByRole('toolbar', { name: 'Selection actions' });

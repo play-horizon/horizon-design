@@ -29,7 +29,7 @@ export function navLinkVariants({
 	return cn(
 		'hit-area inline-flex h-control-md max-w-full shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-fg-2 transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
 		'not-aria-[current=page]:hover:bg-hover not-aria-[current=page]:hover:text-fg',
-		'aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary',
+		'aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-strong',
 		focusRing.control,
 		className
 	);

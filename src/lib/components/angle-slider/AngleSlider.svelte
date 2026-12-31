@@ -181,12 +181,12 @@ danger colour (the dial's rim, the ring's fill).
 						></div>
 					{:else}
 						<!-- The dot alone takes the pointer, so a press on it drags it from where it is; a
-						     ring that can't turn leaves it out, and shows no hover or press on it. -->
+						     ring that can't turn leaves it out, and shows no press on it. -->
 						<span
 							class={[
 								'absolute rounded-full bg-paper shadow-sm ring-2 ring-border transition-all',
 								interactive &&
-									'pointer-events-auto group-active/angle-slider-control:scale-110 group-active/angle-slider-control:ring-[3px] group-active/angle-slider-control:ring-primary/30 hover:ring-[3px]'
+									'pointer-events-auto group-active/angle-slider-control:scale-110 group-active/angle-slider-control:ring-[3px] group-active/angle-slider-control:ring-primary/30'
 							]}
 							data-slot="angle-slider-ring-thumb"
 							style="width: {thumbSize}px; height: {thumbSize}px; inset-block-start: calc(50% - {ringRadius}px - {thumbSize /

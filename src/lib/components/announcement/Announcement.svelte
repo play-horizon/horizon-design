@@ -31,7 +31,7 @@ it: a long text is cut short with an ellipsis, while `start` and `end` keep thei
 
 <div
 	class={cn(
-		'inline-flex h-fit w-fit max-w-full items-center gap-2 rounded-full border border-primary-border bg-primary-subtle px-3 py-1 text-sm whitespace-nowrap text-primary',
+		'inline-flex h-fit w-fit max-w-full items-center gap-2 rounded-full border border-primary-border bg-primary-subtle px-3 py-1 text-sm whitespace-nowrap text-primary-strong',
 		className
 	)}
 	data-slot="announcement"

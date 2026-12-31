@@ -1,7 +1,7 @@
 <!--
 @component
 A button. `variant` sets its look (default, primary for the one main action, tint, ghost, danger,
-danger-solid, art over game art, link) and `size` its height (xs 22 px to lg 40 px). A button
+danger-solid, success-solid, warning-solid, art and floating over game art, link) and `size` its height (xs 22 px to xl 52 px). A button
 shows text, with optional icons: an icon-only button is an `IconButton`. It is never wider than
 its container: a longer text is cut at its end (in a `<span class="truncate">`, with an
 ellipsis). A press shrinks it for a moment, unless motion is reduced. `loading` shows a spinner

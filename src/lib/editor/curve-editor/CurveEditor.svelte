@@ -21,8 +21,7 @@ typed in), for an edit that goes into a history; a press or a key that moves not
 `selected` binds the index of the selected point, which an app that makes the editor anew gives back.
 Disabled, nothing changes the curve. `minPoints` (1) and `maxPoints` bound how many points there
 are. Each handle is a 2D slider, named by `labels.point`, announced by `labels.pointValue` with
-`labels.pointRoleDescription` as its role. The plot is a canvas, drawn in the theme's tokens and
-drawn again when the theme changes. Under the touch density, each handle and button is a 48 px
+`labels.pointRoleDescription` as its role. Under the touch density, each handle and button is a 48 px
 target.
 -->
 <script lang="ts">
@@ -31,7 +30,6 @@ target.
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
 	import { cn } from '#lib/utils.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
-	import { theme } from '#lib/theme.svelte.js';
 	import { IconButton } from '../../components/icon-button/index.js';
 	import NumberField from '../number-field/NumberField.svelte';
 	import { ItemKeys } from '../item-keys';
@@ -240,65 +238,13 @@ target.
 		if (next[index].at !== point.at || next[index].value !== point.value) commit(next);
 	}
 
-	/**
-	 * Draws the grid, the area under the curve and the curve on the canvas, in the theme's tokens,
-	 * at the device's pixel ratio; again when the points, the range, the theme or the canvas's
-	 * size change.
-	 */
-	function drawCurve(canvas: HTMLCanvasElement) {
-		const context = canvas.getContext('2d');
-		if (!context) return;
-		// Read here, so a change of any of them draws the curve again.
-		const points = value;
-		const [low, high] = [min, max];
-		void theme.resolved;
-		const draw = () => {
-			const ratio = devicePixelRatio;
-			const [width, height] = [canvas.clientWidth * ratio, canvas.clientHeight * ratio];
-			canvas.width = width;
-			canvas.height = height;
-			const style = getComputedStyle(canvas);
-			const token = (name: string) => style.getPropertyValue(name);
-			const x = (at: number) => at * width;
-			const y = (point: number) => height - ((point - low) / (high - low)) * height;
-			context.clearRect(0, 0, width, height);
-			context.strokeStyle = token('--border');
-			context.lineWidth = ratio;
-			context.beginPath();
-			for (const quarter of [0.25, 0.5, 0.75]) {
-				context.moveTo(Math.round(x(quarter)) + 0.5, 0);
-				context.lineTo(Math.round(x(quarter)) + 0.5, height);
-				context.moveTo(0, Math.round(height * quarter) + 0.5);
-				context.lineTo(width, Math.round(height * quarter) + 0.5);
-			}
-			context.stroke();
-			if (points.length === 0) return;
-			const line = [
-				{ at: 0, value: points[0].value },
-				...points,
-				{ at: 1, value: points[points.length - 1].value }
-			];
-			context.beginPath();
-			context.moveTo(0, height);
-			for (const point of line) context.lineTo(x(point.at), y(point.value));
-			context.lineTo(width, height);
-			context.closePath();
-			context.fillStyle = token('--primary-subtle');
-			context.fill();
-			context.beginPath();
-			for (const [index, point] of line.entries()) {
-				if (index === 0) context.moveTo(x(point.at), y(point.value));
-				else context.lineTo(x(point.at), y(point.value));
-			}
-			context.strokeStyle = token('--primary');
-			context.lineWidth = 2 * ratio;
-			context.stroke();
-		};
-		draw();
-		const observer = new ResizeObserver(draw);
-		observer.observe(canvas);
-		return () => observer.disconnect();
-	}
+	/** The curve as an SVG path, in a square of 100 stretched over the plot: flat beyond its end points. */
+	const line = $derived.by(() => {
+		if (value.length === 0) return '';
+		const heights = value.map((point) => 100 - ((point.value - min) / (max - min)) * 100);
+		const points = value.map((point, index) => `L${point.at * 100} ${heights[index]}`);
+		return `M0 ${heights[0]}${points.join('')}L100 ${heights[heights.length - 1]}`;
+	});
 </script>
 
 <div
@@ -316,11 +262,28 @@ target.
 		<!-- The plot's inner area, inset so the handles at its edges, and under the touch density
 		     their hit areas, stay inside the frame. -->
 		<div class="absolute inset-2 touch:inset-6" {@attach plotArea}>
-			<canvas
-				class="pointer-events-none absolute inset-0 size-full"
+			<svg
+				class="pointer-events-none absolute inset-0 size-full fill-none"
+				viewBox="0 0 100 100"
+				preserveAspectRatio="none"
 				aria-hidden="true"
-				{@attach drawCurve}
-			></canvas>
+			>
+				<path
+					class="stroke-border"
+					d="M25 0V100M50 0V100M75 0V100M0 25H100M0 50H100M0 75H100"
+					shape-rendering="crispEdges"
+					vector-effect="non-scaling-stroke"
+				/>
+				{#if line !== ''}
+					<path class="fill-primary-subtle" d="{line}V100H0Z" />
+					<path
+						class="stroke-primary stroke-2"
+						d={line}
+						data-slot="curve-editor-line"
+						vector-effect="non-scaling-stroke"
+					/>
+				{/if}
+			</svg>
 			{#each value as point, index (keys.at(index, value.length))}
 				<button
 					type="button"
@@ -335,7 +298,7 @@ target.
 					data-slot="curve-editor-point"
 					data-selected={index === selectedIndex ? '' : undefined}
 					class={cn(
-						'hit-area absolute size-3 -translate-1/2 cursor-grab touch-none rounded-full border-2 border-primary active:cursor-grabbing',
+						'hit-area absolute size-3 -translate-1/2 cursor-grab touch-none rounded-full border-2 border-primary-strong active:cursor-grabbing',
 						index === selectedIndex ? 'bg-primary' : 'bg-paper',
 						disabled && 'pointer-events-none',
 						focusRing.control

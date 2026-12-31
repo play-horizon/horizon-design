@@ -207,7 +207,7 @@ the buttons go under the colour. Under the touch density, each stop and button i
 					{index}
 					class={cn(
 						'hit-area block h-6 w-3 cursor-grab rounded-sm border-2 border-paper bg-paper shadow-sm active:cursor-grabbing data-disabled:pointer-events-none',
-						index === selectedIndex ? 'ring-2 ring-primary' : 'ring-1 ring-border-strong',
+						index === selectedIndex ? 'ring-2 ring-primary-strong' : 'ring-1 ring-border-strong',
 						focusRing.control
 					)}
 					data-slot="gradient-editor-stop"

@@ -10,6 +10,7 @@ at the end of a narrow column.
 	import MingcuteAddLine from '~icons/mingcute/add-line';
 	import MingcutePlayFill from '~icons/mingcute/play-fill';
 	import MingcuteDelete2Line from '~icons/mingcute/delete-2-line';
+	import MingcuteRefresh2Line from '~icons/mingcute/refresh-2-line';
 	import MingcuteArrowLeftLine from '~icons/mingcute/arrow-left-line';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
@@ -22,10 +23,13 @@ at the end of a narrow column.
 		'ghost',
 		'danger',
 		'danger-solid',
+		'success-solid',
+		'warning-solid',
 		'art',
+		'floating',
 		'link'
 	] as const;
-	const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 	let loading = $state(false);
 
@@ -68,15 +72,21 @@ at the end of a narrow column.
 			<Button variant="ghost">Cancel</Button>
 			<Button variant="danger"><MingcuteDelete2Line aria-hidden="true" />Delete</Button>
 			<Button variant="danger-solid">Delete game</Button>
+			<Button variant="success-solid"><MingcutePlayFill aria-hidden="true" />Start</Button>
+			<Button variant="warning-solid"><MingcuteRefresh2Line aria-hidden="true" />Restart</Button>
 			<Button variant="link">Profile</Button>
 		</div>
 	</Card>
-	<Card title="Over game art" description="The art variant stays readable over any art.">
+	<Card
+		title="Over game art"
+		description="Both stay readable over any art: art is dark in both themes, floating follows the theme."
+	>
 		<div
-			class="flex h-28 items-start rounded-lg bg-cover bg-center p-3"
+			class="flex h-28 items-start gap-2 rounded-lg bg-cover bg-center p-3"
 			style:background-image="url({art.skyline})"
 		>
 			<Button size="sm" variant="art"><MingcuteArrowLeftLine aria-hidden="true" />Back</Button>
+			<Button size="sm" variant="floating"><MingcuteAddLine aria-hidden="true" />Follow</Button>
 		</div>
 	</Card>
 	<Card title="Sizes">
@@ -85,6 +95,7 @@ at the end of a narrow column.
 			<Button size="sm">Small</Button>
 			<Button size="md">Medium</Button>
 			<Button size="lg" variant="primary"><MingcutePlayFill aria-hidden="true" />Large</Button>
+			<Button size="xl">Extra large</Button>
 		</div>
 	</Card>
 	<Card title="States and links">

@@ -1,8 +1,8 @@
 /**
  * Browser tests of `AngleSlider`, on its docs page, in both variants: a press on the dial or the
  * ring turns it to the pointer, a drag keeps the needle or the thumb under the pointer, a disabled
- * slider is dimmed by half, a disabled or read-only ring's dot ignores the pointer, the keyboard
- * (and only it) draws the control focus ring around it, and a ring writes its value only where its
+ * slider is dimmed by half, a disabled or read-only ring's dot ignores the pointer, which
+ * changes no dot it only lies over, the keyboard (and only it) draws the control focus ring around it, and a ring writes its value only where its
  * thumb can't cover it.
  * @module
  */
@@ -79,6 +79,20 @@ test('a disabled slider is dimmed by half, in both variants', async ({ page }) =
 	for (const slider of await sliders.all()) {
 		expect(await styleOf(slider, 'opacity')).toBe('0.5');
 	}
+});
+
+test("the pointer over the ring's dot changes nothing around it, a press does", async ({
+	page
+}) => {
+	await openDocsPage(page, 'angle-slider');
+	const dot = largeRing(page).locator('[data-slot=angle-slider-ring-thumb]');
+	const resting = await styleOf(dot, 'box-shadow');
+	await dot.hover();
+	expect(await dot.evaluate((element) => element.matches(':hover'))).toBe(true);
+	expect(await styleOf(dot, 'box-shadow')).toBe(resting);
+	await page.mouse.down();
+	await expect.poll(() => styleOf(dot, 'box-shadow')).not.toBe(resting);
+	await page.mouse.up();
 });
 
 test('a disabled or read-only ring leaves its dot to the pointer, which turns nothing', async ({

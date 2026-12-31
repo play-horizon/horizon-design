@@ -59,7 +59,7 @@ column, and pills in a flex column, as wide as their text and stretched.
 				Dark and light themes
 			</Announcement>
 			<a href={resolve('/[section]', { section: 'button' })} class="hit-area rounded-full">
-				<Announcement class="transition-colors hover:border-primary" end={arrow}>
+				<Announcement class="transition-colors hover:border-primary-strong" end={arrow}>
 					See the buttons
 				</Announcement>
 			</a>

@@ -15,7 +15,7 @@ spinners with their labels in each status colour.
 	const colours = {
 		inherit: '',
 		muted: 'text-muted',
-		primary: 'text-primary',
+		primary: 'text-primary-strong',
 		success: 'text-success',
 		warning: 'text-warning',
 		danger: 'text-danger'
@@ -61,7 +61,7 @@ spinners with their labels in each status colour.
 	<Card title="With a label">
 		<div class="flex flex-wrap items-center gap-5 text-sm">
 			<Spinner class="text-muted" label="Loading…" />
-			<Spinner class="text-primary" label="Fetching data…" />
+			<Spinner class="text-primary-strong" label="Fetching data…" />
 			<Spinner class="text-success" label="Saving changes…" />
 			<Spinner class="text-warning" label="Syncing…" />
 			<Spinner class="text-danger" label="Retrying…" />

@@ -30,7 +30,7 @@ follows the box's radius.
 		'relative',
 		// The control focus ring (`focusRing.control`) and its lift, drawn on the box for its
 		// overlay link.
-		'has-[[data-slot=link-overlay]:focus-visible]:ring-[length:var(--focus-ring-width)] has-[[data-slot=link-overlay]:focus-visible]:ring-primary has-[[data-slot=link-overlay]:focus-visible]:ring-offset-[length:var(--focus-ring-offset)] has-[[data-slot=link-overlay]:focus-visible]:ring-offset-background focus-lift:has-[[data-slot=link-overlay]:focus-visible]:[scale:var(--focus-lift-scale)]',
+		'has-[[data-slot=link-overlay]:focus-visible]:ring-[length:var(--focus-ring-width)] has-[[data-slot=link-overlay]:focus-visible]:ring-primary-strong has-[[data-slot=link-overlay]:focus-visible]:ring-offset-[length:var(--focus-ring-offset)] has-[[data-slot=link-overlay]:focus-visible]:ring-offset-background focus-lift:has-[[data-slot=link-overlay]:focus-visible]:[scale:var(--focus-lift-scale)]',
 		'[:where(&_:is(a[href],button,input,select,textarea,[tabindex]):not([data-slot=link-overlay]))]:relative',
 		'[:where(&_:is(a[href],button,input,select,textarea,[tabindex]):not([data-slot=link-overlay]))]:z-1',
 		className

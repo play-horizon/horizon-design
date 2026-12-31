@@ -22,7 +22,8 @@ const sizes = [
 	{ size: 'xs', height: 22, radius: 6 },
 	{ size: 'sm', height: 26, radius: 6 },
 	{ size: 'md', height: 30, radius: 10 },
-	{ size: 'lg', height: 40, radius: 10 }
+	{ size: 'lg', height: 40, radius: 10 },
+	{ size: 'xl', height: 52, radius: 14 }
 ];
 
 test('every size is a control high, rounded as a Button', async ({ page }) => {
@@ -40,7 +41,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		page
 	}) => {
 		await openDocsPage(page, 'toggle', theme);
-		const primary = await tokenRgb(page, '--primary');
+		const primary = await tokenRgb(page, '--primary-strong');
 		for (const name of ['Default, on', 'Ghost, on']) {
 			const toggle = cardTitled(page, 'Variants').getByRole('button', { name });
 			await expect(toggle).toHaveAttribute('aria-pressed', 'true');

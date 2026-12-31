@@ -8,18 +8,20 @@ import { createRawSnippet } from 'svelte';
 import { fireEvent, render } from '@testing-library/svelte';
 import Item from './Item.svelte';
 
-const children = createRawSnippet(() => ({ render: () => '<span>Skyline Obby</span>' }));
+const children = createRawSnippet(() => ({ render: () => '<span>Skyline Parkour</span>' }));
 
 describe('Item', () => {
 	it('is a link with href', () => {
 		const { getByRole } = render(Item, { href: '/games/skyline', children });
-		expect(getByRole('link', { name: 'Skyline Obby' }).getAttribute('href')).toBe('/games/skyline');
+		expect(getByRole('link', { name: 'Skyline Parkour' }).getAttribute('href')).toBe(
+			'/games/skyline'
+		);
 	});
 
 	it('is a native button with onclick, so Enter and Space press it', async () => {
 		const onclick = vi.fn();
 		const { getByRole } = render(Item, { onclick, children });
-		const row = getByRole('button', { name: 'Skyline Obby' });
+		const row = getByRole('button', { name: 'Skyline Parkour' });
 		expect(row.getAttribute('type')).toBe('button');
 		await fireEvent.click(row);
 		expect(onclick).toHaveBeenCalledOnce();

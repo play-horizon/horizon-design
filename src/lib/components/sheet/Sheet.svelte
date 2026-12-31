@@ -13,7 +13,8 @@ that is swiped away.
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Dialog, type DialogOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import { followsApp } from '#lib/overlay/open.js';
@@ -111,11 +112,12 @@ that is swiped away.
 	const componentId = $props.id();
 	const triggerId = `${componentId}-trigger`;
 	const contentId = `${componentId}-content`;
+	const environment = useEnvironmentContext();
 </script>
 
 <Dialog.Root
 	ids={{ ...appIds, trigger: triggerId, content: contentId }}
-	initialFocusEl={firstFieldOrContent(contentId)}
+	initialFocusEl={firstFieldOrContent(contentId, () => environment().getDocument())}
 	aria-label={title ? undefined : label}
 	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
@@ -134,7 +136,7 @@ that is swiped away.
 		{triggerIcon}
 		{triggerLabel}
 	/>
-	<Portal>
+	<OverlayPortal>
 		<Dialog.Backdrop
 			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
 		/>
@@ -193,5 +195,5 @@ that is swiped away.
 				{/if}
 			</Dialog.Content>
 		</Dialog.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Dialog.Root>

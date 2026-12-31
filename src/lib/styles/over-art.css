@@ -1,0 +1,71 @@
+/* Text over a picture, readable whatever the picture.
+
+   `art-caption` goes on the element that holds light text over the bottom of a picture. A dark veil
+   lies behind the text and fades out above it, over the `3rem` the caption adds at its top. Behind
+   the text the veil is `--art-scrim` or darker, on which light text keeps 4.5:1 even over a white
+   picture, in both themes; as it is sized by the text, that holds at any font size and for any
+   number of lines.
+
+   `veil-rise` goes on a positioned block of the page's own text along the whole bottom of a large
+   picture that ends where the page starts again. Its veil covers the picture's whole width: opaque
+   at the picture's bottom, it falls evenly to nothing above the block. The element that holds the
+   picture clips the veil (`overflow-clip`), is a stacking context (`isolate`) and has the picture
+   under it (`-z-2`), as the veil is at `-1`. Two variables fit it to the block: `--veil-foot`, the
+   room between the block and the picture's bottom, and `--veil-lift`, which makes the veil as strong
+   as if the block were that much higher, for small text near its top. Both are 0 by default. */
+
+@utility art-caption {
+	--art-caption-fade: 3rem;
+	padding-top: var(--art-caption-fade);
+	color: var(--on-art);
+	background-image: linear-gradient(
+		to top,
+		var(--art-scrim-hover),
+		var(--art-scrim) calc(100% - var(--art-caption-fade)),
+		color-mix(in oklab, var(--art-scrim) 45%, transparent)
+			calc(100% - var(--art-caption-fade) * 0.55),
+		transparent
+	);
+}
+
+/* Each opacity lies at the height where a block 12 rem high needs it, or higher behind a higher
+   block, and from 28 rem on at a fixed distance from the block's top, so that the title at the top
+   of any has about half: large text in `fg` keeps 3:1 there over nearly any picture (2.6:1 at the
+   least, over a white one in the dark theme), and the lines under it 4.5:1, or for the first ones
+   of a long text, over the worst picture, 3.7:1 in the dark theme and 4.3:1 in the light one,
+   unless the veil is lifted. The fall starts and ends slowly, and changes the brightness by less
+   than a level per pixel in between, so it shows no line and no bar. The percentages are of the
+   veil's box, which starts far above where the veil ends. */
+@utility veil-rise {
+	position: relative;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: calc(-60rem - var(--veil-lift, 0rem)) -100vmax calc(-1 * var(--veil-foot, 0rem));
+		z-index: -1;
+		background-color: var(--background);
+		mask-image: linear-gradient(
+			to top,
+			black,
+			rgb(0 0 0 / 99%) max(1.8rem, 9.3% - 5.1rem, 100% - 86.9rem),
+			rgb(0 0 0 / 96%) max(3.1rem, 23.3% - 14.3rem, 100% - 83.5rem),
+			rgb(0 0 0 / 91%) max(4.3rem, 38.7% - 24.6rem, 100% - 79.9rem),
+			rgb(0 0 0 / 84%) max(5.7rem, 54.4% - 34.8rem, 100% - 75.9rem),
+			rgb(0 0 0 / 75%) max(7.5rem, 69.4% - 44.2rem, 100% - 71.8rem),
+			rgb(0 0 0 / 65%) max(9.6rem, 83.1% - 52.4rem, 100% - 67.6rem),
+			rgb(0 0 0 / 55%) max(11.6rem, 95.5% - 59.6rem, 100% - 63.7rem),
+			rgb(0 0 0 / 45%) max(13.6rem, 107.7% - 66.7rem),
+			rgb(0 0 0 / 35%) max(15.6rem, 120.6% - 74.3rem),
+			rgb(0 0 0 / 26%) max(17.7rem, 132.3% - 80.9rem),
+			rgb(0 0 0 / 18%) max(20rem, 142.4% - 86.2rem),
+			rgb(0 0 0 / 11%) max(22.6rem, 151.1% - 90rem),
+			rgb(0 0 0 / 6%) max(25.3rem, 157% - 91.8rem),
+			rgb(0 0 0 / 2.5%) max(28.4rem, 160.5% - 91.2rem),
+			rgb(0 0 0 / 0.7%) max(31.6rem, 160.4% - 88.1rem),
+			transparent max(37.5rem, 147.2% - 72.3rem)
+		);
+		/* Repeated, its opaque end would show at the other one, on a box that ends within a pixel. */
+		mask-repeat: no-repeat;
+	}
+}

@@ -21,5 +21,5 @@ test('keyboard focus rings the frame, a click does not', async ({ page }) => {
 	expect(await styleOf(frame, 'outline-style')).toBe('solid');
 	expect(await styleOf(frame, 'outline-width')).toBe('2px');
 	expect(await styleOf(frame, 'outline-offset')).toBe('-4px');
-	expect(await styleOf(frame, 'outline-color')).toBe(await tokenColour(page, '--primary'));
+	expect(await styleOf(frame, 'outline-color')).toBe(await tokenColour(page, '--primary-strong'));
 });

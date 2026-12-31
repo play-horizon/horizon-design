@@ -1,12 +1,13 @@
 /**
  * Browser tests of `Checkbox`, on its docs page: an invalid box is danger, checked or not, also
  * under the pointer; an unchecked box's border turns stronger under the pointer; the label is in
- * the regular weight; and at every size a label that wraps keeps its line height, with the box
+ * the regular weight; an unchecked box's outline keeps 3:1 against the page; and at every size a label that wraps keeps its line height, with the box
  * centred on its first line.
  * @module
  */
 import { expect, test } from '@playwright/test';
-import { boxOf, cardTitled, openDocsPage, styleOf } from '../../../test/browser.js';
+import Color from 'colorjs.io';
+import { boxOf, cardTitled, openDocsPage, pixelAt, styleOf } from '../../../test/browser.js';
 import { tokenColour } from '../../../test/token.js';
 
 /** Each size's label line height, in pixels: its text size times its line height. */
@@ -35,6 +36,21 @@ test('an invalid box is danger, checked or not', async ({ page }) => {
 	}
 });
 
+for (const theme of ['dark', 'light'] as const) {
+	test(`an unchecked box's outline keeps 3:1 (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'checkbox', theme);
+		const box = page.locator('main [data-part=control][data-state=unchecked]').first();
+		await box.scrollIntoViewIfNeeded();
+		const { x, y, height } = await boxOf(box);
+		const at = async (left: number) => {
+			const painted = await pixelAt(page, left, y + height / 2);
+			return new Color('srgb', painted.map((level) => level / 255) as [number, number, number]);
+		};
+		const outline = await at(x + 0.5);
+		expect(outline.contrast(await at(x - 4), 'WCAG21')).toBeGreaterThanOrEqual(3);
+	});
+}
+
 test('a wrapping label keeps its line height, the box on its first line', async ({ page }) => {
 	await openDocsPage(page, 'checkbox');
 	const long = cardTitled(page, 'Invalid and long labels').locator('[data-slot=checkbox]', {
@@ -57,7 +73,7 @@ test("an unchecked box's border turns stronger under the pointer, an invalid one
 	const plain = cardTitled(page, 'Alone').locator('[data-slot=checkbox]');
 	await plain.hover();
 	expect(await styleOf(plain.locator('[data-part=control]'), 'border-top-color')).toBe(
-		await tokenColour(page, '--border-strong')
+		await tokenColour(page, '--muted')
 	);
 	const invalid = cardTitled(page, 'Invalid and long labels')
 		.locator('[data-slot=checkbox]', { has: page.getByText('Invalid', { exact: true }) })

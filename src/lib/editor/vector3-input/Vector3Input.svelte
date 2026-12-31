@@ -19,7 +19,7 @@ latest as the change would be committed. An
 axis whose text isn't a number yet ("-", "") reports nothing while it is typed in. `labels` names each field and its
 letter (`x`, `y`, `z`), and `label`, when given, names the group. An axis in `mixed` (several
 objects with different values) shows no value and `mixedText` as its placeholder, until it is
-typed in or scrubbed, from 0. `readOnly` shows the values as text with no boxes, as `Editable` does. Under the touch
+typed in or scrubbed, from 0. `readOnly` shows the values as text with no boxes, as `Editable` does, each beside its letter. Under the touch
 density, each field is 48 px high.
 -->
 <script module lang="ts">

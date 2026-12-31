@@ -5,7 +5,8 @@
  * element as a field. A sunken box with a border and no shadow; the border turns stronger under
  * the pointer, primary with `focusRing.field`'s soft ring while the field has the focus, danger
  * while it is invalid, and the field is dimmed while disabled; the height, radius, side padding
- * and text size are its size's, from `fieldSizes`.
+ * and text size are its size's, from `fieldSizes`. Inside an element with the `quiet-fields` utility
+ * (`styles/fields.css`), a field has no border until it is pointed at or holds the focus.
  * @module
  */
 import type { ClassValue } from 'clsx';
@@ -14,7 +15,7 @@ import { focusRing } from '#lib/focus/focus-ring.js';
 import { fieldSizes, type FieldSize } from './sizes.js';
 
 const surface =
-	'flex w-full min-w-0 items-center border border-border bg-sunken text-fg transition-[border-color,box-shadow] placeholder:text-muted';
+	'flex w-full min-w-0 items-center border border-[color:var(--field-border,var(--border))] bg-sunken text-fg transition-[border-color,box-shadow] placeholder:text-muted';
 
 // The pointer's border is the weakest state: it is written with no other condition, so every state
 // below, as specific or more and generated after it, wins over it (a guard such as `enabled:` would
@@ -25,7 +26,7 @@ const surface =
 // over the focus's primary one, and the halo turns danger too.
 const self = cn(
 	focusRing.field,
-	'hover:border-border-strong disabled:border-border',
+	'hover:border-border-strong disabled:border-[color:var(--field-border,var(--border))]',
 	'aria-invalid:border-danger aria-invalid:focus-visible:border-danger aria-invalid:focus-visible:ring-danger/20',
 	'data-invalid:border-danger data-invalid:focus-visible:border-danger data-invalid:focus-visible:ring-danger/20',
 	'disabled:cursor-not-allowed disabled:opacity-50 data-disabled:opacity-50'
@@ -35,8 +36,8 @@ const self = cn(
 // look, drawn while the input has the focus. Ark marks a frame it renders (`NumberInput`'s
 // control) with `data-invalid` and `data-disabled`; a frame of the kit follows its input's state.
 const frame = cn(
-	'has-[input:focus-visible]:border-primary has-[input:focus-visible]:ring-[length:calc(var(--focus-ring-width)*1.5)] has-[input:focus-visible]:ring-primary/20',
-	'hover:border-border-strong has-[input:disabled]:border-border',
+	'has-[input:focus-visible]:border-primary-strong has-[input:focus-visible]:ring-[length:calc(var(--focus-ring-width)*1.5)] has-[input:focus-visible]:ring-primary/20',
+	'hover:border-border-strong has-[input:disabled]:border-[color:var(--field-border,var(--border))]',
 	'has-[input[aria-invalid=true]]:border-danger has-[input[aria-invalid=true]:focus-visible]:border-danger has-[input[aria-invalid=true]:focus-visible]:ring-danger/20',
 	'data-invalid:border-danger data-invalid:has-[input:focus-visible]:border-danger data-invalid:has-[input:focus-visible]:ring-danger/20',
 	'has-[input:disabled]:opacity-50 data-disabled:opacity-50'

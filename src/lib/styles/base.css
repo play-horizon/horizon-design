@@ -14,11 +14,53 @@
 		background-color: var(--background);
 	}
 
-	/* The browser's own scrollbars are a neutral grey, which looks brown next to the theme's navy. The
-	   thumb has 3:1 on every surface, and a light or dark island takes its theme's. */
+	/* The browser's own scrollbars, thin and in the theme's colours: they would follow the system.
+	   The thumb has 3:1 on every surface, and a light or dark island takes its theme's. */
 	html,
 	[data-theme] {
 		scrollbar-color: var(--faint) transparent;
+	}
+
+	* {
+		scrollbar-width: thin;
+	}
+
+	/* The standard properties leave the arrows at a scrollbar's ends on Windows and Linux, and
+	   turn these off. A touch screen keeps its own scrollbars, laid over the content. */
+	@supports selector(::-webkit-scrollbar) {
+		@media (hover: hover) and (forced-colors: none) {
+			html,
+			[data-theme] {
+				scrollbar-color: auto;
+			}
+
+			* {
+				scrollbar-width: auto;
+			}
+
+			::-webkit-scrollbar {
+				width: 0.625rem;
+				height: 0.625rem;
+			}
+
+			::-webkit-scrollbar-corner {
+				background-color: transparent;
+			}
+
+			::-webkit-scrollbar-thumb {
+				min-width: 2rem;
+				min-height: 2rem;
+				border: 0.125rem solid transparent;
+				border-radius: 9999px;
+				background-color: var(--faint);
+				background-clip: padding-box;
+			}
+
+			::-webkit-scrollbar-thumb:hover,
+			::-webkit-scrollbar-thumb:active {
+				background-color: var(--muted);
+			}
+		}
 	}
 
 	body {
@@ -59,7 +101,7 @@
 	}
 
 	:focus-visible {
-		outline: var(--focus-ring-width) solid var(--primary);
+		outline: var(--focus-ring-width) solid var(--primary-strong);
 		outline-offset: var(--focus-ring-offset);
 	}
 

@@ -22,7 +22,13 @@ describe('fieldVariants', () => {
 
 	it('draws a sunken, bordered field without a shadow', () => {
 		const classes = fieldVariants().split(' ');
-		expect(classes).toEqual(expect.arrayContaining(['bg-sunken', 'border', 'border-border']));
+		expect(classes).toEqual(
+			expect.arrayContaining([
+				'bg-sunken',
+				'border',
+				'border-[color:var(--field-border,var(--border))]'
+			])
+		);
 		expect(classes.some((name) => name.startsWith('shadow'))).toBe(false);
 	});
 
@@ -35,7 +41,7 @@ describe('fieldVariants', () => {
 	it('follows the framed input in a frame', () => {
 		expect(fieldVariants({ frame: true }).split(' ')).toEqual(
 			expect.arrayContaining([
-				'has-[input:focus-visible]:border-primary',
+				'has-[input:focus-visible]:border-primary-strong',
 				'has-[input:disabled]:opacity-50'
 			])
 		);

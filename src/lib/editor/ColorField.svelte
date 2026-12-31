@@ -11,6 +11,8 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 -->
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
+	import { on } from 'svelte/events';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { ColorPicker, type Color } from '../components/color-picker/index.js';
 	import { fromPickerColor, isSameColor, toPickerColor, type RgbaColor } from './color';
 
@@ -69,13 +71,20 @@ same: read back from its channels, a black or a grey has lost the hue chosen for
 		isDragging = false;
 		color = shown();
 	}
-</script>
 
-<svelte:window
-	onpointerdowncapture={() => (isHeld = true)}
-	onpointerup={letGo}
-	onpointercancel={letGo}
-/>
+	const environment = useEnvironmentContext();
+	$effect(() => {
+		const window = environment().getWindow();
+		const stopListening = [
+			on(window, 'pointerdown', () => (isHeld = true), { capture: true }),
+			on(window, 'pointerup', letGo),
+			on(window, 'pointercancel', letGo)
+		];
+		return () => {
+			for (const stop of stopListening) stop();
+		};
+	});
+</script>
 
 <ColorPicker
 	class={className}

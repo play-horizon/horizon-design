@@ -1,0 +1,8 @@
+/* `quiet-fields`, for a panel dense with values (an inspector): every field inside it, whichever
+   component draws it, is its fill alone, and shows its border under the pointer and while it holds the
+   focus. `fieldVariants` reads `--field-border`; a field that opens from the panel (in a popover) is
+   outside it and keeps its border. */
+
+@utility quiet-fields {
+	--field-border: transparent;
+}

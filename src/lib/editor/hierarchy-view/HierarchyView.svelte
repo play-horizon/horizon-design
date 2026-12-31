@@ -16,7 +16,8 @@ selected): dropped on the upper or lower quarter of a row, the objects go before
 the rest of the row, inside it as its last children; left of the last row of a group (over its
 indentation), after the ancestor at the level pointed at; on the tree's empty space, at the end of
 the root. The moved objects end up selected; a drag dropped anywhere else changes nothing, and
-objects are never dropped into themselves.
+objects are never dropped into themselves. The tree scrolls while the pointer is near its top or
+bottom edge.
 
 Keyboard: the keys of `VirtualTree` (the arrows, typeahead, F2 renames), and Space or Enter adds
 or removes the focused object from the selection (a Space typed inside a name goes to type-to-find),
@@ -24,6 +25,8 @@ Delete or Backspace deletes the selection when the focused object is in it and t
 otherwise (the focus goes to the next row, else to the one before, else to the empty tree), Escape clears the selection, and Shift+arrows move the focused object up, down, out of
 its parent, or into the sibling above it as its last child. When a branch closes over the focused
 object, the focus moves to the branch.
+
+Where objects went, by a drop or with the keyboard, is said to screen readers (`movedLabel`).
 
 `rowEnd` draws small marks about an object (an avatar, a lock) at the right end of its row; they
 stay there while the object is renamed, and dim with the row while it is dragged. `name` draws the
@@ -36,20 +39,25 @@ elsewhere.
 	import { tick, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { createTreeCollection, type TreeCollection } from '@ark-ui/svelte';
-	import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
+	import { combine } from 'horizon-drag-and-drop';
+	import { autoScrollForElements } from 'horizon-drag-and-drop/auto-scroll/element';
 	import {
 		draggable,
 		dropTargetForElements,
 		monitorForElements
-	} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-	import type { Instruction, ItemMode } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item';
-	import { attachInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/attach-instruction';
-	import { extractInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/extract-instruction';
+	} from 'horizon-drag-and-drop/element';
+	import { announce } from 'horizon-drag-and-drop/live-region';
+	import {
+		attachInstruction,
+		extractInstruction,
+		type Instruction,
+		type ItemMode
+	} from 'horizon-drag-and-drop/tree-item';
 	import { cn } from '#lib/utils.js';
 	import MingcuteBox3Line from '~icons/mingcute/box-3-line';
 	import VirtualTree from '../../components/virtual-tree/VirtualTree.svelte';
 	import { setTextDragPreview } from '../drag-preview';
-	import type { AnyNode } from '.';
+	import type { AnyNode, HierarchyMove } from '.';
 
 	/** The indentation of each level, in pixels: the tree draws it, the drop hitbox reads it. */
 	const INDENT = 14;
@@ -72,6 +80,7 @@ elsewhere.
 		label,
 		renameLabel,
 		dragLabel,
+		movedLabel,
 		selectedValue = $bindable<string[]>([]),
 		expandedValue = $bindable<string[]>([]),
 		onSelectionChange,
@@ -124,6 +133,11 @@ elsewhere.
 		renameLabel: string;
 		/** The drag image's text while several objects are dragged, such as `${count} objects`. */
 		dragLabel: (count: number) => string;
+		/**
+		 * What screen readers are told once objects moved, translated, such as "Camera moved into
+		 * Player, 2 of 3".
+		 */
+		movedLabel: (move: HierarchyMove) => string;
 		/** The values of the selected objects. */
 		selectedValue?: string[];
 		/** The values of the open branches. */
@@ -208,9 +222,43 @@ elsewhere.
 		});
 	}
 
-	/** Moves the objects `values` (with their children) to `to`, an index path of the tree as it is. */
+	/** The index path `to` once the objects at `paths` are gone: those before it no longer count. */
+	function without(paths: number[][], to: number[]): number[] {
+		return to.map((index, level) => {
+			const parent = to.slice(0, level).join();
+			const isBefore = (path: number[]) =>
+				path.length === level + 1 && path[level] < index && path.slice(0, level).join() === parent;
+			return index - paths.filter(isBefore).length;
+		});
+	}
+
+	/**
+	 * Moves the objects `values` (with their children) to `to`, an index path of the tree as it is, and
+	 * tells screen readers where they are; nothing when they are there already. Removed then inserted,
+	 * since the collection's own `move` misplaces several objects moved down among their siblings.
+	 */
 	function moveTo(values: string[], to: number[]) {
-		commit(collection.move(topmostPaths(values), to));
+		const moved = topmost(values);
+		const paths = topmostPaths(values);
+		const at = without(paths, to);
+		const parent = at.slice(0, -1);
+		const index = at[at.length - 1];
+		const isAt = (path: number[] | undefined, place: number[]) => path?.join() === place.join();
+		if (paths.every((path, i) => isAt(path, [...parent, index + i]))) return;
+		const next = collection.remove(paths).insertBefore(at, collection.findNodes(moved));
+		if (!next) return;
+		commit(next);
+		const path = collection.getIndexPath(moved[0]);
+		// The app may have put its own `data` back.
+		if (!path || moved.every((v, i) => isAt(collection.getIndexPath(v), paths[i]))) return;
+		announce(
+			movedLabel({
+				nodes: collection.findNodes(moved),
+				parent: path.length > 1 ? (collection.at(path.slice(0, -1)) ?? null) : null,
+				position: path[path.length - 1] + 1,
+				count: collection.getSiblingNodes(path).length
+			})
+		);
 	}
 
 	/**
@@ -401,9 +449,17 @@ elsewhere.
 		if (values.some((v) => !selectedValue.includes(v))) setSelection(values);
 	}
 
-	/** The tree's empty space takes drops at the end of the root; the monitor ends every drag. */
+	/**
+	 * The tree's empty space takes drops at the end of the root, and its rows scroll under a drag near
+	 * its edges; the monitor ends every drag.
+	 */
 	function treeDragAndDrop(element: HTMLElement) {
 		return combine(
+			autoScrollForElements({
+				element: element.querySelector('[data-slot=virtual-tree]') as HTMLElement,
+				canScroll: ({ source }) => draggedValues(source.data) !== null,
+				getAllowedAxis: () => 'vertical'
+			}),
 			dropTargetForElements({
 				element,
 				canDrop: ({ source }) => draggedValues(source.data) !== null
@@ -487,7 +543,7 @@ elsewhere.
 {#snippet dropIndicator(instruction: Instruction, depth: number)}
 	{#if instruction.type === 'make-child'}
 		<span
-			class="pointer-events-none absolute inset-0 rounded-md ring-2 ring-primary ring-inset"
+			class="pointer-events-none absolute inset-0 rounded-md ring-2 ring-primary-strong ring-inset"
 			aria-hidden="true"
 		></span>
 	{:else if instruction.type !== 'instruction-blocked'}

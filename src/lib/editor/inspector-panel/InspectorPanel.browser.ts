@@ -1,27 +1,32 @@
 /**
  * Browser tests of `InspectorPanel`, on its docs page: long titles and subtitles are cut with an
- * ellipsis and never push the remove button and the handle out of the row, every header is 28 px
+ * ellipsis and never push the menu's button and the handle out of the row, every header is 32 px
  * high with or without a subtitle, a title's descenders aren't clipped, the header's keyboard
  * focus ring is drawn inside it (none after a mouse click), and inside the panel once the keyboard
- * removed its last card, the subtitles of removable and unremovable cards end on one line, a remove
- * button is 24 px, a drag handle shows its tooltip under the pointer, and a header whose title or
+ * removed its last card, an open section's arrow shows on its header alone and a closed one's always,
+ * and turns as the section opens and closes, a dimmed card's values and the accent of its controls
+ * are as grey as their labels, at 4.5:1, a card's menu button is 24 px, shown with
+ * the pointer or the keyboard on its header, a drag handle shows its tooltip under the pointer, and a header whose title or
  * subtitle is cut shows both whole in one, under the pointer and on keyboard focus, which stays open
- * as the app replaces the cards, and follows a font that loads.
+ * as the app replaces the cards, and follows a font that loads. What scrolls the panel does so under a
+ * card's drag near its edge, and a card moves from its menu, whose button keeps the focus.
  * @module
  */
 import { expect, test, type Locator } from '@playwright/test';
 import {
 	boxOf,
 	cardTitled,
+	contrastOf,
 	focusRingOf,
 	openDocsPage,
+	pointTo,
 	styleOf,
-	pointTo
+	type Theme
 } from '../../../test/browser.js';
 
 /** The headers of the panel under `scope`. */
 function headersOf(scope: Locator): Locator {
-	return scope.locator('[data-slot=inspector-panel-card] button[aria-expanded]');
+	return scope.locator('[data-slot=inspector-panel-header]');
 }
 
 test('long titles and subtitles are cut, keeping the buttons in the row', async ({ page }) => {
@@ -32,14 +37,14 @@ test('long titles and subtitles are cut, keeping the buttons in the row', async 
 	const rows = card.locator('[data-slot=inspector-panel-card]');
 	await expect(rows).toHaveCount(3);
 	for (const row of await rows.all()) {
-		const header = await boxOf(row.locator('button[aria-expanded]'));
-		const remove = await boxOf(row.getByRole('button', { name: /^Remove / }));
+		const header = await boxOf(row.locator('[data-slot=inspector-panel-header]'));
+		const menu = await boxOf(row.getByRole('button', { name: /^Actions of / }));
 		const handle = await boxOf(row.locator('[data-slot=inspector-panel-handle]'));
-		expect(remove.x).toBeGreaterThanOrEqual(header.x + header.width);
+		expect(menu.x).toBeGreaterThanOrEqual(header.x + header.width);
 		expect(handle.x + handle.width).toBeLessThanOrEqual(column.x + column.width);
 	}
 	// Both long subtitles take half their header at most, and are cut.
-	const subtitles = rows.locator('button[aria-expanded] > span + span');
+	const subtitles = rows.locator('[data-slot=inspector-panel-header] > span + span');
 	await expect(subtitles).toHaveCount(2);
 	for (const subtitle of await subtitles.all()) {
 		const header = await boxOf(subtitle.locator('xpath=..'));
@@ -52,11 +57,11 @@ test('long titles and subtitles are cut, keeping the buttons in the row', async 
 	expect(await viewport.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
-test('every header is 28 px high, with or without a subtitle', async ({ page }) => {
+test('every header is 32 px high, with or without a subtitle', async ({ page }) => {
 	await openDocsPage(page, 'inspector-panel');
 	const headers = headersOf(page.locator('[data-slot=inspector-panel]').first());
 	await expect(headers).toHaveCount(4);
-	for (const header of await headers.all()) expect((await boxOf(header)).height).toBe(28);
+	for (const header of await headers.all()) expect((await boxOf(header)).height).toBe(32);
 });
 
 test("a title's glyphs, descenders included, lie inside its box", async ({ page }) => {
@@ -91,41 +96,179 @@ test('a panel emptied from the keyboard draws the focus ring', async ({ page }) 
 	await openDocsPage(page, 'inspector-panel');
 	const panel = page.locator('[data-slot=inspector-panel]').last();
 	for (const title of ['Third Person Character Controller', 'Audio Source', 'Box Collider']) {
-		await panel.getByRole('button', { name: `Remove ${title}` }).press('Enter');
-		await expect(panel.getByRole('button', { name: title })).toHaveCount(0);
+		await panel.getByRole('button', { name: `Actions of ${title}` }).press('Enter');
+		const removes = page.getByRole('menuitem', { name: `Remove ${title}` });
+		// The menu highlights an item once it is placed; a key before that does nothing.
+		await expect(page.locator('[role=menuitem][data-highlighted]')).toBeVisible();
+		await page.keyboard.press('End');
+		await expect(removes).toHaveAttribute('data-highlighted');
+		await removes.press('Enter');
+		await expect(panel.getByRole('button', { name: title, exact: true })).toHaveCount(0);
 	}
 	await expect(panel).toBeFocused();
 	expect(await focusRingOf(panel)).toBe('row');
 	// A ring inside the box needs one: a header's height.
-	expect((await boxOf(panel)).height).toBe(28);
+	expect((await boxOf(panel)).height).toBe(32);
 });
 
-test('the subtitles of removable and unremovable cards end on one line', async ({ page }) => {
+test("a card's menu button is a 24 px square", async ({ page }) => {
 	await openDocsPage(page, 'inspector-panel');
 	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
-	// Transform (unremovable), Mesh Renderer and Rigidbody have subtitles; Box Collider has none.
-	const subtitles = panel.locator('button[aria-expanded] > span + span');
-	await expect(subtitles).toHaveCount(3);
-	const ends = [];
-	for (const subtitle of await subtitles.all()) {
-		const box = await boxOf(subtitle);
-		ends.push(box.x + box.width);
-	}
-	expect(ends[1]).toBe(ends[0]);
-	expect(ends[2]).toBe(ends[0]);
+	const box = await boxOf(panel.getByRole('button', { name: /^Actions of / }).first());
+	expect(box.width).toBe(24);
+	expect(box.height).toBe(24);
 });
 
-test('a remove button is a 24 px square, its place too', async ({ page }) => {
+test("a card's menu button shows with the pointer or the keyboard on its header", async ({
+	page
+}) => {
 	await openDocsPage(page, 'inspector-panel');
 	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
-	for (const part of [
-		panel.getByRole('button', { name: /^Remove / }).first(),
-		panel.locator('[data-slot=inspector-panel-remove-placeholder]').first()
-	]) {
-		const box = await boxOf(part);
-		expect(box.width).toBe(24);
-		expect(box.height).toBe(24);
+	const menu = panel.getByRole('button', { name: 'Actions of Rigidbody' });
+	await expect(menu).toHaveCSS('opacity', '0');
+	await pointTo(panel.getByRole('button', { name: /^Rigidbody/ }));
+	await expect(menu).toHaveCSS('opacity', '1');
+	await page.mouse.move(0, 0);
+	await expect(menu).toHaveCSS('opacity', '0');
+	await panel.getByRole('button', { name: /^Mesh Renderer/ }).press('End');
+	await expect(menu).toHaveCSS('opacity', '1');
+	// It stays while its menu is open, wherever the focus is.
+	await menu.press('Enter');
+	await expect(page.getByRole('menuitem', { name: 'Remove Rigidbody' })).toBeVisible();
+	await expect(menu).toHaveCSS('opacity', '1');
+});
+
+test("an open section's arrow shows on its header alone, a closed one's always", async ({
+	page
+}) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
+	const arrowOf = (name: RegExp) => panel.getByRole('button', { name }).locator('svg');
+	await expect(arrowOf(/^Transform/)).toHaveCSS('opacity', '0');
+	await expect(arrowOf(/^Mesh Renderer/)).toHaveCSS('opacity', '1');
+	const transform = panel.getByRole('button', { name: /^Transform/ });
+	await pointTo(transform);
+	await expect(arrowOf(/^Transform/)).toHaveCSS('opacity', '1');
+	// A click leaves the focus on the header, which isn't the keyboard's.
+	await transform.click();
+	await transform.click();
+	await expect(transform).toBeFocused();
+	await page.mouse.move(0, 0);
+	await expect(arrowOf(/^Transform/)).toHaveCSS('opacity', '0');
+	await panel.getByRole('button', { name: /^Mesh Renderer/ }).press('Home');
+	await expect(arrowOf(/^Transform/)).toHaveCSS('opacity', '1');
+});
+
+test('the arrow turns as its section opens, and as it closes', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
+	const header = panel.getByRole('button', { name: /^Mesh Renderer/ });
+	const turned = () =>
+		header.locator('svg').evaluate(
+			(arrow) =>
+				new Promise((resolve) => {
+					arrow.addEventListener(
+						'transitionend',
+						(event) => (event as TransitionEvent).propertyName === 'rotate' && resolve(true)
+					);
+					arrow.closest('button')!.click();
+				})
+		);
+	for (const isOpen of ['true', 'false']) {
+		expect(await turned()).toBe(true);
+		await expect(header).toHaveAttribute('aria-expanded', isOpen);
 	}
+});
+
+for (const theme of ['dark', 'light'] as Theme[]) {
+	test(`a dimmed card's values take their labels' grey, at 4.5:1 (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'inspector-panel', theme);
+		const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
+		const label = panel.getByText('Mass', { exact: true });
+		const value = label.locator('xpath=following-sibling::*[1]');
+		const grey = await styleOf(label, 'color');
+		expect(await styleOf(value, 'color')).not.toBe(grey);
+		await panel.getByRole('checkbox', { name: 'Rigidbody on' }).press('Space');
+		await expect(value).toHaveCSS('color', grey);
+		for (const text of [label, value]) {
+			expect(await contrastOf(text)).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+
+	test(`a dimmed card's controls lose their accent, the pointer on them or not (${theme})`, async ({
+		page
+	}) => {
+		await openDocsPage(page, 'inspector-panel', theme);
+		const panel = page.locator('[data-slot=playground] [data-slot=inspector-panel]');
+		const grey = await styleOf(panel.getByText('Mass', { exact: true }), 'color');
+		const body = panel.locator('[data-slot=inspector-panel-body]').last();
+		const button = body.getByRole('button', { name: 'Apply a force' });
+		const toggle = body.getByRole('button', { name: 'Is Kinematic' });
+		const accents = [
+			[button, 'background-color'],
+			[body.locator('[data-slot=checkbox] [data-part=control]'), 'background-color'],
+			[body.locator('[data-slot=slider] [data-part=range]'), 'background-color'],
+			[body.locator('[data-slot=slider] [role=slider]'), 'border-top-color'],
+			[toggle, 'border-top-color'],
+			[toggle, 'color']
+		] as const;
+		for (const [control, property] of accents) {
+			await expect(control).not.toHaveCSS(property, grey);
+		}
+		await panel.getByRole('checkbox', { name: 'Rigidbody on' }).press('Space');
+		for (const [control, property] of accents) {
+			await expect(control).toHaveCSS(property, grey);
+			await pointTo(control);
+			await expect(control).toHaveCSS(property, grey);
+		}
+		await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		for (const control of [button, toggle]) {
+			await pointTo(control);
+			expect(await contrastOf(control)).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+}
+
+test('a card is dragged past those in view, as what scrolls the panel does', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const panel = page.locator('[data-slot=inspector-panel]').first();
+	// An element around the panel that only scrolls sideways isn't what scrolls it.
+	await panel.evaluate((element) => {
+		if (element.parentElement) element.parentElement.style.overflowX = 'auto';
+	});
+	const cards = panel.locator('[data-slot=inspector-panel-card]');
+	const column = page.getByRole('region', { name: 'Components', exact: true });
+	/** How far the panel can still be scrolled down, in pixels. */
+	const below = () =>
+		column.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
+	expect(await below()).toBeGreaterThan(50);
+
+	await cards.first().locator('[data-slot=inspector-panel-header]').hover();
+	await cards.first().locator('[data-slot=inspector-panel-handle]').hover();
+	await page.mouse.down();
+	const view = await boxOf(column);
+	// Twice: the first move starts the drag.
+	await page.mouse.move(view.x + 60, view.y + view.height - 100);
+	// Further from the edge than where the browser scrolls by itself, and a pixel at a time: a longer
+	// move that ends on another element is told as the entering of it alone.
+	await page.mouse.move(view.x + 60, view.y + view.height - 45, { steps: 55 });
+	await expect.poll(below).toBeLessThan(1);
+	await page.mouse.up();
+	await expect(cards.last()).toContainText('Transform');
+	await expect(page.getByText('Transform moved, 4 of 4')).toHaveRole('status');
+});
+
+test('a card moves from its menu, whose button keeps the focus', async ({ page }) => {
+	await openDocsPage(page, 'inspector-panel');
+	const button = page.getByRole('button', { name: 'Actions of Transform' });
+	await button.focus();
+	await page.keyboard.press('Enter');
+	await page.getByRole('menuitem', { name: 'Move down' }).click();
+	await expect(page.locator('[data-slot=inspector-panel-header]').nth(1)).toContainText(
+		'Transform'
+	);
+	await expect(button).toBeFocused();
 });
 
 test('a drag handle shows its tooltip under the pointer', async ({ page }) => {

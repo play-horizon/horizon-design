@@ -1,7 +1,8 @@
 /**
  * Browser tests of `PlayerCount`, on its docs page: a long inline label wraps inside its column,
  * the count kept whole and the dot centred on the first line; both variants are as wide as their
- * content in a flex column or a grid that would stretch them, unless their classes say otherwise.
+ * content in a flex column or a grid that would stretch them, unless their classes say otherwise; and
+ * over art, the dot has the same colour in both themes.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -52,4 +53,13 @@ test('it is as wide as its content in a flex column or a grid', async ({ page })
 		expect(aroundOverlay.right, layout).toBeCloseTo(7, 1);
 		expect((await boxOf(stretched)).width, layout).toBe(320);
 	}
+});
+
+test('over art, the dot has the same colour in both themes', async ({ page }) => {
+	const dot = page.locator('[data-variant=overlay] [data-slot=player-count-dot]').first();
+	await openDocsPage(page, 'player-count');
+	const dark = await styleOf(dot, 'background-color');
+	await openDocsPage(page, 'player-count', 'light');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	expect(await styleOf(dot, 'background-color')).toBe(dark);
 });

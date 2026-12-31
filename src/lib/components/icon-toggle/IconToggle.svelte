@@ -35,7 +35,7 @@ event handlers) goes to its button.
 		label: string;
 		/** The look, as `Toggle`'s. */
 		variant?: ToggleVariant;
-		/** The square's side, as `Toggle`'s height: xs 22, sm 26, md 30, lg 40 px. */
+		/** The square's side, as `Toggle`'s height: xs 22, sm 26, md 30, lg 40, xl 52 px. */
 		size?: ToggleSize;
 		/** The side of the toggle the tooltip shows on. */
 		side?: 'top' | 'bottom' | 'left' | 'right';

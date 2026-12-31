@@ -1,7 +1,7 @@
 /**
  * Browser tests of `CurveEditor`, on its docs page (a curve from 0 to 2, with points at 0 % 0.5,
- * 25 % 1.5 and 100 % 0): each handle is centred on its point; the canvas draws the curve in the
- * primary colour between two points; a handle dragged on the plot moves its point and commits it,
+ * 25 % 1.5 and 100 % 0): each handle is centred on its point; the curve is in the
+ * primary colour between two points, and follows it where an ancestor changes it; a handle dragged on the plot moves its point and commits it,
  * while a press that moves nothing commits nothing; a double click on the plot adds a point there;
  * in a narrow place the buttons go under the fields; the keyboard focus draws the control ring on a
  * handle; and a disabled editor dims its plot, its fields and its buttons by half, once. Expected
@@ -47,13 +47,18 @@ test('each handle is centred on its point', async ({ page }) => {
 	}
 });
 
-test('the canvas draws the curve in the primary colour', async ({ page }) => {
+test('the curve is in the primary colour, and follows it where an ancestor changes it', async ({
+	page
+}) => {
 	await openDocsPage(page, 'curve-editor');
-	const { at } = await editor(page);
+	const { root, at } = await editor(page);
 	// Halfway from 25 % (1.5) to 100 % (0): 62.5 %, 0.75.
 	const point = at(0.625, 0.75);
-	const colour = await pixelAt(page, point.x, point.y);
-	expect(isNear(colour, await tokenRgb(page, '--primary'), 24), String(colour)).toBe(true);
+	const isDrawnIn = async (token: string) =>
+		isNear(await pixelAt(page, point.x, point.y), await tokenRgb(page, token), 24);
+	expect(await isDrawnIn('--primary')).toBe(true);
+	await root.evaluate((element) => element.style.setProperty('--primary', 'var(--muted)'));
+	expect(await isDrawnIn('--muted')).toBe(true);
 });
 
 test('a handle dragged on the plot moves its point, and commits it', async ({ page }) => {

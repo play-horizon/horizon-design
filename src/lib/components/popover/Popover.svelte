@@ -13,7 +13,8 @@ else its content (never the close button). `open` binds whether it is open; with
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Popover, type PopoverOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import { followsApp } from '#lib/overlay/open.js';
@@ -101,20 +102,21 @@ else its content (never the close button). `open` binds whether it is open; with
 	const id = $props.id();
 	const triggerId = `${id}-trigger`;
 	const contentId = $derived(appIds?.content ?? `${id}-content`);
+	const environment = useEnvironmentContext();
 
 	const hasHeader = $derived(Boolean(title || description));
 </script>
 
 <Popover.Root
 	ids={{ ...appIds, trigger: triggerId, content: contentId }}
-	initialFocusEl={firstFieldOrContent(contentId)}
+	initialFocusEl={firstFieldOrContent(contentId, () => environment().getDocument())}
 	bind:open={() => open, followsApp}
 	onOpenChange={(details) => {
 		open = details.open;
 		onOpenChange?.(details);
 	}}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	<OverlayTrigger
@@ -126,7 +128,7 @@ else its content (never the close button). `open` binds whether it is open; with
 		{triggerIcon}
 		{triggerLabel}
 	/>
-	<Portal>
+	<OverlayPortal>
 		<Popover.Positioner>
 			<Popover.Content
 				class={cn(
@@ -183,5 +185,5 @@ else its content (never the close button). `open` binds whether it is open; with
 				{/if}
 			</Popover.Content>
 		</Popover.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Popover.Root>

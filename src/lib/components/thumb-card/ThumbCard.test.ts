@@ -24,6 +24,6 @@ describe('ThumbCard', () => {
 		expect(queryByRole('button')).toBeNull();
 		const card = container.querySelector('[data-slot="thumb-card"]');
 		expect(card?.hasAttribute('data-interactive')).toBe(false);
-		expect(card?.className).not.toContain('hover:shadow-lg');
+		expect(card?.className).not.toContain('hover:border-primary-strong/40');
 	});
 });

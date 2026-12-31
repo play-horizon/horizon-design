@@ -26,7 +26,9 @@ test('a click draws no focus ring, keyboard focus rings the highlighted option',
 	await page.keyboard.press('ArrowRight');
 	const highlighted = card.locator('[data-slot=listbox-item][data-highlighted]');
 	await expect(highlighted).toHaveCount(1);
-	expect(await styleOf(highlighted, 'box-shadow')).toContain(await tokenColour(page, '--primary'));
+	expect(await styleOf(highlighted, 'box-shadow')).toContain(
+		await tokenColour(page, '--primary-strong')
+	);
 });
 
 test('the list is a sunken, bordered box, without a shadow', async ({ page }) => {

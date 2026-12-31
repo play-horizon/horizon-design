@@ -1,75 +1,147 @@
 <!--
 @component
-The top of a game page: the game's 16:9 thumbnail as a banner that fades into the page, with
-the square icon, the name (on up to two lines), a `byline` (the creator) and the game's `tags`
-over its bottom, and a `top` slot at its top left (Back, a `Button` of the `art` variant, readable
-over any art). The page's actions (Play, votes) follow under it. Narrower than 32rem (a phone), its
-name, icon and margins are smaller.
+The top of a page about a game: its 16:9 thumbnail over the whole width, fading into the page at the
+bottom, and at its bottom left the name (on up to two lines), a `byline` (the creator), the game's
+`tags` and the page's own content (the description, Play). An `aside` sits at the bottom right, or
+under the rest when the two don't fit side by side, and a `top` slot at the top left (Back). The hero
+is 30 rem high at least, or as `class` says (`min-h-dvh`), and grows with its content.
+
+Its text is readable over any picture: a veil of the page's colour rises from the bottom, over the whole
+width, and falls evenly to nothing above the text (`veil-rise`), and the name has a soft shadow. Write the text in `text-fg` or
+`text-fg-2`, and the aside's in `text-fg`: `text-muted` and the coloured texts are too quiet for a
+veil. The `control` and `stretched` focus rings in it (`focusRing`) lie between two bands of the
+page's colour, so they show there too. The name's size follows the hero's own width, and a long name
+is smaller, so its two lines hold more of it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ClassValue } from 'svelte/elements';
+	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
 		name,
+		headingLevel = 1,
+		href,
 		thumbnail,
-		icon,
 		byline,
 		tags,
 		top,
+		aside,
+		children,
 		class: className = ''
 	}: {
-		/** The game's name, the page's heading. */
+		/** The game's name, a heading. */
 		name: string;
+		/** The name's heading level: 1 on the game's own page, 2 under a page's title. */
+		headingLevel?: 1 | 2;
+		/** Where the name leads, already resolved, on a page that isn't the game's: its page. */
+		href?: string;
 		/** The 16:9 thumbnail's URL. */
 		thumbnail?: string;
-		/** The square icon's URL. */
-		icon?: string;
 		/** The line under the name: the creator. */
 		byline?: Snippet;
-		/** The game's tags, next to the byline, as plain text ("obby · platformer"), never badges. */
+		/** The game's tags, next to the byline, as plain text ("parkour · platformer"), never badges. */
 		tags?: Snippet;
-		/** Drawn at the banner's top left, such as a Back button. */
+		/** Drawn at the top left, such as a Back button. */
 		top?: Snippet;
-		/** Classes merged onto the header. */
-		class?: string;
+		/** Drawn at the bottom right, such as other games. */
+		aside?: Snippet;
+		/** Under the byline: the description, the actions, the game's figures. */
+		children?: Snippet;
+		/** Classes merged onto the hero, such as its height. */
+		class?: ClassValue | null;
 	} = $props();
+
+	/** Whether the name is too long for two lines of the larger sizes, about 13 letters each. */
+	const isLong = $derived([...name].length > 26);
 </script>
 
-<!-- Sized by its own width (a container), not the window's: narrower than 32rem, as on a phone,
-     the name, the icon and the margins shrink, and a long name wraps on two lines. -->
-<header class={cn('@container relative isolate', className)} data-slot="game-hero">
-	<div class="relative h-72 overflow-hidden bg-raised">
-		{#if thumbnail}
-			<img src={thumbnail} alt="" class="absolute inset-0 size-full object-cover" />
-		{/if}
-		<div
-			class="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-background via-background/60 to-transparent"
-		></div>
+{#snippet clampedName()}
+	<!-- The clamp cuts what passes the last line's box, which ends above the foot of a "g": the padding
+	     shows it, too small for the top of a third line. Inside the link, it leaves the link's focus ring
+	     and hit area whole. The shadow is a filter, which the clamp doesn't cut as it does a text shadow. -->
+	<span class="line-clamp-2 pb-[0.09em] drop-shadow-[0_0.05em_0.12em_var(--art-shadow)]">
+		{name}
+	</span>
+{/snippet}
+
+<!-- Sized by its own width (a container), not the window's. -->
+<header
+	class={cn(
+		'@container relative isolate grid min-h-120 grid-cols-1 overflow-clip bg-background [--focus-ring-band:var(--background)]',
+		className
+	)}
+	data-slot="game-hero"
+>
+	{#if thumbnail}
+		<!-- A hero wider than the picture cuts more of its bottom, which the text covers, than of its top. -->
+		<img
+			src={thumbnail}
+			alt=""
+			class="absolute inset-0 -z-2 size-full object-cover object-[50%_30%]"
+		/>
+	{/if}
+	<!-- A smaller name, or one with no line for the byline and the tags, leaves the text under it nearer the
+	     top of the block, where the veil is lighter: it is lifted there. -->
+	<div
+		class={[
+			'flex flex-col gap-8 px-4 py-4 [--veil-foot:--spacing(4)] @lg:px-6 @4xl:px-10 @4xl:pb-10 @4xl:[--veil-foot:--spacing(10)]',
+			byline || tags
+				? '[--veil-lift:5rem] @4xl:[--veil-lift:3.5rem] @6xl:[--veil-lift:0rem]'
+				: '[--veil-lift:7.5rem] @4xl:[--veil-lift:4rem] @6xl:[--veil-lift:2.5rem]'
+		]}
+	>
 		{#if top}
-			<div class="absolute top-4 left-4 @lg:left-6">{@render top()}</div>
+			<div class="flex">{@render top()}</div>
 		{/if}
-	</div>
-	<!-- As high as the part of the banner it covers, even without an icon: the banner would lie over
-	     the page's actions otherwise. -->
-	<div class="-mt-24 flex min-h-24 items-end gap-4 px-4 @lg:px-6">
-		{#if icon}
-			<img
-				src={icon}
-				alt=""
-				class="relative size-14 shrink-0 rounded-[22%] object-cover shadow-md ring-3 ring-background @lg:size-19"
-			/>
-		{/if}
-		<div class="relative min-w-0 pb-1">
-			<h1 class="line-clamp-2 text-2xl font-bold wrap-break-word text-fg @lg:text-4xl">{name}</h1>
-			{#if byline || tags}
-				<div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
-					{#if byline}
-						<div class="flex items-center gap-1.5 text-fg-2">{@render byline()}</div>
+		<div class="veil-rise mt-auto flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
+			<div class="w-130 max-w-full min-w-0 @6xl:w-150" data-slot="game-hero-text">
+				<svelte:element
+					this={`h${headingLevel}`}
+					class={[
+						// Takes back the padding under the name (below).
+						'-mb-[0.09em] leading-[1.15] font-bold wrap-break-word text-fg',
+						isLong
+							? 'text-2xl @lg:text-3xl @4xl:text-4xl @6xl:text-display-sm'
+							: 'text-3xl @lg:text-4xl @4xl:text-display @6xl:text-display-lg'
+					]}
+				>
+					{#if href}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the app passes an href it has already resolved -->
+						<a
+							{href}
+							class={[
+								'hit-area block w-fit max-w-full rounded-sm hover:underline',
+								focusRing.control
+							]}
+						>
+							{@render clampedName()}
+						</a>
+					{:else}
+						{@render clampedName()}
 					{/if}
-					{#if tags}
-						<div class="flex flex-wrap gap-1.5 text-fg-2">{@render tags()}</div>
-					{/if}
+				</svelte:element>
+				{#if byline || tags}
+					<div
+						class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base font-semibold text-fg @4xl:mt-3 @4xl:text-lg"
+						data-slot="game-hero-byline"
+					>
+						{#if byline}
+							<div class="flex min-w-0 items-center gap-1.5">{@render byline()}</div>
+						{/if}
+						{#if tags}
+							<div class="flex flex-wrap gap-1.5">{@render tags()}</div>
+						{/if}
+					</div>
+				{/if}
+				{#if children}
+					<div class="mt-5 @4xl:mt-6">{@render children()}</div>
+				{/if}
+			</div>
+			{#if aside}
+				<div class="max-w-full min-w-0" data-slot="game-hero-aside">
+					{@render aside()}
 				</div>
 			{/if}
 		</div>

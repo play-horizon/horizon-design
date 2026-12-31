@@ -17,7 +17,7 @@ and invalid states.
 
 {#snippet genres()}
 	<option value="">Choose a genre…</option>
-	<option value="obby">Obby</option>
+	<option value="parkour">Parkour</option>
 	<option value="racing">Racing</option>
 	<option value="roleplay">Roleplay</option>
 {/snippet}

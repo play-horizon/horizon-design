@@ -24,7 +24,8 @@ kit's focus ring inside it while the keyboard moves it.
 		type ComboboxInputValueChangeDetails,
 		type ComboboxRootProps
 	} from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { cn } from '#lib/utils.js';
 	import { LastInput } from '#lib/focus/last-input.svelte.js';
 	import { overlayPositioning, type OverlayPositioning } from '#lib/overlay/positioning.js';
@@ -145,13 +146,10 @@ kit's focus ring inside it while the keyboard moves it.
 		onInputValueChange?.(details);
 	}
 
+	const environment = useEnvironmentContext();
 	const lastInput = new LastInput();
+	$effect(() => lastInput.listen(environment().getDocument()));
 </script>
-
-<svelte:document
-	onpointerdowncapture={lastInput.onpointerdown}
-	onkeydowncapture={lastInput.onkeydown}
-/>
 
 <Combobox.Root
 	{collection}
@@ -162,7 +160,7 @@ kit's focus ring inside it while the keyboard moves it.
 	class={cn('flex flex-col gap-1.5', className)}
 	data-slot="combobox"
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 	defaultInputValue={typed ?? defaultInputValue}
 >
@@ -190,7 +188,7 @@ kit's focus ring inside it while the keyboard moves it.
 			{/snippet}
 		</Tooltip>
 	</Combobox.Control>
-	<Portal>
+	<OverlayPortal>
 		<Combobox.Positioner>
 			<Combobox.Content
 				class="group/options z-80 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-y-auto rounded-xl border border-border bg-raised p-1 text-fg shadow-lg outline-none data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in"
@@ -206,5 +204,5 @@ kit's focus ring inside it while the keyboard moves it.
 				{/each}
 			</Combobox.Content>
 		</Combobox.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Combobox.Root>

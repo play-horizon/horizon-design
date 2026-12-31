@@ -1,8 +1,9 @@
 /**
  * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
  * control high (26 px), 48 px under the touch density; the labels and the values share two
- * columns, a nested field's label indented by 0.75 rem; a colour's field is as high as a number's;
- * the labels keep 4.5:1; a field's tooltip shows its description under the pointer, after the
+ * columns, a nested field's label indented by 0.75 rem; a vector's short numbers show whole in a narrow grid, whose three fields go under their label in a narrower one, as do the checkboxes of a struct; a lone checkbox is at its line's end; a colour's field is as high as a number's;
+ * the labels keep 4.5:1; a field has a border
+ * only under the pointer and the focus; a slider reports each value it passes through, then the last; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
  * focus, which draws the field ring; a committed change reaches the app with its path, and so does
  * each value a drag passes through, which the page writes back into the grid's value, a number's
@@ -11,7 +12,7 @@
  * next one, with no error.
  * @module
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	boxOf,
 	contrastOf,
@@ -31,6 +32,13 @@ function line(page: Page, component: string, label: string) {
 		.locator('[data-slot=property-line]', {
 			has: page.locator('[data-slot=property-label]', { hasText: new RegExp(`^${label}$`) })
 		});
+}
+
+/** Makes the grid that `line` is in `width` pixels wide. */
+function narrowGrid(line: Locator, width: number) {
+	return line.evaluate((element, pixels) => {
+		element.closest<HTMLElement>('[data-slot=property-grid]')!.style.width = `${pixels}px`;
+	}, width);
 }
 
 /** The tooltip on screen. */
@@ -77,6 +85,78 @@ test('labels and values share two columns, a nested label indented one step', as
 	expect(mass.width).toBe(motion.width);
 });
 
+for (const { width, isUnder } of [
+	{ width: 268, isUnder: false },
+	{ width: 200, isUnder: true }
+]) {
+	test(`a vector's short numbers show whole in a grid of ${width} px`, async ({ page }) => {
+		await openDocsPage(page, 'property-grid');
+		const grid = page
+			.locator('[data-slot=property-grid]')
+			.filter({ has: page.locator('[data-slot=vector3-input]') })
+			.first();
+		await grid.evaluate((element, px) => (element.style.width = `${px}px`), width);
+		const row = grid
+			.locator('[data-slot=property-row]')
+			.filter({ has: page.locator('[data-slot=vector3-input]') })
+			.first();
+		const field = row.locator('input').last();
+		await field.fill('-2.75');
+		await field.press('Enter');
+		await expect(field).toHaveValue('-2.75');
+		expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBe(0);
+		const label = (await row.locator('[data-slot=property-label]').boundingBox())!;
+		const fields = (await row.locator('[data-slot=vector3-input]').boundingBox())!;
+		expect(fields.y >= label.y + label.height).toBe(isUnder);
+	});
+}
+
+test("a checkbox is at its line's end, and its label isn't cut in a narrow grid", async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const enabled = line(page, 'Lamp', 'Enabled');
+	const checkbox = enabled.locator('[data-slot=checkbox]');
+	const row = await boxOf(enabled);
+	const box = await boxOf(checkbox);
+	expect(box.x + box.width).toBeCloseTo(row.x + row.width, 1);
+	// Its label's room: a line of 100 px, less the 14 px checkbox and the 8 px gap.
+	await narrowGrid(enabled, 100);
+	const label = enabled.locator('[data-slot=property-label]');
+	expect(await label.evaluate((text) => text.scrollWidth - text.clientWidth)).toBe(0);
+	// Under the touch density, the checkbox is at the end of its 48 px target.
+	await useTouchDensity(page);
+	const narrowRow = await boxOf(enabled);
+	const drawn = await boxOf(checkbox.locator('[data-part=control]'));
+	expect(drawn.x + drawn.width).toBeCloseTo(narrowRow.x + narrowRow.width, 1);
+});
+
+test('checkboxes on a row share it as a vector does, and go under a narrow label', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const locked = line(page, 'Body', 'Locked position');
+	const fields = line(page, 'Placement', 'Position').locator('[data-field-frame]');
+	const left = async (locator: Locator) => (await boxOf(locator)).x;
+	for (const axis of [0, 1, 2]) {
+		expect(await left(locked.locator('[data-slot=checkbox]').nth(axis))).toBeCloseTo(
+			await left(fields.nth(axis)),
+			0
+		);
+	}
+	// A label as wide as its third or wider stays away from the next checkbox: 8 px of its own and the 4 px gap.
+	const [first, second] = [0, 1].map((axis) => locked.locator('[data-slot=checkbox]').nth(axis));
+	await first.locator('[data-part=label]').evaluate((text) => (text.textContent = 'Sideways too'));
+	const firstBox = await boxOf(first);
+	expect((await left(second)) - (firstBox.x + firstBox.width)).toBeCloseTo(12, 0);
+	const label = locked.locator('[data-slot=property-label]');
+	const checkbox = locked.locator('[data-slot=checkbox]').first();
+	expect((await boxOf(checkbox)).x).toBeGreaterThan((await boxOf(label)).x);
+	await narrowGrid(locked, 200);
+	const { y, height } = await boxOf(label);
+	expect((await boxOf(checkbox)).y).toBeGreaterThanOrEqual(y + height);
+});
+
 test("a colour's field and button are as high as a number's field", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	const intensity = await boxOf(line(page, 'Lamp', 'Intensity').locator('[data-field-frame]'));
@@ -105,14 +185,14 @@ test("a field's tooltip shows its description under the pointer", async ({ page 
 	await openDocsPage(page, 'property-grid');
 	await pointTo(line(page, 'Lamp', 'Intensity').locator('[data-slot=property-label]'));
 	const tooltip = openTooltip(page);
-	await expect(tooltip).toHaveText('How bright the lamp is. Scripts can change it.');
+	await expect(tooltip).toHaveText('How bright the lamp is.');
 	await expect(tooltip).toBeInViewport();
 });
 
 test('the tooltip of a label cut short starts with the label', async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	const label = line(page, 'Spawner', 'Most copies').locator('[data-slot=property-label]');
-	// Two fifths of 140 px, less the mark beside it, hold "Most copies" in no font.
+	// Three eighths of 140 px hold "Most copies" in no font.
 	await page
 		.locator('[data-slot=property-grid]')
 		.last()
@@ -129,16 +209,26 @@ test('the tooltip of a label cut short starts with the label', async ({ page }) 
 	await expect(closing).toHaveText(/^Most copies /);
 });
 
+test('a label with nothing more to say shows no tooltip, even from one that does', async ({
+	page
+}) => {
+	await openDocsPage(page, 'property-grid');
+	const tooltip = openTooltip(page);
+	await pointTo(line(page, 'Body', 'Bounce').locator('[data-slot=property-label]'));
+	await expect(tooltip).toHaveText("How much of the body's speed a bounce keeps.");
+	await pointTo(line(page, 'Body', 'Friction').locator('[data-slot=property-label]'));
+	await expect(tooltip).toHaveCount(0);
+	// The one that opens next is the first since: nothing opened in between.
+	await expect(page.locator('[data-slot=tooltip-content]')).toHaveCount(1);
+});
+
 test("the keyboard's focus on an editor shows the tooltip and the field ring", async ({ page }) => {
 	await openDocsPage(page, 'property-grid');
 	const name = line(page, 'Spawner', 'Name').getByRole('textbox', { name: 'Name' });
-	const most = line(page, 'Spawner', 'Most copies').getByRole('spinbutton');
-	await most.focus();
+	await line(page, 'Spawner', 'Most copies').getByRole('slider').focus();
 	await page.keyboard.press('Shift+Tab');
 	await expect(name).toBeFocused();
-	await expect(openTooltip(page)).toHaveText(
-		'The name shown in the hierarchy. Scripts can change it.'
-	);
+	await expect(openTooltip(page)).toHaveText('The name shown in the hierarchy.');
 	await expect(openTooltip(page)).toBeInViewport();
 	const frame = line(page, 'Spawner', 'Name').locator('[data-field-frame]');
 	await expect.poll(() => focusRingOf(frame)).toBe('field');
@@ -150,8 +240,6 @@ test('a committed change reaches the app with its path', async ({ page }) => {
 	await mass.fill('4');
 	await mass.press('Enter');
 	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.mass = 4');
-	await line(page, 'Body', 'Layers').getByRole('button', { name: 'Layer 2', exact: true }).click();
-	await expect(page.locator('[data-slot=property-grid-change]')).toHaveText('Body.layers = 7');
 });
 
 test('dragging a letter reports the value on the way, then once let go', async ({ page }) => {
@@ -165,6 +253,32 @@ test('dragging a letter reports the value on the way, then once let go', async (
 	await expect(change).toHaveText('Changing Placement.scale.x = 1.3');
 	await page.mouse.up();
 	await expect(change).toHaveText('Placement.scale.x = 1.3');
+});
+
+test('dragging a slider reports the value on the way, then once let go', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const bounce = line(page, 'Body', 'Bounce');
+	const change = page.locator('[data-slot=property-grid-change]');
+	await pointTo(bounce.getByRole('slider'));
+	const track = await boxOf(bounce.locator('[data-part=track]'));
+	await page.mouse.down();
+	await page.mouse.move(track.x + track.width + 40, track.y);
+	await expect(change).toHaveText('Changing Body.bounce = 1');
+	await expect(bounce.getByRole('spinbutton')).toHaveValue('1');
+	await page.mouse.up();
+	await expect(change).toHaveText('Body.bounce = 1');
+});
+
+test('a field has a border only under the pointer and the focus', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const field = line(page, 'Body', 'Mass').locator('[data-field-frame]');
+	await expect(field).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+	await pointTo(field);
+	await expect(field).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+	await page.mouse.move(0, 0);
+	await expect(field).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+	await field.getByRole('spinbutton').focus();
+	await expect(field).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('a letter let go where it began leaves no change under way', async ({ page }) => {
@@ -262,7 +376,7 @@ test('only a number that can change has a name to drag', async ({ page }) => {
 	const cursorOf = (component: string, label: string) =>
 		styleOf(line(page, component, label).locator('[data-slot=property-label]'), 'cursor');
 	expect(await cursorOf('Body', 'Mass')).toBe('ew-resize');
-	expect(await cursorOf('Body', 'Layers')).not.toBe('ew-resize');
+	expect(await cursorOf('Body', 'Shape')).not.toBe('ew-resize');
 	expect(await cursorOf('Placement', 'Scale')).not.toBe('ew-resize');
 	// An optional number once it is set.
 	expect(await cursorOf('Lamp', 'Range')).not.toBe('ew-resize');

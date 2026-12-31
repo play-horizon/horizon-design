@@ -1,21 +1,22 @@
 <!--
 @component
 The editor of one value of a `PropertyGrid` row, for every type drawn on the row itself: a
-checkbox, a number field, a text field, a vector, a rotation, a colour, the layers, an enum's
-select, or the app's `custom` editor for its own kinds. A struct's and a list's rows, and the
+checkbox, a number field (with its slider, `NumberEditor`), a text field, a vector, a rotation, a
+colour, an enum's select, or the app's `custom` editor for its own kinds. A struct's and a list's rows, and the
 fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes to the grid's
 `onValueChangeEnd` with the value's path (a vector's with its axis), and each value a drag passes
 through to its `onValueChange`.
 -->
 <script lang="ts">
+	import { on } from 'svelte/events';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import { Checkbox } from '../../components/checkbox/index.js';
 	import { Input } from '../../components/input/index.js';
 	import { Select } from '../../components/select/index.js';
-	import NumberField from '../number-field/NumberField.svelte';
 	import Vector3Input, { type Axis, type Vector3 } from '../vector3-input/Vector3Input.svelte';
 	import ColorField from '../ColorField.svelte';
 	import { propertyGridContext } from './context';
-	import LayersField from './LayersField.svelte';
+	import NumberEditor from './NumberEditor.svelte';
 	import type { FieldMetadata, PropertyPath, TypeMetadata } from './metadata';
 	import type { RgbaColor } from '../color';
 	import {
@@ -48,11 +49,11 @@ through to its `onValueChange`.
 	} = $props();
 
 	const grid = propertyGridContext();
-	let numberField = $state<NumberField>();
+	let numberEditor = $state<NumberEditor>();
 
 	/** Starts scrubbing the row's number from a press on its label. */
 	export function startScrub(event: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
-		numberField?.startScrub(event);
+		numberEditor?.startScrub(event);
 	}
 	const mixed = $derived(grid.isMixed(path));
 	const named = $derived(type.kind === 'named' ? grid.types[type.name] : undefined);
@@ -107,15 +108,10 @@ through to its `onValueChange`.
 		return Object.fromEntries(axes.map((axis) => [axis, mixed || grid.isMixed([...path, axis])]));
 	}
 
-	/** A float steps by a hundredth of a range under 10, by a tenth otherwise. */
-	const floatStep = $derived(
-		field.min !== null && field.max !== null && field.max - field.min < 10 ? 0.01 : 0.1
-	);
-	const unit = $derived(field.unit === null ? undefined : grid.labels.unit(field.unit));
+	const environment = useEnvironmentContext();
+	// A drag that ends where it started commits nothing: letting go of the pointer ends it.
+	$effect(() => on(environment().getWindow(), 'mouseup', () => (angleDrag = null)));
 </script>
-
-<!-- A drag that ends where it started commits nothing: letting go of the pointer ends it. -->
-<svelte:window onmouseup={() => (angleDrag = null)} />
 
 {#if isCustom(type)}
 	{@render grid.custom?.({
@@ -136,40 +132,14 @@ through to its `onValueChange`.
 		disabled={grid.disabled}
 		onCheckedChange={(details) => change(details.checked === true)}
 	/>
-{:else if type.kind === 'count'}
-	<NumberField
-		bind:this={numberField}
+{:else if type.kind === 'count' || type.kind === 'float'}
+	<NumberEditor
+		bind:this={numberEditor}
+		{field}
+		isWhole={type.kind === 'count'}
+		{path}
 		value={Number(value)}
 		{label}
-		step={1}
-		min={field.min ?? 0}
-		max={field.max ?? 2 ** 32 - 1}
-		formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
-		disabled={grid.disabled}
-		{mixed}
-		placeholder={grid.labels.mixed}
-		{unit}
-		onValueChange={(next, isDragging) => {
-			if (isDragging) grid.drag(path, next);
-		}}
-		onValueCommit={(next) => change(next)}
-	/>
-{:else if type.kind === 'float'}
-	<NumberField
-		bind:this={numberField}
-		value={Number(value)}
-		{label}
-		step={floatStep}
-		min={field.min ?? undefined}
-		max={field.max ?? undefined}
-		disabled={grid.disabled}
-		{mixed}
-		placeholder={grid.labels.mixed}
-		{unit}
-		onValueChange={(next, isDragging) => {
-			if (isDragging) grid.drag(path, next);
-		}}
-		onValueCommit={(next) => change(next)}
 	/>
 {:else if type.kind === 'string' || type.kind === 'label'}
 	<Input
@@ -178,7 +148,6 @@ through to its `onValueChange`.
 		aria-label={label}
 		placeholder={mixed ? grid.labels.mixed : undefined}
 		disabled={grid.disabled}
-		class="text-xs"
 		onchange={(event: Event & { currentTarget: HTMLInputElement }) =>
 			change(event.currentTarget.value)}
 	/>
@@ -221,13 +190,6 @@ through to its `onValueChange`.
 		onDrag={(next) => grid.drag(path, next)}
 		onCommit={(next) => change(next)}
 	/>
-{:else if type.kind === 'layers'}
-	<LayersField
-		value={Number(value)}
-		layerLabel={grid.labels.layer}
-		disabled={grid.disabled}
-		onValueCommit={(next) => change(next)}
-	/>
 {:else if named?.kind === 'enum'}
 	{@const variants = named.variants}
 	{@const current = mixed ? null : variantName(value)}
@@ -243,7 +205,6 @@ through to its `onValueChange`.
 		value={current === null ? [] : [current]}
 		placeholder={grid.labels.mixed}
 		disabled={grid.disabled}
-		triggerClass="text-xs"
 		onValueChange={(details: { value: string[] }) => {
 			const chosen = variants.find((variant) => variant.name === details.value[0]);
 			const made = chosen && variantValue(variants, chosen, grid.types);

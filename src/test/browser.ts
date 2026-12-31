@@ -250,26 +250,44 @@ export function contrastOf(locator: Locator): Promise<number> {
 /** An sRGB colour as its red, green and blue channels, 0 to 255. */
 export type Rgb = [number, number, number];
 
+/** A rectangle of the viewport, in whole CSS pixels. */
+export interface Area {
+	readonly x: number;
+	readonly y: number;
+	readonly width: number;
+	readonly height: number;
+}
+
 /**
- * The colour the page paints at the CSS pixel (`x`, `y`) of the viewport (scroll what is measured
- * into view first), read from a screenshot: what is really drawn, so a ring clipped by an
- * ancestor reads as the colour under it.
+ * The colours the page paints in `area` of the viewport (scroll what is measured into view first),
+ * row by row, read from a screenshot: what is really drawn, so a ring clipped by an ancestor reads
+ * as the colour under it.
  */
+export async function pixelsOf(page: Page, area: Area): Promise<Rgb[]> {
+	const png = await page.screenshot({ clip: { ...area } });
+	return page.evaluate(
+		async ({ source, width, height }) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${source}`;
+			await image.decode();
+			const canvas = new OffscreenCanvas(width, height);
+			const context = canvas.getContext('2d');
+			if (!context) throw new Error('no 2D canvas');
+			context.drawImage(image, 0, 0);
+			const { data } = context.getImageData(0, 0, width, height);
+			return Array.from({ length: width * height }, (_, index) =>
+				Array.from(data.slice(index * 4, index * 4 + 3))
+			) as Rgb[];
+		},
+		{ source: png.toString('base64'), width: area.width, height: area.height }
+	);
+}
+
+/** The colour the page paints at the CSS pixel (`x`, `y`) of the viewport, as {@link pixelsOf} reads it. */
 export async function pixelAt(page: Page, x: number, y: number): Promise<Rgb> {
-	const png = await page.screenshot({
-		clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 }
-	});
-	return page.evaluate(async (source) => {
-		const image = new Image();
-		image.src = `data:image/png;base64,${source}`;
-		await image.decode();
-		const canvas = new OffscreenCanvas(1, 1);
-		const context = canvas.getContext('2d');
-		if (!context) throw new Error('no 2D canvas');
-		context.drawImage(image, 0, 0);
-		const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-		return [red, green, blue] as Rgb;
-	}, png.toString('base64'));
+	const [pixel] = await pixelsOf(page, { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 });
+	if (!pixel) throw new Error(`no pixel at ${x}, ${y}`);
+	return pixel;
 }
 
 /** The sRGB value of the theme token `--name` (such as `--primary`), as the page paints it. */
@@ -334,10 +352,10 @@ export interface RingTokens {
  * Which of the library's focus rings the element draws once its transitions end (or its
  * `::after`, for a ring drawn around a stretched link), read from its computed `box-shadow`, for
  * the ring tokens `tokens` (2 px and 2 px by default): `control`, a band of the page background
- * `offset` wide then a `--primary` ring `width` wide outside the box; `field`, a ring of
- * `--primary` at 20%, one and a half times `width`, outside; `row`, a `--primary` ring `width`
- * wide inside. `null` when it draws none of them. Each expected ring is serialised by the page
- * itself, from a probe, as it serialises the element's shadow.
+ * `offset` wide then a `--primary-strong` ring `width` wide outside the box; `field`, a ring of
+ * `--primary` at 20%, one and a half times `width`, outside; `row`, a `--primary-strong` ring
+ * `width` wide inside. `null` when it draws none of them. Each expected ring is serialised by the
+ * page itself, from a probe, as it serialises the element's shadow.
  */
 export function focusRingOf(
 	locator: Locator,
@@ -365,12 +383,12 @@ export function focusRingOf(
 			};
 			const rings = {
 				control: serialised(
-					`0 0 0 ${offset}px var(--background), 0 0 0 ${offset + width}px var(--primary)`
+					`0 0 0 ${offset}px var(--background), 0 0 0 ${offset + width}px var(--primary-strong)`
 				),
 				field: serialised(
 					`0 0 0 ${width * 1.5}px color-mix(in oklab, var(--primary) 20%, transparent)`
 				),
-				row: serialised(`inset 0 0 0 ${width}px var(--primary)`)
+				row: serialised(`inset 0 0 0 ${width}px var(--primary-strong)`)
 			};
 			const shadow = getComputedStyle(element, pseudoElement).boxShadow;
 			const kinds = ['control', 'field', 'row'] as const;

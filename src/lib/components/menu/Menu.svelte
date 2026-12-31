@@ -9,7 +9,8 @@ ring; closed with the keyboard, with one.
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Menu, type MenuOpenChangeDetails } from '@ark-ui/svelte';
-	import { Portal } from '@ark-ui/svelte/portal';
+	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
+	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
 	import { QuietFocusReturn } from '#lib/focus/quiet-focus-return.js';
 	import OverlayTrigger from '#lib/overlay/OverlayTrigger.svelte';
 	import type { OverlayTriggerContent } from '#lib/overlay/trigger.js';
@@ -59,14 +60,10 @@ ring; closed with the keyboard, with one.
 	// The tooltip and the menu share the trigger, so both must know it by the same id.
 	const triggerId = $props.id();
 
+	const environment = useEnvironmentContext();
 	const focusReturn = new QuietFocusReturn();
+	$effect(() => focusReturn.listen(environment().getDocument()));
 </script>
-
-<svelte:document
-	onpointerdowncapture={focusReturn.onpointerdown}
-	onkeydowncapture={focusReturn.onkeydown}
-	onfocusincapture={focusReturn.onfocusin}
-/>
 
 <Menu.Root
 	ids={{ ...appIds, trigger: triggerId }}
@@ -77,7 +74,7 @@ ring; closed with the keyboard, with one.
 		onOpenChange?.(details);
 	}}
 	lazyMount
-	positioning={overlayPositioning(positioning)}
+	positioning={overlayPositioning(positioning, () => environment().getDocument())}
 	{...rest}
 >
 	<OverlayTrigger
@@ -89,7 +86,7 @@ ring; closed with the keyboard, with one.
 		{triggerIcon}
 		{triggerLabel}
 	/>
-	<Portal>
+	<OverlayPortal>
 		<Menu.Positioner>
 			<Menu.Content
 				class={menuContentClass(frosted, contentClass)}
@@ -100,5 +97,5 @@ ring; closed with the keyboard, with one.
 				{@render children?.()}
 			</Menu.Content>
 		</Menu.Positioner>
-	</Portal>
+	</OverlayPortal>
 </Menu.Root>

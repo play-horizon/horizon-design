@@ -11,7 +11,7 @@ short.
 	import Playground from '../playground/Playground.svelte';
 	import { number, text } from '../playground/controls';
 
-	const pages = ['Home', 'Games', 'Sky Racer', 'Places', 'Lobby'];
+	const pages = ['Home', 'Games', 'Sky Racer', 'Places', 'Lparkour'];
 	const here = resolve('/[section]', { section: 'breadcrumb' });
 
 	/** The first `depth` pages, each a link but the last, the current page. */

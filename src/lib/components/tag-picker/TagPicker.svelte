@@ -69,8 +69,8 @@ the order they were chosen.
 				'hit-area inline-flex h-control-sm items-center rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-50',
 				focusRing.control,
 				on
-					? 'border-primary-border bg-primary-subtle text-primary'
-					: 'border-border bg-surface text-fg-2 hover:bg-hover hover:text-fg'
+					? 'border-primary-border bg-primary-subtle text-primary-strong'
+					: 'border-border bg-surface bg-linear-to-r from-transparent to-transparent text-fg-2 hover:from-hover hover:to-hover hover:text-fg'
 			)}
 			onclick={() => toggle(option.id)}
 		>

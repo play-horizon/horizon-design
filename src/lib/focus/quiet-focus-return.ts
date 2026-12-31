@@ -4,26 +4,33 @@
  * script, and a script focus inherits `:focus-visible` from the element that had the focus before:
  * a menu's content, or a text field, which always shows it. So a click that closes the overlay
  * would leave a ring on the trigger, which the kit draws only for the keyboard. A component that
- * closes an overlay creates one `QuietFocusReturn`, listens with its handlers on the document and
+ * closes an overlay creates one `QuietFocusReturn`, listens with it on the document it is in and
  * calls `arm` when the overlay closes: if the last input was the pointer, the next element to take
  * the focus is focused again without the ring. A keyboard close keeps the ring, and a text field
  * keeps it too (it always shows one).
  *
- * ```svelte
- * <svelte:document
- * 	onpointerdowncapture={focusReturn.onpointerdown}
- * 	onkeydowncapture={focusReturn.onkeydown}
- * 	onfocusincapture={focusReturn.onfocusin}
- * />
+ * ```ts
+ * const environment = useEnvironmentContext();
+ * $effect(() => focusReturn.listen(environment().getDocument()));
  * ```
  * @module
  */
 
+import { on } from 'svelte/events';
 import { LastInput } from './last-input.svelte.js';
 
 /** Gives the focus back without a ring after a close made with the pointer; see the module. */
 export class QuietFocusReturn extends LastInput {
 	#armed = false;
+
+	override listen(document: Document): () => void {
+		const stopInputs = super.listen(document);
+		const stopFocus = on(document, 'focusin', this.onfocusin, { capture: true });
+		return () => {
+			stopInputs();
+			stopFocus();
+		};
+	}
 
 	/**
 	 * Called when the overlay closes: the next element to take the focus loses its ring if the
@@ -45,7 +52,8 @@ export class QuietFocusReturn extends LastInput {
 		}
 		// Focusing again inside the focus event would run before Ark has finished its own handlers.
 		queueMicrotask(() => {
-			if (document.activeElement !== target || !target.matches(':focus-visible')) return;
+			if (target.ownerDocument.activeElement !== target || !target.matches(':focus-visible'))
+				return;
 			// Focusing the element that has the focus does nothing: it must lose it first.
 			target.blur();
 			target.focus({ preventScroll: true, focusVisible: false });

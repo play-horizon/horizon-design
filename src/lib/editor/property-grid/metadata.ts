@@ -1,6 +1,6 @@
 /**
  * The schema metadata `PropertyGrid` renders: the fields of a component (or of any struct), each
- * with its label, description, type, unit and range, and the structs and enums the fields name, by
+ * with its label, type, unit and range, and the structs and enums the fields name, by
  * name. It is plain data, generated from a schema by the app, and passed to the grid as it is.
  *
  * Each type has one value shape, which the grid reads and writes:
@@ -10,7 +10,6 @@
  * | `bool` | a boolean |
  * | `count` | a whole number from 0 to 2³² − 1 |
  * | `float` | a finite number |
- * | `layers` | a 32-bit mask, a number: layer 1 is bit 0 |
  * | `string`, `label` | a string (a label is a short name, on one line) |
  * | `vec3` | `{ x, y, z }` |
  * | `quat` | `{ x, y, z, w }`, a unit quaternion, edited as Euler angles in degrees |
@@ -26,7 +25,7 @@
 /** A field's type, as the grid edits it. */
 export type TypeMetadata =
 	| { readonly kind: 'bool' | 'count' | 'float' | 'string' | 'label' | 'text' }
-	| { readonly kind: 'vec3' | 'quat' | 'layers' | 'object' | 'image' }
+	| { readonly kind: 'vec3' | 'quat' | 'object' | 'image' }
 	/** `opacity: false` says the colour's opacity means nothing: it is edited without it, opaque. */
 	| { readonly kind: 'color'; readonly opacity?: boolean }
 	| { readonly kind: 'typeDescription' | 'encodedValue' }
@@ -42,35 +41,26 @@ export interface FieldMetadata {
 	readonly name: string;
 	/** The field's label, in the schema's language: the grid shows it through `translate`. */
 	readonly label: string;
-	/** What the field does, in the schema's language, shown in the field's tooltip. */
-	readonly description: string;
+	/** A text for the field's tooltip, in the schema's language, when a label isn't enough. */
+	readonly description?: string;
 	readonly type: TypeMetadata;
-	/** Whether the game's scripts may change the field, or only read it. */
-	readonly access: 'readOnly' | 'writable';
-	/** Whether the field exists only in the editor, and is left out of a published game. */
-	readonly editorOnly: boolean;
-	/** Whether the field's value is sent to every player (not shown by the grid). */
-	readonly replicated: boolean;
 	/** The unit of a number, in camel case (`metresPerSecond`), shown through `labels.unit`. */
 	readonly unit: string | null;
 	/** The lowest value of a number. */
 	readonly min: number | null;
 	/** The highest value of a number. */
 	readonly max: number | null;
+	/**
+	 * Where the slider of a number ends when its `max` is higher, or null: over it, the number is typed
+	 * or scrubbed. A number has a slider only with a `min`, at most 1,000 under its slider's end.
+	 */
+	readonly sliderMax?: number;
 }
 
 /** A struct or an enum the fields name, by its name in the `types` record. */
 export type NamedTypeMetadata =
-	| {
-			readonly kind: 'struct';
-			readonly description: string;
-			readonly fields: readonly FieldMetadata[];
-	  }
-	| {
-			readonly kind: 'enum';
-			readonly description: string;
-			readonly variants: readonly VariantMetadata[];
-	  };
+	| { readonly kind: 'struct'; readonly fields: readonly FieldMetadata[] }
+	| { readonly kind: 'enum'; readonly variants: readonly VariantMetadata[] };
 
 /** A variant of an enum, with the fields of its payload (none for a plain choice). */
 export interface VariantMetadata {
@@ -78,7 +68,6 @@ export interface VariantMetadata {
 	readonly name: string;
 	/** The variant's label, in the schema's language, shown through `translate`. */
 	readonly label: string;
-	readonly description: string;
 	readonly fields: readonly FieldMetadata[];
 }
 

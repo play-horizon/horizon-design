@@ -5,7 +5,8 @@
  * rings the components draw themselves, and the browser's outline) takes the new width and offset;
  * a focused control or card takes the lift's scale once the app turns the lift on
  * (`data-focus-lift`), and no scale of its own otherwise. In a list or a menu that opens, the ring
- * is on the option the keys highlight, and never on the one the pointer does.
+ * is on the option the keys highlight, and never on the one the pointer does. The band outside a ring
+ * (`--focus-ring-band`) is transparent unless it is set, and never fades in from the text's colour.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -51,11 +52,11 @@ interface RingCase {
 
 const first = (page: Page, selector: string) => page.locator(`main ${selector}`).first();
 
-/** The stretched button of the docs' `feature` game card with a long name. */
-const featureCard = (page: Page) =>
-	page.getByTestId('long-names').locator('[data-variant=feature]');
+/** The docs' first game card with a long name, and its stretched button. */
+const gameCard = (page: Page) =>
+	page.getByTestId('long-names').locator('[data-slot=game-card]').first();
 const longName = (page: Page) =>
-	featureCard(page).getByRole('button', { name: /^The extraordinarily long adventure/ });
+	gameCard(page).getByRole('button', { name: /^The extraordinarily long adventure/ });
 
 /** The lists and menus that open: what opens the first of the page, and their options. */
 const highlights = [
@@ -76,12 +77,6 @@ const highlights = [
 		id: 'menu',
 		opener: '[data-slot=menu-trigger]',
 		option: '[data-slot=menu-item]'
-	},
-	{
-		name: 'the command palette',
-		id: 'command-palette',
-		opener: 'button:has-text("Open the palette")',
-		option: '[data-slot=command-palette] [role=option]'
 	}
 ];
 
@@ -187,6 +182,20 @@ const cases: RingCase[] = [
 	}))
 ];
 
+test("the band's colour is set at rest, so an animated control never fades it in", async ({
+	page
+}) => {
+	await openDocsPage(page, 'nav-link');
+	const link = first(page, '[data-slot=nav-link]');
+	expect(await styleOf(link, 'transition-property')).toContain('outline-color');
+	// The computed value of `transparent`.
+	expect(await styleOf(link, 'outline-color')).toBe('rgba(0, 0, 0, 0)');
+	await page.addStyleTag({
+		content: '* { transition: none !important; } :root { --focus-ring-band: rgb(1 2 3); }'
+	});
+	expect(await styleOf(link, 'outline-color')).toBe('rgb(1, 2, 3)');
+});
+
 for (const theme of ['dark', 'light'] as Theme[]) {
 	for (const { name, id, focus, ring, pseudo, kind } of cases) {
 		test(`${name} follows the ring tokens (${theme})`, async ({ page }) => {
@@ -249,7 +258,7 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 				if (value) document.documentElement.style.setProperty('--focus-lift-scale', value);
 			}, scale);
 		await openDocsPage(page, 'game-card', theme);
-		const card = featureCard(page);
+		const card = gameCard(page);
 		await focusFromKeyboard(longName(page));
 		expect(await styleOf(card, 'scale')).toBe('none');
 		await turnOn(null);

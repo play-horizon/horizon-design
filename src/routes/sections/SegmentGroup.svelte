@@ -1,9 +1,9 @@
 <!--
 @component
-Docs: SegmentGroup. A playground over every prop, both variants at every size, segments with an
+Docs: SegmentGroup. A playground over every prop, every variant at every size, segments with an
 icon before their label or an icon alone (named by a tooltip), people and a count after a label or
-an icon, both variants as columns, a segment off, the underline variant switching the views of a
-page, and both variants in a flex column, as wide as their segments and stretched.
+an icon, variants as columns, a segment off, the underline variant switching the views of a
+page, and every variant in a flex column, as wide as their segments and stretched.
 -->
 <script lang="ts">
 	import { AvatarStack } from '#lib/components/avatar-stack/index.js';
@@ -16,7 +16,7 @@ page, and both variants in a flex column, as wide as their segments and stretche
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice } from '../playground/controls';
 
-	const variants = ['default', 'underline'] as const;
+	const variants = ['default', 'solid', 'underline'] as const;
 	const sizes = ['sm', 'md', 'lg'] as const;
 	const periods = [
 		{ value: 'day', label: 'Day' },
@@ -96,7 +96,7 @@ page, and both variants in a flex column, as wide as their segments and stretche
 		{/snippet}
 	</Playground>
 	{#each variants as variant (variant)}
-		<Card title={variant === 'default' ? 'Default' : 'Underline'}>
+		<Card title={{ default: 'Default', solid: 'Solid', underline: 'Underline' }[variant]}>
 			<div class="flex flex-wrap items-end gap-6">
 				{#each sizes as size (size)}
 					<SegmentGroup
@@ -107,6 +107,14 @@ page, and both variants in a flex column, as wide as their segments and stretche
 						items={periods}
 					/>
 				{/each}
+				{#if variant === 'solid'}
+					<SegmentGroup
+						{variant}
+						defaultValue="list"
+						aria-label="Layout (solid)"
+						items={layouts.map((layout) => ({ ...layout, iconOnly: true }))}
+					/>
+				{/if}
 			</div>
 		</Card>
 	{/each}
@@ -156,6 +164,16 @@ page, and both variants in a flex column, as wide as their segments and stretche
 				aria-label="Period (vertical)"
 				items={periods}
 			/>
+			{#each sizes as size (size)}
+				<SegmentGroup
+					orientation="vertical"
+					variant="solid"
+					{size}
+					defaultValue="day"
+					aria-label="Period (vertical, solid, {size})"
+					items={periods}
+				/>
+			{/each}
 			<SegmentGroup
 				orientation="vertical"
 				variant="underline"
