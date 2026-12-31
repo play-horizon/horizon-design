@@ -9,7 +9,6 @@ export const propertyGridLabels: PropertyGridLabels = {
 	mixed: 'Mixed',
 	unit: (unit) => ({ metres: 'm', lumens: 'lm' })[unit] ?? unit,
 	axes: { x: 'X', y: 'Y', z: 'Z' },
-	layer: (layer) => `Layer ${layer}`,
 	set: (label) => `Use ${label}`,
 	add: (label) => `Add to ${label}`,
 	element: (index) => `${index + 1}`,

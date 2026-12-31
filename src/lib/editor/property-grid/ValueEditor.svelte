@@ -2,7 +2,7 @@
 @component
 The editor of one value of a `PropertyGrid` row, for every type drawn on the row itself: a
 checkbox, a number field (with its slider, `NumberEditor`), a text field, a vector, a rotation, a
-colour, the layers, an enum's select, or the app's `custom` editor for its own kinds. A struct's and a list's rows, and the
+colour, an enum's select, or the app's `custom` editor for its own kinds. A struct's and a list's rows, and the
 fields of an enum's variant, are `PropertyRow`'s. Every change it commits goes to the grid's
 `onValueChangeEnd` with the value's path (a vector's with its axis), and each value a drag passes
 through to its `onValueChange`.
@@ -16,7 +16,6 @@ through to its `onValueChange`.
 	import Vector3Input, { type Axis, type Vector3 } from '../vector3-input/Vector3Input.svelte';
 	import ColorField from '../ColorField.svelte';
 	import { propertyGridContext } from './context';
-	import LayersField from './LayersField.svelte';
 	import NumberEditor from './NumberEditor.svelte';
 	import type { FieldMetadata, PropertyPath, TypeMetadata } from './metadata';
 	import type { RgbaColor } from '../color';
@@ -190,13 +189,6 @@ through to its `onValueChange`.
 		disabled={grid.disabled}
 		onDrag={(next) => grid.drag(path, next)}
 		onCommit={(next) => change(next)}
-	/>
-{:else if type.kind === 'layers'}
-	<LayersField
-		value={Number(value)}
-		layerLabel={grid.labels.layer}
-		disabled={grid.disabled}
-		onValueCommit={(next) => change(next)}
 	/>
 {:else if named?.kind === 'enum'}
 	{@const variants = named.variants}

@@ -199,10 +199,7 @@ group.
 	/** Whether `labels.mixed` is written beside the label: for editors with no placeholder. */
 	const markMixed = $derived(
 		mixed &&
-			(shown.kind === 'color' ||
-				shown.kind === 'layers' ||
-				shown.kind === 'list' ||
-				(named?.kind === 'struct' && !optional))
+			(shown.kind === 'color' || shown.kind === 'list' || (named?.kind === 'struct' && !optional))
 	);
 
 	// The tooltip shows under the pointer (Ark's), and while the row holds the keyboard's focus.
