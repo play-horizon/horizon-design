@@ -862,6 +862,9 @@ reading, so an `InspectorPanel` card also moves from its menu: `reorder` require
 - **`PropertyGrid` has no `layers` kind**, nor `labels.layer`: a 32-bit mask shown as 32 numbered
   toggles said nothing of what each bit is. Give such a field the type `encodedValue`, and draw it
   in the `custom` snippet.
+- **`PropertyGrid` puts a vector's or a rotation's three fields under their label** in a grid
+  narrower than 27 rem, where it was 16 rem, so that numbers such as `-1234.567` show whole. The row
+  is then two lines high: give a grid of a fixed height room for it, or let it scroll.
 
 ## Upgrading from 9.0.0
 

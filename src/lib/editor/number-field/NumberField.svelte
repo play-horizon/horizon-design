@@ -2,7 +2,7 @@
 @component
 The editor kit's compact number field (Ark NumberInput): a small field of the kit
 (`fieldVariants`, 26 px, 48 px under the touch density) with no step buttons, the number in
-monospace digits at the field's end, or at its start in a read-only one, which has no box (one too long for the field ends with an ellipsis while the field hasn't the focus),
+monospace digits at the field's end, or at its start in a read-only one, which has no box (one too long for the field ends with an ellipsis while the field hasn't the focus, and shows whole in its `title` under the pointer),
 an optional scrubber at its start (a short text, such as an axis letter, that scrubs the value by
 `step` when dragged sideways, committed as it is let go) and an optional unit at its end. The arrows
 and the scrubber step the value by ten steps with Shift, and by a tenth with Alt (the scrubber by a
@@ -40,6 +40,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	import { focusInputOnFramePress } from '../../components/input/frame-press.js';
 	import { handFocusToMachine } from '../../components/input/focused-before-hydration.js';
 	import { textsTypedBeforeHydration } from '../../components/input/typed-before-hydration.js';
+	import { isTextCut } from '../cut-text';
 
 	let {
 		class: className = '',
@@ -114,6 +115,9 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 	// rewrite it under the caret; `null` while the field shows `value`.
 	let typed = $state<string | null>(null);
 	const text = $derived(typed ?? (mixed ? '' : written(value)));
+
+	/** Whether the field cuts its text short, measured as the pointer comes over it. */
+	let isCut = $state(false);
 
 	/**
 	 * The change under way: the value it started from, or the one the app set meanwhile, its text
@@ -355,7 +359,7 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 				data-slot="number-field-scrubber"
 				onmousedown={pressScrubber}
 				class={cn(
-					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 text-xs font-semibold @max-[22rem]/property-grid:px-1',
+					'flex h-full shrink-0 cursor-ew-resize items-center px-1.5 text-xs font-semibold @max-[30rem]/property-grid:px-1',
 					scrubber.class,
 					(disabled || readOnly) && 'pointer-events-none'
 				)}
@@ -367,11 +371,14 @@ kept, written with `formatOptions` as leaving the field writes it: reported thro
 			data-hydration-key={hydrationKey}
 			aria-label={label}
 			placeholder={mixed ? placeholder : undefined}
+			title={isCut ? text : undefined}
+			onpointerover={(event: PointerEvent & { currentTarget: EventTarget & HTMLInputElement }) =>
+				(isCut = isTextCut(event.currentTarget))}
 			class={cn(
 				'h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-ellipsis outline-none placeholder:font-sans placeholder:text-muted disabled:cursor-not-allowed',
 				// With no box, a number is beside its own letter, not the next.
 				!readOnly && 'text-right',
-				scrubber ? 'pr-2 @max-[22rem]/property-grid:pr-1 @max-[18rem]/property-grid:pr-0' : 'px-2',
+				scrubber ? 'pr-2 @max-[30rem]/property-grid:pr-1 @max-[18rem]/property-grid:pr-0' : 'px-2',
 				unit && 'pr-0'
 			)}
 		/>

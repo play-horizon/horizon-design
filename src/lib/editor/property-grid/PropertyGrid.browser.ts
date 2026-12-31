@@ -1,7 +1,7 @@
 /**
  * Browser tests of `PropertyGrid`, on its docs page, in both themes: every line is at least a small
  * control high (26 px), 48 px under the touch density; the labels and the values share two
- * columns, a nested field's label indented by 0.75 rem; a vector's short numbers show whole in a narrow grid, whose three fields go under their label in a narrower one, as do the checkboxes of a struct; a lone checkbox is at its line's end; a colour's field is as high as a number's;
+ * columns, a nested field's label indented by 0.75 rem; a vector's three fields go under their label in a grid too narrow for "-1234.567" beside it, a number still cut shows whole in its title, and the checkboxes of a struct go under theirs in a narrower one; a lone checkbox is at its line's end; a colour's field is as high as a number's;
  * the labels keep 4.5:1; a field has a border
  * only under the pointer and the focus; a slider reports each value it passes through, then the last; a field's tooltip shows its description under the pointer, after the
  * label when it is cut short, kept as the tooltip closes, and while its editor holds the keyboard's
@@ -86,30 +86,51 @@ test('labels and values share two columns, a nested label indented one step', as
 });
 
 for (const { width, isUnder } of [
-	{ width: 268, isUnder: false },
-	{ width: 200, isUnder: true }
+	// 27 rem, the narrowest grid with the fields beside their label, just under it, then one whose
+	// whole width is barely enough.
+	{ width: 432, isUnder: false },
+	{ width: 431, isUnder: true },
+	{ width: 256, isUnder: true }
 ]) {
-	test(`a vector's short numbers show whole in a grid of ${width} px`, async ({ page }) => {
+	test(`a vector shows -1234.567 whole in each field in a grid of ${width} px`, async ({
+		page
+	}) => {
 		await openDocsPage(page, 'property-grid');
-		const grid = page
-			.locator('[data-slot=property-grid]')
-			.filter({ has: page.locator('[data-slot=vector3-input]') })
-			.first();
-		await grid.evaluate((element, px) => (element.style.width = `${px}px`), width);
-		const row = grid
-			.locator('[data-slot=property-row]')
-			.filter({ has: page.locator('[data-slot=vector3-input]') })
-			.first();
-		const field = row.locator('input').last();
-		await field.fill('-2.75');
-		await field.press('Enter');
-		await expect(field).toHaveValue('-2.75');
-		expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBe(0);
-		const label = (await row.locator('[data-slot=property-label]').boundingBox())!;
-		const fields = (await row.locator('[data-slot=vector3-input]').boundingBox())!;
-		expect(fields.y >= label.y + label.height).toBe(isUnder);
+		const row = line(page, 'Placement', 'Position');
+		await narrowGrid(row, width);
+		const fields = row.getByRole('spinbutton');
+		await expect(fields).toHaveCount(3);
+		for (const field of await fields.all()) {
+			await field.fill('-1234.567');
+			await field.press('Enter');
+			await expect(field).toHaveValue('-1234.567');
+			expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBe(0);
+		}
+		const label = await boxOf(row.locator('[data-slot=property-label]'));
+		const frames = await Promise.all(
+			(await row.locator('[data-field-frame]').all()).map((frame) => boxOf(frame))
+		);
+		expect(frames.map((frame) => frame.y)).toEqual(Array(3).fill(frames[0].y));
+		expect(frames[0].y >= label.y + label.height).toBe(isUnder);
 	});
 }
+
+test('a number its field cuts shows whole in its title', async ({ page }) => {
+	await openDocsPage(page, 'property-grid');
+	const row = line(page, 'Placement', 'Position');
+	await narrowGrid(row, 200);
+	const field = row.getByRole('spinbutton').first();
+	await field.fill('-12345.678');
+	await field.press('Enter');
+	await field.blur();
+	await pointTo(field);
+	await expect(field).toHaveAttribute('title', '-12345.678');
+	await field.fill('5');
+	await field.press('Enter');
+	await page.mouse.move(0, 0);
+	await pointTo(field);
+	await expect(field).not.toHaveAttribute('title');
+});
 
 test("a checkbox is at its line's end, and its label isn't cut in a narrow grid", async ({
 	page
@@ -136,7 +157,11 @@ test('checkboxes on a row share it as a vector does, and go under a narrow label
 }) => {
 	await openDocsPage(page, 'property-grid');
 	const locked = line(page, 'Body', 'Locked position');
-	const fields = line(page, 'Placement', 'Position').locator('[data-field-frame]');
+	const position = line(page, 'Placement', 'Position');
+	// Wide enough for the vector's fields to be beside their label too.
+	await narrowGrid(locked, 440);
+	await narrowGrid(position, 440);
+	const fields = position.locator('[data-field-frame]');
 	const left = async (locator: Locator) => (await boxOf(locator)).x;
 	for (const axis of [0, 1, 2]) {
 		expect(await left(locked.locator('[data-slot=checkbox]').nth(axis))).toBeCloseTo(
