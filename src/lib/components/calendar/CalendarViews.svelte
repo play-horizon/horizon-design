@@ -5,7 +5,7 @@ popover of `DatePicker`; rendered inside Ark's `DatePicker.Content`, whose state
 view always shows six weeks (the root sets `fixedWeeks`), and the month and year views take exactly
 its size, so the calendar never changes size as the user moves between them. The month and year
 views are drawn while they show only: Ark rebuilds every cell on each move of the focus. Its cells follow
-`--cell-size`, which the root sets, and get narrower where there isn't room for seven. The previous and next buttons, `default` icon buttons, and the
+`--cell-size`, which the root sets, and get narrower in a root of a limited width (the popover's, at most the window's). The previous and next buttons, `default` icon buttons, and the
 view switch are medium controls (30 px). The previous and next buttons show their accessible name
 in a tooltip too, and stay focusable while they are off (at `min` or `max`, or in a disabled
 picker); the view switch is named by what it shows, the visible month, year or decade (WCAG

@@ -303,7 +303,8 @@ controllers. Without it, nothing changes.
   48 px wide, in a field at least 10 rem wide; a `ButtonGroup`'s buttons are more than 48 px
   along the group; a collapsed `Sidebar` is wide enough for 48 px entries; `RatingGroup`'s stars
   and `ColorPicker`'s swatches and sliders are spaced so their hit areas don't overlap;
-  `Calendar` and `DatePicker` cells are 48 px; a `SegmentGroup`'s segments and a `ToggleGroup`'s
+  `Calendar` and `DatePicker` cells are 48 px, or 48 px high and narrower on a phone too narrow for
+  seven (about 45 px wide in 360 px); a `SegmentGroup`'s segments and a `ToggleGroup`'s
   items are at least 48 px wide, and 48 px high in a column; `ThemeSwitch`'s buttons are 48 px
   (three 48 px targets side by side can't fit in its usual width). A press on an `Input`'s or a
   `NumberInput`'s frame, around the text, focuses the text, at any density.
