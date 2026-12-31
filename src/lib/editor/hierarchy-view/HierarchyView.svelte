@@ -16,8 +16,7 @@ selected): dropped on the upper or lower quarter of a row, the objects go before
 the rest of the row, inside it as its last children; left of the last row of a group (over its
 indentation), after the ancestor at the level pointed at; on the tree's empty space, at the end of
 the root. The moved objects end up selected; a drag dropped anywhere else changes nothing, and
-objects are never dropped into themselves. In a window of its own (`ViewWindow`), objects aren't
-dragged, as a drag works in the page only: the keyboard moves them.
+objects are never dropped into themselves.
 
 Keyboard: the keys of `VirtualTree` (the arrows, typeahead, F2 renames), and Space or Enter adds
 or removes the focused object from the selection (a Space typed inside a name goes to type-to-find),
@@ -37,15 +36,18 @@ elsewhere.
 	import { tick, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { createTreeCollection, type TreeCollection } from '@ark-ui/svelte';
-	import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
+	import { combine } from 'horizon-drag-and-drop';
 	import {
 		draggable,
 		dropTargetForElements,
 		monitorForElements
-	} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-	import type { Instruction, ItemMode } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item';
-	import { attachInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/attach-instruction';
-	import { extractInstruction } from '@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/extract-instruction';
+	} from 'horizon-drag-and-drop/element';
+	import {
+		attachInstruction,
+		extractInstruction,
+		type Instruction,
+		type ItemMode
+	} from 'horizon-drag-and-drop/tree-item';
 	import { cn } from '#lib/utils.js';
 	import MingcuteBox3Line from '~icons/mingcute/box-3-line';
 	import VirtualTree from '../../components/virtual-tree/VirtualTree.svelte';
@@ -319,8 +321,6 @@ elsewhere.
 	/** Each row drags the selection (or its own object) and takes drops before, after or inside it. */
 	function rowDragAndDrop(node: AnyNode): Attachment<HTMLElement> {
 		return (element) => {
-			// pragmatic-drag-and-drop hears the drags of the page's document alone.
-			if (element.ownerDocument !== document) return;
 			const value = nodeToValue(node);
 			return combine(
 				draggable({

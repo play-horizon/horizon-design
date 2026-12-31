@@ -460,15 +460,12 @@ describe('HierarchyView', () => {
 			expect(onSelectionChange).toHaveBeenLastCalledWith({ selectedValue: ['player'] });
 		});
 
-		it("doesn't drag a row in another window, where no drop would be heard", async () => {
-			const isDraggable = (root: ParentNode) =>
-				root.querySelector('[data-value="light"][draggable="true"]') !== null;
-			expect(isDraggable(setup().tree)).toBe(true);
-
+		it('drags a row in another window', async () => {
 			const other = document.body.appendChild(document.createElement('iframe'));
 			const own = other.contentDocument as Document;
 			// A browser has it in every window; `src/test/setup.ts` gives it to the page's alone.
 			Object.assign(own.defaultView as Window, { ResizeObserver });
+			const onDataChange = vi.fn<(data: AnyNode[]) => void>();
 			const { unmount } = render(
 				HierarchyView,
 				{
@@ -477,14 +474,22 @@ describe('HierarchyView', () => {
 						data: scene(),
 						label: 'Scene hierarchy',
 						renameLabel: 'Name',
-						dragLabel: (count: number) => `${count} objects`
+						dragLabel: (count: number) => `${count} objects`,
+						onDataChange
 					}
 				},
 				{ baseElement: own.body }
 			);
 			await tick();
-			expect(own.querySelector('[data-value="light"]')).not.toBeNull();
-			expect(isDraggable(own)).toBe(false);
+			const row = (value: string) => own.querySelector<HTMLElement>(`[data-value="${value}"]`)!;
+			layOut(row('ui'), 100);
+			const drag = await startDrag(row('player'), { clientX: 50, clientY: 5 });
+			await drop(row('ui'), { clientX: 50, clientY: 118 }, drag);
+			expect(onDataChange.mock.lastCall?.[0].map(({ id }) => id)).toEqual([
+				'light',
+				'ui',
+				'player'
+			]);
 			await unmount();
 			other.remove();
 		});

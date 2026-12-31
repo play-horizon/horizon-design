@@ -1,6 +1,6 @@
 /**
  * Native drag and drop in component tests. jsdom has no `DragEvent` and no `DataTransfer`, which
- * pragmatic-drag-and-drop (the editor kit's drag and drop) listens to: this module adds a
+ * horizon-drag-and-drop (the editor kit's drag and drop) listens to: this module adds a
  * `DragEvent` and fires the events a browser fires while the user drags from one element to
  * another.
  * @module
@@ -22,7 +22,7 @@ window.DragEvent ??= TestDragEvent as typeof DragEvent;
 /** A point of the window, in client pixels. */
 export type Point = { clientX: number; clientY: number };
 
-/** pragmatic-drag-and-drop reports a drag's start and its moves in the next animation frame. */
+/** horizon-drag-and-drop reports a drag's start and its moves in the next animation frame. */
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /**

@@ -3,7 +3,7 @@
  * (its title set bolder), a click on a tab draws no focus ring while Tab does, and a maximised
  * view shows under a 40 px bar holding its title and the restore button, which covers none of it.
  * The tab bar grows with the text.
- * A view in a window of its own opens its overlays there.
+ * A view in a window of its own opens its overlays there, and its objects and cards are dragged there.
  * With forced colors, the active tab's outline and a focused split handle show in the highlight colour.
  * @module
  */
@@ -164,4 +164,43 @@ test('a dialog of a view in a window of its own opens on its first field there',
 	await own.keyboard.press('Escape');
 	await expect(own.getByRole('dialog')).toHaveCount(0);
 	await expect(rename).toBeFocused();
+});
+
+/** Drags the middle of `source` to `to` with the pointer of `page`, a few pixels at a time. */
+async function drag(page: Page, source: Locator, to: { x: number; y: number }): Promise<void> {
+	const from = await boxOf(source);
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(to.x, to.y, { steps: 10 });
+	await page.mouse.up();
+}
+
+test('objects and cards of a view in a window of its own are dragged there', async ({ page }) => {
+	await openDocsPage(page, 'horizon-layout');
+	const tab = page.getByRole('tab', { name: 'Objects', exact: true });
+	await tab.click();
+	const group = page.locator('.horizon-layout-tabgroup', { has: tab }).first();
+	const opened = page.waitForEvent('popup');
+	await group.getByRole('button', { name: 'Pop out' }).click();
+	const own = await opened;
+
+	const rows = own.getByRole('treeitem');
+	await expect(rows).toHaveText(['Player', 'Light', 'Camera']);
+	const camera = await boxOf(rows.nth(2));
+	// The lower quarter of the last row: after it.
+	await drag(own, rows.nth(0), { x: camera.x + 60, y: camera.y + camera.height - 2 });
+	await expect(rows).toHaveText(['Light', 'Camera', 'Player']);
+
+	const cards = own.locator('[data-slot=inspector-panel-card]');
+	await expect(cards).toHaveText(['Transform', 'Mesh', 'Collider']);
+	const collider = await boxOf(cards.nth(2));
+	await cards.nth(0).hover();
+	await drag(own, cards.nth(0).locator('[data-slot=inspector-panel-handle]'), {
+		x: collider.x + 20,
+		y: collider.y + collider.height - 2
+	});
+	await expect(cards).toHaveText(['Mesh', 'Collider', 'Transform']);
+
+	await own.close();
+	await expect(page.getByRole('treeitem')).toHaveText(['Light', 'Camera', 'Player']);
 });

@@ -1,11 +1,10 @@
 /**
  * The drag preview of the editor kit's drag and drop (`HierarchyView`'s objects, `InspectorPanel`'s
  * cards): a label, such as the dragged object's name, drawn beside the pointer as the browser's
- * native drag image, through pragmatic-drag-and-drop.
+ * native drag image, through horizon-drag-and-drop.
  * @module
  */
-import { pointerOutsideOfPreview } from '@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview';
-import { setCustomNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
+import { pointerOutsideOfPreview, setCustomNativeDragPreview } from 'horizon-drag-and-drop/element';
 
 /**
  * Makes `text` the drag image of the drag starting: call it from a draggable's
