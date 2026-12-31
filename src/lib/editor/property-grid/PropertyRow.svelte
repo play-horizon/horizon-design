@@ -9,8 +9,8 @@ its tooltip, when it has something to say (the label itself when the column cuts
 field's description if it has one), shown under the pointer and while the field holds the keyboard's
 focus; an element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
 vector's letters do. A lone checkbox is at the line's end, and its label has the rest of the line. In
-a grid narrower than 16 rem, a vector's three fields, or a struct's checkboxes, go under their label, at
-the grid's whole width. The grid's `rowEnd` marks come last on the first row, and can outline the whole
+a grid narrower than 27 rem, a vector's three fields go under their label, at the grid's whole width:
+beside it, they would be too narrow for "-1234.567" even with nothing else on the line. So do a struct's checkboxes, under 16 rem. The grid's `rowEnd` marks come last on the first row, and can outline the whole
 group.
 -->
 <script lang="ts">
@@ -167,8 +167,13 @@ group.
 		return [];
 	});
 
-	/** Whether the value has a control for each axis, or flag, side by side. */
-	const isWide = $derived(shown.kind === 'vec3' || shown.kind === 'quat' || flags.length > 0);
+	/** Where a value with a control for each axis, or flag, side by side goes under its label. */
+	const wideClass = $derived.by(() => {
+		if (shown.kind === 'vec3' || shown.kind === 'quat') {
+			return '@max-[27rem]/property-grid:*:col-span-2';
+		}
+		return flags.length > 0 && '@max-[16rem]/property-grid:*:col-span-2';
+	});
 	/** Whether the value is a checkbox and nothing else. */
 	const isCheckbox = $derived(type.kind === 'bool');
 	/** Whether the value is edited on the row itself (a struct and a list have rows instead). */
@@ -286,7 +291,7 @@ group.
 		class={cn(
 			'col-span-2 min-h-control-sm items-center gap-x-2',
 			isCheckbox ? 'flex justify-between' : 'grid grid-cols-subgrid',
-			isWide && '@max-[16rem]/property-grid:*:col-span-2'
+			wideClass
 		)}
 		data-slot="property-line"
 		{@attach keyboardFocus}
