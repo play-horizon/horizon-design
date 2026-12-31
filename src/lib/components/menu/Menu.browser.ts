@@ -3,7 +3,7 @@
  * its trigger without a focus ring, and one closed with the keyboard with it; a menu stays inside
  * the window, its long labels wrapped and its items scrolled when they don't fit; it grows from its
  * trigger; and icon items are moved through with the arrow keys, each named by its tooltip, shown
- * while the keyboard highlights it.
+ * while the keyboard highlights it; and a menu and a context menu opened in a sheet are over it.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -152,4 +152,21 @@ test('an icon item shows its tooltip while the keyboard highlights it', async ({
 	await page.keyboard.press('ArrowDown');
 	await expect(page.getByRole('tooltip', { name: 'Love' })).toBeVisible();
 	await expect(page.getByRole('tooltip')).toHaveCount(1);
+});
+
+test('a menu and a context menu opened in a sheet are drawn over it', async ({ page }) => {
+	await openDocsPage(page, 'sheet');
+	await cardTitled(page, 'Menus inside').getByRole('button', { name: 'Open the world' }).click();
+	const sheet = page.getByRole('dialog', { name: 'World' });
+	await restingBoxOf(sheet);
+
+	await sheet.getByRole('button', { name: 'Actions' }).click();
+	// A click fails when another element covers the item.
+	await page.getByRole('menuitem', { name: 'Rename' }).click();
+	await expect(page.getByRole('menu')).toBeHidden();
+
+	await sheet.getByText('Right-click the terrain.').click({ button: 'right' });
+	await page.getByRole('menuitem', { name: 'Delete the terrain' }).click();
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(sheet).toBeVisible();
 });

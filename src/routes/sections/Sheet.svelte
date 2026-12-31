@@ -3,13 +3,16 @@
 Docs: Sheet. A playground over every prop (the side, the title or the label that names it without
 one, description and footer, the close button and its tooltip, an icon trigger with its required
 label, the surface and Ark's dismissal options), then a sheet from each side, a frosted one, one
-opened by an icon, one that focuses its first field, and one whose long content scrolls.
+opened by an icon, one that focuses its first field, one whose long content scrolls, and one that
+holds a menu and a context menu.
 -->
 <script lang="ts">
 	import { Button, buttonVariants, iconButtonVariants } from '#lib/components/button/index.js';
 	import { Card } from '#lib/components/card/index.js';
+	import { ContextMenu } from '#lib/components/context-menu/index.js';
 	import { Field } from '#lib/components/field/index.js';
 	import { Input } from '#lib/components/input/index.js';
+	import { Menu, MenuItem } from '#lib/components/menu/index.js';
 	import { Sheet } from '#lib/components/sheet/index.js';
 	import { Switch } from '#lib/components/switch/index.js';
 	import MingcuteMenuLine from '~icons/mingcute/menu-line';
@@ -136,6 +139,24 @@ opened by an icon, one that focuses its first field, and one whose long content 
 				{#each notifications as notification (notification)}
 					<Switch label={notification} />
 				{/each}
+			</div>
+		</Sheet>
+	</Card>
+	<Card title="Menus inside" description="They open over the sheet.">
+		<Sheet closeLabel="Close" title="World" triggerClass={buttonVariants({ variant: 'default' })}>
+			{#snippet trigger()}Open the world{/snippet}
+			<div class="grid justify-items-start gap-3">
+				<Menu triggerClass={buttonVariants({ variant: 'default' })}>
+					{#snippet trigger()}Actions{/snippet}
+					<MenuItem value="rename">Rename</MenuItem>
+					<MenuItem value="copy">Copy</MenuItem>
+				</Menu>
+				<ContextMenu
+					label="Terrain"
+					groups={[{ id: 'terrain', items: [{ id: 'delete', label: 'Delete the terrain' }] }]}
+				>
+					<p class="p-3 text-sm text-muted">Right-click the terrain.</p>
+				</ContextMenu>
 			</div>
 		</Sheet>
 	</Card>
