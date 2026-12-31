@@ -57,7 +57,7 @@ export interface TooltipOnDemandOptions {
 	openDelay: number;
 	/** Whether the tooltip never shows: its triggers then never ask for its code. */
 	disabled: boolean;
-	/** Whether a press on a trigger closes the tooltip, and so cancels its opening. */
+	/** Whether a press or a right click on a trigger closes the tooltip, and so cancels its opening. */
 	closeOnPointerDown: boolean;
 	/** Whether a click on a trigger (Enter or Space too) closes the tooltip. */
 	closeOnClick: boolean;
@@ -101,6 +101,9 @@ export class TooltipOnDemand {
 	#replayedDelay = $state<number | null>(null);
 	#pointer: PendingPointer | null = null;
 	#focus: { value: string | undefined } | null = null;
+	// Whether a context menu opened since the pointer entered: its moves over the trigger, on their way
+	// to the menu, no longer open the tooltip.
+	#menuHasOpened = false;
 	readonly #options: () => TooltipOnDemandOptions;
 
 	/** `options` is read as the triggers need it, so it may change. */
@@ -135,8 +138,20 @@ export class TooltipOnDemand {
 	 */
 	triggerProps(value?: string): HTMLAttributes<HTMLElement> {
 		// Typed for a button, they are spread on any element.
-		if (this.#machine)
-			return this.#machine().getTriggerProps({ value }) as HTMLAttributes<HTMLElement>;
+		if (this.#machine) {
+			const props = this.#machine().getTriggerProps({ value }) as HTMLAttributes<HTMLElement>;
+			return {
+				...props,
+				onpointerenter: () => (this.#menuHasOpened = false),
+				onpointerover: (event) => {
+					if (!this.#menuHasOpened) props.onpointerover?.(event);
+				},
+				onpointermove: (event) => {
+					if (!this.#menuHasOpened) props.onpointermove?.(event);
+				},
+				oncontextmenu: () => this.#menuOpened()
+			};
+		}
 		const { id, triggerId } = this.#options();
 		return {
 			id: triggerId(value),
@@ -147,13 +162,17 @@ export class TooltipOnDemand {
 			'data-state': 'closed',
 			// Its first move too, as the machine's own: a pointer already resting where the trigger
 			// renders enters it without a `pointerenter`.
-			onpointerenter: (event) => this.#pointerArrived(value, event),
+			onpointerenter: (event) => {
+				this.#menuHasOpened = false;
+				this.#pointerArrived(value, event);
+			},
 			onpointermove: (event) => this.#pointerArrived(value, event),
 			onpointerleave: () => this.#forgetPointer(value),
 			onpointercancel: () => this.#forgetPointer(value),
 			onpointerdown: (event) => {
 				if (event.button === 0 && this.#options().closeOnPointerDown) this.#forgetPointer(value);
 			},
+			oncontextmenu: () => this.#menuOpened(),
 			// What would close the tooltip, had it opened, cancels its opening.
 			onclick: () => {
 				if (!this.#options().closeOnClick) return;
@@ -212,7 +231,7 @@ export class TooltipOnDemand {
 	}
 
 	#pointerArrived(value: string | undefined, event: PointerEvent): void {
-		if (event.pointerType === 'touch' || this.#options().disabled) return;
+		if (event.pointerType === 'touch' || this.#options().disabled || this.#menuHasOpened) return;
 		if (this.#pointer && this.#pointer.value === value) return;
 		if (!(event.currentTarget instanceof Element)) return;
 		this.#pointer = {
@@ -222,6 +241,15 @@ export class TooltipOnDemand {
 			scrolls: scrollOffsets(event.currentTarget)
 		};
 		this.#requested = true;
+	}
+
+	/** Closes the tooltip, or cancels its opening: it would show over the context menu. */
+	#menuOpened(): void {
+		if (!this.#options().closeOnPointerDown) return;
+		this.#menuHasOpened = true;
+		this.#pointer = null;
+		this.#focus = null;
+		this.#machine?.().setOpen(false);
 	}
 
 	#forgetPointer(value: string | undefined): void {

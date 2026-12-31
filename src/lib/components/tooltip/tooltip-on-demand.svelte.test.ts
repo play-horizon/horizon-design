@@ -5,8 +5,8 @@
  * tooltip need it, the machine staying mounted once needed. Once started, the machine is told what
  * happened while it loaded: the pointer still there replays its move with what is left of the open
  * delay, and the keyboard's focus still there opens the tooltip at once, unless what would have
- * closed the tooltip happened (the pointer leaving or pressing, a scroll of its trigger's
- * ancestors, the focus leaving, Escape, a click); the triggers then take its props.
+ * closed the tooltip happened (the pointer leaving or pressing, a context menu, a scroll of its
+ * trigger's ancestors, the focus leaving, Escape, a click); the triggers then take its props.
  * `tooltipMachine` imports the machine once for every tooltip, and `loadTooltipMachine` resolves
  * once it has.
  * @module
@@ -161,7 +161,8 @@ describe('TooltipOnDemand', () => {
 		for (const [name, event] of [
 			['onpointerleave', {}],
 			['onpointercancel', {}],
-			['onpointerdown', { button: 0 }]
+			['onpointerdown', { button: 0 }],
+			['oncontextmenu', {}]
 		] as const) {
 			const tooltip = onDemand();
 			fire(tooltip.triggerProps(), 'onpointerenter', pointer('mouse'));
@@ -177,6 +178,7 @@ describe('TooltipOnDemand', () => {
 		const tooltip = onDemand({ closeOnPointerDown: false });
 		fire(tooltip.triggerProps(), 'onpointerenter', pointer('mouse'));
 		fire(tooltip.triggerProps(), 'onpointerdown', { button: 0 });
+		fire(tooltip.triggerProps(), 'oncontextmenu', {});
 		const { calls, api } = machine(tooltip);
 		tooltip.start(api);
 		expect(calls).toEqual(['move undefined after 200']);
