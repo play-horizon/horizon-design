@@ -3,8 +3,8 @@
 The theme switch: three round icon buttons (system, dark, light) on a sunken pill track, with a
 raised round thumb that slides to the chosen one: the look of every segmented track of the kit. Its
 heights are the control scale's (sm 26 px, md 30 px). Under the touch density each button is
-48 px, a target of its own. Once it has slid, choosing calls `theme.set`, which saves the mode and
-crossfades the page (at once under reduced motion). The labels name each mode, both for assistive
+48 px, a target of its own. Choosing calls `theme.set`, which saves the mode and crossfades the page
+while the thumb slides (both at once under reduced motion). The labels name each mode, both for assistive
 technology and in each button's tooltip; the app passes them translated. The track is as wide as its
 buttons in any layout, a flex column or a grid included; `class="w-full"` stretches it.
 -->
@@ -32,12 +32,7 @@ buttons in any layout, a flex column or a grid included; `class="w-full"` stretc
 	import { theme, type ThemeMode } from '#lib/theme.svelte.js';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { segmentedTrack } from '#lib/segmented-track/segmented-track.js';
-	import { prefersReducedMotion } from '#lib/motion/page-transition.js';
-	import {
-		slidingIndicator,
-		slidingIndicatorClasses,
-		slidingIndicatorMs
-	} from '#lib/motion/sliding-indicator.js';
+	import { slidingIndicator, slidingIndicatorClasses } from '#lib/motion/sliding-indicator.js';
 
 	let {
 		labels,
@@ -67,26 +62,17 @@ buttons in any layout, a flex column or a grid included; `class="w-full"` stretc
 		{ value: 'light', Icon: MingcuteSunLine }
 	] as const satisfies { value: ThemeMode; Icon: unknown }[];
 
-	// The mode just chosen, shown while the highlight slides to it. The theme changes once the slide
-	// is over: its crossfade (a view transition of the whole page) would otherwise show the highlight
-	// at its new place at once.
-	let pending = $state<ThemeMode | null>(null);
-	let applying: ReturnType<typeof setTimeout> | undefined;
-	const chosen = $derived(pending ?? theme.mode);
+	// The last choice still crossfading the page, if any. Its thumb and its icons are parts of their own of
+	// the page's view transition meanwhile (`styles/motion.css`), so the browser slides the thumb, under
+	// the icons, from one mode to the other. Only the switch pressed is so: such names are unique.
+	let crossfade = $state.raw<Promise<void>>();
 
-	function choose(mode: ThemeMode) {
-		clearTimeout(applying);
-		if (prefersReducedMotion()) {
-			pending = null;
-			void theme.set(mode);
-			return;
-		}
-		pending = mode;
-		applying = setTimeout(async () => {
-			await theme.set(mode);
-			// A later choice may be sliding meanwhile: leave its highlight in place.
-			if (pending === mode) pending = null;
-		}, slidingIndicatorMs);
+	async function choose(mode: ThemeMode) {
+		const started = theme.set(mode);
+		crossfade = started;
+		await started;
+		// A later choice may be crossfading by now: leave it its parts.
+		if (crossfade === started) crossfade = undefined;
 	}
 </script>
 
@@ -106,6 +92,7 @@ buttons in any layout, a flex column or a grid included; `class="w-full"` stretc
 >
 	<span
 		class={cn(slidingIndicatorClasses, 'rounded-full', segmentedTrack.raised)}
+		style:view-transition-name={crossfade && 'hd-theme-thumb'}
 		aria-hidden="true"
 		data-slot="theme-switch-indicator"
 	></span>
@@ -116,8 +103,9 @@ buttons in any layout, a flex column or a grid included; `class="w-full"` stretc
 				<button
 					{...mergeProps(props, { onclick: () => choose(mode.value) })}
 					type="button"
-					aria-pressed={chosen === mode.value}
+					aria-pressed={theme.mode === mode.value}
 					aria-label={labels[mode.value]}
+					style:view-transition-name={crossfade && `hd-theme-${mode.value}`}
 					data-slot="theme-switch-button"
 					class={cn(
 						'hit-area relative grid place-items-center rounded-full text-muted transition-colors hover:text-fg',
@@ -126,7 +114,7 @@ buttons in any layout, a flex column or a grid included; `class="w-full"` stretc
 						// touch density, a touch target, each button a target of its own.
 						size === 'sm' ? 'size-4.5 [&_svg]:size-3.5' : 'size-5.5 [&_svg]:size-4',
 						'touch:size-touch-target',
-						chosen === mode.value && 'text-fg'
+						theme.mode === mode.value && 'text-fg'
 					)}
 				>
 					<mode.Icon aria-hidden="true" />

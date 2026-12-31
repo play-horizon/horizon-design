@@ -3,10 +3,8 @@
 An on/off switch with its label (Ark Switch); `checked` binds its state. Its name is required: the
 `label` text or `children`, in the regular weight of an option, or an `aria-label` for a switch
 shown alone. `description` is a help text under the label, which describes the switch and isn't part
-of its name. Under the pointer, a 2 px rim in the stronger border colour (`border-strong`) rings
-the track.
-Ark's `invalid` turns the track's edge danger (and the checked track). The track is centred on the
-label's first line, so a label that wraps keeps it at its top.
+of its name. Ark's `invalid` turns the track's edge danger (and the checked track). The track is
+centred on the label's first line, so a label that wraps keeps it at its top.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -109,9 +107,6 @@ label's first line, so a label that wraps keeps it at its top.
 	<Switch.Control
 		class={cn(
 			'hit-area inline-flex shrink-0 items-center rounded-full border-2 border-transparent bg-faint transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary-strong data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
-			// Under the pointer, a 2 px rim in the stronger border colour, as a field's border turns
-			// stronger: a lighter or darker track would take its thumb's contrast under 3:1 in one theme.
-			'data-hover:not-data-focus-visible:ring-2 data-hover:not-data-focus-visible:ring-border-strong',
 			{
 				'data-[state=checked]:bg-primary': variant === 'default',
 				'data-[state=checked]:bg-fg-2': variant === 'secondary'
