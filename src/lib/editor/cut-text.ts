@@ -1,6 +1,6 @@
 /**
- * Whether a one-line text is cut with an ellipsis: what `PropertyGrid` and `InspectorPanel` ask to
- * show the whole text in a tooltip only then.
+ * Whether a one-line text is cut with an ellipsis: what the editor kit's components ask
+ * to show the whole text under the pointer only then.
  * @module
  */
 

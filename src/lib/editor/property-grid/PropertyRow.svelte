@@ -10,7 +10,7 @@ field's description if it has one), shown under the pointer and while the field 
 focus; an element's row ends with its remove button. A number's label, dragged sideways, scrubs it, as a
 vector's letters do. A lone checkbox is at the line's end, and its label has the rest of the line. In
 a grid narrower than 27 rem, a vector's three fields go under their label, at the grid's whole width:
-beside it, they would be too narrow for "-1234.567". So do a struct's checkboxes, under 16 rem. The grid's `rowEnd` marks come last on the first row, and can outline the whole
+beside it, they would be too narrow for "-1234.567" even with nothing else on the line. So do a struct's checkboxes, under 16 rem. The grid's `rowEnd` marks come last on the first row, and can outline the whole
 group.
 -->
 <script lang="ts">

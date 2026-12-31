@@ -864,7 +864,8 @@ reading, so an `InspectorPanel` card also moves from its menu: `reorder` require
   in the `custom` snippet.
 - **`PropertyGrid` puts a vector's or a rotation's three fields under their label** in a grid
   narrower than 27 rem, where it was 16 rem, so that numbers such as `-1234.567` show whole. The row
-  is then two lines high: give a grid of a fixed height room for it, or let it scroll.
+  is then two lines high: give a grid of a fixed height room for it, or let it scroll. A number its
+  field still cuts, such as one beside a remove button, shows whole in the field's `title`.
 
 ## Upgrading from 9.0.0
 
