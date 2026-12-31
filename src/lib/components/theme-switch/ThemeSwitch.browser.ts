@@ -1,7 +1,8 @@
 /**
  * Browser tests of `ThemeSwitch`, on its docs page: at both sizes the track is as high as the
  * control scale says, the buttons sit 4 px inside it, the track, the thumb and the buttons are
- * fully round, and the thumb sits on the chosen button; the track is sunken and the thumb a
+ * fully round, and the thumb sits on the chosen button,
+ * whatever the root font size and the direction; the track is sunken and the thumb a
  * surface, the look of every segmented track, and a button the keyboard reaches draws the kit's
  * control ring; a switch alone under the touch density (on itself) has 48 px buttons, each a
  * target of its own, with the ring around the button; and the track is as wide
@@ -71,6 +72,33 @@ test('the thumb is centred on the chosen button', async ({ page }) => {
 		expect(thumb.x + thumb.width / 2, size).toBeCloseTo(chosen.x + chosen.width / 2, 1);
 		expect(thumb.y + thumb.height / 2, size).toBeCloseTo(chosen.y + chosen.height / 2, 1);
 		expect(thumb.width, size).toBeCloseTo(chosen.width, 1);
+	}
+});
+
+test('the thumb stays on its button when a rem is not 16 px, and from right to left', async ({
+	page
+}) => {
+	await openDocsPage(page, 'theme-switch');
+	// The thumb then moves at once.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	const track = cardTitled(page, 'Sizes').locator('[data-slot=theme-switch]').last();
+	const thumb = track.locator('[data-slot=theme-switch-indicator]');
+	for (const direction of ['ltr', 'rtl']) {
+		await page.evaluate((dir) => {
+			document.documentElement.dir = dir;
+			document.documentElement.style.fontSize = '18px';
+		}, direction);
+		for (const name of ['System', 'Dark', 'Light']) {
+			const button = track.getByRole('button', { name });
+			await button.click();
+			for (const side of ['x', 'y', 'width', 'height'] as const) {
+				await expect
+					.poll(async () => Math.abs((await boxOf(thumb))[side] - (await boxOf(button))[side]), {
+						message: `${name}, ${direction}, ${side}`
+					})
+					.toBeLessThan(0.05);
+			}
+		}
 	}
 });
 

@@ -12,7 +12,8 @@
  * a column when vertical, which Up and Down move along, its segments as high as a row's, and the
  * underline's bar on its left edge; and what follows a label or an icon (`itemEnd`) stays inside its
  * segment, the others keeping their width; and the raised segment follows the chosen one as another
- * grows before it, as another goes away, and as the group's own width moves them all; and
+ * grows before it, as another goes away, and as the group's own width moves them all,
+ * exactly, whatever the root font size; and
  * a group is as wide as its segments, and a column as high, in a flex row, a flex column or a grid
  * that would stretch it, unless its classes say otherwise.
  * @module
@@ -333,12 +334,10 @@ test('the raised segment follows the chosen one as the segments move without a c
 	const raised = track.locator('[data-slot=segment-group-indicator]');
 	const segments = track.locator('[data-slot=segment-group-item]');
 	const [grid, map] = [segments.filter({ hasText: 'Grid' }), segments.filter({ hasText: 'Map' })];
-	// The indicator starts on a whole pixel (Ark's measure, and the group's), at most half a pixel
-	// from a segment that doesn't.
 	const isUnder = async (segment: typeof grid) =>
 		expect
 			.poll(async () => Math.abs((await boxOf(raised)).x - (await boxOf(segment)).x))
-			.toBeLessThan(0.6);
+			.toBeLessThan(0.05);
 	await grid.click();
 	await isUnder(grid);
 
@@ -353,6 +352,23 @@ test('the raised segment follows the chosen one as the segments move without a c
 	await isUnder(map);
 	await grid.click();
 	await isUnder(grid);
+});
+
+test('the raised segment stays on the chosen one when a rem is not 16 px', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	await page.evaluate(() => (document.documentElement.style.fontSize = '18px'));
+	const tracks = cardTitled(page, 'Default').locator('[data-slot=segment-group]');
+	for (const track of await tracks.all()) {
+		const raised = track.locator('[data-slot=segment-group-indicator]');
+		for (const segment of await track.locator('[data-slot=segment-group-item]').all()) {
+			await segment.click();
+			for (const side of ['x', 'y', 'width', 'height'] as const) {
+				await expect
+					.poll(async () => Math.abs((await boxOf(raised))[side] - (await boxOf(segment))[side]))
+					.toBeLessThan(0.05);
+			}
+		}
+	}
 });
 
 /**

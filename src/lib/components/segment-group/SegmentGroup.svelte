@@ -30,6 +30,7 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SegmentGroup, type SegmentGroupValueChangeDetails } from '@ark-ui/svelte';
 	import { mergeProps } from '@ark-ui/svelte/utils';
+	import { boxWithin, type BoxWithin } from '#lib/box-within.js';
 	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
@@ -102,18 +103,16 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	/** Whether a segment shows its icon alone, as wide as it is high: not in a solid row, all as wide. */
 	const isSquare = (item: SegmentItem) => item.iconOnly && (variant !== 'solid' || vertical);
 
-	/** The indicator's start as Ark sets it, once, as the value changes. */
-	const arkStart = { left: 'var(--left)', top: 'var(--top)' };
-	/** The indicator's start: the chosen segment's, measured by `placesIndicator`. */
-	let start = $state.raw(arkStart);
+	/** The chosen segment's box, measured by `placesIndicator`. */
+	let chosenBox = $state.raw<BoxWithin>();
 
 	/**
-	 * Measures where the chosen segment starts each time something may have moved it: the segments,
+	 * Measures the chosen segment each time something may have moved or resized it: the segments,
 	 * the choice, the orientation or the app's props of the group change (its classes, its `dir`), or
 	 * a segment or the group changes size (a segment that grows with its `itemEnd` moves the ones
-	 * after it). Ark, observing the chosen segment's size
-	 * alone, misses the moves. An observer also reports each element it starts observing, before the
-	 * page is painted, so the indicator never shows out of place.
+	 * after it). Ark's own measure is in whole pixels, and misses the moves. An observer also reports
+	 * each element it starts observing, before the page is painted, so the indicator never shows out
+	 * of place.
 	 */
 	const placesIndicator: Attachment<HTMLElement> = (group) => {
 		void [items.map(({ value, iconOnly }) => [value, iconOnly]), value, orientation];
@@ -123,25 +122,25 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		];
 		const sizes = new (windowOf(group).ResizeObserver)(() => {
 			const chosen = segments.find((segment) => segment.dataset.state === 'checked');
-			start = chosen ? { left: `${chosen.offsetLeft}px`, top: `${chosen.offsetTop}px` } : arkStart;
+			chosenBox = chosen && boxWithin(group, chosen);
 		});
 		for (const element of [group, ...segments]) sizes.observe(element, { box: 'border-box' });
 		return () => sizes.disconnect();
 	};
 
 	/**
-	 * The indicator's place, from the chosen segment's box that Ark sets (--left, --top, --width,
-	 * --height), its start as measured: the whole box for a segment raised or filled;
-	 * for the underline's bar, the box's extent along the group (Ark sets that start edge too), on the
-	 * border the bar sits on, the bottom of a row or the left of a column (its classes).
+	 * The indicator's place: the chosen segment's whole box for a segment raised or filled; for the
+	 * underline's bar, the box's extent along the group, on the border the bar sits on, the bottom of
+	 * a row or the left of a column (its classes).
 	 */
-	const indicatorStyle = $derived(
-		variant !== 'underline'
-			? `left: ${start.left}; top: ${start.top}; width: var(--width); height: var(--height);`
-			: vertical
-				? `top: ${start.top}; height: var(--height);`
-				: `left: ${start.left}; width: var(--width);`
-	);
+	const indicatorStyle = $derived.by(() => {
+		if (!chosenBox) return undefined;
+		const { left, top, width, height } = chosenBox;
+		const across = `left: ${left}px; width: ${width}px;`;
+		const down = `top: ${top}px; height: ${height}px;`;
+		if (variant !== 'underline') return `${across} ${down}`;
+		return vertical ? down : across;
+	});
 </script>
 
 <!-- A segment's radio is a hidden input inside it: the tooltip's handlers listen on the segment

@@ -7,6 +7,7 @@
  * @module
  */
 import type { Attachment } from 'svelte/attachments';
+import { boxWithin } from '#lib/box-within.js';
 import { windowOf } from '#lib/own-window.js';
 
 /**
@@ -27,10 +28,10 @@ export function slidingIndicator(chosen: string): Attachment<HTMLElement> {
 				row.dataset.indicator = 'none';
 				return;
 			}
-			row.style.setProperty('--indicator-left', `${button.offsetLeft}px`);
-			row.style.setProperty('--indicator-top', `${button.offsetTop}px`);
-			row.style.setProperty('--indicator-width', `${button.offsetWidth}px`);
-			row.style.setProperty('--indicator-height', `${button.offsetHeight}px`);
+			const box = boxWithin(row, button);
+			for (const side of ['left', 'top', 'width', 'height'] as const) {
+				row.style.setProperty(`--indicator-${side}`, `${box[side]}px`);
+			}
 			if (row.dataset.indicator === 'moving') return;
 			row.dataset.indicator = 'placed';
 			cancelAnimationFrame(frame);
