@@ -861,7 +861,8 @@ reading, so an `InspectorPanel` card also moves from its menu: `reorder` require
   use `max-w-[calc(28rem+var(--overlay-inset-right))]` in place of `max-w-md`.
 - **The body of a `Sheet` or a `Drawer` has 8 px of padding above its content**, from 24 px; the
   heading has the other 16 px, so the content stays where it was. Content that reaches the body's
-  edges with a negative margin (`-mt-6`, `-m-6`) takes `-mt-2` at the top.
+  edges with a negative margin (`-mt-6`, `-m-6`) takes `-mt-2` at the top. A `Sheet` with neither a
+  heading nor a close button keeps its 24 px.
 - **`PropertyGrid` has no `layers` kind**, nor `labels.layer`: a 32-bit mask shown as 32 numbered
   toggles said nothing of what each bit is. Give such a field the type `encodedValue`, and draw it
   in the `custom` snippet.
