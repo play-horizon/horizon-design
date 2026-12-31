@@ -8,12 +8,11 @@ the highlighted row rendered so `aria-activedescendant` always names an element.
 the dialog (the combobox registers no dismissable layer of its own), so it closes the palette at
 once. A press on the list is cancelled, so a click runs a command without taking the focus from
 the field. A command is highlighted whenever one can be: the first enabled one when the search
-changes, or when the one chosen is filtered out. It is tinted, with the kit's focus ring inside it
-while the keys were used last. The line under the field turns primary, twice as
-thick, while the field has the focus: the field's focus indicator, as a text field keeps one. The
-rows are 30 px high, as menu items are (under the touch density, the rows and the field are
-48 px high). The component is mounted each time the palette opens (the
-dialog unmounts its content on close), so every opening starts with an empty search.
+changes, or when the one chosen is filtered out. It is tinted, with no ring: one always is, from
+the palette's opening. The field's caret is its focus indicator, since it has the focus for as long
+as the palette is open. The rows are 30 px high, as menu items are (under the touch density, the
+rows and the field are 48 px high). The component is mounted each time the palette opens (the dialog
+unmounts its content on close), so every opening starts with an empty search.
 -->
 <script lang="ts">
 	import { createListCollection, useCombobox } from '@ark-ui/svelte/combobox';
@@ -21,9 +20,6 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	import MingcuteSearchLine from '~icons/mingcute/search-line';
 	import VirtualList from '../virtual-list/VirtualList.svelte';
 	import { touchTargetPixels } from '#lib/density.svelte.js';
-	import { cn } from '#lib/utils.js';
-	import { highlightRing } from '#lib/focus/highlight-ring.js';
-	import type { LastInput } from '#lib/focus/last-input.svelte.js';
 	import Kbd from '../kbd/Kbd.svelte';
 	import { createCommandSearch, type Command } from './filter';
 
@@ -32,8 +28,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 		onRun,
 		label,
 		placeholder,
-		emptyText,
-		lastInput
+		emptyText
 	}: {
 		/** Every command the palette offers, filtered by the search. */
 		commands: readonly Command[];
@@ -45,8 +40,6 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 		placeholder: string;
 		/** The text shown, and announced, when no command matches. */
 		emptyText: string;
-		/** Whether the keys or the pointer were used last: the keys ring the highlighted command. */
-		lastInput: LastInput;
 	} = $props();
 
 	const ROW_HEIGHT = 30;
@@ -112,7 +105,6 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 </script>
 
 <div
-	class="group/search"
 	{@attach (element) => {
 		searchElement = element;
 	}}
@@ -126,11 +118,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 			class="min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-muted touch:self-stretch"
 		/>
 	</div>
-	<!-- Scaled rather than resized, so the list below never moves. -->
-	<div
-		class="-mx-1.5 mt-0.5 mb-1.5 h-px bg-border transition-colors group-focus-within/search:scale-y-200 group-focus-within/search:bg-primary"
-		data-slot="command-palette-search-line"
-	></div>
+	<div class="-mx-1.5 mt-0.5 mb-1.5 h-px bg-border" data-slot="command-palette-search-line"></div>
 </div>
 <!-- Always in the page, so screen readers announce the text when it appears. -->
 <div role="status">
@@ -148,9 +136,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 	aria-labelledby={undefined}
 	aria-label={label}
 	onmousedown={(event) => event.preventDefault()}
-	data-keyboard-modality={lastInput.keyboard || undefined}
-	onpointermove={lastInput.onpointermove}
-	class={['group/options outline-none', maxHeight]}
+	class={['outline-none', maxHeight]}
 	style="height: {Math.min(results.length * rowHeight, 420)}px"
 >
 	{#snippet row(command, index)}
@@ -158,10 +144,7 @@ dialog unmounts its content on close), so every opening starts with an empty sea
 			{...combobox().getItemProps({ item: command, persistFocus: true })}
 			aria-posinset={index + 1}
 			aria-setsize={results.length}
-			class={cn(
-				'flex h-full cursor-default items-center gap-2.5 rounded-md px-3 text-sm text-fg-2 data-disabled:opacity-50 data-highlighted:bg-primary-subtle data-highlighted:text-fg',
-				highlightRing
-			)}
+			class="flex h-full cursor-default items-center gap-2.5 rounded-md px-3 text-sm text-fg-2 data-disabled:opacity-50 data-highlighted:bg-primary-subtle data-highlighted:text-fg"
 		>
 			<span class="min-w-0 truncate">{command.label}</span>
 			{#if command.group}

@@ -92,14 +92,7 @@ clicked. It is drawn as the other overlays are: their scrim, 30 px rows, disable
 				)}
 				data-slot="command-palette"
 			>
-				<PaletteSearch
-					{commands}
-					lastInput={focusReturn}
-					onRun={run}
-					{label}
-					{placeholder}
-					{emptyText}
-				/>
+				<PaletteSearch {commands} onRun={run} {label} {placeholder} {emptyText} />
 			</Dialog.Content>
 		</Dialog.Positioner>
 	</OverlayPortal>
