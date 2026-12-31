@@ -139,6 +139,12 @@ publishing (no npm token is stored) and creates the GitHub release and its tag. 
 tagged publishes nothing. Once CI passes on `main`, the docs site deploys to GitHub Pages
 (`.github/workflows/deploy-pages.yml`).
 
+Merge nothing else until the release's tag exists: GitHub lets no workflow tag a commit whose
+workflows differ from `main`'s. When one of these jobs fails, run the failed jobs of that run again.
+The built package is kept for a day: if the publication to npm failed longer ago than that, run all
+the jobs again. If npm holds the version and the tag still can't be made, create the release by hand:
+`gh release create v<version> --target <commit> --generate-notes`.
+
 ## Scheduled checks
 
 Two workflows run every day on `main` (and on demand from the Actions tab):
