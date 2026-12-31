@@ -3,8 +3,7 @@
  * from the track's edges on, off, top and bottom, and an icon on it is centred; an invalid
  * switch's track edge is danger (and its checked track); a label that wraps keeps its line
  * height, with the track centred on its first line, in the regular weight, and a
- * description sits under it; under the pointer, a
- * 2 px rim in the stronger border colour rings the track; a switch alone under the touch density
+ * description sits under it; the pointer draws no ring around the track; a switch alone under the touch density
  * (on itself) is a 48 px target, its track and its focus ring unchanged.
  * @module
  */
@@ -90,15 +89,14 @@ test('a wrapping label keeps its line height, the track on its first line', asyn
 	}
 });
 
-test('under the pointer, a 2 px rim in the stronger border colour rings the track', async ({
-	page
-}) => {
+test('the pointer draws no ring around the track', async ({ page }) => {
 	await openDocsPage(page, 'switch');
-	const control = cardTitled(page, 'Alone').locator('[data-part=control]');
-	expect(await styleOf(control, 'box-shadow')).toBe('none');
-	await control.hover();
-	const strong = await tokenColour(page, '--border-strong');
-	expect(await styleOf(control, 'box-shadow')).toContain(`${strong} 0px 0px 0px 2px`);
+	const example = cardTitled(page, 'Alone').locator('[data-slot=switch]');
+	const track = example.locator('[data-part=control]');
+	await track.hover();
+	await expect(track).toHaveAttribute('data-hover');
+	expect(await styleOf(track, 'box-shadow')).toBe('none');
+	expect(await styleOf(track, 'outline-style')).toBe('none');
 });
 
 test('the label is in the regular weight of an option', async ({ page }) => {
