@@ -7,7 +7,7 @@ the roles the popover and its tables are announced as) are passed in. The calend
 button, the ghost icon button at the field's end, as far from its end as from its top and bottom
 (22, 26 or 30 px at `sm`, `md` and `lg`); `openOnClick` opens it as soon as the field is
 pressed too. The popover's calendar is `Calendar`'s: six weeks, and month and year views of the
-same size. Disabled, the field and its button are dimmed; the button stays focusable
+same size. In a window too short for it, the calendar scrolls. Disabled, the field and its button are dimmed; the button stays focusable
 (`aria-disabled`), so its tooltip still names it.
 -->
 <script lang="ts">
@@ -168,7 +168,7 @@ same size. Disabled, the field and its button are dimmed; the button stays focus
 		<DatePicker.Positioner>
 			<DatePicker.Content
 				aria-roledescription={contentRoleDescription}
-				class="z-80 w-fit rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:[--cell-size:var(--spacing-touch-target)]"
+				class="z-80 max-h-(--available-height) w-fit scroll-p-3 overflow-y-auto rounded-xl border border-border bg-raised p-3 shadow-lg outline-none [--cell-size:--spacing(9)] data-[state=closed]:animate-zoom-out data-[state=open]:animate-zoom-in touch:[--cell-size:var(--spacing-touch-target)]"
 				data-slot="date-picker-content"
 			>
 				<CalendarViews {ids} translations={arkTranslations} {tableRoleDescription} {visibleRange} />
