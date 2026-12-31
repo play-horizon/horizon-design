@@ -34,8 +34,10 @@ take the focus from buttons outside it (`focusView`).
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, number, text } from '../playground/controls';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { HierarchyView, type AnyNode } from '#lib/editor/hierarchy-view/index.js';
 	import HorizonLayout from '#lib/editor/horizon-layout/HorizonLayout.svelte';
 	import ViewWindow from '#lib/editor/horizon-layout/ViewWindow.svelte';
+	import { InspectorPanel } from '#lib/editor/inspector-panel/index.js';
 	import {
 		englishTranslations,
 		floatView,
@@ -49,7 +51,7 @@ take the focus from buttons outside it (`focusView`).
 		root: {
 			direction: 'horizontal',
 			views: [
-				{ tabs: ['controls', 'inputs'], activeTabIndex: 1 },
+				{ tabs: ['controls', 'inputs', 'objects'], activeTabIndex: 1 },
 				{
 					direction: 'vertical',
 					views: [
@@ -69,9 +71,22 @@ take the focus from buttons outside it (`focusView`).
 	const layoutViews = new SvelteMap<Id, View>([
 		['controls', { title: 'Controls', snippet: layoutControlsPanel }],
 		['inputs', { title: 'Inputs', snippet: layoutInputsPanel }],
+		['objects', { title: 'Objects', snippet: layoutObjectsPanel }],
 		['visual', { title: 'Visual', snippet: layoutVisualPanel }],
 		['feedback', { title: 'Feedback', snippet: layoutFeedbackPanel }],
 		['notes', { title: 'Notes', snippet: layoutNotesPanel }]
+	]);
+
+	/** The scene of the Objects view, whose objects and components are dragged in any window. */
+	let objects = $state.raw<AnyNode[]>([
+		{ id: 'player', name: 'Player' },
+		{ id: 'light', name: 'Light' },
+		{ id: 'camera', name: 'Camera' }
+	]);
+	let components = $state([
+		{ id: 'transform', title: 'Transform' },
+		{ id: 'mesh', title: 'Mesh' },
+		{ id: 'collider', title: 'Collider' }
 	]);
 
 	let maximizedConfig: LayoutConfig = $state({
@@ -228,6 +243,23 @@ take the focus from buttons outside it (`focusView`).
 					<Switch defaultChecked label="Notifications" />
 				</div>
 			</div>
+		</div>
+	</ViewWindow>
+{/snippet}
+
+{#snippet layoutObjectsPanel()}
+	<ViewWindow>
+		<div class="flex h-full flex-col">
+			<div class="h-32">
+				<HierarchyView
+					data={objects}
+					onDataChange={(data) => (objects = data)}
+					label="Scene"
+					renameLabel="Name"
+					dragLabel={(count) => `${count} objects`}
+				/>
+			</div>
+			<InspectorPanel bind:cards={components} handleLabel="Drag to reorder" />
 		</div>
 	</ViewWindow>
 {/snippet}

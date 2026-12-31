@@ -2,13 +2,14 @@
  * Tests of the fields and cards of a view in a document other than the page's (`ViewWindow`, in an
  * iframe): a number dragged by its name follows the pointer and the Escape key of that document and
  * none of the page's, a rotation's drag ends as the pointer is let go there, the colour dragged there
- * is kept, a slider follows the app after a form there is reset, a rating tells the keys from the pointer there, and the focus goes to an element of it
+ * is kept, a card is moved by its handle, a slider follows the app after a form there is reset, a rating tells the keys from the pointer there, and the focus goes to an element of it
  * after a card is removed or a key moves it between a carousel's dots.
  * @module
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, tick, unmount } from 'svelte';
 import { fireEvent, waitFor, within } from '@testing-library/svelte';
+import { drop, startDrag } from '../../../test/drag';
 import { moveScrubber, pressScrubber, scrub } from '../../../test/scrub';
 import { setMedia } from '../../../test/setup';
 import { propertyGridLabels as labels } from '../../../test/property-grid-labels';
@@ -141,10 +142,20 @@ describe('the fields of a view in a window of its own', () => {
 		);
 	});
 
-	it('has no handle on the cards, which a drag there would not move', async () => {
+	it('moves a card dragged there', async () => {
 		await show();
-		expect(own().querySelector('[data-slot=inspector-panel-card]')).not.toBeNull();
-		expect(own().querySelector('[data-slot=inspector-panel-handle]')).toBeNull();
+		const rows = () => [...own().querySelectorAll('[data-slot=inspector-panel-card]')];
+		const titles = () =>
+			rows().map((row) =>
+				row.querySelector('[data-slot=inspector-panel-header]')?.textContent?.trim()
+			);
+		const [transform, , collider] = rows();
+		collider.getBoundingClientRect = () => new DOMRect(0, 80, 200, 40);
+		const handle = transform.querySelector('[data-slot=inspector-panel-handle]')!;
+		const drag = await startDrag(handle, { clientX: 10, clientY: 10 });
+		// Collider's lower half: after it.
+		await drop(collider, { clientX: 10, clientY: 110 }, drag);
+		expect(titles()).toEqual(['Mesh', 'Collider', 'Transform']);
 	});
 
 	it('tells the keys from the pointer there, for the ring of a star', async () => {

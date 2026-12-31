@@ -188,18 +188,15 @@ importers:
       '@ark-ui/svelte':
         specifier: ^5.25.4
         version: 5.25.4(svelte@5.60.2(@typescript-eslint/types@8.74.0))
-      '@atlaskit/pragmatic-drag-and-drop':
-        specifier: ^4.0.0
-        version: 4.0.0
-      '@atlaskit/pragmatic-drag-and-drop-hitbox':
-        specifier: ^3.0.0
-        version: 3.0.0
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
       fuzzysort:
         specifier: ^4.0.2
         version: 4.0.2
+      horizon-drag-and-drop:
+        specifier: ^1.0.1
+        version: 1.0.1
       horizon-layout:
         specifier: 2.2.1
         version: 2.2.1(svelte@5.60.2(@typescript-eslint/types@8.74.0))
@@ -310,12 +307,6 @@ packages:
     resolution: {integrity: sha512-s4kRJfch1w2TqmLBsyBGSOQpNjWBW3wxzs6dF8zDvhfXgKVCunBpt87pvFRTTc4y2NMS+jDOtkr8fEZlS2NA3w==}
     peerDependencies:
       svelte: '>=5.29.0'
-
-  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.0':
-    resolution: {integrity: sha512-AGLp1ewjm07eRN2NL62awllSM19FrWVZMQYfZA/jugQlpaeoTr5ah2DE7zfiEt7yrg34htoKQVM+y6SGIQYs2A==}
-
-  '@atlaskit/pragmatic-drag-and-drop@4.0.0':
-    resolution: {integrity: sha512-pyDo2B5NiaExoKGmgeXKGNUL4aR4UzzSZm8QWWjYTEyBLVqSqKyKUwtVxMw2YEkakagOGFONUdHM32LAH2nPug==}
 
   '@babel/code-frame@7.29.17':
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
@@ -1392,6 +1383,9 @@ packages:
   hookified@2.2.0:
     resolution: {integrity: sha512-p/LgFzRN5FeoD3DLS6bkUapeye6E4SI6yJs6KetENd18S+FBthqYq2amJUWpt5z0EQwwHemidjY5OqJGEKm5uA==}
 
+  horizon-drag-and-drop@1.0.1:
+    resolution: {integrity: sha512-Pbz94S9mxS00/LDlBfWJwLjzHtvMFCrSUZyBfu6xlo1/pmu6rKcKZGF7He2E2TH9gFqkV/K1WkjIzk4l3cMFLw==}
+
   horizon-layout@2.2.1:
     resolution: {integrity: sha512-NgdbFdoGPkKC5+Rs9tQpdqltmMRCq81AVeJwvAQC6T6VGSV7UBAomRADYxwqoKklZeh/biKM1ZfKjId7P0gOgA==}
     peerDependencies:
@@ -1803,9 +1797,6 @@ packages:
 
   quansync@0.2.11:
     resolution: {integrity: sha512-AifT7QEbW9Nri4tAwR5M/uzpBuqfZf+zwaEM/QkzEjj7NBuFD2rBuy0K3dE+8wltbezDV7JMA0WfnCPYRSYbXA==}
-
-  raf-schd@4.0.3:
-    resolution: {integrity: sha512-tQkJl2GRWh83ui2DiPTJz9wEiMN20syf+5oKfB03yYP7ioZcJwsIK8FjrtLwH1m7C7e+Tt2yYBlrOpdT+dyeIQ==}
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
@@ -2250,17 +2241,6 @@ snapshots:
       '@zag-js/types': 1.49.2
       '@zag-js/utils': 1.49.2
       svelte: 5.60.2(@typescript-eslint/types@8.74.0)
-
-  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.0':
-    dependencies:
-      '@atlaskit/pragmatic-drag-and-drop': 4.0.0
-      '@babel/runtime': 7.29.17
-
-  '@atlaskit/pragmatic-drag-and-drop@4.0.0':
-    dependencies:
-      '@babel/runtime': 7.29.17
-      bind-event-listener: 3.0.0
-      raf-schd: 4.0.3
 
   '@babel/code-frame@7.29.17':
     dependencies:
@@ -3587,6 +3567,10 @@ snapshots:
 
   hookified@2.2.0: {}
 
+  horizon-drag-and-drop@1.0.1:
+    dependencies:
+      bind-event-listener: 3.0.0
+
   horizon-layout@2.2.1(svelte@5.60.2(@typescript-eslint/types@8.74.0)):
     dependencies:
       svelte: 5.60.2(@typescript-eslint/types@8.74.0)
@@ -3897,8 +3881,6 @@ snapshots:
       hookified: 2.2.0
 
   quansync@0.2.11: {}
-
-  raf-schd@4.0.3: {}
 
   react-is@17.0.2: {}
 

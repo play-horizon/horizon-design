@@ -18,8 +18,7 @@ the focus to the card above or below, Home and End to the first and the last.
 
 With `handleLabel`, the cards can be reordered: Shift+up and Shift+down on a header move the card
 itself, and with the pointer, a card is dragged by its handle, whose tooltip says so, and dropped on
-the upper or lower half of another card to go before or after it. In a window of its own
-(`ViewWindow`), the cards have no handle, as a drag works in the page only. Assistive technologies
+the upper or lower half of another card to go before or after it. Assistive technologies
 don't see the handle: the header's Shift+arrows are their way to reorder.
 
 `headerEnd` draws the controls each card keeps at hand at the end of its header, such as a checkbox
@@ -86,12 +85,14 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		draggable,
 		dropTargetForElements,
 		monitorForElements
-	} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-	import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
-	import { attachClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
-	import { extractClosestEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
-	import type { Edge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
-	import { reorderWithEdge } from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/reorder-with-edge';
+	} from 'horizon-drag-and-drop/element';
+	import { combine } from 'horizon-drag-and-drop';
+	import {
+		attachClosestEdge,
+		extractClosestEdge,
+		reorderWithEdge,
+		type Edge
+	} from 'horizon-drag-and-drop/closest-edge';
 	import { focusRing } from '#lib/focus/focus-ring.js';
 	import { windowOf } from '#lib/own-window.js';
 	import { cn } from '#lib/utils.js';
@@ -148,8 +149,6 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 	const dragType = `${componentId}-card`;
 
 	let panel = $state<HTMLElement>();
-	// pragmatic-drag-and-drop hears the drags of the page's document alone.
-	const isDraggable = $derived(!panel || panel.ownerDocument === document);
 	let draggingId = $state<string | null>(null);
 	/** Where the dragged card would land: above or below the card under the pointer. */
 	let dropTarget = $state.raw<{ id: string; edge: Edge } | null>(null);
@@ -429,7 +428,7 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 					</Menu>
 				{/if}
 				{@render headerEnd?.(card)}
-				{#if handleLabel !== undefined && isDraggable}
+				{#if handleLabel !== undefined}
 					<Tooltip content={handleLabel}>
 						{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
 							<!-- Pointer only: on the keyboard, Shift+arrows on the header move the card. -->
