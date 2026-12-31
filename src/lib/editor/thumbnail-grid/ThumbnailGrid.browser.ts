@@ -5,7 +5,8 @@
  * in a tooltip, under the pointer or for the chosen tile under the keyboard's focus, while one that
  * fits shows none; Space scrolls nothing; an item revealed as the grid is mounted is in view; and a
  * list has a line an item, which grows with the text, and shows the chosen item revealed as it takes the
- * grid's place.
+ * grid's place; where several can be chosen, each chosen tile has its ring, and one the keys are on
+ * without it being chosen, an outline; and a caption takes its line under the name.
  * @module
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -209,4 +210,42 @@ test('the chosen item, revealed as a list takes the place of the grid, is in vie
 		expect(tile.y).toBeGreaterThanOrEqual(grid.y - 0.5);
 		expect(tile.y + tile.height).toBeLessThanOrEqual(grid.y + grid.height + 0.5);
 	}
+});
+
+test('several tiles are ringed, and the one the keys are on is outlined', async ({ page }) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	const several = page.getByRole('listbox', { name: 'Assets to pick' });
+	await several.scrollIntoViewIfNeeded();
+	const tile = (index: number) => several.locator('[data-slot=thumbnail-tile]').nth(index);
+	const styleOf = (index: number, property: string) =>
+		tile(index)
+			.locator(':scope > div')
+			.first()
+			.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+	await tile(0).click();
+	await tile(2).click({ modifiers: ['ControlOrMeta'] });
+	await expect(several.getByRole('option', { selected: true })).toHaveCount(2);
+	expect(await styleOf(0, 'box-shadow')).toBe(await styleOf(2, 'box-shadow'));
+	expect(await styleOf(1, 'box-shadow')).not.toBe(await styleOf(0, 'box-shadow'));
+
+	await page.keyboard.press('Control+ArrowLeft');
+	await expect(tile(1)).toHaveAttribute('aria-selected', 'false');
+	expect(await styleOf(1, 'outline-width')).toBe('1px');
+	expect(await styleOf(0, 'outline-width')).toBe('0px');
+});
+
+test('a caption has a line of its own, inside its row', async ({ page }) => {
+	await openDocsPage(page, 'thumbnail-grid');
+	const several = page.getByRole('listbox', { name: 'Assets to pick' });
+	await several.scrollIntoViewIfNeeded();
+	const first = several.locator('[data-slot=thumbnail-tile]').first();
+	const name = await boxOf(first.locator('[data-slot=thumbnail-name]'));
+	const caption = await boxOf(first.getByText('Model', { exact: true }));
+	expect(caption.y).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
+	const tileBox = await boxOf(first);
+	const boxes = await several
+		.locator('[data-slot=thumbnail-tile]')
+		.evaluateAll((all) => all.map((tile) => tile.getBoundingClientRect().y));
+	const nextRow = Math.min(...boxes.filter((y) => y > tileBox.y + 1));
+	expect(nextRow - tileBox.y - tileBox.height).toBeCloseTo(10, 0);
 });

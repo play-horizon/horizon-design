@@ -1,9 +1,10 @@
 <!--
 @component
 Docs: ThumbnailGrid. A thousand assets in a panel: pictures, icons of the kinds that have none, one
-on its way with its progress, and one with a mark. The playground sets the layout and the least width
-of a tile; the item chosen and the one opened are written under the grid. The same assets show as a
-list, each with its kind. A button opens another grid at an item far down, with `reveal`, and one
+on its way with its progress, and one with a mark. The playground sets the layout, the least width
+of a tile, whether several can be chosen and whether each has its kind as a caption; the item chosen and the one opened are written under the grid. The same assets show as a
+list, each with its kind. In a third grid several can be chosen, each with its kind as a caption. A
+button opens another grid at an item far down, with `reveal`, and one
 beside it turns that grid into a list and back.
 -->
 <script lang="ts">
@@ -17,7 +18,7 @@ beside it turns that grid into a list and back.
 	import MingcuteMusic2Line from '~icons/mingcute/music-2-line';
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
-	import { choice, number } from '../playground/controls';
+	import { boolean, choice, number } from '../playground/controls';
 
 	interface Asset {
 		id: string;
@@ -53,6 +54,7 @@ beside it turns that grid into a list and back.
 	];
 
 	let selected = $state<string | null>('asset-0');
+	let selection = $state<readonly string[]>([]);
 	let opened = $state('Nothing opened yet');
 	let isOpen = $state(false);
 	let openedLayout = $state<'grid' | 'list'>('grid');
@@ -95,6 +97,10 @@ beside it turns that grid into a list and back.
 	{asset.progress === undefined ? kindNames[asset.kind] : `${asset.progress}%`}
 {/snippet}
 
+{#snippet caption(asset: Asset)}
+	{kindNames[asset.kind]}
+{/snippet}
+
 {#snippet thumbnail(asset: Asset)}
 	{@render picture(asset, 'size-7')}
 	{#if asset.progress !== undefined}
@@ -106,7 +112,12 @@ beside it turns that grid into a list and back.
 
 <div class="grid gap-4">
 	<Playground
-		controls={{ layout: choice(['grid', 'list']), minTileSize: number(84, { min: 48, max: 200 }) }}
+		controls={{
+			layout: choice(['grid', 'list']),
+			minTileSize: number(84, { min: 48, max: 200 }),
+			multiple: boolean(),
+			caption: boolean()
+		}}
 	>
 		{#snippet example(values)}
 			<div class="grid w-full gap-2">
@@ -118,6 +129,8 @@ beside it turns that grid into a list and back.
 					label="Assets"
 					layout={values.layout}
 					minTileSize={values.minTileSize}
+					multiple={values.multiple}
+					caption={values.caption ? caption : undefined}
 					bind:selected
 					onOpen={(asset) => (opened = `Opened ${asset.name}`)}
 					thumbnail={values.layout === 'list' ? smallThumbnail : thumbnail}
@@ -143,6 +156,22 @@ beside it turns that grid into a list and back.
 			{marks}
 			{details}
 		/>
+	</Card>
+	<Card title="Several to choose">
+		<div class="grid w-full gap-2">
+			<ThumbnailGrid
+				class="h-60 w-full"
+				items={assets}
+				keyOf={(asset) => asset.id}
+				nameOf={(asset) => asset.name}
+				label="Assets to pick"
+				multiple
+				bind:selection
+				{thumbnail}
+				{caption}
+			/>
+			<p class="font-mono text-xs text-muted">{selection.length} chosen</p>
+		</div>
 	</Card>
 	<Card title="Opened at an item">
 		<div class="grid w-full justify-items-start gap-2">
