@@ -113,7 +113,7 @@ the same, and never write a colour literal.
 
 - **Theme:** dark is the default; `data-theme="light"` on `<html>` (or on any element, for a
   light island) switches to light. `color-scheme` follows, and the browser's own scrollbars take the
-  theme's colours.
+  theme's colours, thin and without arrows (a touch screen keeps its own).
 - **Type scale:** `text-2xs` (10.5 px) to `text-4xl` (34 px) for apps, 13 px body; `text-display-sm`,
   `text-display` and `text-display-lg` for marketing headlines. Horizon Sans (semi-expanded; see
   [Fonts](#fonts)) and Lilex for code.
@@ -852,6 +852,13 @@ Svelte port is younger and less proven. The keyboard does the same moves (Shift+
 
 It listens to the drags of the page's document alone, so in a [window of its own](#windows-of-their-own)
 these two components are reordered with the keyboard only.
+
+## Upgrading from 8.1.0
+
+- **The browser's own scrollbars are thin, 10 px, and have no arrows**, except on a touch screen and
+  in forced colours. In Chromium and Safari they are drawn with `::-webkit-scrollbar`, which works
+  only while `scrollbar-color` and `scrollbar-width` are `auto`: an element that sets either has the
+  system's scrollbar again. On macOS they take their own room, as `ScrollArea`'s don't.
 
 ## Upgrading from 7.1.0
 
