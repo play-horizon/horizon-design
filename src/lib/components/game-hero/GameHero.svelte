@@ -6,9 +6,11 @@ bottom, and at its bottom left the name (on up to two lines), a `byline` (the cr
 under the rest when the two don't fit side by side, and a `top` slot at the top left (Back). The hero
 is 30 rem high at least, or as `class` says (`min-h-dvh`), and grows with its content.
 
-Its text is readable over any picture: a veil of the page's colour lies behind each block, as large
-as the block, and fades out beyond it. Write it in `text-fg` or `text-fg-2`: `text-muted` and the
-coloured texts are too quiet for a veil. The name's size follows the hero's own width, and a long name
+Its text is readable over any picture: a veil of the page's colour rises from the bottom, over the whole
+width, and falls evenly to nothing above the text (`veil-rise`), and the name has a soft shadow. Write the text in `text-fg` or
+`text-fg-2`, and the aside's in `text-fg`: `text-muted` and the coloured texts are too quiet for a
+veil. The `control` and `stretched` focus rings in it (`focusRing`) lie between two bands of the
+page's colour, so they show there too. The name's size follows the hero's own width, and a long name
 is smaller, so its two lines hold more of it.
 -->
 <script lang="ts">
@@ -58,14 +60,16 @@ is smaller, so its two lines hold more of it.
 {#snippet clampedName()}
 	<!-- The clamp cuts what passes the last line's box, which ends above the foot of a "g": the padding
 	     shows it, too small for the top of a third line. Inside the link, it leaves the link's focus ring
-	     and hit area whole. -->
-	<span class="line-clamp-2 pb-[0.09em]">{name}</span>
+	     and hit area whole. The shadow is a filter, which the clamp doesn't cut as it does a text shadow. -->
+	<span class="line-clamp-2 pb-[0.09em] drop-shadow-[0_0.05em_0.12em_var(--art-shadow)]">
+		{name}
+	</span>
 {/snippet}
 
 <!-- Sized by its own width (a container), not the window's. -->
 <header
 	class={cn(
-		'@container relative isolate grid min-h-120 grid-cols-1 overflow-clip bg-background',
+		'@container relative isolate grid min-h-120 grid-cols-1 overflow-clip bg-background [--focus-ring-band:var(--background)]',
 		className
 	)}
 	data-slot="game-hero"
@@ -78,15 +82,21 @@ is smaller, so its two lines hold more of it.
 			class="absolute inset-0 -z-2 size-full object-cover object-[50%_30%]"
 		/>
 	{/if}
+	<!-- A smaller name, or one with no line for the byline and the tags, leaves the text under it nearer the
+	     top of the block, where the veil is lighter: it is lifted there. -->
 	<div
-		class="absolute inset-x-0 bottom-0 -z-2 h-1/3 bg-linear-to-t from-background via-background/40 via-45% to-transparent"
-	></div>
-	<div class="flex flex-col gap-8 px-4 py-4 @lg:px-6 @4xl:px-10 @4xl:pb-10">
+		class={[
+			'flex flex-col gap-8 px-4 py-4 [--veil-foot:--spacing(4)] @lg:px-6 @4xl:px-10 @4xl:pb-10 @4xl:[--veil-foot:--spacing(10)]',
+			byline || tags
+				? '[--veil-lift:5rem] @4xl:[--veil-lift:3.5rem] @6xl:[--veil-lift:0rem]'
+				: '[--veil-lift:7.5rem] @4xl:[--veil-lift:4rem] @6xl:[--veil-lift:2.5rem]'
+		]}
+	>
 		{#if top}
 			<div class="flex">{@render top()}</div>
 		{/if}
-		<div class="mt-auto flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
-			<div class="veil-start w-130 max-w-full min-w-0 @6xl:w-150" data-slot="game-hero-text">
+		<div class="veil-rise mt-auto flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
+			<div class="w-130 max-w-full min-w-0 @6xl:w-150" data-slot="game-hero-text">
 				<svelte:element
 					this={`h${headingLevel}`}
 					class={[
@@ -114,7 +124,8 @@ is smaller, so its two lines hold more of it.
 				</svelte:element>
 				{#if byline || tags}
 					<div
-						class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-fg-2 @4xl:mt-3 @4xl:text-lg"
+						class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base font-semibold text-fg @4xl:mt-3 @4xl:text-lg"
+						data-slot="game-hero-byline"
 					>
 						{#if byline}
 							<div class="flex min-w-0 items-center gap-1.5">{@render byline()}</div>
@@ -129,7 +140,7 @@ is smaller, so its two lines hold more of it.
 				{/if}
 			</div>
 			{#if aside}
-				<div class="veil-end max-w-full min-w-0" data-slot="game-hero-aside">
+				<div class="max-w-full min-w-0" data-slot="game-hero-aside">
 					{@render aside()}
 				</div>
 			{/if}

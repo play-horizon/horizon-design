@@ -2,10 +2,11 @@
 @component
 Docs: GameHero. A playground over every prop: a game page's hero with its name, creator, tags,
 description, Play, a Back button and other games at its side; then the hero over the picture that is
-worst for the theme (white in the dark one, black in the light one), its name a link, and at a phone's width, its long
-name on two lines.
+worst for the theme (white in the dark one, black in the light one), its name a link on two lines,
+then with no byline; and at a phone's width, its long name on two lines.
 -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { GameCard } from '#lib/components/game-card/index.js';
 	import { GameHero } from '#lib/components/game-hero/index.js';
 	import { Button } from '#lib/components/button/index.js';
@@ -17,6 +18,12 @@ name on two lines.
 	import { art } from '../examples';
 	import Playground from '../playground/Playground.svelte';
 	import { boolean, choice, text } from '../playground/controls';
+
+	// The prerendered page has the dark theme's picture, whose address hydration would leave as it is.
+	let isHydrated = $state(false);
+	onMount(() => {
+		isHydrated = true;
+	});
 
 	/** A picture of one colour. */
 	const plain = (fill: string) =>
@@ -79,13 +86,24 @@ name on two lines.
 		</p>
 		<div class="overflow-hidden rounded-xl border border-border" data-testid="worst-picture">
 			<GameHero
-				name="Skyline Parkour"
+				name="The extraordinarily long adventure of the lighthouse keeper"
 				headingLevel={2}
 				href="#top"
-				thumbnail={plain(theme.resolved === 'dark' ? 'white' : 'black')}
+				thumbnail={isHydrated ? plain(theme.resolved === 'dark' ? 'white' : 'black') : undefined}
 				byline={creator}
 				tags={kinds}
 				aside={others}
+				children={play}
+			/>
+		</div>
+		<div
+			class="mt-4 overflow-hidden rounded-xl border border-border"
+			data-testid="worst-picture-no-byline"
+		>
+			<GameHero
+				name="Skyline Parkour"
+				headingLevel={2}
+				thumbnail={isHydrated ? plain(theme.resolved === 'dark' ? 'white' : 'black') : undefined}
 				children={play}
 			/>
 		</div>
