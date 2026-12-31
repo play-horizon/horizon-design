@@ -53,7 +53,8 @@ function startTransition(
 /**
  * Crossfades the whole page into the state `update` produces (synchronously). Other CSS
  * transitions are frozen meanwhile (`data-crossfade` on `<html>`), so the crossfade is the only
- * motion. Resolves when the crossfade has finished.
+ * motion. A click ends it and is passed to what lies under the pointer, as a click alone: what acts on
+ * the press itself, such as a slider, needs another. Resolves when the crossfade has finished.
  */
 export async function crossfadePage(update: () => void): Promise<void> {
 	if (!canTransition()) {
@@ -64,9 +65,18 @@ export async function crossfadePage(update: () => void): Promise<void> {
 	root.dataset.crossfade = '';
 	const transition = startTransition(update);
 	activeCrossfade = transition;
+	// What a transition captures takes no pointer: a click on the page falls on <html> meanwhile.
+	const passClick = (event: MouseEvent) => {
+		if (event.target !== root) return;
+		transition.skipTransition();
+		const under = document.elementFromPoint(event.clientX, event.clientY);
+		if (under !== root) under?.dispatchEvent(new MouseEvent('click', event));
+	};
+	root.addEventListener('click', passClick);
 	try {
 		await transition.finished;
 	} finally {
+		root.removeEventListener('click', passClick);
 		// A newer crossfade may have started meanwhile: leave its freeze in place.
 		if (activeCrossfade === transition) {
 			activeCrossfade = null;

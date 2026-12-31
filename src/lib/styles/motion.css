@@ -22,6 +22,16 @@
 	mix-blend-mode: normal;
 }
 
+/* The thumb and the icons of the `ThemeSwitch` that was pressed, each a part of its own while the theme
+   crossfades: the thumb slides to the mode chosen, under the icons. */
+::view-transition-group(hd-theme-thumb),
+::view-transition-group(hd-theme-system),
+::view-transition-group(hd-theme-dark),
+::view-transition-group(hd-theme-light) {
+	animation-duration: var(--duration-page);
+	animation-timing-function: var(--ease-standard);
+}
+
 [data-slide-region] {
 	view-transition-name: hd-slide;
 }

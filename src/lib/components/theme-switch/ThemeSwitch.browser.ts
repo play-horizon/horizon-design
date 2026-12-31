@@ -7,10 +7,12 @@
  * control ring; a switch alone under the touch density (on itself) has 48 px buttons, each a
  * target of its own, with the ring around the button; and the track is as wide
  * and as high as its buttons in a flex row, a flex column or a grid that would stretch it, unless its
- * classes say otherwise. A crossfade interrupted by another leaves no error.
+ * classes say otherwise. The page crossfades from the click on, the
+ * pressed switch's thumb and icons as parts of their own; a second click meanwhile counts; and a
+ * crossfade interrupted by another leaves no error.
  * @module
  */
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	boxOf,
 	cardTitled,
@@ -172,4 +174,83 @@ test('a crossfade interrupted by another leaves no error', async ({ page }) => {
 	await expect(root).toHaveAttribute('data-theme', 'light');
 	await expect(root).not.toHaveAttribute('data-crossfade');
 	expect(errors).toEqual([]);
+});
+
+/**
+ * Opens the docs page with its motion on, each crossfade held at its start, and gives the two
+ * switches of its "Sizes" card.
+ */
+async function openHeld(page: Page): Promise<[Locator, Locator]> {
+	await openDocsPage(page, 'theme-switch');
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
+	await page.addStyleTag({
+		content: '::view-transition-group(root) { animation-play-state: paused !important; }'
+	});
+	const switches = cardTitled(page, 'Sizes').locator('[data-slot=theme-switch]');
+	return [switches.first(), switches.last()];
+}
+
+/** The names a pressed switch's thumb and icons have in the page's view transition. */
+const parts = ['hd-theme-thumb', 'hd-theme-system', 'hd-theme-dark', 'hd-theme-light'];
+
+/** The names of a switch's thumb and icons in the page's view transition. */
+function partsOf(track: Locator): Promise<string[]> {
+	return track.evaluate((element) =>
+		[...element.children].map((child) => getComputedStyle(child).viewTransitionName)
+	);
+}
+
+test('the page crossfades from the click on, and the thumb of the switch pressed slides', async ({
+	page
+}) => {
+	const [pressed, other] = await openHeld(page);
+	const none = ['none', 'none', 'none', 'none'];
+	expect(await partsOf(pressed)).toEqual(none);
+	// Read as the click ends: nothing waits before the crossfade.
+	const onClick = await page.evaluateHandle(() => {
+		const read = { crossfades: false };
+		window.addEventListener('click', () => {
+			read.crossfades = document.documentElement.dataset.crossfade === '';
+		});
+		return read;
+	});
+	await pressed.getByRole('button', { name: 'Light' }).click();
+	expect(await onClick.jsonValue()).toEqual({ crossfades: true });
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+	expect(await partsOf(pressed)).toEqual(parts);
+	expect(await partsOf(other)).toEqual(none);
+	// The browser slides it: its box changes from one mode to the other.
+	const slides = () =>
+		page.evaluate(() =>
+			document
+				.getAnimations()
+				.map(({ effect }) => effect)
+				.filter((effect) => effect instanceof KeyframeEffect)
+				.filter(({ pseudoElement }) => pseudoElement === '::view-transition-group(hd-theme-thumb)')
+				.map((effect) => new Set(effect.getKeyframes().map(({ transform }) => transform)).size)
+		);
+	await expect.poll(slides).toEqual([2]);
+	await page.evaluate(() => {
+		for (const animation of document.getAnimations()) animation.finish();
+	});
+	await expect.poll(() => partsOf(pressed)).toEqual(none);
+});
+
+test('a second click during the crossfade counts', async ({ page }) => {
+	const [track] = await openHeld(page);
+	const root = page.locator('html');
+	const dark = track.getByRole('button', { name: 'Dark' });
+	const { x, y, width, height } = await boxOf(dark);
+	await track.getByRole('button', { name: 'Light' }).click();
+	await expect(root).toHaveAttribute('data-theme', 'light');
+	await expect(root).toHaveAttribute('data-crossfade');
+	// The mouse alone: Playwright's click would wait for the button to take the pointer again.
+	await page.mouse.click(x + width / 2, y + height / 2);
+	await expect(root).toHaveAttribute('data-theme', 'dark');
+	await expect(dark).toHaveAttribute('aria-pressed', 'true');
+	// The end of the first crossfade leaves the second its parts.
+	await expect(root).toHaveAttribute('data-crossfade');
+	expect(await partsOf(track)).toEqual(parts);
+	const thumb = await boxOf(track.locator('[data-slot=theme-switch-indicator]'));
+	expect(thumb.x + thumb.width / 2).toBeCloseTo(x + width / 2, 1);
 });

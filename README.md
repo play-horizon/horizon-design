@@ -210,7 +210,9 @@ Transitions or the system asks for reduced motion (`prefersReducedMotion()` says
 Under reduced motion the base styles also end every other transition and animation at once, with
 no delay, so content a component animates in (such as `Swap`'s) shows as soon as it changes;
 `Spinner` alone keeps turning, slowly, so a wait still shows.
-While a page slides, what lies beside it, such as a navigation, still takes clicks.
+While a page slides, what lies beside it, such as a navigation, still takes clicks. While a theme
+crossfades, a click ends the crossfade and is passed to what lies under the pointer; what acts on the
+press itself, such as a slider or a text field that takes the focus, needs another.
 Mark the element that slides with `data-slide-region`, or with `data-slide-region="alone"` when it
 stays while its content changes and scrolls that content itself, inside the window. Then, where the
 browser can transition one element alone, what floats over the page too stays drawn over it and takes
@@ -891,6 +893,8 @@ these two components are reordered with the keyboard only.
 - **The control and stretched focus rings own the `outline`** of what they are on, at rest too, for a
   band outside the ring, transparent unless `--focus-ring-band` is set. `GameCard` sets it, and draws
   the same band around a `current` card. An `outline` of your own on any of them needs another element.
+- **`ThemeSwitch` changes the theme on the click**, and its thumb slides while the page crossfades: the
+  crossfade used to wait 200 ms for it. A test that waits for the theme need no longer do so.
 - **`Switch` draws no ring under the pointer** any more.
 
 ## Upgrading from 7.1.0
