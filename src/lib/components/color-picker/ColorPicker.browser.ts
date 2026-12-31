@@ -8,7 +8,8 @@
  * hex typed before the page hydrates is committed by hydration when the field was left, and kept as
  * typed while the field still has the focus. A drag in the area, a hex typed as the focus leaves and
  * a hex typed before the page hydrates each report their end. In a short window the popover stays inside
- * it, and scrolls to its last preset.
+ * it, and scrolls to its last preset and to the
+ * area's thumb as the keyboard moves it.
  * @module
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -224,3 +225,26 @@ for (const density of ['pointer', 'touch']) {
 		}
 	});
 }
+
+test("the area's thumb stays in view as the arrows move it in a short window", async ({ page }) => {
+	await page.setViewportSize({ width: 960, height: 300 });
+	await openDocsPage(page, 'color-picker');
+	const content = await openPicker(page, page.locator('[data-slot=color-picker]').first());
+	const box = await boxOf(content);
+	const thumb = content.locator('[data-part=area-thumb]');
+	await thumb.focus();
+	// Ten steps of a tenth, to the bottom of the area, then back to its top.
+	for (const [key, value] of [
+		['Shift+ArrowDown', 'brightness 0'],
+		['Shift+ArrowUp', 'brightness 100']
+	]) {
+		for (let step = 0; step < 11; step++) await page.keyboard.press(key);
+		await expect(thumb).toHaveAttribute('aria-valuetext', new RegExp(`${value}$`));
+		await expect
+			.poll(async () => {
+				const { y, height } = await boxOf(thumb);
+				return y >= box.y && y + height <= box.y + box.height;
+			})
+			.toBe(true);
+	}
+});

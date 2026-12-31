@@ -12,7 +12,7 @@ controls, the colour is written in each of `formats` at once (hex, `rgba()` and 
 default), each value in a `Clipboard` that copies it, and under them the `swatches`, preset colours
 of 24 px that wrap onto as many lines as they need, the chosen one ringed in the text colour and
 pressed (`aria-pressed`), each named in a tooltip; no swatches, no row. In a window too short for
-it, the popover scrolls. `labels` names every control
+it, the popover scrolls, and follows the area's thumb as the keyboard moves it. `labels` names every control
 for assistive technology and gives the values the sliders announce, rounded; the trigger's
 tooltip is `labels.trigger`. `label` names the hex fields and the trigger, before their own names, so
 each says which colour it is; it shows above the field unless `hideLabel` keeps it for assistive technology only. Disabled, the
@@ -23,7 +23,7 @@ its opacity field alone). The keyboard focus draws the field ring (`focusRing.fi
 alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 -->
 <script lang="ts">
-	import { onMount, untrack, type ComponentProps } from 'svelte';
+	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import {
 		ColorPicker,
 		parseColor,
@@ -289,6 +289,12 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 		endInstantChoice(api);
 	}
 
+	/** Scrolls the popover to the area's thumb, which a key moved, in a window too short for both ends. */
+	async function revealThumb({ target }: KeyboardEvent) {
+		await tick();
+		if (target instanceof Element) target.scrollIntoView({ block: 'nearest' });
+	}
+
 	/**
 	 * Before a press on the area or a slider: the focus leaves the field it is in first, so a text
 	 * typed there is taken before the press writes over it.
@@ -427,7 +433,10 @@ alpha fields, and the control ring on the trigger, the thumbs and the swatches.
 							class="h-36 w-full overflow-hidden rounded-lg"
 							onpointerdowncapture={() => startDrag(api)}
 							onkeydowncapture={() => startChoice(api())}
-							onkeydown={() => endInstantChoice(api())}
+							onkeydown={(event: KeyboardEvent) => {
+								endInstantChoice(api());
+								void revealThumb(event);
+							}}
 						>
 							<ColorPicker.AreaBackground class="h-full w-full rounded-lg" />
 							<ColorPicker.AreaThumb
