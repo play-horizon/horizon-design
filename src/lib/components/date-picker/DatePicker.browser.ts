@@ -3,7 +3,7 @@
  * 30 and 40 px high at `sm`, `md` and `lg`, its calendar button (22, 26 and 30 px) as far from the
  * field's end as from its top and bottom; a disabled picker dims its field and its button by half;
  * and in a short window the calendar stays inside it, and scrolls to its last week and to the day the
- * keyboard focuses.
+ * keyboard focuses, but never under the pointer.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -140,4 +140,40 @@ test('a day cut by the edge of the calendar is chosen by a click', async ({ page
 	const { x, width } = await boxOf(day);
 	await page.mouse.click(x + width / 2, box.y + box.height - 4);
 	await expect(picker.locator('[data-part=input]')).toHaveValue('05/20/2026');
+});
+
+test('the calendar stays still under the pointer that chooses the end of a range', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date('2026-05-01T12:00:00'));
+	await page.setViewportSize({ width: 960, height: 400 });
+	await openDocsPage(page, 'date-picker');
+	const picker = cardTitled(page, 'Selection modes').locator('[data-slot=date-picker]').last();
+	// Opened, and the start chosen, with the keyboard: the browser then shows the focus of each day the
+	// pointer moves over.
+	await picker.locator('[data-slot=date-picker-trigger]').focus();
+	await page.keyboard.press('Enter');
+	const calendar = page.locator('[data-slot=date-picker-content]').filter({ visible: true });
+	const box = await restingBoxOf(calendar);
+	const start = calendar.getByRole('button', { name: /May 1,/ });
+	await expect(start).toBeFocused();
+	await page.keyboard.press('Enter');
+	const end = calendar.getByRole('button', { name: /May 20,/ });
+	// The top 16 px of the day shows.
+	await end.evaluate((element) => {
+		const scroller = element.closest('[data-slot=date-picker-content]')!;
+		scroller.scrollTop +=
+			element.getBoundingClientRect().top + 16 - scroller.getBoundingClientRect().bottom;
+	});
+	const scrolled = await calendar.evaluate((element) => element.scrollTop);
+	const { x, width } = await boxOf(end);
+	await page.mouse.move(x + width / 2, box.y + box.height - 6);
+	await page.mouse.move(x + width / 2, box.y + box.height - 4);
+	await expect(end).toBeFocused();
+	expect(await calendar.evaluate((element) => element.scrollTop)).toBe(scrolled);
+	await page.mouse.down();
+	await page.mouse.up();
+	// The calendar closes on a whole range.
+	await expect(calendar).toHaveCount(0);
+	await expect(page.locator('[data-range-end]')).toHaveAttribute('data-value', '2026-05-20');
 });

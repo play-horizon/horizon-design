@@ -130,9 +130,11 @@ tooltip still names it.
 	 * Scrolls the calendar to what the keyboard focuses in it, since Ark moves the focus without
 	 * scrolling: as the focus moves, and as the calendar takes its height, which comes after the first
 	 * focus. Only the calendar scrolls: `scrollIntoView` would also scroll the page to a calendar that
-	 * isn't placed yet. A pressed day stays under the pointer.
+	 * isn't placed yet. What the pointer focuses stays under it: choosing a range's end, Ark focuses
+	 * each day the pointer moves over.
 	 */
 	const revealFocus: Attachment<HTMLElement> = (calendar) => {
+		let isPointerUsed = false;
 		function reveal() {
 			const focused = calendar.querySelector(':focus-visible')?.getBoundingClientRect();
 			if (!focused) return;
@@ -145,10 +147,18 @@ tooltip still names it.
 		}
 		const resizeObserver = new ResizeObserver(reveal);
 		resizeObserver.observe(calendar);
-		const stopListening = on(calendar, 'focusin', reveal);
+		const usePointer = () => (isPointerUsed = true);
+		const stopListening = [
+			on(calendar, 'pointerdown', usePointer, { capture: true }),
+			on(calendar, 'pointermove', usePointer, { capture: true }),
+			on(calendar, 'keydown', () => (isPointerUsed = false), { capture: true }),
+			on(calendar, 'focusin', () => {
+				if (!isPointerUsed) reveal();
+			})
+		];
 		return () => {
 			resizeObserver.disconnect();
-			stopListening();
+			for (const stop of stopListening) stop();
 		};
 	};
 </script>
