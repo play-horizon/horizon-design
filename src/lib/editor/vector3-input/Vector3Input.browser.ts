@@ -3,7 +3,8 @@
  * row and are small fields (26 px), 48 px under the touch density; the keyboard focus draws the
  * field ring on the field holding it; dragging an axis letter sideways scrubs its value, by larger
  * or finer steps with Shift or Alt, and letting it go commits it; the axis letters keep 4.5:1 on the
- * field; a read-only vector has no boxes, disabled too, only its text and the focus's ring; a number
+ * field, whose number is at its end; a read-only vector has no boxes, disabled too, only its text, each
+ * number beside its letter, and the focus's ring; a number
  * too long for its field ends with an ellipsis; and a number typed before the page hydrates survives
  * hydration and reaches the value, and is committed when the field was left before it.
  * @module
@@ -43,12 +44,15 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		for (const frame of await frames.all()) expect((await boxOf(frame)).height).toBe(48);
 	});
 
-	test(`the axis letters keep 4.5:1 on the field (${theme})`, async ({ page }) => {
+	test(`an axis letter keeps 4.5:1 at the field's start, its number is at the end (${theme})`, async ({
+		page
+	}) => {
 		await openDocsPage(page, 'vector3-input', theme);
-		const letters = page
-			.getByRole('group', { name: 'Position' })
-			.first()
-			.locator('[data-slot=number-field-scrubber]');
+		const group = page.getByRole('group', { name: 'Position' }).first();
+		const letters = group.locator('[data-slot=number-field-scrubber]');
+		const number = group.getByRole('spinbutton', { name: 'X' });
+		expect(await styleOf(number, 'text-align')).toBe('right');
+		expect(await styleOf(number, 'font-family')).toMatch(/mono/i);
 		for (const letter of await letters.all()) {
 			expect(await contrastOf(letter)).toBeGreaterThanOrEqual(4.5);
 		}
@@ -66,6 +70,8 @@ for (const theme of ['dark', 'light'] as Theme[]) {
 		expect(await styleOf(frame, 'background-color')).toBe('rgba(0, 0, 0, 0)');
 		expect(await styleOf(frame, 'opacity')).toBe('1');
 		expect((await boxOf(frame)).height).toBe(26);
+		// Beside its letter: with no box, it would read as the next one's.
+		expect(await styleOf(field, 'text-align')).toBe('start');
 		for (const text of [field, group.locator('[data-slot=number-field-scrubber]').first()]) {
 			expect(await contrastOf(text)).toBeGreaterThanOrEqual(4.5);
 		}

@@ -3,7 +3,8 @@
 Docs: InspectorPanel. A playground over every prop: the cards open and close, reorder by drag or
 with Shift+arrows on a header while reordering is on, and each removable card has a menu that removes
 it (the Transform card is marked unremovable, and keeps the button's place, so its subtitle lines up
-with the others'). A checkbox at the end of a header turns its component on or off. Each card's drag
+with the others'). A checkbox at the end of a header turns its component on or off, which dims its body: the
+Rigidbody's holds controls as well as values. Each card's drag
 handle names itself in a tooltip. Reset brings back the removed cards. Then a narrow panel whose long
 titles and subtitles are cut with an ellipsis, and shown whole in a tooltip, with a button that gives
 the first card another subtitle.
@@ -11,6 +12,8 @@ the first card another subtitle.
 <script lang="ts">
 	import { Button } from '#lib/components/button/index.js';
 	import { Checkbox } from '#lib/components/checkbox/index.js';
+	import { Slider } from '#lib/components/slider/index.js';
+	import { Toggle } from '#lib/components/toggle/index.js';
 	import { Card } from '#lib/components/card/index.js';
 	import { ScrollArea } from '#lib/components/scroll-area/index.js';
 	import { InspectorPanel, type InspectorCard } from '#lib/editor/inspector-panel/index.js';
@@ -43,9 +46,7 @@ the first card another subtitle.
 		rigidbody: [
 			['Mass', '1'],
 			['Drag', '0'],
-			['Angular Drag', '0.05'],
-			['Use Gravity', 'true'],
-			['Is Kinematic', 'false']
+			['Angular Drag', '0.05']
 		]
 	};
 
@@ -71,6 +72,10 @@ the first card another subtitle.
 	let cards = $state(allCards);
 	let expandedIds = $state(['transform', 'rigidbody']);
 
+	function turn(card: InspectorCard, isOn: boolean) {
+		cards = cards.map((other) => (other.id === card.id ? { ...other, dimmed: !isOn } : other));
+	}
+
 	function remove(card: InspectorCard) {
 		cards = cards.filter((c) => c.id !== card.id);
 	}
@@ -83,11 +88,26 @@ the first card another subtitle.
 			<span class="rounded bg-hover/40 px-2 py-0.5 font-mono">{value}</span>
 		{/each}
 	</div>
+	{#if card.id === 'rigidbody'}
+		<div class="mt-3 grid gap-3">
+			<Slider label="Bounce" defaultValue={[40]} />
+			<div class="flex flex-wrap items-center gap-3">
+				<Checkbox size="sm" label="Use Gravity" defaultChecked />
+				<Toggle size="sm" defaultPressed>Is Kinematic</Toggle>
+				<Button size="sm" variant="primary">Apply a force</Button>
+			</div>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet headerEnd(card: InspectorCard)}
 	{#if card.id !== 'transform'}
-		<Checkbox size="sm" aria-label={`${card.title} on`} defaultChecked />
+		<Checkbox
+			size="sm"
+			aria-label={`${card.title} on`}
+			checked={!card.dimmed}
+			onCheckedChange={(details) => turn(card, details.checked === true)}
+		/>
 	{/if}
 {/snippet}
 
