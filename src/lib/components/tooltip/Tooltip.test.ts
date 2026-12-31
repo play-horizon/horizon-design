@@ -2,7 +2,7 @@
  * Tests of `Tooltip`: its own trigger is a button, and an app's trigger receives the trigger props,
  * but the tooltip's `data-scope`, `data-part` and `data-state`, so its element keeps its own, and
  * `triggerId` sets the trigger's id; `content` is required; Escape closes a tooltip the keyboard
- * opened; the app's `positioning` merges over the kit's (its `placement` wins, the tooltip still
+ * opened, and a context menu any tooltip; the app's `positioning` merges over the kit's (its `placement` wins, the tooltip still
  * hides while its trigger is out of sight). The tooltip itself mounts only once the pointer (not a
  * touch) rests on the trigger, which opens it once the open delay from the pointer's entry has
  * passed, or once `open` is set, and stays once `open` no longer is.
@@ -63,6 +63,31 @@ describe('Tooltip', () => {
 		await vi.advanceTimersByTimeAsync(1);
 		expect(content()?.getAttribute('data-state')).toBe('open');
 		expect(trigger.getAttribute('aria-describedby')).toBe(content()?.id);
+	});
+
+	it.each([
+		['before its code has loaded', 0, false],
+		['before it shows', 100, false],
+		['while it shows', 200, true]
+	])('leaves its place to a context menu opened %s', async (_, delay, isShown) => {
+		vi.useFakeTimers();
+		const children = createRawSnippet(() => ({ render: () => '<span>Help</span>' }));
+		const { getByRole } = render(Tooltip, { content: 'More about this', children });
+		const trigger = getByRole('button', { name: 'Help' });
+		await fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+		if (delay > 0) await vi.advanceTimersByTimeAsync(delay);
+		expect(trigger.hasAttribute('aria-describedby')).toBe(isShown);
+		await fireEvent.contextMenu(trigger);
+		// On its way to the menu.
+		await fireEvent.pointerMove(trigger, { pointerType: 'mouse' });
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(trigger.hasAttribute('aria-describedby')).toBe(false);
+
+		await fireEvent.pointerLeave(trigger);
+		await fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+		await fireEvent.pointerMove(trigger, { pointerType: 'mouse' });
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(trigger.hasAttribute('aria-describedby')).toBe(true);
 	});
 
 	it('shows at once a tooltip open from the start', async () => {

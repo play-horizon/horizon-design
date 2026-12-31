@@ -10,7 +10,7 @@ component gives its trigger, `triggerId`, set through that component's `ids` (Ar
 tooltip describes its trigger; an icon-only trigger still needs its own `aria-label`. It zooms in
 from its trigger as it shows and out toward it as it hides, and hides while its trigger is scrolled
 out of sight. It closes as the pointer leaves the trigger, as the keyboard's focus leaves it, on a
-press and on Escape. It also closes when the page scrolls, unless its trigger holds the keyboard's
+press, as a context menu opens and on Escape. It also closes when the page scrolls, unless its trigger holds the keyboard's
 focus (`:focus-visible`, not a click's) as it opens, however it opened: the scroll that brings a
 focused trigger into view would close it. `positioning` merges over the kit's options (above the
 trigger, hidden out of sight), so the app's `placement` wins.
