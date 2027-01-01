@@ -16,6 +16,7 @@ import {
 	pointTo,
 	setRingTokens,
 	styleOf,
+	useTouchDensity,
 	type FocusRingKind,
 	type RingTokens,
 	type Theme
@@ -197,6 +198,35 @@ test("the band's colour is set at rest, so an animated control never fades it in
 });
 
 for (const theme of ['dark', 'light'] as Theme[]) {
+	test(`at touch density the ring follows the whole radio option (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'radio-group', theme);
+		await useTouchDensity(page);
+		await setRingTokens(page, raised);
+		const group = first(page, '[data-slot=radio-group]');
+		await focusFromKeyboard(group);
+		const options = group.locator('[data-slot=radio-group-item]');
+		await page.keyboard.press('ArrowDown');
+		await expect(options.nth(1).getByRole('radio')).toBeFocused();
+		expect(await focusRingOf(options.nth(1), null, raised)).toBe('control');
+		expect(
+			await focusRingOf(options.nth(1).locator('[data-part=item-control]'), null, raised)
+		).toBeNull();
+		expect(await focusRingOf(options.first(), null, raised)).toBeNull();
+	});
+
+	test(`at touch density the slider ring surrounds a larger thumb (${theme})`, async ({ page }) => {
+		await openDocsPage(page, 'slider', theme);
+		const thumb = first(page, '[data-scope=slider][data-part=thumb]');
+		expect(await styleOf(thumb, 'width')).toBe('16px');
+		await useTouchDensity(page);
+		await setRingTokens(page, raised);
+		await focusFromKeyboard(thumb);
+		await page.keyboard.press('ArrowRight');
+		expect(await styleOf(thumb, 'width')).toBe('24px');
+		expect(await styleOf(thumb, 'height')).toBe('24px');
+		expect(await focusRingOf(thumb, null, raised)).toBe('control');
+	});
+
 	for (const { name, id, focus, ring, pseudo, kind } of cases) {
 		test(`${name} follows the ring tokens (${theme})`, async ({ page }) => {
 			await openDocsPage(page, id, theme);
