@@ -5,7 +5,8 @@ A group of radio buttons to choose one option (Ark RadioGroup): from `items`, or
 `defaultValue` sets the first one. The group's name is required: its visible `label`, or an
 `aria-label` when it shows none. Under the pointer, an unchosen circle's border turns stronger.
 Ark's `orientation="horizontal"` lays the options out in a row, and its `invalid` turns the circles
-danger. Each circle is centred on its label's first line, so a label that wraps keeps it at its top.
+danger. Each circle is centred on its label's first line. At touch density it sits in the
+middle of the option and the keyboard focus ring surrounds the label as well as the circle.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -93,14 +94,14 @@ danger. Each circle is centred on its label's first line, so a label that wraps 
 					value={item.value}
 					disabled={item.disabled}
 					class={cn(
-						'relative flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 touch:min-h-touch-target touch:min-w-touch-target touch:items-center',
+						'relative flex items-start gap-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 touch:min-h-touch-target touch:min-w-touch-target touch:items-center touch:rounded-md touch:data-focus-visible:ring-[length:var(--focus-ring-width)] touch:data-focus-visible:ring-primary-strong touch:data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] touch:data-focus-visible:ring-offset-background',
 						sizeClasses.label
 					)}
 					data-slot="radio-group-item"
 				>
 					<RadioGroup.ItemControl
 						class={cn(
-							'hit-area group relative aspect-square rounded-full border border-faint/75 bg-sunken transition-colors outline-none data-focus-visible:ring-[length:var(--focus-ring-width)] data-focus-visible:ring-primary-strong data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-muted focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
+							'hit-area group relative aspect-square rounded-full border border-faint/75 bg-sunken transition-colors outline-none not-touch:data-focus-visible:ring-[length:var(--focus-ring-width)] not-touch:data-focus-visible:ring-primary-strong not-touch:data-focus-visible:ring-offset-[length:var(--focus-ring-offset)] not-touch:data-focus-visible:ring-offset-background data-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary data-invalid:data-[state=checked]:bg-danger data-hover:not-data-disabled:not-data-invalid:data-[state=unchecked]:border-muted focus-lift:data-focus-visible:[scale:var(--focus-lift-scale)]',
 							sizeClasses.control
 						)}
 					>
@@ -112,9 +113,9 @@ danger. Each circle is centred on its label's first line, so a label that wraps 
 						></div>
 					</RadioGroup.ItemControl>
 					{#if typeof item.label === 'string'}
-						<span>{item.label}</span>
+						<RadioGroup.ItemText>{item.label}</RadioGroup.ItemText>
 					{:else}
-						{@render item.label()}
+						<RadioGroup.ItemText class="contents">{@render item.label()}</RadioGroup.ItemText>
 					{/if}
 					<RadioGroup.ItemHiddenInput />
 				</RadioGroup.Item>

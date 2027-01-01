@@ -16,6 +16,15 @@ const items = [
 ];
 
 describe('RadioGroup', () => {
+	it('connects each focusable radio to the text of its option', () => {
+		const { getByRole } = render(RadioGroup, { label: 'Plan', items });
+		for (const { label } of items) {
+			const radio = getByRole('radio', { name: label });
+			const id = radio.getAttribute('aria-labelledby');
+			expect(id && document.getElementById(id)?.textContent).toBe(label);
+		}
+	});
+
 	it('starts from defaultValue when no value is bound', () => {
 		const { getByRole } = render(RadioGroup, { label: 'Plan', items, defaultValue: 'pro' });
 		expect(getByRole('radiogroup', { name: 'Plan' })).toBeTruthy();
