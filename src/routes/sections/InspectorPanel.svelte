@@ -4,7 +4,8 @@ Docs: InspectorPanel. A playground over every prop: the cards open and close, re
 with Shift+arrows on a header while reordering is on, and each removable card has a menu that removes
 it (the Transform card is marked unremovable, and keeps the button's place, so its subtitle lines up
 with the others'). A checkbox at the end of a header turns its component on or off, which dims its body: the
-Rigidbody's holds controls as well as values. Each card's drag
+Rigidbody's holds controls as well as values. The Audio Listener has nothing under its header, which
+has no arrow. Each card's drag
 handle names itself in a tooltip. Reset brings back the removed cards. Then a narrow panel whose long
 titles and subtitles are cut with an ellipsis, and shown whole in a tooltip, with a button that gives
 the first card another subtitle.
@@ -25,7 +26,8 @@ the first card another subtitle.
 		{ id: 'transform', title: 'Transform', subtitle: '(3, 0, 0)', removable: false },
 		{ id: 'mesh-renderer', title: 'Mesh Renderer', subtitle: 'Standard' },
 		{ id: 'box-collider', title: 'Box Collider' },
-		{ id: 'rigidbody', title: 'Rigidbody', subtitle: '1 kg' }
+		{ id: 'rigidbody', title: 'Rigidbody', subtitle: '1 kg' },
+		{ id: 'audio-listener', title: 'Audio Listener', hasBody: false }
 	];
 
 	const fields: Record<string, [string, string][]> = {

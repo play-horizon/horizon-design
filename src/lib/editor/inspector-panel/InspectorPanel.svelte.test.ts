@@ -1,9 +1,9 @@
 /**
- * Tests of `InspectorPanel`: opening and closing cards, moving the focus between headers,
- * reordering with the keyboard, from the menu and by drag, only with `reorder`, and what screen readers
- * are told of it, the ids it reports, the
- * controls at a header's end, and the cards' menus (named, with the app's items and the removal, their
- * button's place kept empty on a card with none, the focus kept after the app removes the card).
+ * Tests of `InspectorPanel`: opening and closing cards, the cards without a body, moving the focus
+ * between headers, reordering with the keyboard, from the menu and by drag, only with `reorder`, and
+ * what screen readers are told of it, the ids it reports, the controls at a header's end, and the
+ * cards' menus (named, with the app's items and the removal, their button's place kept empty on a card
+ * with none, the focus kept after the app removes the card).
  * @module
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -88,6 +88,43 @@ describe('InspectorPanel', () => {
 		expect(document.activeElement).toBe(header('Collider'));
 		await fireEvent.keyDown(header('Collider'), { key: 'Home' });
 		expect(document.activeElement).toBe(header('Transform'));
+	});
+
+	it('neither opens nor closes a card without a body, which the keyboard still reaches', async () => {
+		const onExpandedChange = vi.fn();
+		const onCardsChange = vi.fn();
+		const { container } = render(InspectorPanel, {
+			cards: [cards[0], { ...cards[1], hasBody: false }, cards[2]],
+			expandedIds: ['mesh'],
+			onExpandedChange,
+			onCardsChange,
+			reorder,
+			menuLabel: (card) => `Actions of ${card.title}`
+		});
+		const mesh = screen.getByRole('group', { name: 'Mesh' });
+		expect(screen.queryByRole('button', { name: 'Mesh' })).toBeNull();
+		expect(mesh.hasAttribute('aria-expanded')).toBe(false);
+		expect(mesh.hasAttribute('aria-controls')).toBe(false);
+		expect(mesh.querySelector('svg')).toBeNull();
+		expect(container.querySelectorAll('[data-slot=inspector-panel-body]')).toHaveLength(2);
+
+		const user = userEvent.setup();
+		await user.click(mesh);
+		expect(document.activeElement).toBe(mesh);
+		await user.keyboard('{Enter} ');
+		expect(onExpandedChange).not.toHaveBeenCalled();
+
+		await user.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Collider' }));
+		await user.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(mesh);
+		await user.keyboard('{Shift>}{ArrowUp}{/Shift}');
+		expect(onCardsChange.mock.lastCall![0].map(({ id }: { id: string }) => id)).toEqual([
+			'mesh',
+			'transform',
+			'collider'
+		]);
+		expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Mesh' }));
 	});
 
 	it('moves a card with Shift+arrows and keeps the focus on it', async () => {

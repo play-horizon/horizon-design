@@ -7,14 +7,18 @@ the pointer or the keyboard is on it, on a closed section, and on a screen witho
 `dimmed`, such as that of a component turned off, has its texts and the accent of its controls grey,
 while an axis and an error keep their colour.
 
+A card of which there is nothing to show under its header (`hasBody: false`) has no arrow and neither
+opens nor closes: its header keeps its title, its menu and its controls, its place among the
+keyboard's, and its moves.
+
 Every header is the same height, with or without a subtitle. The subtitle takes at most half the
 header and the title what remains, each cut with an ellipsis when longer, so what ends the header
 stays in the row and the panel never grows wider than its column. While either is cut, a tooltip on
 the header shows both whole, under the pointer and on keyboard focus. The header's keyboard focus ring
 is drawn inside it, so a panel placed edge to edge in a scrolling column shows all of it.
 
-Each card's header is a button that opens and closes it. On a header, the up and down arrows move
-the focus to the card above or below, Home and End to the first and the last.
+The header of a card with a body is a button that opens and closes it. On a header, the up and down
+arrows move the focus to the card above or below, Home and End to the first and the last.
 
 With `reorder`, the cards can be reordered: Shift+up and Shift+down on a header move the card
 itself, as do two items of its menu, and with the pointer, a card is dragged by its handle, whose
@@ -50,6 +54,8 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 		subtitle?: string;
 		/** Greys the card's body, whose values count for nothing now, and which stays usable. */
 		dimmed?: boolean;
+		/** `false` for a card with nothing under its header, which then neither opens nor closes. */
+		hasBody?: boolean;
 		/** `false` leaves the removal out of the card's menu, for a component the object can't lose. */
 		removable?: boolean;
 		/** The app's own data for the card's body (`content`), such as the component's fields. */
@@ -397,7 +403,8 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 	class={cn('flex flex-col text-sm', focusRing.row, cards.length === 0 && 'min-h-8', className)}
 >
 	{#each cards as card, i (card.id)}
-		{@const isExpanded = expandedIds.includes(card.id)}
+		{@const hasBody = card.hasBody !== false}
+		{@const isExpanded = hasBody && expandedIds.includes(card.id)}
 		{@const moveLabels = cards.length > 1 ? reorder : undefined}
 		{@const isRemovable = onRemove !== undefined && card.removable !== false}
 
@@ -435,17 +442,23 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 						{/if}
 					{/snippet}
 					{#snippet trigger(tooltipProps: HTMLAttributes<HTMLElement>)}
-						<button
-							type="button"
+						<!-- Without a body it is no button, as a press does nothing, but the arrow keys and the
+						     card's moves still reach it. -->
+						<svelte:element
+							this={hasBody ? 'button' : 'div'}
 							{...mergeProps(tooltipProps, {
-								onclick: () => toggleExpanded(card.id),
+								onclick: hasBody ? () => toggleExpanded(card.id) : undefined,
 								onkeydown: (event: KeyboardEvent) => handleHeaderKeydown(event, i)
 							})}
+							type={hasBody ? 'button' : undefined}
+							role={hasBody ? undefined : 'group'}
+							aria-labelledby={hasBody ? undefined : headerId(card.id)}
+							tabindex={hasBody ? undefined : 0}
 							id={headerId(card.id)}
 							{@attach trackCut(card)}
 							data-slot="inspector-panel-header"
-							aria-expanded={isExpanded}
-							aria-controls={bodyId(card.id)}
+							aria-expanded={hasBody ? isExpanded : undefined}
+							aria-controls={hasBody ? bodyId(card.id) : undefined}
 							aria-keyshortcuts={reorder ? 'Shift+ArrowUp Shift+ArrowDown' : undefined}
 							class={cn(
 								'flex h-8 w-0 min-w-0 flex-1 cursor-default items-center gap-1.5 pr-1 pl-3 text-left',
@@ -456,14 +469,16 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 							{#if card.subtitle}
 								<span class="max-w-1/2 min-w-0 truncate text-xs text-muted">{card.subtitle}</span>
 							{/if}
-							<MingcuteRightLine
-								aria-hidden="true"
-								class={cn(
-									isExpanded && ['rotate-90', onHeaderHover],
-									'size-3.5 shrink-0 text-muted transition-[opacity,rotate] duration-200'
-								)}
-							/>
-						</button>
+							{#if hasBody}
+								<MingcuteRightLine
+									aria-hidden="true"
+									class={cn(
+										isExpanded && ['rotate-90', onHeaderHover],
+										'size-3.5 shrink-0 text-muted transition-[opacity,rotate] duration-200'
+									)}
+								/>
+							{/if}
+						</svelte:element>
 					{/snippet}
 				</Tooltip>
 				{#if menuLabel && (menu || moveLabels || isRemovable)}
@@ -527,31 +542,33 @@ asks first (a confirmation dialog) gives the focus back itself once it removes t
 				{/if}
 			</div>
 
-			<div
-				id={bodyId(card.id)}
-				class={cn(
-					'grid transition-[grid-template-rows] duration-200 ease-out',
-					isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-				)}
-				inert={!isExpanded}
-			>
-				<div class="overflow-hidden">
-					<div
-						data-slot="inspector-panel-body"
-						class={[
-							'px-3 pb-3',
-							// The texts and the accent in the grey of a label, which stays legible: a faded one
-							// wouldn't. What names something by its colour (an axis, an error) keeps it.
-							card.dimmed &&
-								'text-muted [--fg-2:var(--muted)] [--fg:var(--muted)] [--on-primary:var(--background)] [--primary-border:var(--muted)] [--primary-hover:var(--muted)] [--primary-strong:var(--muted)] [--primary-subtle:transparent] [--primary:var(--muted)]'
-						]}
-					>
-						{#if content}
-							{@render content(card)}
-						{/if}
+			{#if hasBody}
+				<div
+					id={bodyId(card.id)}
+					class={cn(
+						'grid transition-[grid-template-rows] duration-200 ease-out',
+						isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+					)}
+					inert={!isExpanded}
+				>
+					<div class="overflow-hidden">
+						<div
+							data-slot="inspector-panel-body"
+							class={[
+								'px-3 pb-3',
+								// The texts and the accent in the grey of a label, which stays legible: a faded one
+								// wouldn't. What names something by its colour (an axis, an error) keeps it.
+								card.dimmed &&
+									'text-muted [--fg-2:var(--muted)] [--fg:var(--muted)] [--on-primary:var(--background)] [--primary-border:var(--muted)] [--primary-hover:var(--muted)] [--primary-strong:var(--muted)] [--primary-subtle:transparent] [--primary:var(--muted)]'
+							]}
+						>
+							{#if content}
+								{@render content(card)}
+							{/if}
+						</div>
 					</div>
 				</div>
-			</div>
+			{/if}
 		</div>
 	{/each}
 </div>
