@@ -15,7 +15,8 @@
  * grows before it, as another goes away, and as the group's own width moves them all,
  * exactly, whatever the root font size; and
  * a group is as wide as its segments, and a column as high, in a flex row, a flex column or a grid
- * that would stretch it, unless its classes say otherwise.
+ * that would stretch it, unless its classes say otherwise; and a segment's close button stays inside
+ * the segment, over the indicator of the chosen one, and closes its segment without choosing it.
  * @module
  */
 import { expect, test } from '@playwright/test';
@@ -432,4 +433,31 @@ test('a column is as wide and as high as its segments, whatever stretches it', a
 			expect((await boxOf(groups.nth(index))).width, layout).toBeCloseTo(widths[index], 1);
 		}
 	}
+});
+
+test('a close button sits in its segment, and closes it without choosing it', async ({ page }) => {
+	await openDocsPage(page, 'segment-group');
+	const group = cardTitled(page, 'With close buttons').locator('[data-slot=segment-group]');
+	const segments = group.locator('[data-slot=segment-group-item]');
+	const buttons = group.locator('[data-slot=segment-group-item-close]');
+	await expect(buttons).toHaveCount(3);
+	for (const index of [0, 1, 2]) {
+		const segment = await boxOf(segments.nth(index));
+		const button = await boxOf(buttons.nth(index));
+		expect(button.x).toBeGreaterThan(segment.x);
+		expect(button.x + button.width).toBeLessThanOrEqual(segment.x + segment.width);
+		expect(button.y).toBeGreaterThanOrEqual(segment.y);
+		expect(button.y + button.height).toBeLessThanOrEqual(segment.y + segment.height);
+	}
+	const chosen = await boxOf(segments.first());
+	const indicator = await boxOf(group.locator('[data-slot=segment-group-indicator]'));
+	expect(indicator.x).toBeCloseTo(chosen.x, 2);
+	expect(indicator.width).toBeCloseTo(chosen.width, 2);
+
+	await group.getByRole('button', { name: 'Close Levels' }).click();
+	await expect(group.getByRole('radio', { name: 'Levels' })).toHaveCount(0);
+	await expect(group.getByRole('radio', { name: 'Main' })).toBeChecked();
+	await segments.last().click({ button: 'middle' });
+	await expect(group.getByRole('radio', { name: 'Sounds' })).toHaveCount(0);
+	await expect(group.getByRole('radio', { name: 'Main' })).toBeChecked();
 });

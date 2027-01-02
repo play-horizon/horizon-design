@@ -8,7 +8,9 @@
  * for a single segment that is off and chosen through `value`; the group says it is a row
  * (`aria-orientation`) unless it is laid out as a column; what `itemEnd` draws after a label
  * leaves the segment's name alone; and the indicator starts where the chosen segment does, also
- * once the segments are put in another order, laid out as a column or moved by a class.
+ * once the segments are put in another order, laid out as a column or moved by a class; and a
+ * segment closes, chosen or not, by its button or a middle click, without being chosen, its button
+ * outside its label, and the focus goes to the chosen segment.
  * @module
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -66,6 +68,52 @@ afterEach(() => {
 });
 
 describe('SegmentGroup', () => {
+	/** A row of closable segments, whose app removes the one closed at once. */
+	function renderClosable() {
+		const onValueChange = vi.fn();
+		const closed = vi.fn();
+		const view = render(SegmentGroup, {
+			items,
+			variant: 'underline',
+			value: 'day',
+			'aria-label': 'Period',
+			onValueChange,
+			onItemClose: (item: SegmentItem) => {
+				closed(item.value);
+				void view.rerender({ items: items.filter(({ value }) => value !== item.value) });
+			},
+			itemCloseLabel: ({ label }: SegmentItem) => `Close ${label}`
+		});
+		return { ...view, closed, onValueChange };
+	}
+
+	it('closes a segment by its button without choosing it, and keeps the focus', async () => {
+		const { getByRole, queryByRole, closed, onValueChange } = renderClosable();
+		const button = getByRole('button', { name: 'Close Week' });
+		expect(button.closest('label')).toBeNull();
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		expect(closed.mock.calls).toEqual([['week']]);
+		expect(onValueChange).not.toHaveBeenCalled();
+		await waitFor(() => expect(queryByRole('radio', { name: 'Week' })).toBeNull());
+		await waitFor(() => expect(document.activeElement).toBe(getByRole('radio', { name: 'Day' })));
+	});
+
+	it('closes a segment on a middle click, and on no other button', async () => {
+		const { getByRole, closed, onValueChange } = renderClosable();
+		const week = getByRole('radio', { name: 'Week' }).closest('label')!;
+		await fireEvent(week, new MouseEvent('auxclick', { bubbles: true, button: 2 }));
+		expect(closed).not.toHaveBeenCalled();
+		await fireEvent(week, new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+		expect(closed.mock.calls).toEqual([['week']]);
+		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
+	it('has no close button without onItemClose', () => {
+		const { queryByRole } = render(SegmentGroup, { items, 'aria-label': 'Period' });
+		expect(queryByRole('button')).toBeNull();
+	});
+
 	it('starts from defaultValue when no value is bound', () => {
 		const { getByRole } = render(SegmentGroup, {
 			items,

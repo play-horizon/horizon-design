@@ -22,10 +22,19 @@ whole width, and `flex-1`
 gives it what is left of a row. A segment turned off (its own `disabled`, or the group's) is dimmed
 and can't be chosen, but stays focusable, the arrow keys reaching it, so its tooltip still names it.
 `itemEnd` draws something small after a segment's label (an `AvatarStack`, a `Badge`), or after the
-icon of an `iconOnly` one, which is then as wide as both. For several choices, use `ToggleGroup`.
+icon of an `iconOnly` one, which is then as wide as both.
+
+With `onItemClose`, for the `underline` variant as a row of tabs, each segment ends with a close
+button, an icon button named by `itemCloseLabel(item)`, its tooltip too: a press on it, or a middle
+click anywhere on the segment, closes that segment, chosen or not, without choosing it. The app
+removes it from `items`. When it does so during `onItemClose`, the focus, which fell with the button,
+moves to the chosen segment; an app that asks first (a confirmation dialog) gives the focus back
+itself once it removes the segment.
+
+For several choices, use `ToggleGroup`.
 -->
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import { tick, type ComponentProps, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SegmentGroup, type SegmentGroupValueChangeDetails } from '@ark-ui/svelte';
@@ -35,6 +44,8 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	import { cn } from '#lib/utils.js';
 	import { focusableDisabled } from '#lib/focus/focusable-disabled.js';
 	import { segmentedTrack } from '#lib/segmented-track/segmented-track.js';
+	import MingcuteCloseLine from '~icons/mingcute/close-line';
+	import IconButton from '../icon-button/IconButton.svelte';
 	import Tooltip from '../tooltip/Tooltip.svelte';
 	import type { SegmentItem } from './segment-item';
 
@@ -48,6 +59,17 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		lg: { height: 'h-control-lg', segment: 'px-4 text-base [&_svg]:size-4.5' }
 	} as const;
 
+	/** What closes a segment of the `underline` variant, and the name of its button; or neither. */
+	type Closing =
+		| {
+				variant: 'underline';
+				/** Called with the segment whose close button was pressed, or that was middle-clicked. */
+				onItemClose: (item: SegmentItem) => void;
+				/** The close button's tooltip and accessible name, translated, such as "Close Main". */
+				itemCloseLabel: (item: SegmentItem) => string;
+		  }
+		| { onItemClose?: undefined; itemCloseLabel?: undefined };
+
 	let {
 		items = [],
 		class: className = '',
@@ -58,9 +80,11 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		onValueChange,
 		disabled = false,
 		itemEnd,
+		onItemClose,
+		itemCloseLabel,
 		ids: appIds,
 		...rest
-	}: {
+	}: Closing & {
 		/** The segments, in order. */
 		items?: SegmentItem[];
 		/** Classes added to the track. */
@@ -101,7 +125,36 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	const itemId = (value: string) => `${componentId}-item-${value}`;
 	const vertical = $derived(orientation === 'vertical');
 	/** Whether a segment shows its icon alone, as wide as it is high: not in a solid row, all as wide. */
-	const isSquare = (item: SegmentItem) => item.iconOnly && (variant !== 'solid' || vertical);
+	const isSquare = (item: SegmentItem) =>
+		item.iconOnly && !onItemClose && (variant !== 'solid' || vertical);
+
+	let root = $state<HTMLElement | null>(null);
+
+	/**
+	 * Has the app close `item`. Once it did, at once, the focus that fell with the close button moves
+	 * to the chosen segment.
+	 */
+	async function close(item: SegmentItem) {
+		onItemClose?.(item);
+		await tick();
+		if (!root || items.some(({ value }) => value === item.value)) return;
+		const { activeElement, body } = root.ownerDocument;
+		if (activeElement === null || activeElement === body) {
+			root.querySelector<HTMLElement>('input:checked')?.focus();
+		}
+	}
+
+	/** Closes `item` on a middle click. */
+	function closeOnMiddleClick(event: MouseEvent, item: SegmentItem) {
+		if (event.button !== 1) return;
+		event.preventDefault();
+		void close(item);
+	}
+
+	/** Keeps the middle button from starting to scroll what the group is in. */
+	function keepFromScrolling(event: MouseEvent) {
+		if (event.button === 1) event.preventDefault();
+	}
 
 	/** The chosen segment's box, measured by `placesIndicator`. */
 	let chosenBox = $state.raw<BoxWithin>();
@@ -117,9 +170,7 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	const placesIndicator: Attachment<HTMLElement> = (group) => {
 		void [items.map(({ value, iconOnly }) => [value, iconOnly]), value, orientation];
 		void [className, { ...rest }];
-		const segments = [
-			...group.querySelectorAll<HTMLElement>(':scope > [data-slot=segment-group-item]')
-		];
+		const segments = [...group.querySelectorAll<HTMLElement>('[data-slot=segment-group-item]')];
 		const sizes = new (windowOf(group).ResizeObserver)(() => {
 			const chosen = segments.find((segment) => segment.dataset.state === 'checked');
 			chosenBox = chosen && boxWithin(group, chosen);
@@ -167,6 +218,7 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 			vertical && variant === 'underline' && 'justify-start',
 			isSquare(item) && 'aspect-square px-0',
 			isSquare(item) && itemEnd && 'has-[>[data-slot=segment-group-item-end]:not(:empty)]:px-1.5',
+			onItemClose && 'col-start-1 row-start-1 pe-[calc(var(--spacing-control-xs)+0.25rem)]',
 			variant === 'underline' ? 'rounded-md' : segmentedTrack.sizes[size].segment,
 			// Until it is hydrated (`data-ssr`), the chosen segment fills itself: Ark hides the indicator.
 			variant === 'solid' &&
@@ -191,7 +243,20 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 	</SegmentGroup.Item>
 {/snippet}
 
+{#snippet named(item: SegmentItem)}
+	{#if item.iconOnly}
+		<Tooltip content={item.label} triggerId={itemId(item.value)}>
+			{#snippet trigger(props)}
+				{@render segment(item, props)}
+			{/snippet}
+		</Tooltip>
+	{:else}
+		{@render segment(item, {})}
+	{/if}
+{/snippet}
+
 <SegmentGroup.Root
+	bind:ref={root}
 	{@attach placesIndicator}
 	class={cn(
 		'relative inline-flex w-fit items-stretch',
@@ -236,14 +301,28 @@ icon of an `iconOnly` one, which is then as wide as both. For several choices, u
 		data-slot="segment-group-indicator"
 	/>
 	{#each items as item (item.value)}
-		{#if item.iconOnly}
-			<Tooltip content={item.label} triggerId={itemId(item.value)}>
-				{#snippet trigger(props)}
-					{@render segment(item, props)}
-				{/snippet}
-			</Tooltip>
+		{#if onItemClose && itemCloseLabel}
+			<!-- The button lies over the end of the segment, beside it in the page: a segment is the label
+			     of its radio, and a label holds no other control. -->
+			<!-- svelte-ignore a11y_no_static_element_interactions (the close button is the keyboard's) -->
+			<div
+				class="grid"
+				onmousedown={keepFromScrolling}
+				onauxclick={(event) => closeOnMiddleClick(event, item)}
+			>
+				{@render named(item)}
+				<IconButton
+					size="xs"
+					label={itemCloseLabel(item)}
+					class="z-20 col-start-1 row-start-1 me-0.5 self-center justify-self-end text-muted"
+					onclick={() => void close(item)}
+					data-slot="segment-group-item-close"
+				>
+					<MingcuteCloseLine aria-hidden="true" />
+				</IconButton>
+			</div>
 		{:else}
-			{@render segment(item, {})}
+			{@render named(item)}
 		{/if}
 	{/each}
 </SegmentGroup.Root>
