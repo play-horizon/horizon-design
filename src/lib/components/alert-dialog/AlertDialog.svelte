@@ -12,6 +12,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { Dialog, type DialogOpenChangeDetails } from '@ark-ui/svelte';
 	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
+	import OverlayScrim from '#lib/overlay/OverlayScrim.svelte';
 	import { cn } from '#lib/utils.js';
 	import { followsApp } from '#lib/overlay/open.js';
 	import { overlayFooterClass } from '#lib/overlay/footer.js';
@@ -123,9 +124,7 @@ wrap onto another line, and a long label onto more lines, so both stay inside a 
 		{triggerLabel}
 	/>
 	<OverlayPortal>
-		<Dialog.Backdrop
-			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
-		/>
+		<OverlayScrim part={Dialog.Backdrop} />
 		<Dialog.Positioner class="fixed overlay-inset z-70 flex items-center justify-center p-4">
 			<Dialog.Content
 				class={cn(

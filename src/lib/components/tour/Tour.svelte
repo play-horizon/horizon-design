@@ -16,6 +16,7 @@ button).
 	import { cn } from '#lib/utils.js';
 	import type { OverlayClose } from '#lib/overlay/close.js';
 	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
+	import OverlayScrim from '#lib/overlay/OverlayScrim.svelte';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import MingcuteCloseLine from '~icons/mingcute/close-line';
 	import MingcuteLeftLine from '~icons/mingcute/left-line';
@@ -92,10 +93,7 @@ button).
 		{@render trigger(handleStart)}
 	{/if}
 	<OverlayPortal>
-		<Tour.Backdrop
-			class="fixed inset-0 z-90 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
-			data-slot="tour-overlay"
-		/>
+		<OverlayScrim part={Tour.Backdrop} class="z-90" dataSlot="tour-overlay" />
 		<!-- A tooltip step's positioner gets Ark's inline `z-index: var(--z-index)`, which stays
 		     unset: the important z-index keeps the step above the backdrop. -->
 		<Tour.Positioner
