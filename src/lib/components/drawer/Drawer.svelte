@@ -13,6 +13,7 @@ button).
 	import { Drawer, type DrawerOpenChangeDetails } from '@ark-ui/svelte';
 	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
+	import OverlayScrim from '#lib/overlay/OverlayScrim.svelte';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import {
@@ -123,9 +124,7 @@ button).
 		{triggerLabel}
 	/>
 	<OverlayPortal>
-		<Drawer.Backdrop
-			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
-		/>
+		<OverlayScrim part={Drawer.Backdrop} />
 		<Drawer.Positioner class="fixed inset-0 z-70 flex justify-end overflow-hidden">
 			<Drawer.Content
 				class={cn(

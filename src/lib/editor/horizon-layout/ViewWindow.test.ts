@@ -1,13 +1,15 @@
 /**
  * Tests of `ViewWindow`, in a document other than the page's (an iframe's, as a window's of the
- * layout is): each overlay opened inside the view opens in that document and none in the page's, a
- * tooltip shows there, each keeps clear of the edges reserved there, and a list draws its highlight for the keys pressed there. The focus a panel
- * takes there depends on the layout, which jsdom lacks: `HorizonLayout.browser.ts` tests it.
+ * layout is): each overlay opened inside the view opens in that document and none in the page's, which
+ * it doesn't darken, a tooltip shows there, each keeps clear of the edges reserved there, and a list
+ * draws its highlight for the keys pressed there. The focus a panel takes there depends on the layout,
+ * which jsdom lacks: `HorizonLayout.browser.ts` tests it.
  * @module
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, tick, unmount } from 'svelte';
 import { fireEvent, waitFor, within } from '@testing-library/svelte';
+import { pageScrim } from '#lib/components/scrim/index.js';
 import { theme } from '#lib/theme.svelte.js';
 import { tooltipOpenDelay } from '../../../test/tooltip';
 import ViewFixture from './ViewWindow.test.svelte';
@@ -58,6 +60,8 @@ describe('ViewWindow', () => {
 		const content = await waitFor(() => inView().getByRole(contentRole));
 		expect(content.ownerDocument).toBe(own());
 		expect(within(document.body).queryByRole(contentRole)).toBeNull();
+		// What darkens that window leaves the page as it is.
+		expect(pageScrim.isShown).toBe(false);
 	});
 
 	it("opens a context menu in the view's document", async () => {

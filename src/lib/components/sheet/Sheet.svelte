@@ -15,6 +15,7 @@ that is swiped away.
 	import { Dialog, type DialogOpenChangeDetails } from '@ark-ui/svelte';
 	import { useEnvironmentContext } from '@ark-ui/svelte/environment';
 	import OverlayPortal from '#lib/overlay/OverlayPortal.svelte';
+	import OverlayScrim from '#lib/overlay/OverlayScrim.svelte';
 	import { cn } from '#lib/utils.js';
 	import { firstFieldOrContent } from '#lib/focus/initial-focus.js';
 	import { followsApp } from '#lib/overlay/open.js';
@@ -137,9 +138,7 @@ that is swiped away.
 		{triggerLabel}
 	/>
 	<OverlayPortal>
-		<Dialog.Backdrop
-			class="fixed inset-0 z-60 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
-		/>
+		<OverlayScrim part={Dialog.Backdrop} />
 		<Dialog.Positioner class="fixed inset-0 z-70 overflow-hidden">
 			<Dialog.Content
 				class={cn(

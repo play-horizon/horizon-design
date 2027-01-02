@@ -145,6 +145,7 @@ export const navigationGroups: NavigationGroup[] = [
 			{ id: 'hover-card', label: 'Hover Card' },
 			{ id: 'menu', label: 'Menu' },
 			{ id: 'popover', label: 'Popover' },
+			{ id: 'scrim', label: 'Scrim' },
 			{ id: 'sheet', label: 'Sheet' },
 			{ id: 'tooltip', label: 'Tooltip' },
 			{ id: 'tour', label: 'Tour' }
