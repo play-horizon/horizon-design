@@ -2,7 +2,7 @@
 @component
 Docs: SegmentGroup. A playground over every prop, every variant at every size, segments with an
 icon before their label or an icon alone (named by a tooltip), people and a count after a label or
-an icon, variants as columns, a segment off, the underline variant switching the views of a
+an icon, segments with a close button, variants as columns, a segment off, the underline variant switching the views of a
 page, and every variant in a flex column, as wide as their segments and stretched.
 -->
 <script lang="ts">
@@ -42,6 +42,12 @@ page, and every variant in a flex column, as wide as their segments and stretche
 		{ value: 'grid', label: 'Grid', icon: grid },
 		{ value: 'map', label: 'Map', icon: map }
 	];
+
+	let files = $state([
+		{ value: 'main', label: 'Main' },
+		{ value: 'levels', label: 'Levels' },
+		{ value: 'sounds', label: 'Sounds' }
+	]);
 
 	const people = [
 		{ id: 'ada', name: 'Ada Lovelace', initials: 'AL' },
@@ -152,6 +158,19 @@ page, and every variant in a flex column, as wide as their segments and stretche
 				itemEnd={layoutEnd}
 			/>
 		</div>
+	</Card>
+	<Card
+		title="With close buttons"
+		description="A row of tabs, each closed by its button or a middle click, chosen or not; the app removes it."
+	>
+		<SegmentGroup
+			variant="underline"
+			defaultValue="main"
+			aria-label="Open files"
+			items={files}
+			onItemClose={({ value }) => (files = files.filter((file) => file.value !== value))}
+			itemCloseLabel={({ label }) => `Close ${label}`}
+		/>
 	</Card>
 	<Card
 		title="Vertical"
